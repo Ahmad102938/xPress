@@ -10,7 +10,7 @@ Why we are strict: this is a healthcare platform. A wrong policy can expose pati
 
 1. **Local first.** You develop against your own local Supabase (Docker). You never experiment on staging or production.
 2. **Schema changes only through migration files.** Never use the Studio table editor on staging or production. Never edit an existing migration. Create a new one.
-3. **Remote databases are changed by CI only.** Staging and production get migrations from the pipeline, not from a laptop. Nobody runs `db push` against production by hand.
+3. **Remote databases are changed only by migrations.** Until the CI pipeline exists, the project owner may approve a `db push` from a laptop to the linked project (owner decision 2026-11-27): dry run first, then push only the approved files. Once CI exists, CI applies migrations.
 4. **Every table has RLS turned on in the same migration that creates it.** Default is deny. No exceptions, including "internal" tables.
 5. **The service role key never reaches the browser.** It lives in server-side environment variables only. Never prefix it with `NEXT_PUBLIC_`.
 6. **No real patient data outside production.** Local and staging use synthetic seed data only.
@@ -172,7 +172,7 @@ Rules:
 6. Policy names follow `<table>_<action>_<who>`, for example `bookings_select_patient_own`.
 7. Patient health data (prescriptions, consultation notes, AI chats, health records) is readable only by the patient and the treating doctor, plus narrow, logged pharmacy and support access. Support sees masked data. Delivery partners never see clinical data.
 8. **Test every policy twice**: the role that should get in, and a role that must be denied. Tests go in `supabase/tests/`.
-9. Never use the service role in a code path that serves a signed-in user's own request. Use the user's session so RLS applies. The service role is for webhooks, background jobs and admin tasks, on the server only.
+9. Never use the service role in a code path that serves a signed-in user's own request. Use the user's session so RLS applies. The service role is for webhooks, background jobs and admin tasks, on the server only. Exceptions (server-only, docs/specs/partner-t2-shared-auth.md §7): `rate_limit_hit` / `rate_limit_reset` (the shared limiter in `@acurexpress/db/auth`), `complete_step_up_server` (email step-up attestation in `@acurexpress/db/auth`), `staff_login_allowed` and `register_staff_session` (admin staff sign-in in `@acurexpress/db/auth`, docs/specs/admin-foundation.md §9.4: the send gate must not be callable by anon, or it would reveal staff emails; the staff session attestation must not be callable by a user, or anyone could give their own session staff rights), and the patient site's daily cleanup job.
 10. If access behaves unexpectedly, check the policy and the table grants first. `permission denied` usually means a missing grant; `new row violates row-level security policy` means a policy check failed.
 
 ---
@@ -210,7 +210,7 @@ How we enforce it:
 - Public buckets only for public marketing images (clinic photos, product images, banners).
 - Path convention for private files: `<bucket>/<owner_id>/<uuid>.<ext>` so policies can check ownership from the path.
 - Access with short-lived signed URLs. Storage policies are written and tested like table policies.
-- Enforce file type and size limits at upload. Uploaded files go through virus scanning before staff can open them.
+- Enforce file type and size limits at upload. Uploaded files are meant to go through virus scanning before staff can open them; until that scanner (F7) exists, staff may download partner documents under decision D25 (download only, type-checked on every open, labelled "Not virus-scanned", every open audited; docs/specs/admin-a2-review-queues.md §5.2).
 - Deleting a user's file follows the retention rules (see the context file, section 14), not an ad-hoc delete.
 
 ---
@@ -285,7 +285,7 @@ How we enforce it:
 | `pnpm db:types` | Regenerate TypeScript types from the local DB |
 | `pnpm supabase link --project-ref <ref>` | Link to a remote project (staging only on laptops) |
 | `pnpm supabase db pull` | Pull remote schema into a migration (rare; ask the lead first) |
-| `pnpm supabase db push` | Apply migrations to a linked remote. **CI only. Never on production from a laptop** |
+| `pnpm supabase db push` | Apply migrations to a linked remote. Owner approval for every push; run `--dry-run` first |
 | `pnpm supabase migration repair` | Fix migration history mismatches (ask the lead first) |
 | `pnpm supabase functions deploy <name>` | Deploy an Edge Function (CI only for staging and production) |
 
@@ -309,7 +309,7 @@ How we enforce it:
 ## 18. Rules for Claude Code and other AI agents
 
 - Read `docs/ACureXpress_Product_Context.md` and this file before changing the database.
-- Work only on the local database. Never run `db push`, `db reset`, `db pull`, `migration repair` or any destructive SQL against a linked remote project.
+- Develop and test on the local database. Run `db push` to the linked remote only after the owner approves that push, and only after a `--dry-run` that lists exactly the approved files. Never run `db reset`, `db pull`, `migration repair` or any destructive SQL against a linked remote project.
 - Never create a table without RLS and policies in the same migration. Never write a policy without a test.
 - Never use or print the service role key in client code or output. Never put secrets in files that are committed.
 - Never edit an existing migration. Add a new one.

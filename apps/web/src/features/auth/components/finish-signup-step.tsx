@@ -4,7 +4,7 @@ import { useId, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { fullNameSchema } from "@acurexpress/core";
 import { Link } from "@/i18n/navigation";
-import { ErrorNotice, inputClass, SubmitButton, type ErrorKey } from "./panel-ui";
+import { ErrorNotice, inputClass, SubmitButton, type ErrorKey } from "@acurexpress/ui/auth";
 
 /**
  * Finish sign-up (consent gate, docs/specs/auth.md G4): the required 18+ and Terms box, the optional

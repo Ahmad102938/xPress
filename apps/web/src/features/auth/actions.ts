@@ -4,7 +4,6 @@ import { cookies, headers } from "next/headers";
 import { getLocale } from "next-intl/server";
 import {
   finishSignupInput,
-  isSilentSendSuccess,
   mapSupabaseAuthError,
   otpCodeSchema,
   safeReturnPath,
@@ -16,9 +15,24 @@ import {
   type SignInErrorKey,
 } from "@acurexpress/core";
 import { hasSupabaseEnv, type User } from "@acurexpress/db";
-import { completeStepUpServer } from "@acurexpress/db/admin";
-import { createClient, createOtpSenderClient } from "@acurexpress/db/server";
-import { revokeSessionByToken } from "@acurexpress/db/session";
+import {
+  METHOD_COOKIE,
+  clearSessionCookies as clearSharedSessionCookies,
+  clientIp,
+  endLocalSession as endSharedLocalSession,
+  limiterKey,
+  requireRecentAuth,
+  resetLimit,
+  sendReverifyCode as sendSharedReverifyCode,
+  sendSignInCode,
+  sourceFor,
+  startGoogleSignIn,
+  verifyReverifyCode as verifySharedReverifyCode,
+  verifySignInCode,
+  within,
+  type AuthFailure,
+} from "@acurexpress/db/auth";
+import { createClient } from "@acurexpress/db/server";
 import { isMethodEnabled } from "@/config/auth-methods";
 import { redirect } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
@@ -29,16 +43,7 @@ import {
   PROFILE_COOKIE,
 } from "@/features/profiles/server/profile-cookie";
 import { authState, type GateState } from "./server/auth-state";
-import { limiter, within } from "./server/limiter";
-import { METHOD_COOKIE, methodCookie } from "./server/method-cookie";
 import { profileGuard } from "./server/profile-guard";
-import { clientIp, limiterKey } from "./server/rate-limit";
-import {
-  RECENT_COOKIE,
-  markRecentAuth,
-  requireRecentAuth,
-  sessionIdFromToken,
-} from "./server/recent-auth";
 
 /**
  * Sign-in server actions (docs/specs/auth.md Part B, Review Logs). Every action re-checks
@@ -78,49 +83,46 @@ function guard(method: AuthMethodId): SignInErrorKey | null {
   return null;
 }
 
-/** Remembers which method this sign-in used, for the consent source (validated by the database). */
-async function rememberMethod(method: AuthMethodId) {
-  const cookie = methodCookie(method);
-  (await cookies()).set(cookie.name, cookie.value, cookie.options);
+/** Logs a shared-code failure (with provider_limited when Supabase refused the send). */
+async function failShared<T extends { ok: false; error: ActionError }>(
+  event: AuthEvent,
+  method: AuthMethodId | "none",
+  result: AuthFailure,
+): Promise<T> {
+  if (result.providerLimited)
+    logAuthEvent(event, { method, outcome: "provider_limited", locale: await locale() });
+  return fail<T>(event, method, result.error);
 }
 
+/** Sends a code through the shared limiter and sender (docs/specs/partner-t2-shared-auth.md §6.2). */
 async function sendCode(
   method: "phone" | "email",
   destination: string,
   captchaToken: string | undefined,
   shouldCreateUser: boolean,
 ): Promise<SendResult> {
-  const ip = clientIp(await headers());
-  const allowed = await within([
-    { limit: "sendPerIp", key: limiterKey("ip", ip) },
-    { limit: "sendPerDestination", key: limiterKey("dest", destination) },
-    { limit: "resendCooldown", key: limiterKey("resend", destination) },
-  ]);
-  if (allowed === "error") return fail("auth.otp_send", method, "unavailable");
-  if (!allowed) return fail("auth.otp_send", method, "rate_limited");
-
-  const sender = createOtpSenderClient();
-  const options = { shouldCreateUser, ...(captchaToken ? { captchaToken } : {}) };
-  const { error } =
-    method === "phone"
-      ? await sender.auth.signInWithOtp({
-          phone: destination,
-          options: { ...options, channel: "sms" },
-        })
-      : await sender.auth.signInWithOtp({ email: destination, options });
-
-  if (error && !isSilentSendSuccess(error)) {
-    return fail("auth.otp_send", method, mapSupabaseAuthError(error, "send"));
-  }
-
-  // A new code was sent: the verify-attempt counter for this destination starts again (R1-M8).
-  try {
-    await limiter.reset(limiterKey("verify", destination));
-  } catch {
-    // The counter expires on its own after 10 minutes.
-  }
+  const result = await sendSignInCode({
+    site: "web",
+    method,
+    destination,
+    captchaToken,
+    shouldCreateUser,
+  });
+  if (!result.ok) return failShared("auth.otp_send", method, result);
   logAuthEvent("auth.otp_send", { method, outcome: "ok", locale: await locale() });
   return { ok: true };
+}
+
+async function verifyCode(
+  method: "phone" | "email",
+  destination: string,
+  code: string,
+): Promise<StateResult> {
+  const result = await verifySignInCode({ method, destination, code });
+  if (!result.ok) return fail("auth.otp_verify", method, result.error);
+  const auth = await authState(result.client);
+  logAuthEvent("auth.otp_verify", { method, outcome: "ok", locale: await locale() });
+  return { ok: true, state: auth.state };
 }
 
 export async function sendPhoneOtp(input: {
@@ -147,53 +149,6 @@ export async function sendEmailOtp(input: {
   return sendCode("email", parsed.data.email, parsed.data.captchaToken, true);
 }
 
-async function verifyCode(
-  method: "phone" | "email",
-  destination: string,
-  code: string,
-): Promise<StateResult> {
-  const allowed = await within([
-    { limit: "verifyPerDestination", key: limiterKey("verify", destination) },
-  ]);
-  if (allowed === "error") return fail("auth.otp_verify", method, "unavailable");
-  if (!allowed) return fail("auth.otp_verify", method, "too_many_attempts");
-
-  const supabase = await createClient();
-  const { data, error } =
-    method === "phone"
-      ? await supabase.auth.verifyOtp({ phone: destination, token: code, type: "sms" })
-      : await supabase.auth.verifyOtp({ email: destination, token: code, type: "email" });
-
-  if (error || !data.session || !data.user) {
-    return fail(
-      "auth.otp_verify",
-      method,
-      error ? mapSupabaseAuthError(error, "verify") : "invalid_or_expired",
-    );
-  }
-
-  await rememberMethod(method);
-  // A real sign-in: the server issues its recent sign-in proof for this new session.
-  await markRecentAuth(supabase, sessionIdFromToken(data.session.access_token));
-
-  // An email code proves the account's email: the server confirms step-up for this new session
-  // (owner decision on OQ7). It does nothing when no step-up is needed.
-  if (method === "email") {
-    const sessionId = sessionIdFromToken(data.session.access_token);
-    if (sessionId) {
-      try {
-        await completeStepUpServer(data.user.id, sessionId);
-      } catch {
-        // The gate keeps showing step-up; the user can retry.
-      }
-    }
-  }
-
-  const auth = await authState(supabase);
-  logAuthEvent("auth.otp_verify", { method, outcome: "ok", locale: await locale() });
-  return { ok: true, state: auth.state };
-}
-
 export async function verifyOtp(input: {
   channel: "phone" | "email";
   destination: string;
@@ -206,20 +161,6 @@ export async function verifyOtp(input: {
   if (!parsed.success)
     return fail("auth.otp_verify", method, "invalid_input", parsed.error.issues[0]?.message);
   return verifyCode(method, parsed.data.destination, parsed.data.code);
-}
-
-function sourceFor(user: User, remembered: string | undefined): AuthMethodId | null {
-  const providers = new Set((user.identities ?? []).map((identity) => identity.provider));
-  if (
-    (remembered === "phone" || remembered === "email" || remembered === "google") &&
-    providers.has(remembered)
-  ) {
-    return remembered;
-  }
-  for (const method of ["google", "email", "phone"] as const) {
-    if (providers.has(method)) return method;
-  }
-  return null;
 }
 
 export async function finishSignup(input: {
@@ -292,21 +233,15 @@ export async function verifyStepUpEmail(input: { code: string }): Promise<StateR
   return verifyCode("email", email, code.data);
 }
 
-/** Cookies that belong to a signed-in session and must not outlive it. */
+/** Patient-site cookies that belong to a signed-in session and must not outlive it. */
+const PATIENT_SESSION_COOKIES = [PROFILE_COOKIE, DISMISS_PROFILE_CARD_COOKIE];
+
 async function clearSessionCookies() {
-  const jar = await cookies();
-  for (const name of [METHOD_COOKIE, RECENT_COOKIE, PROFILE_COOKIE, DISMISS_PROFILE_CARD_COOKIE])
-    jar.delete(name);
+  await clearSharedSessionCookies(PATIENT_SESSION_COOKIES);
 }
 
 async function endLocalSession(): Promise<boolean> {
-  let ok = true;
-  if (hasSupabaseEnv()) {
-    const supabase = await createClient();
-    const { error } = await supabase.auth.signOut({ scope: "local" });
-    ok = !error;
-  }
-  await clearSessionCookies();
+  const ok = await endSharedLocalSession(PATIENT_SESSION_COOKIES);
   logAuthEvent("auth.sign_out", { outcome: ok ? "ok" : "failed", locale: await locale() });
   return ok;
 }
@@ -345,22 +280,12 @@ export type RedirectResult = { ok: true; url: string } | { ok: false; error: Act
 export async function startGoogle(input: { next?: string }): Promise<RedirectResult> {
   const blocked = guard("google");
   if (blocked) return fail("auth.oauth_callback", "google", blocked);
-  const next = safeReturnPath(input.next, routing.locales);
-  const callback = new URL("/auth/callback", siteUrl());
-  callback.searchParams.set("next", next);
-
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: callback.toString(), skipBrowserRedirect: true },
+  const result = await startGoogleSignIn({
+    siteUrl: siteUrl(),
+    safeNext: safeReturnPath(input.next, routing.locales),
   });
-  if (error || !data.url)
-    return fail(
-      "auth.oauth_callback",
-      "google",
-      error ? mapSupabaseAuthError(error, "oauth") : "unavailable",
-    );
-  return { ok: true, url: data.url };
+  if (!result.ok) return fail("auth.oauth_callback", "google", result.error);
+  return result;
 }
 
 // ---- Profile: contacts, Google, marketing (Milestone 6, Part C) ------------------------------
@@ -371,8 +296,8 @@ export type LinkResult = { ok: true; url: string } | { ok: false; error: ActionE
 async function profileLimits(userId: string): Promise<ActionError | null> {
   const ip = clientIp(await headers());
   const allowed = await within([
-    { limit: "profileAddPerUser", key: limiterKey("user", userId) },
-    { limit: "profileAddPerIp", key: limiterKey("profile-ip", ip) },
+    { limit: "profileAddPerUser", key: limiterKey("profileAddPerUser", userId) },
+    { limit: "profileAddPerIp", key: limiterKey("profileAddPerIp", ip) },
   ]);
   if (allowed === "error") return "unavailable";
   return allowed ? null : "rate_limited";
@@ -393,7 +318,7 @@ export async function addPhone(input: { phone: string }): Promise<ProfileResult>
   const { error } = await ctx.supabase.auth.updateUser({ phone: parsed.data.phone });
   if (error) return fail("auth.contact_change", "phone", mapSupabaseAuthError(error, "profile"));
   try {
-    await limiter.reset(limiterKey("verify", parsed.data.phone));
+    await resetLimit(limiterKey("verifyPerDestination", parsed.data.phone));
   } catch {
     // expires on its own
   }
@@ -418,7 +343,10 @@ export async function verifyAddPhone(input: {
   if (!(await requireRecentAuth(ctx.supabase)).ok)
     return fail("auth.contact_change", "phone", "reauth_required");
   const allowed = await within([
-    { limit: "verifyPerDestination", key: limiterKey("verify", parsed.data.destination) },
+    {
+      limit: "verifyPerDestination",
+      key: limiterKey("verifyPerDestination", parsed.data.destination),
+    },
   ]);
   if (allowed === "error") return fail("auth.contact_change", "phone", "unavailable");
   if (!allowed) return fail("auth.contact_change", "phone", "too_many_attempts");
@@ -448,7 +376,7 @@ export async function addEmail(input: { email: string }): Promise<ProfileResult>
   const { error } = await ctx.supabase.auth.updateUser({ email: parsed.data.email });
   if (error) return fail("auth.contact_change", "email", mapSupabaseAuthError(error, "profile"));
   try {
-    await limiter.reset(limiterKey("verify", parsed.data.email));
+    await resetLimit(limiterKey("verifyPerDestination", parsed.data.email));
   } catch {
     // expires on its own
   }
@@ -472,7 +400,10 @@ export async function verifyAddEmail(input: {
   if (!(await requireRecentAuth(ctx.supabase)).ok)
     return fail("auth.contact_change", "email", "reauth_required");
   const allowed = await within([
-    { limit: "verifyPerDestination", key: limiterKey("verify", parsed.data.destination) },
+    {
+      limit: "verifyPerDestination",
+      key: limiterKey("verifyPerDestination", parsed.data.destination),
+    },
   ]);
   if (allowed === "error") return fail("auth.contact_change", "email", "unavailable");
   if (!allowed) return fail("auth.contact_change", "email", "too_many_attempts");
@@ -574,12 +505,16 @@ export async function sendReverifyCode(input: {
   if (!ctx.ok) return fail("auth.reverify", "none", ctx.error);
   const contact = pickContact(ctx.user, input.channel);
   if (!contact) return fail("auth.reverify", "none", "unavailable");
-  const allowed = await within([
-    { limit: "reverifyPerUser", key: limiterKey("reverify-user", ctx.userId) },
-  ]);
-  if (allowed === "error") return fail("auth.reverify", contact.channel, "unavailable");
-  if (!allowed) return fail("auth.reverify", contact.channel, "rate_limited");
-  return sendCode(contact.channel, contact.destination, input.captchaToken, false);
+  const result = await sendSharedReverifyCode({
+    site: "web",
+    userId: ctx.userId,
+    channel: contact.channel,
+    destination: contact.destination,
+    captchaToken: input.captchaToken,
+  });
+  if (!result.ok) return failShared("auth.reverify", contact.channel, result);
+  logAuthEvent("auth.otp_send", { method: contact.channel, outcome: "ok", locale: await locale() });
+  return { ok: true };
 }
 
 /**
@@ -597,42 +532,15 @@ export async function verifyReverifyCode(input: {
   if (!ctx.ok) return fail("auth.reverify", "none", ctx.error);
   const contact = pickContact(ctx.user, input.channel);
   if (!contact) return fail("auth.reverify", "none", "unavailable");
-  const allowed = await within([
-    { limit: "verifyPerDestination", key: limiterKey("verify", contact.destination) },
-  ]);
-  if (allowed === "error") return fail("auth.reverify", contact.channel, "unavailable");
-  if (!allowed) return fail("auth.reverify", contact.channel, "too_many_attempts");
-
-  // The replaced session's token, used only to revoke that session afterwards.
-  const { data: before } = await ctx.supabase.auth.getSession();
-  const oldToken = before.session?.access_token;
-
-  const { data, error } =
-    contact.channel === "phone"
-      ? await ctx.supabase.auth.verifyOtp({
-          phone: contact.destination,
-          token: code.data,
-          type: "sms",
-        })
-      : await ctx.supabase.auth.verifyOtp({
-          email: contact.destination,
-          token: code.data,
-          type: "email",
-        });
-  if (error || !data.session || !data.user) {
-    return fail(
-      "auth.reverify",
-      contact.channel,
-      error ? mapSupabaseAuthError(error, "verify") : "invalid_or_expired",
-    );
-  }
-  if (data.user.id !== ctx.userId) {
-    await ctx.supabase.auth.signOut({ scope: "local" });
-    await clearSessionCookies();
-    return fail("auth.reverify", contact.channel, "mismatch");
-  }
-  if (oldToken && oldToken !== data.session.access_token) await revokeSessionByToken(oldToken);
-  await markRecentAuth(ctx.supabase, sessionIdFromToken(data.session.access_token));
+  const result = await verifySharedReverifyCode({
+    client: ctx.supabase,
+    userId: ctx.userId,
+    channel: contact.channel,
+    destination: contact.destination,
+    code: code.data,
+    extraCookies: PATIENT_SESSION_COOKIES,
+  });
+  if (!result.ok) return fail("auth.reverify", contact.channel, result.error);
   logAuthEvent("auth.reverify", { method: contact.channel, outcome: "ok", locale: await locale() });
   return { ok: true };
 }

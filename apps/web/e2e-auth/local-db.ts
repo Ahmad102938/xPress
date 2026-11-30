@@ -68,6 +68,25 @@ export function purgeTestUsers() {
     delete from public.profile_access where account_id in (select id from doomed) or patient_profile_id in (select id from doomed_profiles);
     delete from public.patient_profiles where id in (select id from doomed_profiles);
     delete from public.account_deletion_requests where account_id in (select id from doomed);
+    -- Partner rows (docs/specs/partner-t3-applications.md): decisions and review items are
+    -- append-only for every role, so their guards are switched off for this LOCAL purge only,
+    -- inside this transaction, then switched back on.
+    create temporary table doomed_apps on commit drop as
+      select id from public.partner_applications where owner_user_id in (select id from doomed);
+    alter table public.partner_decisions disable trigger partner_decisions_append_only;
+    alter table public.partner_review_items disable trigger partner_review_items_append_only;
+    delete from public.partner_decisions where application_id in (select id from doomed_apps);
+    delete from public.partner_review_items where application_id in (select id from doomed_apps);
+    alter table public.partner_decisions enable trigger partner_decisions_append_only;
+    alter table public.partner_review_items enable trigger partner_review_items_append_only;
+    delete from public.partner_documents where application_id in (select id from doomed_apps);
+    delete from public.partner_applications where id in (select id from doomed_apps);
+    -- Staff rows (docs/specs/admin-foundation.md §13.2), assignment guard paused for this purge.
+    delete from public.staff_sessions where user_id in (select id from doomed);
+    alter table public.staff_role_assignments disable trigger staff_role_assignments_no_delete;
+    delete from public.staff_role_assignments where user_id in (select id from doomed);
+    alter table public.staff_role_assignments enable trigger staff_role_assignments_no_delete;
+    delete from public.staff_members where user_id in (select id from doomed);
     delete from auth.users where id in (select id from doomed);
     commit;
   `);

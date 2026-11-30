@@ -2,7 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 let allowed: boolean | "error" = true;
-vi.mock("@/features/auth/server/limiter", () => ({ within: async () => allowed }));
+vi.mock("@acurexpress/db/auth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@acurexpress/db/auth")>()),
+  within: async () => allowed,
+}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 const info = vi.spyOn(console, "info").mockImplementation(() => {});
 

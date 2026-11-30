@@ -60,6 +60,7 @@ Set per project and per Vercel environment. The variable names are listed in the
 | CNAME | `admin` | admin project |
 
 - Preview deployments use the generated `*.vercel.app` URLs. Turn on Vercel Deployment Protection for previews of all three projects, and for **production** of the admin project as an extra layer until staff auth with MFA ships.
+- Admin project env (docs/specs/admin-foundation.md §9.8): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_APP_ENV` (`production` hides the Staging tag), `AUTH_METHODS=email`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `RATE_LIMIT_HMAC_SECRET` (same as the other apps), `RECENT_AUTH_SECRET` (its own). The first Super Admin comes from `docs/bootstrap-super-admin.sql`. Production use waits for the A1 launch gates (staff MFA, the F7 virus scanner, two named Super Admins).
 - The admin app sends `X-Robots-Tag: noindex, nofollow` and a disallow-all `robots.txt`; the partner app indexes only its landing page.
 
 ### Local hosts

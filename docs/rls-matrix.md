@@ -22,6 +22,13 @@ Legend: S select, I insert, U update, D delete, X execute. "own" = rows where th
 | `profile_access` | — | S own (`account_id = auth.uid()`) | S | Who may act for which profile. One active owner per profile; one self profile per account. Its policy uses no helper, so other policies can call the helpers without recursion. |
 | `patient_addresses` | — | S where `patient_profile_id in actable_profile_ids('read')` | S | Saved addresses per patient profile. Written only by the definer functions below. |
 | `account_deletion_requests` | — | S own | S | Records intent only; one open request per account. Transitions: requested -> cancelled. |
+| `partner_applications` | — | S own (column list without `pan`, `gstin`); U own while `draft`/`needs_changes` (17 applicant columns only) | S (same column list) | No insert/delete grant: created by `create_partner_application()`. `pan`/`gstin` are write-only for every API role (UI shows `pan_last4`/`gstin_last4`). One BEFORE trigger validates changed columns (`22023 invalid_field:<column>`, no values); no CHECK constraints. One active application per user (unique index where status <> rejected). docs/specs/partner-t3-applications.md. |
+| `partner_decisions` | — | S own application (no `actor_id`) | S | Append-only for every role: one row per status change with its reason. |
+| `partner_review_items` | — | S own application | S | Append-only for every role; written only by `review_partner_application()`. |
+| `partner_review_notes` | — | — | — | Staff-only internal notes (docs/specs/admin-a2-review-queues.md §7.1). RLS on, no policies, no grants: written by `admin_add_partner_note()` and `review_partner_application(p_internal_note)`, read by `admin_partner_application()`. Append-only for every role (update, delete, truncate rejected by trigger). `author_id` restricts auth user deletion. |
+| `partner_documents` | — | S own (`owner_user_id`) | S | No write grants: `start_/finalize_/discard_partner_document()` only. Soft delete only (retention). Path `<owner>/<id>.<ext>`; the client file name is never stored. docs/specs/partner-t4-documents.md. |
+| `storage.objects` (bucket `partner-documents`) | — | I when `partner_document_upload_allowed(name)`; S when `partner_document_readable(name)` (applicant) or `partner_document_staff_readable(name)` (staff) | (bypasses RLS) | Private bucket, 5 MB, pdf/jpeg/png (declared type only). No update or delete policy. Staff read (A2 TD2, D25): `partner.<type>.read` and the caller's own `partner_document.opened` audit row for that document within 2 minutes; openable documents of staff-visible applications only. Files are not virus-scanned (D25 waiver). |
+| `staff_permissions`, `staff_roles`, `staff_role_permissions`, `staff_invitations`, `staff_invitation_roles`, `staff_members`, `staff_role_assignments`, `staff_sessions` | — | — | — | Staff (docs/specs/admin-foundation.md). RLS on, no policies, no grants for any API role: reads and writes go only through the staff functions below. `staff_role_assignments` rows are never deleted (trigger). `staff_members.user_id` restricts auth user deletion. |
 
 All foreign keys into `patient_profiles`, `profile_access`, `patient_addresses` and
 `account_deletion_requests` use **ON DELETE RESTRICT**: deleting an auth user who has patient
@@ -33,6 +40,8 @@ keys a policy on `account_id`, and gives `authenticated` no insert, update or de
 go through definer functions). `profile_access` is the one exemption. A future module that forgets
 this fails CI.
 
+**Function grants catalog** (`supabase/tests/08_function_grants.test.sql`): every function called by an RLS policy, CHECK constraint or column default must be executable by `authenticated`.
+
 **Capabilities** (`actable_profile_ids(capability)`): `read` includes archived profiles; `manage`
 and `book` exclude them; `view_records` is the self profile plus minors (under 18 by date of birth
 in IST), never adult dependents, until decision D22. Staff, doctor and admin access will be
@@ -42,8 +51,8 @@ separate helpers OR-ed into future policies; these helpers grant nothing to non-
 
 | Function | anon | authenticated | service_role | Other | Notes |
 |---|---|---|---|---|---|
-| `has_role(app_role)` | — | X | — | | Own user only; non-patient roles need `aal2`. |
-| `my_auth_state()` | — | X | — | | Own user only. |
+| `has_role(app_role)` | — | X | — | | Own user only; roles other than `patient` and `partner` need `aal2`. |
+| `my_auth_state()` | — | X | — | | Own user only. `has_profile` = profile AND patient role (legacy name, T1); also `has_patient_role`. |
 | `finish_signup(text, boolean, consent_source)` | — | X | — | | Own, confirmed user; source must match an identity. |
 | `record_consent(boolean)` | — | X | — | | Marketing only, own user. |
 | `touch_last_seen()` | — | X | — | | Own user; records stale sessions as pending. |
@@ -60,6 +69,30 @@ separate helpers OR-ed into future policies; these helpers grant nothing to non-
 | `request_account_deletion()`, `cancel_account_deletion()`, `record_sign_out_everywhere()` | — | X | — | | Signed-in caller; the server checks the recent sign-in first (docs/AUTH.md). Audited. |
 | `finish_signup(text, boolean, consent_source)` | — | X | — | | Redefined (same signature): also creates the self patient profile. |
 | `ensure_self_profile(uuid)`, `self_profile_id(uuid)`, `active_dependent_count(uuid)`, `dependent_cap()`, `raise_profile_error(text)`, `normalise_person_name(text)`, `ist_today()`, `mirror_profile_name()` | — | — | — | | Internal. |
+| `record_consent(boolean)` (T1) | — | X | — | | Patient-side accounts only (profile, patient role, current Terms). |
+| `finish_signup(...)` (T1) | — | X | — | | Serialised per user. Early path (profile + current Terms): grants `patient`, self profile, marketing only if none; never renames. Full path renames only an existing patient. |
+| `finish_partner_signup(text, consent_source)` | — | X | — | | Profile if missing (never changed) and platform Terms; no role, no patient profile. Gated by onboarding open. |
+| `my_partner_state()` | — | X | — | | Own user only: partner gate state and the active (else latest rejected) application. |
+| `create_partner_application(partner_type)`, `submit_partner_application(uuid, text, text)`, `withdraw_partner_application(uuid)` | — | X | — | | Applicant only; row locks; create capped per day; submit checks recent session, consent versions, completeness and records both partner consents; idempotent. |
+| `review_partner_application(uuid, status, text, jsonb, text)` | — | X | — | | `has_permission('partner.<type>.decide')` for the application's type (A1; aal1 while `staff_mfa_required = 0`); missing id and wrong type both `not_reviewer`; not own application; transition, reason and item rules (`partner_allowed_transitions`); grants/revokes `partner`. Stores `p_internal_note` (1–2000 chars) in `partner_review_notes` with the decision id (A2). |
+| `has_permission(text)` | — | X | — | | The staff access check: usable staff record, valid staff session (registered by the admin server), active role granting the key, aal2 when `staff_mfa_required = 1`. Never raises. |
+| `my_staff_state()` | — | X | — | | Own user only: `signed_out`, `no_access`, `session_invalid`, `invited`, `mfa_required` or `active` (roles, permissions). |
+| `accept_staff_invitation(text)` | — | X | — | | Registered staff session; verified email matches an open invitation; idempotent; audited. |
+| `invite_staff(text, text[])`, `revoke_staff_invitation(uuid)`, `grant_staff_role(uuid, text)`, `revoke_staff_role(uuid, text, text)`, `deactivate_staff(uuid, text)`, `reactivate_staff(uuid, text)` | — | X | — | | `staff.manage` under the `staff_admin` advisory lock; staff session created within `staff_recent_auth_minutes`; hourly caps counted over `audit_log`; never yourself; powerful roles and targets need an active Super Admin; the last active Super Admin is protected; reasons required. Audited (ids and role keys only). |
+| `admin_staff_list(...)`, `admin_staff_get(uuid)`, `admin_staff_invitations()`, `admin_role_catalog()` | — | X | — | | `staff.read`. |
+| `admin_queue_counts()` | — | X | — | | `dashboard.view`; counts only, types the caller may read. |
+| `admin_partner_queue(...)`, `admin_partner_queue_summary(partner_type)` | — | X | — | | `partner.<type>.read`, else `not_authorised`; staff-visible applications only (not drafts, not withdrawn drafts); no PAN/GSTIN or applicant contact data. |
+| `admin_partner_application(uuid)` | — | X | — | | `partner.<type>.read`; missing, not visible and other types all `not_found`; exact key set without `pan`, `gstin`, `owner_user_id`, storage paths; writes a de-duplicated `partner_application.viewed` audit row. |
+| `admin_reveal_partner_tax_ids(uuid)` | — | X | — | | `partner.<type>.read`; full PAN/GSTIN (O2); hourly cap `staff_reveals_per_hour`; audited without values. |
+| `admin_open_partner_document(uuid)` | — | X | — | | `partner.<type>.read`; openable document only; hourly cap `staff_document_opens_per_hour`; writes `partner_document.opened`, which unlocks the staff storage read for 2 minutes. |
+| `admin_add_partner_note(uuid, text)` | — | X | — | | `partner.<type>.read`; never on your own application; 1–2000 chars; hourly cap over standalone notes (`staff_notes_per_hour`); audited without the text. |
+| `admin_audit_page(...)` | — | X | — | | `audit.read`; `staff.*`, `partner_application.*`, `partner_document.*` only (never patient actions); metadata values only for allow-listed keys. |
+| `staff_login_allowed(text)`, `register_staff_session(uuid, uuid, uuid)` | — | — | X | | Admin server only (send gate; staff session attestation after an admin-site email code). |
+| `staff_setting`, `partner_permission_key`, `verified_email`, `current_staff_session_id`, `staff_record_usable`, `staff_authorised`, `staff_lock`, `staff_actions_last_hour`, `staff_role_is_powerful`, `staff_holds_powerful_role`, `is_active_super_admin`, `staff_would_remove_last_super_admin`, `staff_reason_ok`, `audit_metadata_visible`, `staff_change_prelude`, `staff_change_actions`, `staff_require`, `staff_roles_json` | — | — | — | | Internal. |
+| `start_partner_document(uuid, text, text, int)`, `finalize_partner_document(uuid)`, `discard_partner_document(uuid, text)` | — | X | — | | Owner, editable application; caps counted from rows (hour/day per user: `rate_limited`; per application total and live per type: `too_many_files`). Finalize checks the stored object's declared type and size; idempotent. |
+| `partner_document_upload_allowed(text)`, `partner_document_readable(text)`, `partner_document_staff_readable(text)` | — | X | — | | Storage policy helpers (boolean only). |
+| `partner_staff_visible(...)`, `partner_allowed_transitions(...)`, `staff_cap_lock()`, `staff_action_cap(...)` | — | — | — | | Internal (A2). |
+| `partner_onboarding_open()`, `session_is_recent()`, `has_current_consent(...)`, `gstin_checksum_valid(text)`, `is_iso_date(text)`, `partner_type_details_ok(...)`, `partner_missing_sections(uuid)`, `partner_flush_section_audit(uuid)`, `partner_documents_missing(uuid)`, `partner_review_target_valid(...)`, partner trigger functions | — | — | — | | Internal. `ensure_self_profile` now also requires the patient role (INV-1). |
 | `write_audit(...)`, `has_current_terms(uuid)`, `current_session_id()`, `step_up_needed(...)`, `set_updated_at()`, `reject_mutation()`, `consents_guard()`, `sync_contacts_from_auth()` | — | — | — | | Internal; called only inside other functions or triggers. |
 
 ## Triggers

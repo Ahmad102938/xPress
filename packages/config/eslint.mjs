@@ -15,6 +15,8 @@ const commonIgnores = [
   ".next/**",
   ".next-auth/**",
   ".next-dev-fixtures/**",
+  ".next-partner-e2e/**",
+  ".next-admin-e2e/**",
   "out/**",
   "build/**",
   "next-env.d.ts",
@@ -62,15 +64,27 @@ export const libraryBoundaryRule = {
 
 /**
  * Flat config for a Next.js app (apps/*).
- * @param {{ ignores?: string[] }} [options]
+ * `restrictedImports` adds module names this app may never import (for example the partner app
+ * bans `@acurexpress/db/admin`, docs/specs/partner-t2-shared-auth.md §7). They are merged into the
+ * boundary rule, never replacing it.
+ * @param {{ ignores?: string[], restrictedImports?: { name: string, message: string }[] }} [options]
  */
-export function nextAppConfig({ ignores = [] } = {}) {
+export function nextAppConfig({ ignores = [], restrictedImports = [] } = {}) {
+  const boundary =
+    restrictedImports.length === 0
+      ? appBoundaryRule
+      : {
+          "no-restricted-imports": [
+            "error",
+            { paths: restrictedImports, patterns: [noAppImports, noDeepPackageImports] },
+          ],
+        };
   return [
     ...nextVitals,
     ...nextTs,
     prettier,
     shared,
-    { rules: appBoundaryRule },
+    { rules: boundary },
     globalIgnores([...commonIgnores, ...ignores]),
   ];
 }

@@ -1,265 +1,385 @@
-# Patient sign-in and sign-up (apps/web)
+# Partner onboarding (apps/partner): sign-up, business registration, approval gate
 
 - **Author:** Ahmad102938
-- **Date:** 2026-11-23
+- **Date:** 2026-11-26
+- **Review target:** `/Users/masum/Desktop/acurexpress/docs/specs/partner-onboarding.md`
+- **Mode:** BRAINSTORM (multi-lens Goldfish review)
+
+## Reviewer status
+
+| Reviewer                       | Lens                            | Status    |
+| ------------------------------ | ------------------------------- | --------- |
+| `egm-design`                   | Skeptical Architect             | completed |
+| `egm-codebase-details`         | Codebase Accuracy               | completed |
+| `egm-zoom-out`                 | Contrarian / YAGNI              | completed |
+| `egm-comprehension`            | Naive Reader                    | completed |
+| `egm-implementation-readiness` | Migration and Rollout Readiness | completed |
+| `egm-structural`               | Document Structure              | completed |
+| `egm-inventive-catalyst`       | Inventive Catalyst              | completed |
+
+Severity counts after deduplication: **10 blockers, 37 majors, 16 minors** (63 findings). The full list is in the "Findings table" at the end. In the table and in the text below, reviewers are named by short lens names: design, codebase, zoom-out, comprehension, readiness, structural, catalyst.
 
 ## Overview
 
-Patients sign in or sign up on the patient site through one shared panel: a side drawer on desktop, a bottom sheet on mobile, and the same component on a `/login` page.
+The spec turns the `apps/partner` placeholder into a working onboarding flow for medical shops, clinics and independent doctors. A partner signs in with the same Supabase Auth as patients and fills in a multi-step business form. They upload document scans straight from the browser to a private bucket, accept two versioned consents (agreement and listing), and submit. An HCQ reviewer then approves or rejects the application through a definer function that needs MFA. Approval grants a non-MFA `partner` role. That role carries no broad access: every partner policy checks ownership, and no patient table mentions it. All three apps share one database, so every schema change must keep the deployed patient app working.
 
-Methods:
+The decisions behind the design (P1 to P20) are fixed, and reviewers did not challenge them. The overall finding is that the security model is sound in principle: the database decides everything. The spec does not yet apply that principle everywhere, and it is not yet buildable without guessing. There are three groups of problems:
 
-- **Phone one-time code: the primary method** (Product Context §24). It is the default and comes first in the UI whenever it is enabled.
-- **Email one-time code (Brevo).** Configured now because DLT registration for SMS (MSG91) is still pending.
-- **Google**, as an additional option.
-
-The project is in development. `AUTH_METHODS` decides per environment which methods appear:
-
-- local: `phone,email,google`;
-- deployed environments: `email,google` until DLT is approved, then phone is added.
-
-**Consent** is collected on a **Finish sign-up** screen shown after the code or Google step, to anyone with no consent for the current Terms version. The screen has the required unticked "I am 18 or older and agree to the Terms of use and Privacy policy" box, the optional unticked marketing box and the name. It is saved through a database function that takes no version from the caller. The first screen has no checkboxes. The sign-in screens never reveal whether an account exists.
-
-Identity rules (owner decisions, v1):
-
-- Google and email are one identity: the same verified email through either resolves to one account.
-- Phone is a separate identity and is never linked automatically.
-- In Profile, a signed-in user can add a phone, add an email, or connect Google.
-- If that phone or email belongs to another account, the user sees "already in use" and nothing is merged. Supabase checks ownership before sending the code, so the add flows reveal that a contact is registered. This is an accepted v1 limitation, mitigated by rate limits.
-- A person with a phone account and a separate Google/email account has two accounts. There is no merge in v1.
-
-Data lives in a minimal identity slice on local Supabase: an `app_role` type, `profiles`, `user_roles` and an append-only `consents` table, with row-level security and exact grants.
-
-The value for patients: one quick, consistent way in that records consent properly and does not leak who has an account. The value for the team: a security base the booking, consultation and records work can build on.
+1. **Controls in the wrong place.** Rate limits, the recent sign-in check and upload caps sit in server actions. Anyone calling PostgREST, RPC or Storage directly with their own token skips them. The spec's own F5 states this rule.
+2. **Wrong statements about current code.** The service-role uses are undercounted. `requireRecentAuth` does not work the way §16 describes. The new rate-limit keys would share counters with existing web limits. A policy helper has no execute grant. The F2 fix silently drops the patient's marketing consent.
+3. **Missing build scaffolding.** There is no migration list, no deploy order, no rollback, no user journeys, and the brief the spec relies on is not in the repo. Five separable pieces of work are bundled into one spec.
 
 ## Analysis
 
-Seven independent reviewers (design, codebase details, scope, comprehension, implementation readiness, structure, inventive) examined the concept against the Product Context, SUPABASE.md, TESTING.md and the code. Their combined findings:
+### The main contradiction: "the database decides" against controls placed in the app
 
-**1. The concept contradicts the source documents in five places.**
+F5 says that whatever the server does with the user's token, the user can also do directly. The spec then puts several protections in server actions:
 
-- Product Context §24 and SUPABASE.md §12 say patients use phone OTP. The concept makes Google the default and only launch method, and adds email.
-- §24 names Resend or SES for email. The concept uses Brevo.
-- §24 names Upstash for rate limiting.
-- Decision D4 requires every outside data processor to be listed and India-hosted. Google, Brevo, MSG91 and Turnstile are not listed.
-- None of the decisions D0–D20 covers the identity rules.
+- all five per-user rate limits in §12;
+- `requireRecentAuth` before submit in §16;
+- the per-type document cap, which counts only documents that are not soft-deleted.
 
-The design document must therefore carry a proposed decision D21 for the project lead to apply. It cannot be approved before that.
+Five reviewers flagged this independently (design, catalyst, zoom-out, comprehension, structural).
 
-A separate product risk: Google blocks sign-in inside in-app browsers (WhatsApp, Instagram, Facebook). A Google-only launch locks out many tier-2 and tier-3 users who open links from those apps.
+The worst result is in PO-44. One confirmed account can loop start, upload 5 MB and discard directly against Storage. Each discarded object is kept under P6, so storage grows without limit. Separately, direct PATCH calls can fill the append-only `audit_log`, which no one can ever clean up.
 
-**2. Several Supabase behaviours break the concept as written.**
+The catalyst lens offers a way out it calls **self-service counting**: put each limit inside the definer function that changes the state, and count rows that already exist. For example, `start_partner_document` counts every `partner_documents` row for the application, deleted ones included, plus the rows created in the last hour. Two limits are already bounded by the schema and can simply go:
 
-- **Accounts are created when a code is sent, not when it is verified.** An "on new user" trigger would create a profile and a patient role for every mistyped or abused number. "Email verified before account creation" cannot hold, and "new account" cannot be detected from creation. The profile and role must be created only when the email or phone becomes confirmed (OAuth users arrive confirmed). Or unconfirmed rows need a cleanup job.
-- **Anyone can call Supabase's code endpoints directly with the public key.** That skips our server actions, rate limits, captcha and consent cookie. Abuse controls must sit inside Supabase itself:
-  - its captcha, required whenever phone is on;
-  - its own rate limits;
-  - a Send-SMS hook that only allows +91 numbers and checks a database limiter (needed anyway, because MSG91 is not built in);
-  - the phone and email providers switched off in the hosted project when `AUTH_METHODS` leaves them off.
-- **Supabase's per-IP limits may count Vercel's server IP for all users.** Session refreshes alone could exceed the limits at a few thousand users, with mass errors and logouts. This must be checked, and refreshes kept to requests that actually carry a session cookie.
-- **Session cookies are not httpOnly or secure by default** in our version of `@supabase/ssr`. Our server and middleware helpers must set this explicitly, and auth calls then happen on the server only.
-- **Supabase reports a wrong code and an expired code the same way,** and has no per-code attempt counter. Either show one "invalid or expired" message, or track it in the app. "Too many attempts" needs an app-side counter.
-- **Code settings need changing:**
-  - email templates must send only the code, never a link;
-  - expiry should be about 10 minutes, not 1 hour;
-  - the resend interval should match the 30-second timer;
-  - the local email quota of 2 per hour is too low for testing.
-- **Manual identity linking is off** in `config.toml`. The callback must tell a "connect Google" flow from a sign-in, and handle "already linked", cancellation and unlinking.
-- **Two sign-in flows can overwrite each other's PKCE verifier** unless the callback uses Supabase's flow id. Mixing localhost and 127.0.0.1 also loses the verifier, and the redirect allow-list in `config.toml` is wrong today (https on 127.0.0.1, no port 3100 for tests).
-- **Adding a phone puts it in a pending field until it is verified.**
-  - The "already in use" error codes are `phone_exists` and `email_exists`.
-  - A race (user A has a pending number, user B confirms it first) must fail cleanly for A.
-  - Automatic linking only works on confirmed emails. If a phone user's added email is still pending when they use Google with it, Supabase quietly creates a second account. Both orders must be tested.
+- `create` is capped by the P12 partial index;
+- a repeat `submit` changes nothing.
 
-**3. Consent: the core contradiction.** Consent is asked before the method, yet recorded only for new accounts. With no enumeration, the server cannot know in advance who is new. So every returning user ticks a box that is thrown away (including marketing). The cookie must also survive the code round trip and the Google redirect, and can be lost in in-app browsers. All reviewers converged on a **server-side consent gate**:
+Sign-up limits before a user has a token are better handled by Supabase Auth's own captcha and rate limits. After these changes, F1's question to the owner (O1) gets much smaller. The partner app may need the service role only for email step-up, and possibly for the OTP limiter it inherits.
 
-- "needs consent" means the user has no granted terms row for the current document version;
-- it is checked at one point after every sign-in and on every protected request;
-- until consent is given, the session reaches only the consent, name and sign-out steps.
+### Service-role scope is undercounted
 
-The ticked box then becomes, at most, a hint that saves a step. A simpler option drops the cookie entirely: one "Finish sign-up" screen with the 18+/Terms box, the marketing box and the name field. That removes the signing secret, the forgery risk and the new-account detection.
+F1 says the service role key appears in exactly one module, the limiter. That is not true. `apps/web` also calls `completeStepUpServer`, a service-role call, on every email-code verify (`apps/web/src/features/auth/actions.ts:19`, `packages/db/src/admin.ts:7-12`). If the partner app reuses the OTP actions, it inherits that call. Other possible uses:
 
-Further consent findings:
+- O2-B adds a service-role finalise;
+- if the landing page reads `app_settings`, that is another use, because `anon` has no read access to that table.
 
-- **Forgery.** "Users insert their own consent rows" lets anyone post a forged row with any version. Consent must be recorded only through a database function that takes no version or source from the caller.
-- **Erasure.** An append-only table plus cascade-delete blocks account erasure. The design must choose how consent rows survive deletion.
-- **Placeholder documents.** Rows recorded against placeholder legal versions can never be corrected, so production sign-up must stay off until HCQ supplies real Terms and Privacy versions.
+Three reviewers flagged this (codebase, catalyst, readiness). The owner should decide O1 against the full list. `docs/SUPABASE.md` §8 rule 9 forbids the service role in user request paths, so each use needs a stated reason.
 
-**4. One user table is shared by the patient, partner and admin apps.** Two consequences:
+### F2 is right that there is a problem, but its fix is incomplete
 
-- A blanket "new user gets the patient role" trigger gives staff accounts a patient role.
-- Automatic linking lets a Google sign-in on the patient site, with a doctor's or admin's email, land in that staff account without its MFA.
+All reviewers who checked confirmed the core claim: the `finish_signup` early path returns before it grants `patient` (`supabase/migrations/20261124092147_patient_profiles.sql:791-794`). Six reviewers found a second gap the spec does not mention. The same early return also skips the marketing consent insert (lines 831-837). A partner-first user who later finishes sign-up on acurexpress.com would have their marketing choice silently dropped.
 
-Who gets the patient role, and whether staff may use the patient site, must be decided. Staff-role checks must require MFA level. A failing sign-up trigger blocks sign-up in all three apps, so it must be minimal, must never throw, and needs a fix-forward plan.
+Reviewers proposed three different ways to close the gate gap (see "Contradictions between reviewers"). The deploy-risk point is shared: as written, F2 needs a web deploy, and a gate that fails closed on version skew would send every patient into a Finish sign-up loop. A further risk is that `finish_partner_signup` could rename an existing patient's own patient profile. That happens if it copies the `on conflict do update set full_name` upsert, because the `profiles_mirror_name` trigger copies the name across.
 
-**5. Data model details.**
+### File-trust attestation (F5 / O2)
 
-- **Role list.** The nine-role list will grow (G6, G18), and enum values cannot be removed, so the role model needs a deliberate choice.
-- **`profiles` email and phone columns** will drift from the real values after changes. Drop them, or copy only confirmed values with a trigger.
-- **Profile updates.** Allowed only on name, language and avatar, with checks.
-- **Audit log.** SUPABASE.md puts it in the foundation migration; include it or state why not.
-- **Auto-grant is on locally.** Contrary to the brief, `auto_expose_new_tables` is commented out in `config.toml`, so it defaults to on. It must be turned off or grants revoked.
-- **Rate limiting.** In-memory limiting does not work on Vercel. A database limiter stores hashed keys only.
+All five reviewers who examined O2-A said a Vault-held HMAC is the heaviest option and protects little in this task, for four reasons:
 
-**6. Repo and Next.js 16 integration.**
+- the size can already be checked in SQL from `storage.objects.metadata`;
+- a magic-byte check is weak against an attacker (a `%PDF-` prefix or a polyglot file passes);
+- no staff member opens any file in this task;
+- the malware scan (F7) is the real defence.
 
-- **CI.** Wiring session refresh into the proxy breaks every end-to-end test, because the Supabase environment variables are missing there. CI needs a local Supabase stack or a "no Supabase" mode.
-- **Callback route.** `/auth/callback` would get a locale prefix from next-intl unless placed or excluded on purpose.
-- **Static pages.** A header that reads cookies makes every public page dynamic. The user menu must be an isolated dynamic part so Home stays static.
-- **Login URL form.** `/login?next=` already exists (footer links, doctor cards). One form should be kept and reused.
-- **Stub pages.** The stubs for login, appointments and account must be removed and replaced by guarded pages.
-- **zod placement.** apps/web has no zod, so schemas belong in packages/core.
-- **UI primitives.** Sheet, checkbox and code input must be built on the existing radix-ui, or a new dependency approved.
-- **Environment variables.** New ones must be added to `turbo.json`, or builds won't see them.
-- **Local-only commands.** The checkout is linked to a remote Supabase project, so every database command must be explicitly local.
+The catalyst lens proposes splitting the step in two:
 
-**7. Observability.** There is none today. Auth is the first feature where one failure blocks every sign-up. It needs:
+- an owner-callable finalise that takes no claims and checks only what SQL can verify;
+- a separate `service_role`-only verifier, for example an Edge Function, that records `verified_mime` and later becomes the malware scanner.
 
-- a server logger that strips codes, phones, emails, tokens and return paths;
-- error-report scrubbing;
-- outcome counts per method;
-- an SMS volume and cost alert, which is the practical SMS-pumping detector;
-- a short runbook.
+Under this design the service role moves out of the partner app's request path. Its costs are an asynchronous "checking" state and one more operational piece. If the owner keeps O2-A, readiness says the HMAC must cover the object's content (its eTag or a hash), `pgcrypto` must be enabled and schema-qualified, the secret must be seeded for local and CI, and finalise must fail closed when the secret is missing.
 
-**8. Gaps.**
+### PAN
 
-- Name step rules, and when it shows (whenever the name is empty).
-- +91-only phone input, the strongest pumping defence.
-- `AUTH_METHODS` checked on the server.
-- Masking formats.
-- Missing states: SMS not delivered, offline, two tabs, cancelled at Google, missing verifier, captcha failure.
-- Sign-out scope.
-- Constant-time responses on send.
-- Next steps for "already in use".
-- Reword "phone is never merged" to "phone sign-in never links automatically".
-- Recycled Indian phone numbers: a new SIM owner could enter an old patient's account. Add a step-up check, or record it as an accepted risk.
+The spec treats `pan` as a write-only column. Two reviewers say that protection is weak in two ways:
 
-**Ideal Final Result.** Supabase owns codes, sessions, linking, captcha and endpoint abuse limits, so how a request arrives doesn't matter. The app owns only:
+- A GSTIN contains the holder's PAN (characters 3 to 12), and `gstin` stays readable in plain text (design).
+- A CHECK constraint failure puts every column value, PAN included, into the Postgres log through `DETAIL: Failing row contains (...)` (codebase).
 
-- method configuration checked on the server;
-- one return-path sanitiser;
-- one consent-and-name gate enforced by the database against real document versions;
-- display.
+Design also notes that P2 says "no ID number field", yet §5.2 adds a PAN number column. The owner should confirm the column is wanted at all.
 
-Public pages stay static. No table holds an unverified contact. New methods plug into the same gate.
+The catalyst lens offers a transform it calls **asymmetric write-only**. A BEFORE trigger encrypts PAN with a public key held in the database, keeps `pan_last4` and a keyed `pan_hash`, and sets the plain value to null. The private key lives only in the admin app. With this design, no database dump can reveal PAN, and it avoids the two-step migration §10 defers.
 
-**Claims still to verify on a local stack:**
+### Build readiness and document structure
 
-- that users are created at send time;
-- per-IP behaviour for server-side calls;
-- automatic linking with an unconfirmed email user;
-- captcha on verify;
-- which email template new and existing users receive.
+Readiness and structural agree that an engineer cannot build this spec without guessing:
+
+- "Step 2", "Step 3" and "Step 8" are referenced but never defined.
+- Only "migration 1" is named.
+- The places that create the `legal_versions` rows, the `app_settings` rows, the bucket and the `has_role` change are not assigned.
+- There is no rollback for any step.
+- The component and e2e tests are "as in the brief", which is not in the repo.
+
+Comprehension adds that "owner" means both the project owner and the applicant, sometimes in the same paragraph. It also notes that the identifier lists implementers must type (doc_types, section keys, error keys) are never written out.
+
+Zoom-out goes further: the spec is really five tasks, each with its own risk to the deployed patient app (see "Key Decisions & Staging").
+
+### Scope
+
+Zoom-out says about a third of the schema has no caller until the admin app exists:
+
+- `partner_review_notes`;
+- `reviewer_partner_pan`;
+- the suspend and restore transitions;
+- the reviewer API signature of `review_partner_application`.
+
+It also argues for cutting or deferring:
+
+- `partner_status_history`, which duplicates `audit_log`;
+- the auto-resolve machinery for review items, which `review_round` scoping can replace;
+- the Maps pin;
+- the storage path change;
+- the speculative columns.
+
+Design argues the opposite on the review path (see Contradictions).
+
+### Ideal Final Result (catalyst)
+
+The partner app holds only the anon key and the user's JWT. Every rule (format, completeness, rate, size and state) runs inside the definer functions and triggers, which are the only write paths, so calling the API directly cannot skip any rule. Settings live in the database, and TypeScript reads them or is generated from them. The only trusted actor outside the database is one verifier pipeline: it checks file contents now and runs the malware scan later.
+
+### Findings grouped by target section
+
+| Target section                         | Findings (ids)                                                |
+| -------------------------------------- | ------------------------------------------------------------- |
+| Whole document / structure             | PO-01, PO-02, PO-03, PO-04, PO-05, PO-06, PO-07, PO-08, PO-09 |
+| §3 owner decisions (consequences only) | PO-10, PO-11, PO-12, PO-13, PO-14                             |
+| §4 F1 / O1                             | PO-15, PO-16, PO-17                                           |
+| §4 F2                                  | PO-18, PO-19, PO-20, PO-21                                    |
+| §4 F3                                  | PO-22                                                         |
+| §4 F4 / O7                             | PO-23, PO-24                                                  |
+| §4 F5 / O2                             | PO-25, PO-26                                                  |
+| §4 F6                                  | PO-27                                                         |
+| §4 F8 / O4                             | PO-28                                                         |
+| §4 F9                                  | PO-29                                                         |
+| §5 data model                          | PO-30, PO-31, PO-32, PO-33, PO-34                             |
+| §6 state machine                       | PO-35                                                         |
+| §7 functions                           | PO-36, PO-37, PO-38, PO-39, PO-40                             |
+| §8 RLS and grants                      | PO-41                                                         |
+| §9 storage and upload flow             | PO-42, PO-43, PO-44, PO-45, PO-46                             |
+| §10 PAN / O3                           | PO-47, PO-48                                                  |
+| §11 audit and observability            | PO-49, PO-50                                                  |
+| §12 rate limits                        | PO-51, PO-52, PO-53                                           |
+| §13 checklist config                   | PO-54, PO-55                                                  |
+| §14 shared auth / O6                   | PO-56                                                         |
+| §15 routing                            | PO-57                                                         |
+| §16 UI notes                           | PO-58                                                         |
+| §17 tests                              | PO-59                                                         |
+| §18 manual steps                       | PO-60, PO-61                                                  |
+| §19 O5 orphans                         | PO-62                                                         |
+| Repo docs and comments                 | PO-63                                                         |
+
+### Contradictions between reviewers
+
+1. **How to close the F2 gate gap (PO-19).**
+   - Catalyst and design: redefine `my_auth_state().has_profile` to mean "profile exists and the patient role is held". This needs no web deploy.
+   - Codebase: expose `has_self_profile` instead of `has_patient_role`, because a self profile is what the patient pages actually need.
+   - Readiness: keep `has_patient_role`, but have the web gate treat a missing key as satisfied, so version skew fails open, plus a pre-flight data query.
+     These are alternatives, not additions. The owner should pick one.
+2. **Reviewer-side machinery (PO-40).**
+   - Zoom-out: defer `review_partner_application`, `reviewer_partner_pan`, `partner_review_notes` and the suspend/restore transitions to the admin-app task, and let `docs/dev-approve-partner.sql` set status and role directly.
+   - Design: without a reviewer path, production applications sit in `submitted` forever, so either gate the partner launch on the admin task or add an audited break-glass function.
+   - Readiness: the dev script should go through the real function with simulated aal2 claims, not bypass it.
+3. **Storage path (PO-23).**
+   - Zoom-out: keep the existing `<owner_id>/<uuid>.<ext>` convention. No `storage.ts` regex change and no O7.
+   - Readiness and codebase: accept the brief's path and specify the exact per-bucket regex and signed-upload wrapper.
+4. **Per-user rate limits (PO-16).**
+   - Zoom-out: drop all five.
+   - Design: move all of them into the database.
+   - Catalyst: drop `create` and `submit` (already bounded by the schema), move `upload` into a SQL row count, and treat sign-up per IP as UX only.
+5. **O2 attestation (PO-25).**
+   - Author: option A.
+   - Zoom-out: option B or C.
+   - Design: C plus a scan job.
+   - Catalyst: a split owner finalise plus an asynchronous verifier.
+   - Readiness: keep A only with hardening.
+6. **Whether the F6 verification blocks Step 2 (PO-27).**
+   - Catalyst: non-blocking, because "no `pending_check` at submit" already means a late upload can only create an orphan.
+   - Readiness: a required, recorded Step 0 gate.
+7. **Orphan objects (PO-62).**
+   - Codebase: add a read-only service_role lookup `partner_orphan_objects()`.
+   - Zoom-out: say "no action now" and drop the wording "listed for cleanup".
+8. **`type_details` validation (PO-30).**
+   - Zoom-out: validate strictly only at submit.
+   - Design: use a trigger rather than a CHECK that calls a function.
+   - Catalyst: generate a JSON Schema from zod (`z.toJSONSchema`) and check it with `pg_jsonschema`, which needs owner approval for the extension.
+   - The spec itself (F5) asks the database to enforce every format rule on every write.
+9. **Severity differences.**
+   - Design rated the rate-limit counter collision (PO-51) major; codebase rated it blocker. It is kept as a blocker.
+   - Comprehension rated the P8 config gap (PO-10) blocker; four others rated it major. It is kept as a blocker, because it contradicts a fixed decision.
 
 ## Goals vs. Non-Goals
 
-- **In-Scope Goals:**
-  - Identity schema (foundation and identity migrations), row-level security and exact grants in the same migration, pgTAP allow and deny tests, the RLS matrix document, consents added to the append-only rules.
-  - Session refresh in the proxy, with httpOnly and secure cookies, only for requests that carry a session, and failing open when Supabase is down.
-  - Google sign-in through a correctly routed `/auth/callback` that is aware of the flow id.
-  - A server-side consent and name gate, recorded through a database function, with document versions held in the database.
-  - A tested `next` sanitiser in packages/core, and one login URL form.
-  - A guarded `(patient)` area with `/appointments` and `/account` placeholders.
-  - A signed-in user menu that keeps public pages static, and POST sign-out.
-  - `AUTH_METHODS` parsed in packages/core and enforced on the server.
-  - Email and phone codes working locally (test numbers, mail catcher), with Supabase-level abuse controls designed and in place before either is switched on remotely.
-  - Closed error contracts and a Supabase error-code mapping.
-  - A redacting logger and outcome events.
-  - A local Supabase stack in CI so the full Definition of Done can pass.
-  - Profile: add phone, add email, connect Google (owner decision: in this task).
-- **Out-of-Scope Non-Goals:**
-  - Staff, partner and admin sign-in.
-  - Account merging (self-serve or support) and account switching.
-  - Family or guardian accounts.
-  - Account deletion, data export and the correction workflow.
-  - Real legal text. Production sign-up stays off until it exists.
-  - Real Profile and Appointments content.
-  - Native app sign-in, passkeys and passwords.
-  - Changing an existing email.
-  - Unlinking identities.
-  - Re-consent on a version change, unless the owner chooses it.
-  - In-memory rate limiting.
-  - Captcha checked in both Supabase and the app.
+- **In-scope goals (from the target, unchanged):**
+  - partner tables with RLS, grants and pgTAP tests;
+  - definer functions for every state change;
+  - the private `partner-documents` bucket;
+  - the `partner` and `partner_reviewer` roles;
+  - the `partner_agreement` and `partner_listing` consents;
+  - the shared per-type checklist;
+  - shared auth for both apps;
+  - the F2 patient-app compatibility fix;
+  - a local/staging dev approval script.
+- **Reviewers propose these additions to the goals:**
+  - a migration list, a release order and a rollback for each step (PO-01);
+  - written user journeys (PO-05);
+  - every per-user limit and cap enforced in SQL (PO-16, PO-44);
+  - an explicit error-key list and identifier appendix (PO-08);
+  - partner structured logging (PO-50);
+  - a way for an applicant to withdraw an application or change its type (PO-35).
+- **Out-of-scope non-goals (from the target, unchanged):** admin review UI, payout or bank details, fees, schedules, roster, inventory, earnings, assisted onboarding, the Verified badge, payments, a document deletion job, malware scanning (TODO and gate only).
+- **Reviewers propose moving these to non-goals (owner to decide):**
+  - reviewer-only objects with no caller in this task (PO-40, contested by design);
+  - `partner_status_history` (PO-31);
+  - auto-resolution of review items (PO-38);
+  - the Maps pin and loader (PO-28);
+  - the speculative columns, the review-queue index and the `logo` doc type (PO-33);
+  - the document states `accepted` and `rejected` (PO-34).
 
 ## Alternatives Weighed
 
-- **Consent capture.**
-  - Signed cookie plus a server gate: fewer clicks, but a secret and a cookie lifecycle to manage.
-  - Gate only, with one "Finish sign-up" screen: no cookie, no forgery surface; one extra screen.
-  - A Supabase before-user-created hook: rejected by reviewers as the main mechanism, because it cannot see Google sign-ups.
-- **Consent insert path.** A user insert under RLS: rejected, forgeable. The service role: rejected, SUPABASE.md §8 rule 9 forbids it for a user's own request. A parameterless database function: preferred.
-- **Profile creation.**
-  - On user insert: rejected as written, creates junk rows at code-send time.
-  - On confirmation.
-  - Lazily at the first authenticated gate.
-- **Patient role grant.** In the trigger for everyone: staff get the patient role. From the web "Finish sign-up" step. From server-set app metadata.
-- **Role model.** A nine-value enum. A minimal enum grown as needed. A roles lookup table (matches SUPABASE.md §7).
-- **Rate limiting.**
-  - In-memory: rejected, doesn't work on Vercel.
-  - Supabase built-ins, captcha and an SMS hook calling a database limiter.
-  - A Postgres limiter for app-side limits.
-  - Upstash: a new dependency, needs approval.
-- **Captcha.** Supabase-level: enforced at the endpoint, but applies to all three apps. App-level: bypassable through the public key.
-- **Entry points.** Drawer, bottom sheet, `/login` and `?login=1`. `/login` only. A Next.js intercepting route over `/login`.
-- **Launch methods.** Google-only: cheapest, but blocks in-app browsers. Google plus phone: matches §24, waits for DLT. All three behind config: owner's choice.
-- **Wrong versus expired code.** One message, or tracking send time in the app.
-- **Profile email and phone.** Drop them and read from auth, or a sync trigger for confirmed values.
-- **"In use" on add flows.**
-  - Reveal after proving control: rejected by the owner, because it needs a separate verification and SMS service.
-  - The accepted limitation with rate limits: chosen.
-- **Testing Google.** Mocked code exchange plus a redirect check; a local Keycloak provider; a scripted manual check on staging.
-- **User check in the proxy.** `getUser()` on every navigation, or `getClaims()` in the proxy and `getUser()` in actions and pages.
-- **Email vendor.** Brevo (owner's choice, needs a D4 review) or Resend/SES (§24).
-- **Owner decisions taken during clarification:**
-  - Separate accounts for phone versus Google/email are acceptable in v1.
-  - Our own verification service for add-phone/add-email: rejected by the owner; Supabase's "in use" check is accepted.
-  - Deferring the Profile contact features: rejected by the owner; built in this task.
+Recorded in the target (§21) and rejected by the author or owner:
+
+- Typed child tables for each partner type. Rejected by the author: three extra tables, three sets of RLS and tests, and a join on every read, for about six fields each. Reviewers agree. Copying the approved values into typed tables at approval is the right end state.
+- A definer function for each section save. Rejected by the author: column grants plus CHECKs plus an audit trigger give the same guarantees with less code.
+- Routing uploads through a server action. Rejected by the owner because of the Vercel 4.5 MB body limit (P18).
+- A generic `partner` role with MFA, or reusing `shop_partner`, `clinic_admin` or `doctor`. Rejected by the owner (P13, P14).
+- Listing consent inside the agreement. Rejected by the owner (P20).
+- An anon-callable rate limiter. Rejected by the author: anyone could fill `rate_limits` with junk keys.
+- Trusting server-reported file checks in an owner-callable RPC. Rejected by the author (F5).
+
+Proposed by reviewers in this round, not yet decided:
+
+- **Per-user limits inside the definer functions, counted from existing rows** (catalyst, design), instead of server-action limits that call the service-role limiter.
+- **Redefining `has_profile`** (catalyst, design), **`has_self_profile`** (codebase), or **a gate that fails open on a missing key** (readiness), in place of F2(a) as written.
+- **O2-B or O2-C** (zoom-out, design), or **a split finalise plus an asynchronous verifier** (catalyst), instead of the Vault HMAC (O2-A).
+- **Asymmetric `pgp_pub_encrypt` of PAN in a BEFORE trigger** (catalyst), or **dropping the PAN number field** (design, citing P2), instead of a plain write-only column.
+- **A JSON Schema generated from zod and checked with `pg_jsonschema`** (catalyst), or **strict validation only at submit** (zoom-out), instead of a hand-mirrored CHECK function.
+- **Scoping review items by `review_round`** (zoom-out), instead of automatic `resolved_at` resolution through a trigger.
+- **Relying on `audit_log`** (zoom-out), instead of a separate `partner_status_history` table.
+- **A server-only `@acurexpress/db/auth` subpath** (zoom-out), instead of a new `@acurexpress/auth` workspace package (O6).
+- **Keeping the `<owner_id>/<uuid>.<ext>` storage path** (zoom-out), instead of the brief's `{application_id}/{doc_type}/{uuid}.{ext}`.
+- **Merging consent recording into `submit_partner_application`** (zoom-out), instead of a separate `record_partner_consents` RPC.
 
 ## Key Decisions & Staging for Next Steps
 
-**Owner decisions after the Goldfish review (2026-11-23):**
+### Decisions the owner or project lead needs to make before the spec is revised
 
-- **Methods and order.** Phone OTP stays primary and the UI default, as in §24. Email OTP (Brevo) is configured now as the interim method while DLT is pending; Google is extra. Deployed environments use `email,google` until DLT is approved, local uses all three, and phone is listed first whenever enabled.
-- **D21 is an addition, not a replacement.** The design document carries a proposed D21 adding email (Brevo) and Google as further patient methods, the D4 processor entries (Google, Brevo, MSG91, Cloudflare Turnstile) and the identity rules. The project lead applies it. The email vendor (Brevo instead of the Resend/SES named in §24) and the rate-limit store are part of D21.
-- **Consent: gate only (alternative A1-b).** One Finish sign-up screen after authentication collects the 18+/Terms box, the optional marketing box and the name, for anyone without consent for the current Terms version. It is recorded by a parameterless database function, and the session can reach nothing else until consent is given. There is no pre-auth checkbox, no consent cookie and no signing secret.
-- **In-app browsers.** Google blocks in-app browsers. This is a risk only for a Google-only period; since email (and later phone) are available, there is no blocker for development.
+1. **Split the work (PO-02).** Zoom-out proposes this order, each part with its own approval and PR:
+   - T1: the F2 compatibility migration plus the web gate change. It is small, and the patient app needs it anyway.
+   - T2: auth extraction, with no schema change.
+   - T3: partner schema, functions and RLS for draft, submit and status.
+   - T4: the bucket, upload and finalise.
+   - T5: the partner UI.
+2. **O1 re-scoped (PO-15, PO-16).** Decide service-role use against the full list (limiter, email step-up, an optional O2-B finalise, an optional landing-page settings read), after per-user limits move into SQL.
+3. **The F2 approach (PO-18, PO-19).** Pick one of the three gate fixes. In every case, the early path must also record the marketing consent.
+4. **O2 (PO-25).** Choose among A (hardened), B, C, or the split-verifier design.
+5. **O3 and the PAN field (PO-11, PO-47, PO-48).** Confirm whether a PAN number is collected at all, given P2. If it is, decide how `gstin` is treated and whether to encrypt now.
+6. **The production review path (PO-40).** Either gate the partner app's production launch on the admin review task and malware scanning, or add an audited break-glass function.
+7. **Where runtime settings live (PO-10).** Store the GSTIN-required flags and the document caps in `app_settings`, and confirm that a one-row migration with no app deploy satisfies P8's "without a code change".
+8. **Scope cuts (PO-28, PO-31, PO-33, PO-38).** Decide on the Maps pin, the history table, auto-resolve and the speculative columns.
+9. **The D-number for the decision block (PO-07).** `docs/specs/auth.md` already proposes D21, so this spec should propose the next free number.
 
-Remaining blocking items for the design document (owner choices made above are no longer open):
+### Changes to carry into the revised spec (no decision needed)
 
-Blocking (must be settled before the design document can be approved):
+- Add a glossary (applicant vs project owner, editable, live document, active application, HCQ, proxy), an identifier appendix (doc_types, section keys, error keys, `app_settings` keys, audit actions) and a Related Documents block (PO-04, PO-07, PO-08).
+- Add "Migrations and release order":
+  - the six migrations: M1 enum values; M2 web compatibility; M3 tables and RLS; M4 functions; M5 bucket and policies; M6 seeds;
+  - a numbered deploy order with a smoke check;
+  - a rollback sketch for each migration;
+  - Step 0 checks on Supabase behaviour (PO-01, PO-27).
+- Fix the factual errors:
+  - service-role count (PO-15);
+  - `requireRecentAuth` description (PO-58);
+  - §14's list of what moves (PO-56);
+  - the "next-path allowlist" (PO-56);
+  - the F9 precedent (PO-29);
+  - the F4 quote (PO-24);
+  - `consents_guard` is not a definer function (PO-63).
+- Give each limit its own `KeyKind` (PO-51).
+- Grant execute on policy helpers to `authenticated` (PO-36).
+- Reorder the upload flow so downscaling happens before `start` (PO-42).
+- Add `deleted_at is null` to every `pending_check` predicate (PO-45).
+- Restrict the section-audit trigger to `after update of <owner columns>` (PO-38).
+- Read `partner_applications` only with explicit column lists (PO-41).
+- Log only error codes (PO-48).
+- Add `drug_licence_issuing_authority` per D1 (PO-12).
 
-1. **Proposed D21.** Patient methods and launch order, email vendor, rate-limit store, D4 processor entries, and the matching SUPABASE.md §12 change. Applied by the project lead.
-2. _(Settled: phone primary, email interim, Google extra.)_
-3. **Consent design.** _(Settled: gate only.)_ Still to define: what declining or closing the Finish sign-up screen does.
-4. **Consent recording.** Only through a parameterless database function, with versions in the database, and client write rights revoked.
-5. **Consent retention when an account is erased.**
-6. **Placeholder legal versions.** Production sign-up stays off while they are placeholders.
-7. **When the profile and role are created.** On confirmation, or lazily. Plus cleanup of unconfirmed users and stale pending contacts.
-8. **Abuse controls inside Supabase.** Captcha, an SMS hook allowing only +91 with a limiter, and unused providers switched off remotely.
-9. **Client IP for server-side Supabase calls,** and the refresh strategy.
-10. **Explicit cookie options and session lifetime.**
-11. **Code error behaviour.** Wrong versus expired, the attempt counter, one error list.
-12. **Patient role versus the shared user table.** Staff on the patient site; MFA level in staff checks.
-13. **Trigger safety and its fix-forward plan.**
-14. **CI with a local Supabase stack,** and the Google test approach.
-15. **Document structure.** One spec with separately approved parts, or three specs: database foundation; auth core; Profile contacts and linking.
+## Findings table
 
-Important (must be in the document):
+Severity: B = blocker, M = major, m = minor.
 
-- the `config.toml` auth settings;
-- the migration plan (including the audit log) and the role model;
-- profile columns and grants;
-- the Profile flow ordering, races and linking tests;
-- routing, the callback location and static pages;
-- the `next` sanitiser test corpus;
-- PKCE flow id;
-- the `AUTH_METHODS` contract and environment variables;
-- observability;
-- the threat table with residual risks and an acceptor;
-- new dependencies (approval needed);
-- marketing consent for returning users and withdrawal;
-- normalisation and name rules;
-- the recycled-number risk;
-- remote rollout order, with every database command marked local.
+| id    | severity | target section                         | finding                                                                                                                                                                                                                                                                                                                                                                                                        | proposed fix                                                                                                                                                                                                                                                                                                                                                                                                                                     | reviewers                                                        |
+| ----- | -------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| PO-01 | B        | Whole doc; §5.1, F2, F6, §8, §14, §17  | No implementation plan, migration list, deploy order or rollback. "Step 2/3/8" are referenced but never defined. Only "migration 1" is named, and the places that create `has_role`, the `legal_versions` and `app_settings` rows and the bucket are not assigned.                                                                                                                                             | Add "Migrations and release order": M1 enum values; M2 web compatibility; M3 tables and RLS; M4 functions; M5 bucket and policies; M6 seeds. Add a numbered deploy order (M1-M2 to staging then prod, web deploy, smoke check, M3-M6, secrets, partner env, go-live), a rollback migration sketch for each step, Step 0 verification with recorded results, a target-files list and a verification plan.                                         | structural, readiness, zoom-out                                  |
+| PO-02 | B        | Whole doc; §2, §14                     | One spec bundles about five separable tasks, each with its own risk to the deployed apps/web.                                                                                                                                                                                                                                                                                                                  | Split into T1 F2 fix, T2 auth extraction, T3 schema and functions, T4 documents, T5 UI. Each gets its own approval and PR.                                                                                                                                                                                                                                                                                                                       | zoom-out, structural                                             |
+| PO-03 | B        | §2, F4, F8, §9, §17                    | The spec depends on "the brief", which is not in the repo. Component and e2e tests, the forbidden-words rule and the step numbering cannot be read.                                                                                                                                                                                                                                                            | Commit and link the brief, or copy the parts the spec relies on into it.                                                                                                                                                                                                                                                                                                                                                                         | structural, comprehension                                        |
+| PO-04 | B        | Whole doc (F1, F5, §6, §17)            | "Owner" means both the project owner who approves the spec and the applicant (`owner_user_id`), sometimes in one paragraph.                                                                                                                                                                                                                                                                                    | Add a §0 glossary. Use "applicant" and "project owner" throughout.                                                                                                                                                                                                                                                                                                                                                                               | comprehension                                                    |
+| PO-05 | M        | Top of doc, §16                        | No Problem section and no user journeys. Flows such as patient-adds-partner (P16), needs_changes resubmit, rejection then restart, and a partner-only user on acurexpress.com are never written end to end.                                                                                                                                                                                                    | Add 6-9 journeys that name the routes (§15), functions (§7) and transitions (§6). Reuse them as the e2e list.                                                                                                                                                                                                                                                                                                                                    | structural                                                       |
+| PO-06 | M        | §4, §7, §9, §18, §19                   | The rules for F2, F4, F6 and F8 are stated only in the Findings section (§7 just says "F2 changes"). Text that depends on O1-O3 is spread across sections.                                                                                                                                                                                                                                                     | Move the rules into §7, §9 and the config/UI sections. Make §4 a short conflict-decision-pointer list with `###` headings. Add a "decision impact" column to §19, or resolve O1-O3 before approval.                                                                                                                                                                                                                                              | structural                                                       |
+| PO-07 | M        | §2, §5.3, F8, §13, §19, §22            | D-numbers are not linked to Product Context §22. The proposed "D21" collides with the D21 already proposed in `docs/specs/auth.md:618`.                                                                                                                                                                                                                                                                        | Add a Related Documents block and write references as "Product Context D1". Propose the next free D-number.                                                                                                                                                                                                                                                                                                                                      | structural, comprehension                                        |
+| PO-08 | M        | §5.1, §5.4, §5.6, §7, §13              | Identifier lists are never written out: doc_types, section keys, the "closed" error key list, `app_settings` keys. Two engineers would choose different strings, and the UI cannot map errors.                                                                                                                                                                                                                 | Add an appendix table per partner type (section_key, columns, doc_type, required/condition, MIME, expiry). Add `raise_partner_error` with a listed key set and a `PARTNER_APPLICATION_ERROR` mapper in core. Decide whether submit returns a structured list of what is missing.                                                                                                                                                                 | comprehension, codebase                                          |
+| PO-09 | m        | Various                                | Naming and format drift: `reviewer_pan()` (§10) vs `reviewer_partner_pan` (§7). PAN mask example "XXXXXX1234F" shows 5 characters, but `right(pan,4)` gives 4. §20 is a placeholder that says "below". §7 heading is a sentence. The §19 Gate row has no id. TODO_HCQ items are repeated. §5 table formats differ. §17 tests have no ids.                                                                      | Pick one function name. Use "XXXXXX234F". Fix §20 wording or move it to the end as a review log. Give the gate an id (G-F7). Make §22 the single TODO_HCQ list. Use the three-column table format everywhere. Number the tests.                                                                                                                                                                                                                  | structural, comprehension, codebase, design, zoom-out            |
+| PO-10 | B        | P8, §13, §7 submit                     | P8 says GSTIN can become required "without a code change", but `gstinRequired` lives in a TypeScript object that SQL cannot read. Changing it needs a deploy plus a migration. `partner_max_docs_per_type` has the same problem.                                                                                                                                                                               | Make `app_settings` rows authoritative (`partner_gstin_required_<type>` as int 0/1, `partner_max_docs_per_type`). Read them in SQL with a helper like `dependent_cap()` and in TS from the same rows. Remove `gstinRequired` from TS. Confirm with the owner that "a one-row migration, no app deploy" meets P8.                                                                                                                                 | comprehension, catalyst, codebase, readiness, design             |
+| PO-11 | M        | P2 vs §5.2 `pan`                       | P2 says ID proof is a scan with "no ID number field", yet §5.2 adds a PAN number column. For doctors and sole proprietors that is the personal PAN.                                                                                                                                                                                                                                                            | Get owner confirmation. Dropping `pan` removes O3, `reviewer_partner_pan` and most of §10. If it stays, add a keyed `pan_hash` for duplicate and fraud detection.                                                                                                                                                                                                                                                                                | design                                                           |
+| PO-12 | M        | §5.3 shop keys; D1, D2                 | D1 requires the licence issuing authority, and no key holds it. D2 says a business that is both a shop and a pharmacy registers once, but `shop_kind` takes a single value.                                                                                                                                                                                                                                    | Add `drug_licence_issuing_authority`. Let `shop_kind` hold "both" (an array or a third value), or record why D1/D2 are only partly met.                                                                                                                                                                                                                                                                                                          | design, codebase, structural                                     |
+| PO-13 | m        | P4, P13 consequences                   | There is no `expired` status, while Product Context §19/§20 expect licence-expiry handling. Suspension revokes only `partner`; later modules must also revoke their roles.                                                                                                                                                                                                                                     | Record both as constraints for later modules. Adding enum values later is additive.                                                                                                                                                                                                                                                                                                                                                              | codebase, design                                                 |
+| PO-14 | m        | P12, §6                                | Status and the `partner` role are two records of the same fact. Drift is covered only by "same transaction".                                                                                                                                                                                                                                                                                                   | State the invariant "role present if and only if status = approved", add a pgTAP consistency test, and name the one place a future revoke must also change status.                                                                                                                                                                                                                                                                               | structural                                                       |
+| PO-15 | B        | F1, O1, §14, §18.5                     | Service-role use is undercounted. `completeStepUpServer` (`packages/db/src/admin.ts:7-12`, `actions.ts:19,181-190`) is also service-role and comes with the OTP actions. O2-B and an anon landing-page read of `app_settings` would add more. AUTH.md contradicts itself (lines 24/94 vs 83). `docs/SUPABASE.md` §8 rule 9 forbids service role in user request paths.                                         | List every service-role call the partner app makes and decide O1 on that list. Either keep email-code step-up or document its replacement. Update the `admin.ts` allowlist comment and AUTH.md:83.                                                                                                                                                                                                                                               | codebase, catalyst, readiness, design                            |
+| PO-16 | M        | F1, §12, §16                           | F1's argument ("a limit the caller controls protects nothing") is true only for a separate wrapper. A limit checked inside the state-changing definer function cannot be skipped. Meanwhile all five §12 per-user limits sit in server actions that direct PostgREST calls bypass. The same applies to autosave via direct PATCH.                                                                              | Enforce per-user caps inside `start_partner_document` and the other definers by counting existing rows. Drop `partnerCreatePerUser` (P12 index bounds it) and `partnerSubmitPerUser` (idempotent), with pgTAP tests proving the bounds. Handle sign-up before a token exists with Supabase Auth captcha and built-in limits. Add an "enforced where" column to §12. Reviewers disagree on dropping all five vs moving them (see Contradictions). | design, catalyst, zoom-out, structural, comprehension, readiness |
+| PO-17 | M        | F1                                     | F1 says the service role is used for "F5's attestation if O2 picks that option", but the attestation (O2-A) uses no service role. The service-role finalise is O2-B.                                                                                                                                                                                                                                           | Change the text to "plus F5's service-role finalise if O2 picks (B)".                                                                                                                                                                                                                                                                                                                                                                            | comprehension                                                    |
+| PO-18 | M        | F2(b), §17                             | The `finish_signup` early path returns before the marketing consent insert (`patient_profiles.sql:791-794` vs `831-837`). A partner-first user who finishes sign-up on web has their marketing choice silently dropped.                                                                                                                                                                                        | On the early path: grant `patient` (audit only when a row is added), call `ensure_self_profile`, and record `marketing` at the current version when no row exists. Specify how the web Finish screen looks when Terms are already current. Add pgTAP cases, including that a repeat call adds no duplicate rows.                                                                                                                                 | zoom-out, catalyst, codebase, readiness, design, comprehension   |
+| PO-19 | M        | F2(a), F2(c)                           | F2(a) does nothing until apps/web is redeployed. A gate that fails closed (`=== true`, `auth-state.ts:89-91`) loops every patient if the web build reaches a database without M2. Accounts with a profile and current Terms but no `patient` role would be pushed to Finish.                                                                                                                                   | Choose one: (i) redefine `has_profile` to mean profile plus patient role, so no web deploy is needed (catalyst, design); (ii) expose `has_self_profile` (codebase); (iii) a web gate that treats a missing key as satisfied, plus a CI check (readiness). In all cases, run a pre-flight count query and keep existing users' output unchanged (pgTAP).                                                                                          | catalyst, design, codebase, readiness                            |
+| PO-20 | M        | P17, §7 `finish_partner_signup`        | If it copies `finish_signup`'s `on conflict do update set full_name`, an existing patient who signs up on the partner host renames their own patient profile (the `profiles_mirror_name` trigger, `patient_profiles.sql:716-740`). Accepted `p_source` values are unstated.                                                                                                                                    | Use `on conflict do nothing` for an existing profile. Factor out a shared internal helper. Reject `profile` and `partner_onboarding` as sources.                                                                                                                                                                                                                                                                                                 | codebase, comprehension                                          |
+| PO-21 | m        | P17, F2                                | Partner-only users now have a `profiles` row, so the backfill pattern at `patient_profiles.sql:845-849` would give them patient profiles if rerun, and its comment is now false.                                                                                                                                                                                                                               | Write down the invariant "no patient profile without the patient role" and add a pgTAP test. Correct the comment with a new `comment on`.                                                                                                                                                                                                                                                                                                        | readiness, design, codebase                                      |
+| PO-22 | M        | F3, §17                                | Adding partner legal versions breaks `supabase/tests/01_foundation.test.sql:87-91` (exactly two rows) and `legal.test.ts:6`. The `Record<LegalDocument,string>` signature needs to change. `enable_signup` is one Auth setting shared by all apps, so partner sign-in stays hidden until HCQ supplies both partner texts.                                                                                      | List the test edits. Use `hasPlaceholderLegalVersions(docs: readonly LegalDocument[])` and update the web call site (`apps/web/src/config/auth-methods.ts:15`). Record the launch gate in §18/§22.                                                                                                                                                                                                                                               | codebase, readiness, design                                      |
+| PO-23 | M        | F4, O7, §5.4, §9                       | Reviewers disagree on whether the path change is needed. Zoom-out: policies key on the `partner_documents` row, so `<owner_id>/<uuid>.<ext>` works unchanged. Readiness and codebase: if kept, the regex, the MIME-to-extension map and a signed-upload wrapper are unspecified.                                                                                                                               | Either keep the existing convention and only add the bucket to `PRIVATE_BUCKETS` (removes O7), or give the exact regex `<uuid>/<doc_type>/<uuid>.(pdf\|jpg\|png)` and add a `createSignedUploadUrl` wrapper in `storage.ts`.                                                                                                                                                                                                                     | zoom-out, readiness, codebase                                    |
+| PO-24 | m        | F4, O7                                 | F4 misquotes `docs/SUPABASE.md:211`, which says `<bucket>/<owner_id>/<uuid>.<ext>`.                                                                                                                                                                                                                                                                                                                            | Quote it accurately.                                                                                                                                                                                                                                                                                                                                                                                                                             | codebase                                                         |
+| PO-25 | M        | F5, O2, §7 finalise, §18.4             | O2-A adds a secret stored in two places, a Vault read, and has no rotation plan. It does not bind the checked bytes. Size can already be checked in SQL from `storage.objects.metadata`. Magic bytes are weak against attackers, and F7 scanning is the real defence. `pgcrypto` is not enabled, and the secret cannot be created by a migration.                                                              | Choose O2-B or O2-C with the F7 gate, or split: an owner finalise with no claims plus a `service_role`-only verifier that sets `verified_mime` and later scans for malware. If O2-A is kept: include the eTag or hash in the HMAC, add `create extension pgcrypto with schema extensions`, use `extensions.hmac`, seed a dev secret for local and pgTAP, fail closed when it is missing, add a key id for rotation, and test replay.             | zoom-out, catalyst, design, readiness, codebase                  |
+| PO-26 | m        | §7 finalise under O2-B                 | Under service_role, `auth.uid()` is null, so the `partner_application_editable` ownership check fails.                                                                                                                                                                                                                                                                                                         | Specify how ownership and editability are checked when finalise runs as service_role.                                                                                                                                                                                                                                                                                                                                                            | comprehension                                                    |
+| PO-27 | M        | F6, §9                                 | Supabase behaviour is unverified: whether RLS is re-checked when the token is used, token lifetime, whether upsert can be forced, whether the bucket MIME check uses only the declared Content-Type, whether a definer can read `storage.objects` metadata, and whether migrations create buckets and policies on hosted Supabase. Reviewers disagree on whether this blocks Step 2.                           | Design for the worst case (RLS not re-checked), which "a late object never counts" already covers, and say so. Run a Step 0 check with recorded results (as `account_security.sql:3-6` did).                                                                                                                                                                                                                                                     | readiness, catalyst                                              |
+| PO-28 | M        | F8, O4, §5.2, §18.5                    | The Maps pin adds a new third-party processor and CSP change for a field nobody confirms in this task. The env var name differs from the existing provider-neutral `NEXT_PUBLIC_MAPS_PUBLIC_KEY` / `MAPS_SERVER_KEY`. lat/lng uses `numeric(9,6)`, while `patient_addresses` uses `double precision`.                                                                                                          | Skip the pin and loader now; nullable lat/lng columns can be added later. If kept, reuse the existing env names and the `double precision` convention.                                                                                                                                                                                                                                                                                           | zoom-out, codebase                                               |
+| PO-29 | m        | F9, §5.1                               | The cited precedent (`20261124092144_patient_profile_enums.sql`) only creates types and never uses `add value`. `has_role` is `language sql`, so `'partner'` must be committed in an earlier migration.                                                                                                                                                                                                        | Fix the citation. Keep M1 and M2 as separate files. Add an upgrade-path CI job that migrates a database at prod head with realistic data.                                                                                                                                                                                                                                                                                                        | readiness, design                                                |
+| PO-30 | M        | §5.3, §13, F5                          | The `type_details` CHECK calls an allowlist function that is hand-mirrored from TS. Redefining the function does not revalidate existing rows, a narrowed list breaks the next unrelated PATCH, and a function that reads config at runtime is not immutable. Reviewers disagree on the fix.                                                                                                                   | Options: strict validation only at submit, plus cheap column CHECKs (zoom-out); a BEFORE trigger instead of a CHECK (design); a JSON Schema generated from zod 4 (`z.toJSONSchema`) checked with `pg_jsonschema`, which needs owner approval (catalyst). In every case, write a "how to add a field" checklist.                                                                                                                                  | zoom-out, design, catalyst, structural                           |
+| PO-31 | M        | §5.5, §11                              | `partner_status_history` holds the same transition data as the `partner_application.status_changed` audit rows. No screen needs a timeline.                                                                                                                                                                                                                                                                    | Drop it and rely on `audit_log`. Add a history table when a screen needs one.                                                                                                                                                                                                                                                                                                                                                                    | zoom-out                                                         |
+| PO-32 | M        | §5.3, §5.4, §7 submit                  | There are two licence expiry dates (`type_details.drug_licence_expiry` and `partner_documents.expiry_date`), and the spec does not say which one submit checks.                                                                                                                                                                                                                                                | Keep one source, or name the one checked and whether the two must match.                                                                                                                                                                                                                                                                                                                                                                         | comprehension, readiness                                         |
+| PO-33 | m        | §5.2, §5.4                             | Speculative or unclear items: the `(status, submitted_at)` index, `previous_application_id`, the `logo` doc type, `language` with no named consumer. FK indexes are missing on history, items, notes and `previous_application_id`. `size_bytes` must be nullable until finalise. `citext` is undecided. Existing zod schemas for phone, email, name and pincode are not reused.                               | Defer the speculative items or name their consumer. Add the FK indexes (`docs/SUPABASE.md` §7). Make `size_bytes` nullable. Use text with a lowercase check for email. Reuse `phoneSchema`, `emailSchema`, `fullNameSchema` and the pincode regex.                                                                                                                                                                                               | zoom-out, design, readiness, codebase, comprehension             |
+| PO-34 | M        | §5.1, §5.4, §5.6, §7                   | Document states `accepted`/`rejected` have no writer. "Needs_replacement item" mixes up a document state with a review item. Items target a document id, but finalise matches on doc_type. Old rows' fate, quota counting and the submit rule are undefined.                                                                                                                                                   | Define the replacement flow: the item targets the old doc id; finalising a new doc of the same doc_type resolves it; the old row is excluded from completeness. State submit as "for each required doc_type, at least one live row in (`uploaded`, `accepted`)". Ship only the states that have a writer, or say the admin task sets the others.                                                                                                 | comprehension, readiness, zoom-out, design                       |
+| PO-35 | M        | §6, P12, §5.2                          | There is no exit from `draft` or `needs_changes`, and `partner_type` is immutable. An applicant who picks the wrong type or abandons the application holds the single active slot forever. Review has no row lock. Items sent with approve or reject are "ignored" silently. `p_internal_note` write rules are unstated.                                                                                       | Add owner withdrawal (for example → `rejected` with reason `withdrawn`), or `change_partner_application_type` while in draft at round 0. Add reviewer `needs_changes → rejected`. Take `for update` in review and `for share` in start and finalise. Reject items where they don't apply (`items_not_allowed`). Insert a note only when it is non-null.                                                                                          | readiness, design, comprehension                                 |
+| PO-36 | B        | §7 last row, §8, §9 policies           | `partner_application_editable()` and the ownership helpers are listed with grant "none", yet RLS and storage policies call them. Policy functions run with the caller's privileges (cf. `actable_profile_ids` grant, `patient_profiles.sql:194-195`), so every owner update and storage insert would fail. The "(select ...) once per statement" claim is false, because the argument is a row column.         | Grant execute to `authenticated` on the helpers that policies call (definer, stable, keyed on `auth.uid()`), or inline the predicate. Add a pgTAP test that the other internal helpers are not executable. Drop the initplan claim.                                                                                                                                                                                                              | readiness, design                                                |
+| PO-37 | M        | §7 `my_partner_state`, §15             | The contract is vague: which application it returns when there are several, no routing row for `needs_step_up`, no consent currency after a version bump, `has_partner_role` unused, order relative to `touch_last_seen` unspecified, and logic duplicated from `my_auth_state`.                                                                                                                               | Return "the active one, else the latest rejected, else null". Add `has_current_partner_agreement`/`listing`. Add §15 rows for step-up and "rejected with new draft". Call `touch_last_seen` first, as on web. Build on `has_current_terms` and `step_up_needed`.                                                                                                                                                                                 | structural, comprehension, readiness, codebase, zoom-out, design |
+| PO-38 | M        | §7 `partner_section_audit`, §5.6, §16  | A plain `after update` trigger also fires on status changes made by definers. `type_details` maps to many sections, so any key edit resolves all of their items. Autosave every 1.5 s fills the append-only audit log. The resolve-only guard adds more machinery.                                                                                                                                             | Use `after update of <owner columns>` and diff the jsonb keys. Throttle `section_saved` (one row per N minutes, merging field names), or audit only at submit. Consider scoping items by `review_round` and dropping `resolved_at` auto-resolution. Test that a status change writes no `section_saved` row.                                                                                                                                     | readiness, comprehension, design, zoom-out, catalyst             |
+| PO-39 | M        | §7 `record_partner_consents`, P20, F10 | The four true/false combinations, call order relative to submit, and post-approval effect are undefined. The version can change between page render and accept. Existing `record_consent()` is not reused. The listing check must read the latest row, not just any granted row.                                                                                                                               | Write a truth table, or merge into `submit_partner_application(p_id, p_agreement, p_listing)`. Pass the version shown and fail on mismatch. Add `has_current_consent(uid, type)` that reads the latest row.                                                                                                                                                                                                                                      | comprehension, zoom-out, design, codebase                        |
+| PO-40 | M        | §5.7, §6, §7 review / PAN, §18.7, P3   | Reviewer-side objects have no caller in this task (zoom-out). Conversely, production has no way to review at all, so applications sit in `submitted` while the landing page promises 7 working days (design). The dev script would bypass history and audit.                                                                                                                                                   | Owner decides: defer the reviewer objects to the admin task, or gate production launch on the admin task and F7, or add an audited service-role break-glass function. Have the dev script call the real function with simulated aal2 claims (readiness) or clearly state the bypass (zoom-out).                                                                                                                                                  | zoom-out, design, readiness, comprehension                       |
+| PO-41 | M        | §8 `pan` column SELECT                 | Without SELECT on `pan`, `select('*')` and `update().select()` (return=representation) fail with 42501. The web uses `.select("*")` (`selected-profile.ts:59`).                                                                                                                                                                                                                                                | Require explicit column lists through a shared constant in packages/db, or use a `security_invoker` view. Add a pgTAP test showing `select *` fails and the explicit list works.                                                                                                                                                                                                                                                                 | codebase, catalyst, design                                       |
+| PO-42 | B        | §9 upload flow steps 1-3               | `start` records the declared MIME and size and builds the extension before the browser downscales and re-encodes (PNG becomes JPEG), so path, MIME and bucket check disagree. HEIC (the iPhone default) is not handled. Images under 2000 px keep EXIF/GPS. Declared vs detected MIME mismatch is undefined.                                                                                                   | Order: pick the file, re-encode every image (stripping EXIF), call `startUpload` with the final MIME and size, upload with matching `contentType`, then finalise. Finalise rejects `detected_mime <> declared_mime`. Convert HEIC when canvas can decode it, otherwise show the error copy.                                                                                                                                                      | readiness, design, comprehension                                 |
+| PO-43 | m        | §9 step 3                              | Finalise downloads up to 5 MB to check 8 bytes.                                                                                                                                                                                                                                                                                                                                                                | Use a ranged GET of bytes 0-15, after confirming signed URLs honour `Range`. Size is checked in SQL.                                                                                                                                                                                                                                                                                                                                             | catalyst, design                                                 |
+| PO-44 | B        | §7 start/discard, §9, §11, §12, P6, O5 | Storage and audit can grow without limit. The "N live per type" cap ignores soft-deleted rows, discard keeps the object (P6), and direct Storage calls skip the upload limit. Looping start, upload and discard could add about 430 GB a day. Direct PATCHes write permanent `audit_log` rows.                                                                                                                 | In `start_partner_document`, cap total rows per application including deleted ones (`app_settings`, for example 30), cap rows per hour, and optionally cap total bytes. Throttle the section audit. Test "start/discard loop stops at cap".                                                                                                                                                                                                      | design, zoom-out, catalyst                                       |
+| PO-45 | M        | §7 submit/finalise/discard, §9         | Discard sets `deleted_at` but leaves `review_state = 'pending_check'`. Unless every predicate also checks `deleted_at is null`, one failed check blocks submit forever and a discarded row can be finalised. Abandoned or crashed uploads leave pending rows that block submit and use up the per-type quota.                                                                                                  | Add `deleted_at is null` to every `pending_check` predicate, or move discarded rows to a terminal state. Treat pending rows older than the token lifetime as expired. Allow discard on `pending_check`. Expose pending rows so the UI can offer "Remove". Add pgTAP cases.                                                                                                                                                                       | catalyst, readiness                                              |
+| PO-46 | m        | §8 vs §9 SELECT policy                 | §8 says the applicant reads their application in every status, but the storage SELECT requires "editable", so they cannot preview their own documents after submit.                                                                                                                                                                                                                                            | State that this is intended and what the status page shows, or allow owner read in every status.                                                                                                                                                                                                                                                                                                                                                 | comprehension, zoom-out, design                                  |
+| PO-47 | M        | §10, O3, §5.2 `gstin`                  | A GSTIN contains the PAN (characters 3-12) and stays readable in plain text, so write-only `pan` is mostly cosmetic for GST-registered applicants. The "encryption gains little" argument assumes symmetric, in-database decryption.                                                                                                                                                                           | Restate the threat model, and either give `gstin` the same column rules as `pan` or accept the exposure. Consider asymmetric `pgp_pub_encrypt` in a BEFORE trigger (plain `pan_last4`, keyed `pan_hash`, plain value set to null, private key only in the admin app).                                                                                                                                                                            | design, catalyst                                                 |
+| PO-48 | M        | §10, §11                               | A CHECK violation (23514) carries `DETAIL: Failing row contains (...)` with PAN, mobile and email, which Postgres logs and PostgREST returns.                                                                                                                                                                                                                                                                  | Require partner actions to log only `error.code`. Map 23514/23505 to closed keys. Validate `pan` in a BEFORE trigger that raises without DETAIL.                                                                                                                                                                                                                                                                                                 | codebase                                                         |
+| PO-49 | M        | §11, §7 discard, §9 step 3             | `partner_document.check_failed` has no writer, because the failure path calls discard, which audits `.deleted`. The §11 column "target" does not match `audit_log.subject_type/subject_id`. Whether submit emits `.submitted`, `.status_changed` or both is unstated.                                                                                                                                          | Add `p_reason` (`bad_signature`, `type_mismatch`, `too_large`, `missing_object`) to a fail/discard function and audit `.check_failed`. Rename the columns. State which events submit emits.                                                                                                                                                                                                                                                      | codebase, structural, comprehension                              |
+| PO-50 | M        | §11, §14 (observability)               | The partner app has no structured logging: `apps/web/src/lib/log.ts` is not extracted and has closed event lists. There is no request id linking logs to audit rows, and no signal that a submission arrived or that queue age exceeds `partner_review_working_days`.                                                                                                                                          | Move log.ts into the shared package and add partner events and outcomes (no ids, no PII). Pass a request id through `set_config('app.request_id', ...)` into audit metadata. Add read-only `partner_review_queue_stats()` or record the gap for the admin task.                                                                                                                                                                                  | codebase                                                         |
+| PO-51 | B        | §12                                    | Every new limit is keyed `user` or `ip`. `rate_limit_hit` stores one window per `key_hash` (`foundation.sql:124-173`), and the key is `HMAC("kind:value")` (`rate-limit.ts:43`). The partner limits therefore share counters with each other and with web's `profileAddPerUser`/`sendPerIp`, breaking the rule at `rate-limit.ts:15`.                                                                          | Give each limit its own `KeyKind` (for example `partner-upload-user`) and add a unit test that no two LIMITS share a kind. This no longer applies if the limits move into SQL (PO-16).                                                                                                                                                                                                                                                           | codebase, design, zoom-out                                       |
+| PO-52 | M        | §12, §18                               | Both apps share one Auth project email limit and one Brevo SMTP quota (`docs/AUTH.md:145`). A partner recruitment push or abuse can block patient sign-in codes.                                                                                                                                                                                                                                               | Document the limits, add a quota alert, use distinct key kinds, and share `RATE_LIMIT_HMAC_SECRET` across apps so shared OTP limits do not split.                                                                                                                                                                                                                                                                                                | design                                                           |
+| PO-53 | m        | §12 `partnerSignupPerIp`               | It is unclear which action this limit counts (page POST, OTP send or `finish_partner_signup`). A server-action IP limit is UX only, because `/auth/v1/otp` can be called directly.                                                                                                                                                                                                                             | Name the action and label it UX only. Rely on Supabase Auth captcha and built-in limits.                                                                                                                                                                                                                                                                                                                                                         | comprehension, catalyst                                          |
+| PO-54 | M        | §13                                    | The signed-out landing page "reads" `partner_review_working_days`, but `app_settings` is SELECT for authenticated and service_role only (`patient_profiles.sql:32-39`), and §8 gives anon nothing.                                                                                                                                                                                                             | Keep the landing copy static and read the setting only on authenticated pages, or add an anon SELECT on `is_public` rows (new policy and rls-matrix entry), or read it at build time with the service role (another O1 use).                                                                                                                                                                                                                     | codebase                                                         |
+| PO-55 | m        | §13                                    | "Single source of truth" and "all come from it" contradict "hand-written mirror".                                                                                                                                                                                                                                                                                                                              | Reword to "SQL allowlists mirror it by hand". List every place a new field must change and the tests that catch drift.                                                                                                                                                                                                                                                                                                                           | comprehension, structural                                        |
+| PO-56 | M        | §14, O6                                | §14 overstates the move: `auth-schemas`, `auth-errors`, `auth-methods`, `next-path` and `legal` are already in core (`index.ts:7-48`). Only `LIMITS` and the server helpers move. There is no "next-path allowlist per app" (`next-path.ts` checks shape and loop prefixes). `packages/db` already hosts server-only entry points that use `next/headers`. This cross-app refactor is squeezed into a summary. | Correct the list (LIMITS to core; limiter, rate-limit helpers, recent-auth, method cookie, auth-state, profile guard and log.ts to the shared server package). Consider `@acurexpress/db/auth` instead of a new package. Add a file-move table and verification, or a separate spec. Specify the allowlist as new, or drop the word.                                                                                                             | codebase, zoom-out, design, structural                           |
+| PO-57 | m        | §15                                    | The proxy and every page each call `getUser()` and `my_partner_state`.                                                                                                                                                                                                                                                                                                                                         | Use `getClaims()` in the proxy and one cached state read per request.                                                                                                                                                                                                                                                                                                                                                                            | design                                                           |
+| PO-58 | B        | §16                                    | §16 says `requireRecentAuth` uses `recent_auth_minutes` and the profiles step-up columns. It actually checks only the HMAC'd host-only `acx_recent` cookie (`recent-auth.ts:95-132`). It sits only in the server action, so a direct RPC to submit skips it.                                                                                                                                                   | Rewrite §16: the partner app must call `markRecentAuth` after its own sign-in, and P17 needs a profiles row for `needs_step_up`/`touch_last_seen`. Either put the recent sign-in check in SQL (JWT `auth_time`) or record it as a known gap.                                                                                                                                                                                                     | codebase, design, comprehension                                  |
+| PO-59 | M        | §17                                    | Missing tests: an admin reviewer at aal1; two reviewers at once; a concurrent create mapped to `already_active`; autosave racing submit; `has_role('partner')` false after suspend; start vs submit concurrency; a stale pending row; the marketing row on the F2 path; a status change writing no `section_saved`. pgTAP cannot test signed-URL tokens, bucket limits or late uploads.                        | Add these pgTAP cases, plus an integration test against the local Storage API for F6 and PO-27.                                                                                                                                                                                                                                                                                                                                                  | readiness                                                        |
+| PO-60 | m        | §18                                    | Operations gaps: no attestation-secret rotation procedure; regenerated `database.types.ts` must ship with M1/M2; no kill switch; `owner_user_id on delete restrict` blocks Auth-admin user deletion.                                                                                                                                                                                                           | Add rotation steps (or "not supported"), the types-regeneration step, an `app_settings` key `partner_onboarding_enabled` checked by create and submit, and a note for the deletion workflow.                                                                                                                                                                                                                                                     | structural, readiness                                            |
+| PO-61 | m        | §18.7, §2                              | `docs/dev-approve-partner.sql` is described as approving a partner but is used to grant `partner_reviewer`.                                                                                                                                                                                                                                                                                                    | State exactly what it does.                                                                                                                                                                                                                                                                                                                                                                                                                      | comprehension                                                    |
+| PO-62 | M        | F6, O5                                 | Orphans are "listed for cleanup", but no list mechanism exists. Zoom-out says to state "no action now" instead.                                                                                                                                                                                                                                                                                                | Add read-only service-role `partner_orphan_objects(p_age interval)` (pattern: `unconfirmed_users_older_than`), or drop the "listed" wording.                                                                                                                                                                                                                                                                                                     | codebase, zoom-out                                               |
+| PO-63 | m        | Repo comments and docs (Step 2 PR)     | Comments and docs become stale: the profiles comment (`identity.sql:30`), the consents writers (`identity.sql:94`, rls-matrix, AUTH.md), the `app_role`/`has_role` MFA comments (`foundation.sql:25`, `identity.sql:160`), the `consent_source` comment, and the append-only list in `docs/SUPABASE.md` §9. §5.6 calls `consents_guard` a definer, but it is not one.                                          | List each one in the PR. Update migration comments with new `comment on` statements, never by editing old migrations. Reword to "guard trigger like consents_guard".                                                                                                                                                                                                                                                                             | codebase                                                         |
 
-Minor: masking formats, panel mechanics, extra states, sign-out scope, analytics fields, avatar hotlinking, and the `[slug]` path drift in CLAUDE.md.
+## Task ownership (owner decision 2026-11-26: split into T1-T5)
+
+Register only, not for commit. Each finding is owned by one task, and its spec must close it or
+defer it with a reason. "ALL" means every spec must satisfy it (checked in each review round).
+A second task in brackets has a dependent part.
+
+| Task     | Scope                                                 | Findings (B = blocker, M = major, m = minor)                                                                                                                                                                                                                                                                                                             |
+| -------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ALL      | Rules for every spec                                  | PO-01 B (each spec has its own migration list, deploy order, rollback), PO-03 B (each spec states its requirements inline, no reference to "the brief"), PO-04 B (terms: "project owner" vs "applicant"), PO-06 M, PO-07 M (D-numbers linked to §22; no D21 collision), PO-09 m, PO-63 m (stale comments and docs fixed in the PR that makes them stale) |
+| (closed) | Split decision                                        | PO-02 B: closed by the owner's decision to split into T1-T5                                                                                                                                                                                                                                                                                              |
+| T1       | Patient sign-up gate fix (F2)                         | PO-18 M, PO-19 M, PO-20 M (T3: `finish_partner_signup` must not rename), PO-21 m                                                                                                                                                                                                                                                                         |
+| T2       | Shared sign-in code into packages                     | PO-15 B (service-role count incl. `completeStepUpServer`), PO-50 M (structured logging), PO-52 M (shared Auth email/SMTP quota), PO-53 m, PO-56 M, PO-58 B (T3: DB-side recent-auth check in submit)                                                                                                                                                     |
+| T3       | Applications, statuses, review items, review function | PO-08 M (T4: doc_types), PO-10 B, PO-11 M, PO-12 M, PO-13 m, PO-14 m, PO-16 M (T4), PO-22 M, PO-29 m, PO-30 M, PO-31 M, PO-32 M (T4), PO-33 m, PO-35 M, PO-36 B (T4: storage policies), PO-37 M, PO-38 M, PO-39 M, PO-40 M, PO-41 M, PO-47 M, PO-48 M, PO-51 B (T4), PO-55 m, PO-59 M (T4), PO-60 m, PO-61 m                                             |
+| T4       | Documents and storage                                 | PO-17 M, PO-23 M, PO-24 m, PO-25 M, PO-26 m, PO-27 M, PO-34 M, PO-42 B, PO-43 m, PO-44 B, PO-45 M, PO-46 m, PO-49 M, PO-62 M                                                                                                                                                                                                                             |
+| T5       | Partner app screens                                   | PO-05 M (user journeys), PO-28 M (map pin; T3 owns the lat/lng columns), PO-54 M (landing reads review-days config while signed out), PO-57 m                                                                                                                                                                                                            |
+
+Count check: 63 findings = 7 ALL + 1 closed + 4 T1 + 6 T2 + 27 T3 + 14 T4 + 4 T5.

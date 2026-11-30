@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { authCookieOptions, withSessionMaxAge } from "./cookies";
 import type { Database } from "./database.types";
 import { getSupabasePublicEnv } from "./env";
+import { currentRequestId } from "./request-id";
 
 /**
  * Server Supabase client bound to the signed-in user's cookies, so RLS applies.
@@ -15,8 +16,11 @@ import { getSupabasePublicEnv } from "./env";
 export async function createClient() {
   const { url, anonKey } = getSupabasePublicEnv();
   const cookieStore = await cookies();
+  const requestId = await currentRequestId();
 
   return createServerClient<Database>(url, anonKey, {
+    // T2-10: lets write_audit match audit rows to this request's log lines.
+    global: { headers: { "x-request-id": requestId } },
     cookieOptions: authCookieOptions(),
     cookies: {
       getAll() {
@@ -41,9 +45,10 @@ export async function createClient() {
  * sendStepUpEmailOtp). It never stores a session or a PKCE verifier, so a code send can never
  * overwrite the Google sign-in verifier cookie (R2-M1).
  */
-export function createOtpSenderClient() {
+export function createOtpSenderClient(requestId?: string) {
   const { url, anonKey } = getSupabasePublicEnv();
   return createSupabaseClient<Database>(url, anonKey, {
+    ...(requestId ? { global: { headers: { "x-request-id": requestId } } } : {}),
     auth: {
       persistSession: false,
       autoRefreshToken: false,

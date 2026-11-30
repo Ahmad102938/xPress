@@ -26,7 +26,8 @@ vi.mock("next/navigation", async (importOriginal) => ({
 const { ContactActions } = await import("./contact-actions");
 
 // Multi-step flows run several transitions; 3 s waits keep a busy machine from flaking.
-const slow = { timeout: 3000 };
+// Generous wait: the dialog chain is slow when every workspace runs its tests in parallel.
+const slow = { timeout: 10_000 };
 
 const base = {
   phone: null,

@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
-import { within } from "@/features/auth/server/limiter";
-import { clientIp, limiterKey } from "@/features/auth/server/rate-limit";
+import { clientIp, limiterKey, within } from "@acurexpress/db/auth";
+import { parseViolations } from "@acurexpress/db/security";
 import { logAuthEvent } from "@/lib/log";
 
 /**
@@ -13,42 +13,6 @@ import { logAuthEvent } from "@/lib/log";
 const MAX_BYTES = 8 * 1024;
 const NO_CONTENT = () => new Response(null, { status: 204 });
 
-interface Violation {
-  directive?: string;
-  blocked?: string;
-}
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
-}
-
-function str(value: unknown): string | undefined {
-  return typeof value === "string" ? value : undefined;
-}
-
-export function parseViolations(body: unknown): Violation[] {
-  const legacy = asRecord(asRecord(body)?.["csp-report"]);
-  if (legacy) {
-    return [
-      {
-        directive: str(legacy["effective-directive"]) ?? str(legacy["violated-directive"]),
-        blocked: str(legacy["blocked-uri"]),
-      },
-    ];
-  }
-  if (Array.isArray(body)) {
-    return body.slice(0, 10).flatMap((item) => {
-      const report = asRecord(item);
-      const payload = asRecord(report?.body);
-      if (report?.type !== "csp-violation" || !payload) return [];
-      return [{ directive: str(payload.effectiveDirective), blocked: str(payload.blockedURL) }];
-    });
-  }
-  return [];
-}
-
 export async function POST(request: Request) {
   const type = request.headers.get("content-type") ?? "";
   if (!type.includes("application/csp-report") && !type.includes("application/reports+json"))
@@ -57,7 +21,7 @@ export async function POST(request: Request) {
   if (length > MAX_BYTES) return NO_CONTENT();
 
   const allowed = await within([
-    { limit: "cspReportPerIp", key: limiterKey("csp-ip", clientIp(await headers())) },
+    { limit: "cspReportPerIp", key: limiterKey("cspReportPerIp", clientIp(await headers())) },
   ]);
   if (allowed !== true) return NO_CONTENT();
 

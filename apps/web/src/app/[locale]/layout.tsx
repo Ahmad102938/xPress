@@ -5,6 +5,7 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import "@/styles/globals.css";
+import { PatientAuthErrorText } from "@/features/auth/components/auth-error-text";
 
 // "optional": if Inter is not ready at first paint the size-adjusted fallback stays for that view,
 // so text never re-renders late (keeps LCP at first paint and CLS at 0 on slow mobile networks).
@@ -30,6 +31,8 @@ const CLIENT_NAMESPACES = [
   "header",
   "nav",
   "auth",
+  // Shared sign-in components (@acurexpress/ui/auth, docs/specs/partner-t5-screens.md §6)
+  "authUi",
   "account",
   "location",
   // Signed-in experience (docs/specs/signed-in-home.md item 82)
@@ -79,7 +82,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
     >
       <body className="min-h-dvh">
         <NextIntlClientProvider locale={locale} messages={clientMessages}>
-          {children}
+          <PatientAuthErrorText>{children}</PatientAuthErrorText>
         </NextIntlClientProvider>
       </body>
     </html>

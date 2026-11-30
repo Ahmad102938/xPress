@@ -42,6 +42,34 @@ export function RegisteredBadge({ className }: { className?: string }) {
   );
 }
 
+/**
+ * The Registered badge for an approved shop, clinic or independent doctor on the partner dashboard
+ * (docs/specs/partner-t5-screens.md §9, R04): the same plain grey outline as Registered and never
+ * the Verified shield. Its wording comes from the partner app ("Registered partner"), so no partner
+ * wording ships in the shared strings the patient site merges.
+ */
+export function RegisteredPartnerBadge({
+  label,
+  hint,
+  className,
+}: {
+  label: string;
+  hint: string;
+  className?: string;
+}) {
+  return (
+    <span
+      title={hint}
+      className={cn(
+        "inline-flex w-fit items-center rounded-full border border-[#94a3b8] bg-panel px-2 py-0.5 text-[13px] leading-5 font-medium text-body",
+        className,
+      )}
+    >
+      {label}
+    </span>
+  );
+}
+
 export function DoctorBadge({ type, className }: { type: BadgeType; className?: string }) {
   return type === "verified" ? (
     <VerifiedBadge className={className} />

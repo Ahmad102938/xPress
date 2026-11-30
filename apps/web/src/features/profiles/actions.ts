@@ -10,9 +10,8 @@ import {
   uuidSchema,
   type PatientProfileErrorKey,
 } from "@acurexpress/core";
-import { within } from "@/features/auth/server/limiter";
+import { limiterKey, within } from "@acurexpress/db/auth";
 import { profileGuard, type ServerClient } from "@/features/auth/server/profile-guard";
-import { limiterKey } from "@/features/auth/server/rate-limit";
 import { logAuthEvent } from "@/lib/log";
 import {
   DISMISS_PROFILE_CARD_COOKIE,
@@ -44,7 +43,7 @@ async function guarded(): Promise<
   const guard = await profileGuard();
   if (!guard.ok) return { ok: false, error: "unavailable" };
   const allowed = await within([
-    { limit: "profileWritePerUser", key: limiterKey("profile-write-user", guard.userId) },
+    { limit: "profileWritePerUser", key: limiterKey("profileWritePerUser", guard.userId) },
   ]);
   if (allowed === "error") return { ok: false, error: "unavailable" };
   if (!allowed) return { ok: false, error: "rate_limited" };

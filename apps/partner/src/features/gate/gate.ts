@@ -1,0 +1,88 @@
+import { cache } from "react";
+import { getLocale } from "next-intl/server";
+import { connection } from "next/server";
+import {
+  allowedGroupsFor,
+  resolvePartnerDestination,
+  type PartnerPageGroup,
+} from "@acurexpress/core";
+import type { User } from "@acurexpress/db";
+import { hasSupabaseEnv } from "@acurexpress/db";
+import { createClient } from "@acurexpress/db/server";
+import { redirect } from "@/i18n/navigation";
+import { toGateInput, type MyPartnerState } from "./state";
+
+/**
+ * The partner gate (docs/specs/partner-t5-screens.md §4). Cached per request: a render or an action
+ * makes at most one getUser() and one my_partner_state() call. touch_last_seen() runs here (pages
+ * and actions), never in the proxy.
+ */
+export type PartnerGate =
+  | { kind: "unavailable" }
+  | { kind: "signed_out" }
+  | { kind: "signed_in"; user: User; state: MyPartnerState };
+
+export const partnerGate = cache(async (): Promise<PartnerGate> => {
+  if (!hasSupabaseEnv()) return { kind: "unavailable" };
+  // Per request, never prerendered: the session check reads the clock (cacheComponents).
+  await connection();
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) return { kind: "signed_out" };
+  const touched = await supabase.rpc("touch_last_seen");
+  const { data: raw, error: stateError } = await supabase.rpc("my_partner_state");
+  if (touched.error || stateError) {
+    console.error(
+      `[partner] gate unavailable (${(stateError ?? touched.error)?.code ?? "unknown"})`,
+    );
+    return { kind: "unavailable" };
+  }
+  return { kind: "signed_in", user: data.user, state: (raw ?? {}) as MyPartnerState };
+});
+
+export function gateInput(gate: PartnerGate) {
+  if (gate.kind === "unavailable")
+    return { ...toGateInput(null), signedIn: true, unavailable: true };
+  if (gate.kind === "signed_out") return { ...toGateInput(null), signedIn: false };
+  return toGateInput(gate.state);
+}
+
+/** Thrown when the gate cannot be read; the private error boundary shows a retry message. */
+export class GateUnavailableError extends Error {
+  constructor() {
+    super("partner gate unavailable");
+    this.name = "GateUnavailableError";
+  }
+}
+
+/**
+ * Guard for every private page: returns the gate when the page's group is allowed for this user,
+ * otherwise redirects to the user's destination (with ?next= for signed-out users).
+ */
+export async function requirePartnerState(
+  group: PartnerPageGroup,
+  path: string,
+): Promise<Extract<PartnerGate, { kind: "signed_in" }>> {
+  const gate = await partnerGate();
+  if (gate.kind === "unavailable") throw new GateUnavailableError();
+  const input = gateInput(gate);
+  if (gate.kind === "signed_in" && allowedGroupsFor(input).includes(group)) return gate;
+  const locale = await getLocale();
+  return redirect({ href: resolvePartnerDestination(input, path), locale });
+}
+
+/** Guard for every server action: never redirects, returns not_allowed instead. */
+export async function requireActionState(
+  groups: readonly PartnerPageGroup[],
+): Promise<
+  | { ok: true; gate: Extract<PartnerGate, { kind: "signed_in" }> }
+  | { ok: false; error: "not_allowed" | "unavailable" }
+> {
+  const gate = await partnerGate();
+  if (gate.kind === "unavailable") return { ok: false, error: "unavailable" };
+  if (gate.kind !== "signed_in") return { ok: false, error: "not_allowed" };
+  const allowed = allowedGroupsFor(gateInput(gate));
+  return groups.some((group) => allowed.includes(group))
+    ? { ok: true, gate }
+    : { ok: false, error: "not_allowed" };
+}

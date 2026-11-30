@@ -1,11 +1,15 @@
 import { uiMessages } from "@acurexpress/ui";
+import { hasLocale } from "next-intl";
 import { getRequestConfig } from "next-intl/server";
-import en from "./messages/en.json";
+import { routing } from "./routing";
 
-// English only for now (no locale routing yet). hi.json is kept in step with en.json so Hindi can
-// be switched on later without missing keys. TODO(i18n): add [locale] routing like apps/web.
-export default getRequestConfig(async () => ({
-  locale: "en",
-  timeZone: "Asia/Kolkata",
-  messages: { ...uiMessages.en, ...en },
-}));
+export default getRequestConfig(async ({ requestLocale }) => {
+  const requested = await requestLocale;
+  const locale = hasLocale(routing.locales, requested) ? requested : routing.defaultLocale;
+  return {
+    locale,
+    timeZone: "Asia/Kolkata",
+    // Shared component strings first (badges, rating, authUi); app namespaces never reuse their names.
+    messages: { ...uiMessages[locale], ...(await import(`./messages/${locale}.json`)).default },
+  };
+});

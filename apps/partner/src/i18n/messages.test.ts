@@ -20,11 +20,14 @@ function leafValues(tree: Tree): string[] {
 
 describe("message catalogues", () => {
   it("Hindi has exactly the same keys as English", () => {
-    expect(leafKeys(hi as Tree).sort()).toEqual(leafKeys(en as Tree).sort());
+    expect(leafKeys(hi as unknown as Tree).sort()).toEqual(leafKeys(en as unknown as Tree).sort());
   });
 
   it("has no empty strings", () => {
-    for (const value of [...leafValues(en as Tree), ...leafValues(hi as Tree)]) {
+    for (const value of [
+      ...leafValues(en as unknown as Tree),
+      ...leafValues(hi as unknown as Tree),
+    ]) {
       expect(value.trim()).not.toBe("");
     }
   });

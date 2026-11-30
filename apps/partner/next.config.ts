@@ -1,9 +1,12 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { staticHeaders } from "@acurexpress/db/security";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
+  // Separate build folders for e2e runs (journeys use .next-partner-e2e).
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   // Internal workspace packages ship TypeScript source; Next compiles them.
   transpilePackages: ["@acurexpress/core", "@acurexpress/db", "@acurexpress/ui"],
   cacheComponents: true,
@@ -19,6 +22,11 @@ const nextConfig: NextConfig = {
   },
   images: {
     formats: ["image/avif", "image/webp"],
+  },
+  // Security headers on every response; the proxy sets exactly one CSP per page
+  // (docs/specs/partner-t5-screens.md §5). No geolocation: the partner site has no map.
+  async headers() {
+    return [{ source: "/(.*)", headers: staticHeaders(process.env) }];
   },
 };
 

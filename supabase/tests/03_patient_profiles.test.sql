@@ -191,7 +191,12 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"c3333333-3333-4333-8333-333333333333","role":"authenticated","aal":"aal1"}', true);
 select throws_ok($$ select public.create_dependent('Test Child', date '2018-01-01', 'child') $$, 'P0001', 'not_found', 'a user with no self grant cannot create a dependent');
-select is((select count(*)::int from public.app_settings), 1, 'authenticated sees only public settings');
+select is(
+  (select array_agg(key order by key) from public.app_settings),
+  array['partner_gstin_required_clinic', 'partner_gstin_required_independent_doctor', 'partner_gstin_required_shop',
+        'partner_max_docs_per_application', 'partner_max_live_docs_per_type', 'partner_max_uploads_per_day',
+        'partner_max_uploads_per_hour', 'partner_review_working_days', 'recent_auth_minutes'],
+  'authenticated sees only public settings');
 reset role;
 
 -- Anon reads nothing.

@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@/test/render";
-import { OtpStep } from "./otp-step";
+import { OtpStep } from "@acurexpress/ui/auth";
 
 beforeEach(() => {
   vi.useFakeTimers();

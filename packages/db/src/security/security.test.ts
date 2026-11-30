@@ -1,0 +1,66 @@
+// @vitest-environment node
+import { describe, expect, it } from "vitest";
+import { buildCsp, routeClass, staticHeaders, stripLocalePrefix } from "./index";
+
+describe("routeClass with per-site prefixes", () => {
+  const partner = ["/signup/finish", "/onboarding", "/dashboard"];
+  it("classifies partner paths in both locales", () => {
+    expect(routeClass("/", ["en", "hi"], partner)).toBe("home");
+    expect(routeClass("/onboarding/documents", ["en", "hi"], partner)).toBe("private");
+    expect(routeClass("/hi/dashboard", ["en", "hi"], partner)).toBe("private");
+    expect(routeClass("/signup", ["en", "hi"], partner)).toBe("public");
+    expect(routeClass("/signup/finish", ["en", "hi"], partner)).toBe("private");
+    expect(routeClass("/auth/callback", ["en", "hi"], partner)).toBe("auth");
+    expect(routeClass("/onboardingx", ["en", "hi"], partner)).toBe("public");
+  });
+  it("strips the locale prefix", () => {
+    expect(stripLocalePrefix("/hi/onboarding", ["en", "hi"])).toEqual({
+      locale: "hi",
+      path: "/onboarding",
+    });
+  });
+});
+
+describe("staticHeaders", () => {
+  const policy = (opts?: { geolocation?: boolean }) =>
+    staticHeaders({}, opts).find((h) => h.key === "Permissions-Policy")?.value;
+  it("denies geolocation unless a site asks for it", () => {
+    expect(policy()).toContain("geolocation=()");
+    expect(policy({ geolocation: true })).toContain("geolocation=(self)");
+  });
+  it("adds HSTS only when deployed", () => {
+    expect(staticHeaders({}).some((h) => h.key === "Strict-Transport-Security")).toBe(false);
+    expect(staticHeaders({ VERCEL: "1" }).some((h) => h.key === "Strict-Transport-Security")).toBe(
+      true,
+    );
+  });
+});
+
+describe("buildCsp", () => {
+  it("uses the nonce and strict-dynamic on private pages", () => {
+    const csp = buildCsp({ level: "private", nonce: "abc", env: {} });
+    expect(csp).toContain("'nonce-abc'");
+    expect(csp).toContain("'strict-dynamic'");
+    expect(csp).not.toContain("script-src 'self' 'unsafe-inline'");
+  });
+
+  const env = {
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: "site-key",
+    NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
+  };
+
+  it("keeps the web and partner output unchanged by default (Turnstile and Google allowed)", () => {
+    const csp = buildCsp({ level: "public", env });
+    expect(csp).toBe(buildCsp({ level: "public", env, turnstile: true, google: true }));
+    expect(csp).toContain("https://challenges.cloudflare.com");
+    expect(csp).toContain("https://accounts.google.com");
+  });
+
+  it("drops Turnstile and Google when the admin app asks (docs/specs/admin-foundation.md §9.7)", () => {
+    const csp = buildCsp({ level: "private", nonce: "n", env, turnstile: false, google: false });
+    expect(csp).not.toContain("challenges.cloudflare.com");
+    expect(csp).not.toContain("accounts.google.com");
+    expect(csp).toContain("frame-src 'none'");
+    expect(csp).toContain("frame-ancestors 'none'");
+  });
+});

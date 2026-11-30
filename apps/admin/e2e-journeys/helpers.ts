@@ -1,0 +1,272 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, type Page } from "@playwright/test";
+
+/**
+ * Test-only helpers for the admin journeys, LOCAL stack only (copied from the partner journeys;
+ * apps can't import each other). SQL runs on the local database container as postgres; staff sign
+ * in through the real UI; codes come from the local Mailpit.
+ */
+
+function projectId(): string {
+  const config = readFileSync(join(process.cwd(), "..", "..", "supabase", "config.toml"), "utf8");
+  const id = /^project_id\s*=\s*"([^"]+)"/m.exec(config)?.[1];
+  if (!id) throw new Error("project_id missing in supabase/config.toml");
+  return id;
+}
+
+export function localSql(sql: string): string {
+  const host = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://invalid").hostname;
+  if (host !== "127.0.0.1" && host !== "localhost")
+    throw new Error("Refusing: the Supabase URL is not local.");
+  return execFileSync(
+    "docker",
+    [
+      "exec",
+      "-i",
+      `supabase_db_${projectId()}`,
+      "psql",
+      "-U",
+      "postgres",
+      "-d",
+      "postgres",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-qAt",
+      "-c",
+      sql,
+    ],
+    { encoding: "utf8" },
+  ).trim();
+}
+
+export function uniqueEmail(tag: string): string {
+  return `admin.e2e.${tag}.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.test`;
+}
+
+export async function emailCode(email: string): Promise<string> {
+  const base = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const list = (await (
+      await fetch(`${base}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`)
+    ).json()) as { messages?: Array<{ ID: string }> };
+    const id = list.messages?.[0]?.ID;
+    if (id) {
+      const message = (await (await fetch(`${base}/api/v1/message/${id}`)).json()) as {
+        Text?: string;
+      };
+      const code = message.Text?.match(/\b(\d{6})\b/)?.[1];
+      if (code) {
+        await fetch(`${base}/api/v1/messages`, {
+          method: "DELETE",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ IDs: [id] }),
+        });
+        return code;
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+  throw new Error("No code arrived in Mailpit");
+}
+
+/** Clears the shared limiter so serial journeys from one local IP never hit each other's limits. */
+export function resetLimits(): void {
+  localSql("delete from public.rate_limits");
+}
+
+const lastSent = new Map<string, number>();
+
+/** Supabase Auth sends at most one email per address every 30 s (supabase/config.toml max_frequency). */
+export async function waitForEmailWindow(email: string): Promise<void> {
+  const last = lastSent.get(email);
+  if (last) {
+    const left = last + 31_000 - Date.now();
+    if (left > 0) await new Promise((resolve) => setTimeout(resolve, left));
+  }
+  lastSent.set(email, Date.now());
+}
+
+/** Signs in on /login with an email code. */
+export async function staffSignIn(page: Page, email: string): Promise<void> {
+  await waitForEmailWindow(email);
+  await page.goto("/login");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByText("If this email is authorised, we have sent a code.")).toBeVisible();
+  await page.getByLabel("6-digit code").fill(await emailCode(email));
+}
+
+/** Runs docs/bootstrap-super-admin.sql with this email (the real script, local only). */
+export function bootstrap(email: string): void {
+  const script = readFileSync(
+    join(process.cwd(), "..", "..", "docs", "bootstrap-super-admin.sql"),
+    "utf8",
+  );
+  localSql(script.replace("'you@example.com'   -- <-- replace", `'${email}'   -- e2e`));
+}
+
+/** True when Mailpit has any message for this address. */
+export async function hasMail(email: string): Promise<boolean> {
+  const base = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
+  const list = (await (
+    await fetch(`${base}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`)
+  ).json()) as { messages?: unknown[] };
+  return (list.messages?.length ?? 0) > 0;
+}
+
+/** Makes this user's current staff sessions older than the recent sign-in window. */
+export function ageStaffSessions(email: string, minutes = 11): void {
+  localSql(`update public.staff_sessions set created_at = now() - interval '${minutes} minutes'
+    where user_id = (select id from auth.users where email = '${email}')`);
+}
+
+/**
+ * Removes every admin journey user and all staff data (LOCAL only; the assignment delete guard is
+ * paused inside this transaction). Leaves the database with no Super Admin, so bootstrap can run.
+ */
+export function purgeStaff(): void {
+  localSql(`
+    begin;
+    create temporary table doomed on commit drop as select id from auth.users where email like 'admin.e2e.%@example.test';
+    delete from public.staff_sessions;
+    alter table public.staff_role_assignments disable trigger staff_role_assignments_no_delete;
+    delete from public.staff_role_assignments;
+    alter table public.staff_role_assignments enable trigger staff_role_assignments_no_delete;
+    delete from public.staff_members;
+    delete from public.staff_invitation_roles;
+    delete from public.staff_invitations;
+    delete from public.profile_access where account_id in (select id from doomed);
+    delete from auth.users where id in (select id from doomed);
+    commit;
+  `);
+}
+
+// ---------------------------------------------------------------------------------------------
+// A2 review fixtures (docs/specs/admin-a2-review-queues.md §11.4). LOCAL only.
+// ---------------------------------------------------------------------------------------------
+
+function storageBase(): { url: string; key: string } {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
+  const host = new URL(url || "http://invalid").hostname;
+  if (host !== "127.0.0.1" && host !== "localhost")
+    throw new Error("Refusing: the Supabase URL is not local.");
+  if (!key) throw new Error("Run scripts/journeys-env.sh first (no local service key).");
+  return { url, key };
+}
+
+/** A synthetic applicant (auth user only) named admin.e2e.applicant.<tag>. Returns its id. */
+export function seedApplicant(tag: string): string {
+  return localSql(`insert into auth.users (id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
+    values (gen_random_uuid(), 'authenticated', 'authenticated', '${uniqueEmail(`applicant.${tag}`)}', now(), '{}', now(), now())
+    returning id;`);
+}
+
+/** A submitted application for an existing user. Returns its id. */
+export function seedSubmittedApplication(
+  ownerId: string,
+  type: "shop" | "clinic" | "independent_doctor",
+  name: string,
+  submittedHoursAgo: number,
+  extra = "",
+): string {
+  return localSql(`insert into public.partner_applications (owner_user_id, partner_type, status, submitted_at, review_round, business_name, city${extra ? ", pan, gstin" : ""})
+    values ('${ownerId}', '${type}', 'submitted', now() - interval '${submittedHoursAgo} hours', 1, '${name}', 'Bhopal'${extra})
+    returning id;`);
+}
+
+/**
+ * Uploads bytes with the local service key, then records the document as uploaded. `declaredMime`
+ * may differ from the bytes on purpose (J4).
+ */
+export async function uploadDocumentBytes(
+  applicationId: string,
+  docType: string,
+  declaredMime: string,
+  bytes: Uint8Array,
+): Promise<string> {
+  const { url, key } = storageBase();
+  const owner = localSql(
+    `select owner_user_id from public.partner_applications where id = '${applicationId}'`,
+  );
+  const id = localSql("select gen_random_uuid()");
+  const path = `${owner}/${id}.${declaredMime === "application/pdf" ? "pdf" : "png"}`;
+  const response = await fetch(`${url}/storage/v1/object/partner-documents/${path}`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${key}`,
+      apikey: key,
+      "content-type": declaredMime,
+      "x-upsert": "true",
+    },
+    body: Buffer.from(bytes),
+  });
+  if (!response.ok) throw new Error(`upload failed: ${response.status}`);
+  localSql(`insert into public.partner_documents (id, application_id, owner_user_id, doc_type, storage_path, declared_mime, declared_size, size_bytes, review_state, pending_expires_at, uploaded_at)
+    values ('${id}', '${applicationId}', '${owner}', '${docType}', '${path}', '${declaredMime}', ${bytes.length}, ${bytes.length}, 'uploaded', now() + interval '1 hour', now());`);
+  return id;
+}
+
+/** A test-only staff role with partner.shop.read only (J9). */
+export function ensureShopViewerRole(): void {
+  localSql(`insert into public.staff_roles (key, label, description, sort_order)
+      values ('e2e_shop_viewer', 'E2E shop viewer', 'Test only: partner.shop.read.', 97) on conflict do nothing;
+    insert into public.staff_role_permissions values ('e2e_shop_viewer', 'partner.shop.read') on conflict do nothing;`);
+}
+
+/** An open invitation created directly (the invite UI is covered by journeys.spec.ts). */
+export function seedInvitation(email: string, roleKey: string): void {
+  localSql(`with i as (insert into public.staff_invitations (email, invited_by, expires_at)
+      values ('${email}', null, now() + interval '1 day') returning id)
+    insert into public.staff_invitation_roles (invitation_id, role_key) select id, '${roleKey}' from i;`);
+}
+
+export function userId(email: string): string {
+  return localSql(`select id from auth.users where email = '${email}'`);
+}
+
+/**
+ * Removes every A2 row of admin.e2e.* users (append-only guards paused inside this LOCAL
+ * transaction), their stored files and the test role. Run before purgeStaff().
+ */
+export async function purgeReviewData(): Promise<void> {
+  const paths =
+    localSql(`select coalesce(string_agg(d.storage_path, ','), '') from public.partner_documents d
+    join public.partner_applications a on a.id = d.application_id
+    join auth.users u on u.id = a.owner_user_id where u.email like 'admin.e2e.%@example.test'`);
+  if (paths) {
+    const { url, key } = storageBase();
+    await fetch(`${url}/storage/v1/object/partner-documents`, {
+      method: "DELETE",
+      headers: { authorization: `Bearer ${key}`, apikey: key, "content-type": "application/json" },
+      body: JSON.stringify({ prefixes: paths.split(",") }),
+    });
+  }
+  localSql(`
+    begin;
+    create temporary table doomed on commit drop as select id from auth.users where email like 'admin.e2e.%@example.test';
+    create temporary table doomed_apps on commit drop as select id from public.partner_applications where owner_user_id in (select id from doomed);
+    alter table public.partner_review_notes disable trigger partner_review_notes_append_only;
+    alter table public.partner_decisions disable trigger partner_decisions_append_only;
+    alter table public.partner_review_items disable trigger partner_review_items_append_only;
+    delete from public.partner_review_notes where application_id in (select id from doomed_apps) or author_id in (select id from doomed);
+    delete from public.partner_review_items where application_id in (select id from doomed_apps);
+    delete from public.partner_decisions where application_id in (select id from doomed_apps);
+    alter table public.partner_review_notes enable trigger partner_review_notes_append_only;
+    alter table public.partner_decisions enable trigger partner_decisions_append_only;
+    alter table public.partner_review_items enable trigger partner_review_items_append_only;
+    delete from public.partner_documents where application_id in (select id from doomed_apps);
+    delete from public.user_roles where user_id in (select id from doomed);
+    delete from public.partner_applications where id in (select id from doomed_apps);
+    alter table public.staff_role_assignments disable trigger staff_role_assignments_no_delete;
+    delete from public.staff_role_assignments where role_key = 'e2e_shop_viewer';
+    alter table public.staff_role_assignments enable trigger staff_role_assignments_no_delete;
+    delete from public.staff_invitation_roles where role_key = 'e2e_shop_viewer';
+    delete from public.staff_role_permissions where role_key = 'e2e_shop_viewer';
+    delete from public.staff_roles where key = 'e2e_shop_viewer';
+    delete from auth.users where id in (select id from doomed) and email like 'admin.e2e.applicant.%';
+    commit;
+  `);
+}

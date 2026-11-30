@@ -11,5 +11,41 @@
   "rating": {
     "label": "5 में से {rating} रेटिंग",
     "count": "({count, plural, one {# रेटिंग} other {# रेटिंग}})"
+  },
+  "authUi": {
+    "google": "Google से जारी रखें",
+    "pending": {
+      "sending": "कोड भेजा जा रहा है…",
+      "verifying": "कोड जाँचा जा रहा है…",
+      "saving": "सेव हो रहा है…"
+    },
+    "errorFallback": "हमारी ओर से कुछ गड़बड़ हुई। कृपया फिर कोशिश करें।",
+    "email": {
+      "label": "ईमेल पता",
+      "placeholder": "name@example.com",
+      "continue": "आगे बढ़ें"
+    },
+    "phone": {
+      "label": "मोबाइल नंबर",
+      "placeholder": "10 अंकों का नंबर",
+      "prefix": "+91",
+      "continue": "आगे बढ़ें"
+    },
+    "otp": {
+      "label": "6 अंकों का कोड",
+      "sentTo": "हमने {destination} पर 6 अंकों का कोड भेजा है।",
+      "verify": "कोड जाँचें",
+      "resend": "नया कोड भेजें",
+      "resendIn": "आप {seconds} सेकंड बाद नया कोड माँग सकते हैं",
+      "change": "बदलें"
+    },
+    "stepUp": {
+      "question": "क्या यह आपका खाता है?",
+      "yes": "हाँ, यह मेरा खाता है",
+      "no": "नहीं, यह नया नंबर है",
+      "noHelp": "मोबाइल नंबर कभी-कभी नए लोगों को दे दिए जाते हैं। हमसे संपर्क करें, हम आपकी मदद करेंगे।",
+      "sendEmail": "{email} पर कोड भेजें",
+      "google": "Google से पुष्टि करें"
+    }
   }
 }

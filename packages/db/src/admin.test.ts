@@ -77,6 +77,32 @@ describe("limiter and job helpers", () => {
     });
   });
 
+  it("staffLoginAllowed calls the send gate and returns a boolean", async () => {
+    rpc.mockResolvedValue({ data: true, error: null });
+    await expect(admin.staffLoginAllowed("a@example.test")).resolves.toBe(true);
+    expect(rpc).toHaveBeenCalledWith("staff_login_allowed", { p_email: "a@example.test" });
+    rpc.mockResolvedValue({ data: null, error: { message: "boom" } });
+    await expect(admin.staffLoginAllowed("a@example.test")).rejects.toThrow(
+      "staff_login_allowed failed",
+    );
+  });
+
+  it("registerStaffSession passes the previous session only when given and maps the status", async () => {
+    rpc.mockResolvedValue({ data: "registered", error: null });
+    await expect(admin.registerStaffSession("u", "s")).resolves.toBe("registered");
+    expect(rpc).toHaveBeenLastCalledWith("register_staff_session", {
+      p_user_id: "u",
+      p_session_id: "s",
+    });
+    rpc.mockResolvedValue({ data: "something-else", error: null });
+    await expect(admin.registerStaffSession("u", "s2", "s")).resolves.toBe("stale");
+    expect(rpc).toHaveBeenLastCalledWith("register_staff_session", {
+      p_user_id: "u",
+      p_session_id: "s2",
+      p_previous_session_id: "s",
+    });
+  });
+
   it("deleteAuthUser uses the Auth admin API", async () => {
     deleteUser.mockResolvedValue({ error: null });
     await admin.deleteAuthUser("user-2");

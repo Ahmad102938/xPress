@@ -1,6 +1,24 @@
 /** @acurexpress/core public API: pure, framework-free domain helpers shared by every app. */
+export {
+  LIMITS,
+  SITE_SEND_BUDGET,
+  type AuthSite,
+  type LimitKind,
+  type LimitName,
+} from "./auth-limits";
 export { flagDefinitions, getFlags, parseFlags, type FlagName, type Flags } from "./flags";
 export { formatInr } from "./format";
+export {
+  PARTNER_TYPE_SLUGS,
+  STAFF_PERMISSIONS,
+  STAFF_ROLE_KEYS,
+  partnerPermission,
+  partnerTypeFromSlug,
+  partnerTypeSlug,
+  type PartnerTypeSlug,
+  type StaffPermission,
+  type StaffRoleKey,
+} from "./staff";
 export type { BadgeType } from "./doctor";
 export { maskPhone, normalizeIndianPhone } from "./phone";
 export { maskEmail, normalizeEmail } from "./email";
@@ -45,6 +63,8 @@ export {
 } from "./auth-schemas";
 export {
   LEGAL_VERSIONS,
+  PARTNER_LEGAL_DOCUMENTS,
+  PATIENT_LEGAL_DOCUMENTS,
   hasPlaceholderLegalVersions,
   isPlaceholderLegalVersion,
   type LegalDocument,
@@ -70,3 +90,15 @@ export {
   type ProfileGender,
   type ProfileRelationship,
 } from "./patient-profile";
+
+// Partner onboarding (docs/specs/partner-t3-applications.md)
+export * from "./partner";
+
+// Shared allow-list logger (docs/specs/partner-t2-shared-auth.md §6.3)
+export {
+  BASE_AUTH_EVENTS,
+  createLogger,
+  normaliseBlockedOrigin,
+  type AuthLogFields,
+  type AuthLogger,
+} from "./log";

@@ -21,7 +21,10 @@ vi.mock("@/features/auth/server/profile-guard", () => ({
       : { ok: false, error: "unavailable" },
 }));
 let allowed: boolean | "error" = true;
-vi.mock("@/features/auth/server/limiter", () => ({ within: async () => allowed }));
+vi.mock("@acurexpress/db/auth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@acurexpress/db/auth")>()),
+  within: async () => allowed,
+}));
 
 const actions = await import("./actions");
 

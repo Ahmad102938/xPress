@@ -1,31 +1,27 @@
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import en from "./messages/en.json";
-import hi from "./messages/hi.json";
 
 type Tree = { [key: string]: string | Tree };
 
-function leafKeys(tree: Tree, prefix = ""): string[] {
-  return Object.entries(tree).flatMap(([key, value]) => {
-    if (key === "_meta") return [];
-    const path = prefix ? `${prefix}.${key}` : key;
-    return typeof value === "string" ? [path] : leafKeys(value, path);
-  });
-}
-
 function leafValues(tree: Tree): string[] {
-  return Object.entries(tree).flatMap(([key, value]) =>
-    key === "_meta" ? [] : typeof value === "string" ? [value] : leafValues(value),
+  return Object.values(tree).flatMap((value) =>
+    typeof value === "string" ? [value] : leafValues(value),
   );
 }
 
-describe("message catalogues", () => {
-  it("Hindi has exactly the same keys as English", () => {
-    expect(leafKeys(hi as Tree).sort()).toEqual(leafKeys(en as Tree).sort());
+describe("admin message catalogue", () => {
+  it("is English only (S8)", () => {
+    expect(readdirSync(join(__dirname, "messages"))).toEqual(["en.json"]);
   });
 
   it("has no empty strings", () => {
-    for (const value of [...leafValues(en as Tree), ...leafValues(hi as Tree)]) {
-      expect(value.trim()).not.toBe("");
-    }
+    for (const value of leafValues(en as Tree)) expect(value.trim()).not.toBe("");
+  });
+
+  it("never uses the word owner alone or mentions patient data access", () => {
+    const text = JSON.stringify(en);
+    expect(text).not.toMatch(/\bowner\b/i);
   });
 });

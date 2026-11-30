@@ -45,6 +45,11 @@ export {
 } from "./components/dropdown-menu";
 
 export { Logo } from "./brand/logo";
-export { DoctorBadge, RegisteredBadge, VerifiedBadge } from "./brand/verification-badge";
+export {
+  DoctorBadge,
+  RegisteredBadge,
+  RegisteredPartnerBadge,
+  VerifiedBadge,
+} from "./brand/verification-badge";
 
 export { uiMessages, type UiMessages } from "./messages";

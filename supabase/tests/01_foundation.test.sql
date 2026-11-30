@@ -86,7 +86,7 @@ select is(public.rate_limits_cleanup(), 1, 'cleanup deletes windows older than o
 set local role authenticated;
 select results_eq(
   $$ select consent_type::text, version from public.legal_versions order by 1 $$,
-  $$ values ('marketing', 'draft-2026-11'), ('terms_privacy', 'draft-2026-11') $$,
+  $$ values ('marketing', 'draft-2026-11'), ('partner_agreement', 'draft-2026-11'), ('partner_listing', 'draft-2026-11'), ('terms_privacy', 'draft-2026-11') $$,
   'legal_versions holds the placeholder versions that packages/core LEGAL_VERSIONS mirrors'
 );
 select throws_ok(

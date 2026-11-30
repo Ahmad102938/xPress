@@ -423,29 +423,16 @@
     "phone": {
       "title": "Log in or sign up",
       "subtitle": "We will send a 6-digit code to your mobile number.",
-      "label": "Mobile number",
-      "prefix": "+91",
-      "placeholder": "10-digit number",
-      "continue": "Continue",
       "useInstead": "Use mobile number instead"
     },
     "email": {
       "title": "Log in or sign up",
       "subtitle": "We will send a 6-digit code to your email.",
-      "label": "Email address",
-      "placeholder": "name@example.com",
-      "continue": "Continue",
       "useInstead": "Use email instead"
     },
     "google": "Continue with Google",
     "otp": {
       "title": "Enter the code",
-      "sentTo": "We sent a 6-digit code to {destination}.",
-      "change": "Change",
-      "label": "6-digit code",
-      "verify": "Verify code",
-      "resend": "Send a new code",
-      "resendIn": "You can ask for a new code in {seconds} s",
       "resent": "A new code is on its way."
     },
     "finish": {
@@ -460,13 +447,7 @@
     },
     "stepUp": {
       "title": "Confirm it is you",
-      "subtitle": "This account has not been used for a while. Please confirm it is yours.",
-      "sendEmail": "Send a code to {email}",
-      "google": "Confirm with Google",
-      "question": "Is this your account?",
-      "yes": "Yes, this is my account",
-      "no": "No, this is a new number",
-      "noHelp": "Mobile numbers are sometimes given to new owners. Contact us and we will help you."
+      "subtitle": "This account has not been used for a while. Please confirm it is yours."
     },
     "pending": {
       "sending": "Sending code…",

@@ -18,15 +18,18 @@ import {
   type StateResult,
 } from "../actions";
 import type { PanelStart } from "./auth-provider";
-import { EmailStep } from "./email-step";
 import { FinishSignupStep } from "./finish-signup-step";
-import { GoogleButton } from "./google-button";
-import { OtpStep } from "./otp-step";
-import type { ErrorKey } from "./panel-ui";
-import { PhoneStep } from "./phone-step";
 import { StepHeader } from "./step-header";
-import { StepUpStep, type StepUpOptions } from "./step-up-step";
-import { TurnstileWidget } from "./turnstile-widget";
+import {
+  EmailStep,
+  GoogleButton,
+  OtpStep,
+  PhoneStep,
+  StepUpStep,
+  type StepUpOptions,
+  TurnstileWidget,
+  type ErrorKey,
+} from "@acurexpress/ui/auth";
 
 /**
  * The one sign-in panel (docs/specs/auth.md G2), used in the drawer and on /login.

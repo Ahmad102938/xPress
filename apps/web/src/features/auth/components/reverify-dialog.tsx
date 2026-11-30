@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from "@acurexpress/ui";
+import { TurnstileWidget, isCaptchaEnabled } from "@acurexpress/ui/auth";
 import {
   reverifyOptions,
   sendReverifyCode,
   verifyReverifyCode,
   type ReverifyChannel,
 } from "../actions";
-import { TurnstileWidget, isCaptchaEnabled } from "./turnstile-widget";
 
 /**
  * Re-verify dialog (docs/specs/signed-in-home.md item 47). Opens when a protected action answers

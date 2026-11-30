@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { isCurrentPath, navFor, navGroupsFor } from "./nav";
+
+const keys = (permissions: string[]) => navFor(permissions).map((item) => item.key);
+
+describe("navFor (§9.6): only items the permissions allow", () => {
+  it("super_admin sees everything", () => {
+    expect(
+      keys([
+        "dashboard.view",
+        "partner.shop.read",
+        "partner.clinic.read",
+        "partner.doctor.read",
+        "staff.read",
+        "audit.read",
+      ]),
+    ).toEqual(["dashboard", "queueShop", "queueClinic", "queueDoctor", "staff", "roles", "audit"]);
+  });
+  it("ops_admin sees the dashboard and the three queues", () => {
+    expect(
+      keys([
+        "dashboard.view",
+        "partner.shop.read",
+        "partner.clinic.read",
+        "partner.doctor.read",
+        "partner.shop.decide",
+      ]),
+    ).toEqual(["dashboard", "queueShop", "queueClinic", "queueDoctor"]);
+  });
+  it.each([
+    ["partner.shop.read", "queueShop"],
+    ["partner.clinic.read", "queueClinic"],
+    ["partner.doctor.read", "queueDoctor"],
+  ])("a reviewer with %s sees the dashboard and that queue only", (permission, queue) => {
+    expect(keys(["dashboard.view", permission])).toEqual(["dashboard", queue]);
+  });
+  it("no permissions, no items", () => {
+    expect(keys([])).toEqual([]);
+  });
+});
+
+describe("navGroupsFor: sections in order, empty ones left out", () => {
+  it("a shop reviewer gets Overview and Partners only", () => {
+    const groups = navGroupsFor(["dashboard.view", "partner.shop.read"]);
+    expect(groups.map((g) => g.group)).toEqual(["overview", "partners"]);
+    expect(groups[1]?.items.map((i) => i.key)).toEqual(["queueShop"]);
+  });
+  it("super_admin gets all three sections", () => {
+    const all = [
+      "dashboard.view",
+      "partner.shop.read",
+      "partner.clinic.read",
+      "partner.doctor.read",
+      "staff.read",
+      "audit.read",
+    ];
+    expect(navGroupsFor(all).map((g) => g.group)).toEqual([
+      "overview",
+      "partners",
+      "administration",
+    ]);
+  });
+});
+
+describe("isCurrentPath", () => {
+  it.each([
+    ["/", "/", true],
+    ["/staff", "/", false],
+    ["/staff/123", "/staff", true],
+    ["/staff/roles", "/staff", false],
+    ["/staff/roles", "/staff/roles", true],
+    ["/queues/shop", "/queues/shop", true],
+    ["/queues/shopping", "/queues/shop", false],
+  ])("%s on %s is %s", (pathname, href, expected) => {
+    expect(isCurrentPath(pathname, href)).toBe(expected);
+  });
+});

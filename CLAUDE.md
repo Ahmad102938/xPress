@@ -24,11 +24,11 @@ Turborepo + pnpm workspaces · Next.js 16 (App Router, `cacheComponents`, Turbop
 | Path | Package | What lives there |
 |---|---|---|
 | `apps/web` | `@acurexpress/web` | Patient and public site, acurexpress.com (dev :3000) |
-| `apps/partner` | `@acurexpress/partner` | Doctor, clinic and shop partners, partners.acurexpress.com (dev :3001). Placeholder |
-| `apps/admin` | `@acurexpress/admin` | HCQ staff console, admin.acurexpress.com (dev :3002). Placeholder, `noindex` |
+| `apps/partner` | `@acurexpress/partner` | Doctor, clinic and shop partners, partners.acurexpress.com (dev :3001): landing, sign-in, business registration, documents, status, dashboard shell (docs/specs/partner-t1…t5-*.md) |
+| `apps/admin` | `@acurexpress/admin` | HCQ staff console, admin.acurexpress.com (dev :3002), `noindex`, English only. A1 (docs/specs/admin-foundation.md): invite-only staff sign-in by email code, staff roles and permissions as data (`has_permission()` in the database), staff management, audit viewer. First Super Admin: `docs/bootstrap-super-admin.sql` |
 | `packages/config` | `@acurexpress/config` | tsconfig bases, ESLint flat configs (with the boundary rule), Prettier options |
 | `packages/ui` | `@acurexpress/ui` | shadcn primitives, brand components (badges, rating, logo), `cn`, design tokens, their `badges`/`rating` strings |
-| `packages/db` | `@acurexpress/db` | Supabase clients (`/client`, `/server`, `/middleware`, server-only `/admin`), server-only `/session` (revoke one session by its token) and `/storage` (60 s signed URLs for private buckets), cookie options and generated types |
+| `packages/db` | `@acurexpress/db` | Supabase clients (`/client`, `/server`, `/middleware`, server-only `/admin`), server-only `/session` (revoke one session by its token), `/storage` (60 s signed URLs, partner upload links), `/auth` (shared server-side sign-in, limiter, recent sign-in) and `/security` (CSP, headers, route classes), cookie options and generated types |
 | `packages/core` | `@acurexpress/core` | Feature flags, constants, zod schemas, pure domain helpers and types |
 | `supabase/` | (root) | ONE database for all apps: migrations, pgTAP tests, functions, `seed.sql` (synthetic only) |
 | `docs/` | (root) | Product context, SOPs, `specs/` for approved design docs |
@@ -64,6 +64,8 @@ Inside `apps/web/src`:
 | `pnpm turbo run <task> --filter=<package>` | Any task for one workspace (and its dependencies) |
 | `pnpm db:start` / `db:stop` / `db:reset` / `db:test` / `db:types` | **Local** Supabase only (Docker). `db:start` first creates the git-ignored `supabase/signing_keys.json` (`pnpm db:keys`). `db:types` writes `packages/db/src/database.types.ts` |
 | `pnpm --filter @acurexpress/web test:e2e:auth` | Sign-in e2e against the local stack (port 3200, build folder `.next-auth`). Run `apps/web/scripts/auth-e2e-env.sh` first |
+| `pnpm --filter @acurexpress/partner test:e2e:journeys` | Partner journeys against the local stack (port 3300, build folder `.next-partner-e2e`). Run `apps/partner/scripts/journeys-env.sh` first |
+| `pnpm --filter @acurexpress/admin test:e2e:journeys` | Admin journeys against the local stack (port 3400, build folder `.next-admin-e2e`). Run `apps/admin/scripts/journeys-env.sh` first |
 
 Env files are per app: copy `apps/<app>/.env.example` to `apps/<app>/.env.local` (the root `.env.example` lists them grouped by app). Sign-in adds `AUTH_METHODS`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `RATE_LIMIT_HMAC_SECRET` and `CRON_SECRET` (docs/AUTH.md). Point local development at the local stack only. Turbo only passes declared env vars to tasks; add new ones to `turbo.json`.
 
@@ -75,7 +77,7 @@ If styles look stale after editing CSS, `rm -rf apps/<app>/.next` (Turbopack's b
 - **No real patient data** anywhere outside production. Mocks and seeds use obviously fake names and numbers.
 - **Never fabricate** doctors, counts, reviews, locations or "online now" claims. Placeholders are labelled on screen and in code.
 - **RLS on every table**, enabled in the same migration that creates it, with allow and deny tests.
-- **Never run** `db push`, `db reset`, `db pull`, `migration repair` or destructive SQL against a remote/linked project. Local only.
+- **Remote database (owner decision 2026-11-27, until CI exists):** migrations may be applied to the linked remote project with `supabase db push`, but **only after the owner approves each push**. First show the `db push --dry-run` list; push only if it lists exactly the approved new files. Test locally first (`pnpm db:reset`, `pnpm db:test`). Never run `db reset`, `db pull`, `migration repair` or destructive SQL against the remote.
 - **Never edit an existing migration.** Add a new one. Migrations must stay backward compatible with the app versions still deployed (all three apps share one database).
 - **Feature flags** (`packages/core/src/flags.ts`): `medicineSales`, `onlinePrescribing`, `aiConsultant`, `nativeAppFeatures` default **false**; `shopNetwork` (Phase 1, not regulated) defaults true. Components read flags, never hard-code them. Flag-off UI is hidden, not greyed out.
 - **No health data** in logs, analytics events, notification text or migrations.
@@ -91,4 +93,4 @@ From the root: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and `pnp
 
 ## Ask first
 
-Ask before adding any new dependency, before any destructive action (deleting files or data, dropping or renaming DB objects, rewriting git history, force pushes), and before anything that touches a remote environment (Supabase, Vercel, DNS, GitHub settings). Do not push unless asked.
+Ask before adding any new dependency, before any destructive action (deleting files or data, dropping or renaming DB objects, rewriting git history, force pushes), and before anything that touches a remote environment (Supabase, including every `db push`, Vercel, DNS, GitHub settings). Do not push unless asked.

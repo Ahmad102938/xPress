@@ -14,6 +14,8 @@ playwright/.cache/
 .next/
 .next-auth/
 .next-dev-fixtures/
+.next-partner-e2e/
+.next-admin-e2e/
 out/
 build/
 
@@ -48,3 +50,7 @@ supabase/.env
 .remember/
 .claude/settings.local.json
 .egm/
+
+# Local working files: EGM review reports and Playwright MCP screenshots (may contain personal details)
+/egm-review-a2/
+/.playwright-mcp/

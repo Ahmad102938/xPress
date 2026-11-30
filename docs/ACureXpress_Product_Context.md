@@ -596,6 +596,7 @@ These came from the discussion with the project lead. They override the original
 
 **Verification and admin**
 - D5. Verification checklist is configurable (fields can be added later). Doctor registration numbers are verified manually at launch, with fields ready to store ABDM identifiers (ABHA, HPR, HFR) later.
+- D25. Staff review partner documents before malware scanning exists, on staging and production (project-owner waiver W1, 2026-12-01; docs/specs/admin-a2-review-queues.md §5.2). Files are download-only, type-checked on every open, labelled "Not virus-scanned", and every open is audited. Reviewers open them only on HCQ-managed devices with up-to-date antivirus. Malware scanning (F7) replaces this waiver when it is built.
 
 **Data and AI**
 - D3. Fees and commissions are configurable rules, never hard-coded. Use placeholder rates in testing.

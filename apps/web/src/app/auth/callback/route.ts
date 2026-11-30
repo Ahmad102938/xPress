@@ -1,11 +1,8 @@
-import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { mapSupabaseAuthError, safeReturnPath, type AuthErrorKey } from "@acurexpress/core";
 import { hasSupabaseEnv } from "@acurexpress/db";
-import { createClient } from "@acurexpress/db/server";
+import { exchangeGoogleCode } from "@acurexpress/db/auth";
 import { authState } from "@/features/auth/server/auth-state";
-import { methodCookie } from "@/features/auth/server/method-cookie";
-import { markRecentAuth, sessionIdFromToken } from "@/features/auth/server/recent-auth";
 import { routing } from "@/i18n/routing";
 import { logAuthEvent } from "@/lib/log";
 import { siteUrl } from "@/lib/site-url";
@@ -50,19 +47,16 @@ export async function GET(request: NextRequest) {
   const code = params.get("code");
   if (!code || !hasSupabaseEnv()) return failed("unavailable");
 
-  const supabase = await createClient();
-  const { data: exchanged, error } = await supabase.auth.exchangeCodeForSession(code);
-  if (error) return failed(mapSupabaseAuthError(error, isLink ? "profile" : "oauth"));
+  // Shared exchange (docs/specs/partner-t2-shared-auth.md §6.2): for a sign-in it also remembers
+  // the method and issues the recent sign-in proof for the new session.
+  const exchanged = await exchangeGoogleCode({ code, link: isLink });
+  if (!exchanged.ok) return failed(exchanged.error);
+  const supabase = exchanged.client;
 
   if (isLink) {
     logAuthEvent("auth.link_identity", { method: "google", outcome: "ok" });
     return to(profile, { link: "google" });
   }
-
-  const cookie = methodCookie("google");
-  (await cookies()).set(cookie.name, cookie.value, cookie.options);
-  // A real Google sign-in (not link mode): issue the recent sign-in proof for this new session.
-  await markRecentAuth(supabase, sessionIdFromToken(exchanged.session?.access_token));
 
   let auth = await authState(supabase);
   if (auth.state === "step_up") {

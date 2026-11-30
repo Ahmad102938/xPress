@@ -1,0 +1,23 @@
+/** Actions the audit filter offers (the database allows staff.*, partner_application.*, partner_document.*). */
+export const AUDIT_ACTIONS = [
+  "staff.invited",
+  "staff.invitation_revoked",
+  "staff.invitation_accepted",
+  "staff.role_granted",
+  "staff.role_revoked",
+  "staff.deactivated",
+  "staff.reactivated",
+  "staff.login",
+  "staff.reauth",
+  "partner_application.created",
+  "partner_application.section_saved",
+  "partner_application.submitted",
+  "partner_application.status_changed",
+  "partner_application.viewed",
+  "partner_application.tax_ids_revealed",
+  "partner_application.note_added",
+  "partner_document.upload_started",
+  "partner_document.uploaded",
+  "partner_document.deleted",
+  "partner_document.opened",
+] as const;

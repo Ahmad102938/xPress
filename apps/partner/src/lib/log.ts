@@ -1,0 +1,31 @@
+import { headers } from "next/headers";
+import { PARTNER_ERROR, createLogger, type AuthLogFields } from "@acurexpress/core";
+
+/**
+ * The partner site's allow-list logger (docs/specs/partner-t5-screens.md §11): closed event names,
+ * outcome-only values, no ids, names, PAN, GSTIN, file names or paths.
+ */
+const PARTNER_EVENTS = [
+  "partner.create",
+  "partner.save",
+  "partner.upload_start",
+  "partner.upload_finalize",
+  "partner.upload_discard",
+  "partner.submit",
+  "partner.withdraw",
+  "partner.gate",
+] as const;
+
+const logger = createLogger({
+  events: PARTNER_EVENTS,
+  outcomes: [...PARTNER_ERROR, "invalid_field", "check_failed", "not_allowed", "unavailable"],
+});
+
+export type PartnerEvent = Parameters<typeof logger.log>[0];
+
+/** Logs one line with the request id from the proxy's x-request-id (never awaited by callers). */
+export function partnerLog(event: PartnerEvent, fields: AuthLogFields = {}): void {
+  void headers()
+    .then((h) => logger.log(event, { ...fields, requestId: h.get("x-request-id") ?? undefined }))
+    .catch(() => logger.log(event, fields));
+}

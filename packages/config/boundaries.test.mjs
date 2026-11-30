@@ -66,4 +66,48 @@ describe("workspace boundaries", () => {
     );
     expect(errors).toEqual([]);
   });
+
+  it("bans the service-role client in the partner app while keeping the boundary rules", async () => {
+    const partner = nextAppConfig({
+      restrictedImports: [{ name: "@acurexpress/db/admin", message: "no service role in partner" }],
+    });
+    const banned = await boundaryErrors(
+      partner,
+      "apps/partner/src/x.ts",
+      'import { createAdminClient } from "@acurexpress/db/admin";\n',
+    );
+    expect(banned).toEqual([
+      "'@acurexpress/db/admin' import is restricted from being used. no service role in partner",
+    ]);
+    const stillBoundary = await boundaryErrors(
+      partner,
+      "apps/partner/src/x.ts",
+      'import { x } from "@acurexpress/web";\nimport { y } from "@acurexpress/ui/src/lib/utils";\n',
+    );
+    expect(stillBoundary).toHaveLength(2);
+    const allowed = await boundaryErrors(
+      partner,
+      "apps/partner/src/x.ts",
+      'import { sendSignInCode } from "@acurexpress/db/auth";\n',
+    );
+    expect(allowed).toHaveLength(0);
+  });
+
+  it("bans the service-role client in the admin app (docs/specs/admin-foundation.md §9.4)", async () => {
+    const { ADMIN_RESTRICTED_IMPORTS } = await import("../../apps/admin/eslint.config.mjs");
+    const admin = nextAppConfig({ restrictedImports: ADMIN_RESTRICTED_IMPORTS });
+    const banned = await boundaryErrors(
+      admin,
+      "apps/admin/src/x.ts",
+      'import { staffLoginAllowed } from "@acurexpress/db/admin";\n',
+    );
+    expect(banned).toHaveLength(1);
+    expect(banned[0]).toContain("'@acurexpress/db/admin' import is restricted");
+    const allowed = await boundaryErrors(
+      admin,
+      "apps/admin/src/x.ts",
+      'import { checkStaffLogin } from "@acurexpress/db/auth";\n',
+    );
+    expect(allowed).toHaveLength(0);
+  });
 });

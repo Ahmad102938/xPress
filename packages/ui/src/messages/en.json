@@ -8,5 +8,41 @@
   "rating": {
     "label": "Rated {rating} out of 5",
     "count": "({count, plural, one {# rating} other {# ratings}})"
+  },
+  "authUi": {
+    "google": "Continue with Google",
+    "pending": {
+      "sending": "Sending code…",
+      "verifying": "Checking code…",
+      "saving": "Saving…"
+    },
+    "errorFallback": "Something went wrong on our side. Please try again.",
+    "email": {
+      "label": "Email address",
+      "placeholder": "name@example.com",
+      "continue": "Continue"
+    },
+    "phone": {
+      "label": "Mobile number",
+      "placeholder": "10-digit number",
+      "prefix": "+91",
+      "continue": "Continue"
+    },
+    "otp": {
+      "label": "6-digit code",
+      "sentTo": "We sent a 6-digit code to {destination}.",
+      "verify": "Verify code",
+      "resend": "Send a new code",
+      "resendIn": "You can ask for a new code in {seconds} s",
+      "change": "Change"
+    },
+    "stepUp": {
+      "question": "Is this your account?",
+      "yes": "Yes, this is my account",
+      "no": "No, this is a new number",
+      "noHelp": "Mobile numbers are sometimes given to new owners. Contact us and we will help you.",
+      "sendEmail": "Send a code to {email}",
+      "google": "Confirm with Google"
+    }
   }
 }

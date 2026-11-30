@@ -83,7 +83,7 @@ vi.mock("./server/auth-state", () => ({ authState: () => authState() }));
 vi.spyOn(console, "info").mockImplementation(() => {});
 
 const actions = await import("./actions");
-const { recentToken } = await import("./server/recent-auth");
+const { recentToken } = await import("@acurexpress/db/auth");
 
 /** A recent sign-in proof for the mocked session "sess-0", valid for 15 minutes. */
 function markRecent() {
@@ -113,16 +113,18 @@ afterEach(() => {
 
 // ---- sending codes ---------------------------------------------------------------------------
 describe("sendPhoneOtp", () => {
-  it("normalises the number, applies IP, destination and cooldown limits, and sends", async () => {
+  it("normalises the number, applies IP, destination, cooldown and site budget limits, and sends", async () => {
     await expect(actions.sendPhoneOtp({ phone: "98765 43210" })).resolves.toEqual({ ok: true });
     expect(signInWithOtp).toHaveBeenCalledWith({
       phone: "+919876543210",
       options: { shouldCreateUser: true, channel: "sms" },
     });
+    // The last hit is the patient site's hourly send budget (docs/specs/partner-t2-shared-auth.md §9).
     expect(hits.map((hit) => [hit.window, hit.max])).toEqual([
       [3600, 10],
       [3600, 5],
       [30, 1],
+      [3600, 1000],
     ]);
     expect(rateLimitReset).toHaveBeenCalledOnce();
   });

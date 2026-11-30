@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:journeys": "playwright test -c playwright.journeys.config.ts"
   },
   "dependencies": {
     "@acurexpress/core": "workspace:*",
@@ -20,7 +21,8 @@
     "next": "16.4.6",
     "next-intl": "^4.15.3",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@acurexpress/config": "workspace:*",

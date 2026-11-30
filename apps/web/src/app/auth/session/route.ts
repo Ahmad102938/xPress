@@ -3,7 +3,7 @@ import { firstName, maskEmail, maskPhone } from "@acurexpress/core";
 import { hasSupabaseEnv, type User } from "@acurexpress/db";
 import { createClient } from "@acurexpress/db/server";
 import { authState, initialsOf, type GateState } from "@/features/auth/server/auth-state";
-import { hmacSecret } from "@/features/auth/server/rate-limit";
+import { hmacSecret } from "@acurexpress/db/auth";
 import { loadProfileContext } from "@/features/profiles/server/selected-profile";
 
 /**

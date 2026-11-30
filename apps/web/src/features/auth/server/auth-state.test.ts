@@ -83,6 +83,20 @@ describe("authState", () => {
     await expect(authState()).resolves.toMatchObject({ state: "needs_finish" });
   });
 
+  // docs/specs/partner-t1-patient-gate.md §10.2: a partner-first account (profile + current Terms,
+  // no patient role) gets has_profile = false from the database, so the deployed gate sends it to
+  // Finish sign-up. The extra has_patient_role key is ignored.
+  it("returns needs_finish for a partner-first account (has_profile false, Terms current)", async () => {
+    gate({
+      has_profile: false,
+      has_patient_role: false,
+      has_current_terms: true,
+      needs_step_up: false,
+      full_name: "Stored Partner Name",
+    });
+    await expect(authState()).resolves.toMatchObject({ state: "needs_finish" });
+  });
+
   it("returns step_up with masked options for the account", async () => {
     gate({
       has_profile: true,

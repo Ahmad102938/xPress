@@ -1,7 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@/test/render";
-import { StepUpStep, type StepUpOptions } from "./step-up-step";
+import { StepUpStep, type StepUpOptions } from "@acurexpress/ui/auth";
 
 function setup(options: Partial<StepUpOptions>) {
   const handlers = {

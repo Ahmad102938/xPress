@@ -4,12 +4,18 @@ import { getSupabasePublicEnv } from "./env";
 
 /**
  * SERVER-ONLY service-role client (`@acurexpress/db/admin`). It bypasses RLS, so it has exactly
- * four permitted uses (docs/specs/auth.md, Build decisions):
+ * five permitted uses (docs/specs/auth.md, Build decisions; docs/specs/admin-foundation.md §9.4):
  *   1. the rate limiter (rateLimitHit, rateLimitReset),
  *   2. the daily cleanup job (rateLimitsCleanup, deleteAuthUser),
  *   3. the unconfirmed-user lookup (unconfirmedUsersOlderThan),
- *   4. server confirmation of an email-code step-up (completeStepUpServer).
+ *   4. server confirmation of an email-code step-up (completeStepUpServer),
+ *   5. admin staff sign-in (staffLoginAllowed: the send gate, which anon must not call or it would
+ *      reveal staff emails; registerStaffSession: the attestation that a session came from an
+ *      admin-site email code, which a user must not be able to make for themselves).
  * Never use it to serve a signed-in user's own data (docs/SUPABASE.md §8 rule 9).
+ * Uses 1, 4 and 5 are reached only through @acurexpress/db/auth (src/auth/limiter.ts,
+ * src/auth/step-up.ts and src/auth/staff-login.ts, docs/specs/partner-t2-shared-auth.md §7); the
+ * partner and admin apps may not import this module at all (ESLint ban). Uses 2 and 3 belong to the patient site's cron job.
  * Test helpers (apps/web/e2e-auth) also use it against the LOCAL stack only.
  */
 export function createAdminClient() {
@@ -72,4 +78,28 @@ export async function completeStepUpServer(userId: string, sessionId: string) {
     p_session_id: sessionId,
   });
   if (error) throw new Error("complete_step_up_server failed");
+}
+
+/** Admin send gate (service role only): a usable staff record or an open invitation for the email. */
+export async function staffLoginAllowed(email: string): Promise<boolean> {
+  const { data, error } = await createAdminClient().rpc("staff_login_allowed", { p_email: email });
+  if (error) throw new Error("staff_login_allowed failed");
+  return data === true;
+}
+
+export type StaffSessionStatus = "registered" | "stale" | "not_staff";
+
+/** Records a session as a staff session right after an admin-site email code (service role only). */
+export async function registerStaffSession(
+  userId: string,
+  sessionId: string,
+  previousSessionId?: string | null,
+): Promise<StaffSessionStatus> {
+  const { data, error } = await createAdminClient().rpc("register_staff_session", {
+    p_user_id: userId,
+    p_session_id: sessionId,
+    ...(previousSessionId ? { p_previous_session_id: previousSessionId } : {}),
+  });
+  if (error) throw new Error("register_staff_session failed");
+  return data === "registered" || data === "not_staff" ? data : "stale";
 }

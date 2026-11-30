@@ -14,8 +14,9 @@ section win over the plan text). Database rules: `docs/SUPABASE.md`. Permissions
   placeholder (`draft-*`).
 - **Codes** are sent through a cookie-less client (`createOtpSenderClient`) so a send never touches the
   Google PKCE cookie. Verify, Google and everything else use the cookie client (`@acurexpress/db/server`).
-- **Gate** (`features/auth/server/auth-state.ts`), in order: no user -> `signed_out`; no profile or no
-  consent for the current Terms -> `needs_finish` (Finish sign-up: 18+ and Terms required, marketing
+- **Gate** (`features/auth/server/auth-state.ts`), in order: no user -> `signed_out`; no profile, no
+  patient role (`has_profile` is false for a partner-first account, docs/specs/partner-t1-patient-gate.md)
+  or no consent for the current Terms -> `needs_finish` (Finish sign-up: 18+ and Terms required, marketing
   optional, name); this session stale after 90 idle days -> `step_up`; otherwise `signed_in`.
   `touch_last_seen()` runs first so a stale session is recorded as pending.
 - **Consent** is written only by `finish_signup()` and `record_consent()` (database functions). The
@@ -80,9 +81,9 @@ section win over the plan text). Database rules: `docs/SUPABASE.md`. Permissions
   selected profile is the httpOnly cookie `acx_profile` (a UI preference, checked through RLS on
   every request; invalid or archived falls back to self with a notice). Every action names its
   profile explicitly. Dependents never sign in themselves (owner decision; proposed D22).
-- **Service role near the patient area:** only the existing rate limiter
-  (`features/auth/server/limiter.ts` -> `rate_limit_hit` with HMAC keys; no patient rows). Patient
-  data is always read and written with the user's own session.
+- **Service role near the patient area:** only the shared rate limiter
+  (`@acurexpress/db/auth`, `src/auth/limiter.ts` -> `rate_limit_hit` with HMAC keys; no patient rows).
+  Patient data is always read and written with the user's own session.
 - **Audit:** `patient_profile.*`, `patient_address.*`, `account.deletion_requested|cancelled` and
   `session.sign_out_all` rows carry ids and field names only.
 
@@ -180,3 +181,50 @@ Run on the local stack with Google configured, or on staging. Use test Google ac
   by pgTAP (`supabase/tests/02_identity.test.sql`) and unit tests.
 - T1, T2 and T7 are manual (above). Per-IP counting on hosted Supabase (OQ1) is checked on staging.
 - A verified phone before a first booking is a later task.
+
+## Partner site sign-up (docs/specs/partner-t3-applications.md)
+
+- `finish_partner_signup()` creates the `profiles` row if missing (never changes an existing one) and
+  records platform Terms. It grants no role and creates no patient profile. The same account may later
+  finish sign-up on the patient site, which then grants `patient` (T1 early path).
+- `has_role()` needs `aal2` for every role except `patient` and `partner`. `partner` (granted on
+  approval) carries no access by itself. `partner_reviewer` and `admin` are deprecated for staff use:
+  HCQ staff access goes through the staff tables and `has_permission()` (docs/specs/admin-foundation.md).
+- Partner onboarding is open only when `app_settings.partner_onboarding_enabled = 1` and the Vault
+  secret `partner_onboarding_env_enabled = yes` exists in that environment (set in the dashboard;
+  staging only until the launch gate).
+- Submit re-checks recent sign-in in the database (`session_is_recent()`: the current session is younger
+  than `recent_auth_minutes`). Known gap until SEC-1: a direct Auth API phone change creates a fresh
+  session (docs/specs/partner-t2-shared-auth.md §3).
+
+## Shared sign-in code and service-role calls per site (docs/specs/partner-t2-shared-auth.md)
+
+- Server-side sign-in lives in `@acurexpress/db/auth` (code send/verify, re-verify, Google start and
+  exchange, sign-out, recent sign-in proof, limits). Each app keeps its own `"use server"` wrappers,
+  gate, logging and redirects. `LIMITS` and the allow-list logger (`createLogger`) are in `@acurexpress/core`.
+- Service-role calls, server-only:
+
+  | Call | Patient site | Partner site | Admin site | Module |
+  |---|---|---|---|---|
+  | `rate_limit_hit` / `rate_limit_reset` (shared limiter) | yes | yes | yes | `packages/db/src/auth/limiter.ts` |
+  | `complete_step_up_server` (email step-up) | yes | yes | yes (no-op for staff-only users) | `packages/db/src/auth/step-up.ts` |
+  | `staff_login_allowed` (send gate) and `register_staff_session` (staff session attestation) | no | no | yes | `packages/db/src/auth/staff-login.ts` |
+  | Daily cleanup (`rate_limits_cleanup`, `unconfirmed_users_older_than`, `deleteUser`) | yes | no | no | `app/api/cron/auth-cleanup` |
+
+  The partner and admin apps' ESLint configs ban `@acurexpress/db/admin`; `src/auth/admin-imports.test.ts`
+  and `exports.test.ts` keep these calls inside `@acurexpress/db/auth`.
+- **Admin site (docs/specs/admin-foundation.md):** staff sign in by email code only (`AUTH_METHODS=email`).
+  The send action counts the admin login limits once for every email and returns the same answer after
+  at least 600 ms whether or not the email is staff; the code is sent after the response. Only sessions
+  registered right after an admin-site email code (`staff_sessions`) carry staff rights; re-verify is the
+  `/reverify` page and chains the new session to the old one. Staff rights are checked in the database
+  by `has_permission()`; there is no Turnstile server secret (Supabase checks the token).
+- Code-send counters are shared across both sites (same destination, same counter), so
+  `RATE_LIMIT_HMAC_SECRET` must hold the same value in both Vercel projects. Each project sets its own
+  `RECENT_AUTH_SECRET` for the recent sign-in cookie; while it is unset the site falls back to
+  `RATE_LIMIT_HMAC_SECRET` (today's behaviour). Set the patient project's value before copying the
+  shared secret into the partner project.
+- Shared quota: both sites send codes through one Supabase Auth project (per-hour email and SMS limits)
+  and one Brevo SMTP quota. Each site has an hourly send budget (`SITE_SEND_BUDGET`, TODO_HCQ numbers).
+  When Supabase itself refuses a send, the site logs `auth.otp_send` with outcome `provider_limited`.
+  TODO(owner): record the current Auth email and SMS rate settings here, and set a Brevo quota alert.

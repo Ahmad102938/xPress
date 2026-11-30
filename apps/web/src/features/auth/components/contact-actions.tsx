@@ -13,8 +13,8 @@ import {
   verifyAddEmail,
   verifyAddPhone,
 } from "../actions";
-import { ErrorNotice, inputClass, type ErrorKey } from "./panel-ui";
 import { useReverify } from "./reverify-dialog";
+import { ErrorNotice, inputClass, type ErrorKey } from "@acurexpress/ui/auth";
 
 /**
  * Sign-in methods (docs/specs/auth.md Part C, CUJ 6-8; signed-in-home item 43): add or change a

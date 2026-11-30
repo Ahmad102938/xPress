@@ -1,0 +1,115 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Hourglass, Search } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+import { partnerTypeFromSlug } from "@acurexpress/core";
+import { cn } from "@acurexpress/ui";
+import { PageHeader } from "@/components/page-header";
+import { StaffShell } from "@/components/staff-shell";
+import { requireStaff } from "@/features/gate/require-staff";
+import { parseSearch, parseView, queuePage, queueSummary } from "@/features/review/data";
+import { QueueList } from "@/features/review/components/queue-list";
+import { QueueTabs } from "@/features/review/components/queue-tabs";
+import { waitingAge } from "@/lib/age";
+import { card, field, secondaryButton, textLink } from "@/lib/ui";
+
+const SLUGS = ["shop", "clinic", "doctor"] as const;
+type Slug = (typeof SLUGS)[number];
+const isSlug = (value: string): value is Slug => (SLUGS as readonly string[]).includes(value);
+
+export async function generateMetadata({ params }: PageProps<"/queues/[type]">): Promise<Metadata> {
+  const { type } = await params;
+  if (!isSlug(type)) return {};
+  const t = await getTranslations("queues");
+  const tTypes = await getTranslations("partnerTypes");
+  return { title: t("metaTitle", { type: tTypes(type) }) };
+}
+
+/** A2 queue (docs/specs/admin-a2-review-queues.md §9.1). Guarded by partner.<type>.read. */
+export default async function QueuePage({ params, searchParams }: PageProps<"/queues/[type]">) {
+  const { type: slug } = await params;
+  const type = partnerTypeFromSlug(slug);
+  if (!isSlug(slug) || !type) notFound();
+  const staff = await requireStaff(`partner.${slug}.read`);
+  const t = await getTranslations("review");
+  const tTypes = await getTranslations("partnerTypes");
+  const tAge = await getTranslations("age");
+  const query = await searchParams;
+  const view = parseView(query.view);
+  const search = parseSearch(query.q);
+  const [summary, page] = await Promise.all([queueSummary(type), queuePage(type, view, search.q)]);
+  const oldest = waitingAge(summary.find((row) => row.view_name === "hcq")?.oldest_at ?? null);
+  const typeLabel = tTypes(slug);
+
+  return (
+    <StaffShell staff={staff}>
+      <PageHeader
+        title={typeLabel}
+        description={t("queue.subtitle", { type: typeLabel.toLowerCase() })}
+        actions={
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-panel px-3 py-1.5 text-sm text-body ring-1 ring-line">
+            <Hourglass aria-hidden="true" className="size-4" />
+            {oldest
+              ? t("queue.oldestWaiting", { age: tAge(oldest.unit, { count: oldest.count }) })
+              : t("queue.nothingWaiting")}
+          </p>
+        }
+      />
+      <div className="mt-6">
+        <QueueTabs slug={slug} view={view} q={search.q} summary={summary} />
+      </div>
+      <form
+        method="get"
+        role="search"
+        className={cn(card, "mt-4 flex flex-wrap items-end gap-3 p-4")}
+      >
+        <input type="hidden" name="view" value={view} />
+        <label className="flex min-w-56 flex-1 flex-col text-sm font-semibold text-ink">
+          {t("queue.searchLabel")}
+          <span className="relative">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3 mt-0.5 size-4 -translate-y-1/2 text-muted"
+            />
+            <input
+              name="q"
+              type="search"
+              defaultValue={typeof query.q === "string" ? query.q.slice(0, 100) : ""}
+              maxLength={100}
+              aria-invalid={search.tooShort ? true : undefined}
+              aria-describedby={search.tooShort ? "queue-search-hint" : undefined}
+              className={cn(field, "pl-9")}
+            />
+          </span>
+        </label>
+        <button type="submit" className={secondaryButton}>
+          {t("queue.search")}
+        </button>
+        {(search.q || search.tooShort) && (
+          <a href={`/queues/${slug}?view=${view}`} className={textLink}>
+            {t("queue.clear")}
+          </a>
+        )}
+        {search.tooShort && (
+          <p id="queue-search-hint" role="alert" className="w-full text-sm text-error">
+            {t("queue.searchHint")}
+          </p>
+        )}
+      </form>
+      {"error" in page ? (
+        <p role="alert" className="mt-4 text-error">
+          {t(`errors.${page.error}`)}
+        </p>
+      ) : (
+        <QueueList
+          key={`${view}:${search.q ?? ""}`}
+          slug={slug}
+          view={view}
+          q={search.q}
+          initialRows={page.rows}
+          initialHasMore={page.hasMore}
+        />
+      )}
+    </StaffShell>
+  );
+}

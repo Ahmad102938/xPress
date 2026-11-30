@@ -2,6 +2,7 @@ import { uiMessages } from "@acurexpress/ui";
 import { render, type RenderOptions } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactElement } from "react";
+import { PatientAuthErrorText } from "@/features/auth/components/auth-error-text";
 import en from "@/i18n/messages/en.json";
 import hi from "@/i18n/messages/hi.json";
 
@@ -14,7 +15,7 @@ export function renderWithIntl(
 ) {
   return render(
     <NextIntlClientProvider locale={locale} messages={messages[locale]} timeZone="Asia/Kolkata">
-      {ui}
+      <PatientAuthErrorText>{ui}</PatientAuthErrorText>
     </NextIntlClientProvider>,
     options,
   );

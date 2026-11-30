@@ -1,7 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@/test/render";
-import { PhoneStep } from "./phone-step";
+import { PhoneStep } from "@acurexpress/ui/auth";
 
 describe("PhoneStep", () => {
   it("shows a labelled +91 field and a Continue button", () => {

@@ -1,35 +1,575 @@
 {
   "metadata": {
-    "title": "A-CureXpress for partners",
-    "description": "Join A-CureXpress as a doctor, clinic or medical shop. Partner onboarding is coming soon."
+    "title": "A-CureXpress Partners",
+    "description": "List your medical shop, clinic or practice on A-CureXpress and reach patients nearby."
   },
   "header": {
     "skipToContent": "Skip to content",
-    "login": "Partner login"
+    "login": "Login",
+    "register": "Register your business",
+    "languageLabel": "Language",
+    "english": "English",
+    "hindi": "हिंदी",
+    "help": "Help",
+    "accountMenu": "Account menu",
+    "signOut": "Sign out",
+    "logoLabel": "A-CureXpress Partners home"
+  },
+  "footer": {
+    "terms": "Terms of use",
+    "privacy": "Privacy policy",
+    "partnerAgreement": "Partner agreement",
+    "support": "Partner support",
+    "copyright": "© {company}",
+    "pending": "Contact details coming soon"
   },
   "landing": {
-    "title": "Join A-CureXpress as a doctor, clinic or medical shop",
-    "intro": "Partner onboarding is not open yet. This page is a placeholder while we build sign-up and verification.",
-    "comingSoon": "Coming soon",
-    "cards": {
-      "doctor": {
-        "title": "Doctors",
-        "body": "Create a profile, set your consultation hours and get verified by A-CureXpress."
+    "hero": {
+      "title": "Reach patients near you. Get listed on A-CureXpress.",
+      "body": "Medical shops, clinics and independent doctors can apply in a few steps. HCQ reviews every application before it goes live.",
+      "getStarted": "Get started",
+      "login": "Login",
+      "mockTitle": "Sample listing",
+      "mockName": "Your business name",
+      "mockLine": "Open today · Bookings by A-CureXpress",
+      "mockNote": "Illustration only"
+    },
+    "who": {
+      "title": "Who can join",
+      "shop": {
+        "title": "Medical shop",
+        "b1": "Appear in nearby shop search",
+        "b2": "Share your hours and services",
+        "b3": "Help patients with their orders",
+        "cta": "Register as a medical shop"
       },
       "clinic": {
-        "title": "Clinics",
-        "body": "List your clinic, add your doctors and manage appointments in one place."
+        "title": "Clinic",
+        "b1": "One profile for your clinic",
+        "b2": "Add your doctors after approval",
+        "b3": "Take appointments online",
+        "cta": "Register as a clinic"
       },
-      "shop": {
-        "title": "Medical shops",
-        "body": "Put your shop on the A-CureXpress map so patients nearby can find you."
+      "doctor": {
+        "title": "Independent doctor",
+        "b1": "Your own professional profile",
+        "b2": "Online, in-clinic or both",
+        "b3": "Set your availability after approval",
+        "cta": "Register as a doctor"
+      }
+    },
+    "how": {
+      "title": "How it works",
+      "s1": {
+        "title": "Create account",
+        "body": "Sign up with Google or your email."
+      },
+      "s2": {
+        "title": "Register your business",
+        "body": "Fill in your details and upload your documents."
+      },
+      "s3": {
+        "title": "HCQ reviews your documents",
+        "body": "We check your details and may ask for changes."
+      },
+      "s4": {
+        "title": "Go live",
+        "body": "Once approved, patients can find you."
+      }
+    },
+    "need": {
+      "title": "What you will need",
+      "intro": "Keep scans or clear photos ready (PDF, JPG or PNG, up to 5 MB each).",
+      "optional": "Optional",
+      "whenNotOwner": "Only if you are not the owner"
+    },
+    "get": {
+      "title": "What you get",
+      "appointments": "Appointments from patients",
+      "orders": "Medicine orders (medical shops)",
+      "dashboard": "A partner dashboard",
+      "statements": "Earnings statements"
+    },
+    "faq": {
+      "title": "Questions",
+      "q1": "How long does the review take?",
+      "a1": "HCQ aims to review applications within {days} working days.",
+      "q2": "Are my documents safe?",
+      "a2": "Your documents are stored privately. Only you and the HCQ review team can open them.",
+      "q3": "Can I register more than one business?",
+      "a3": "Not yet. You can have one application at a time.",
+      "q4": "Who do I contact?",
+      "a4": "Write to partner support. Contact details are listed at the bottom of this page."
+    }
+  },
+  "auth": {
+    "signupMeta": "Create your partner account",
+    "loginMeta": "Partner login",
+    "signupTitle": "Create your partner account",
+    "loginTitle": "Log in to A-CureXpress Partners",
+    "separate": "Your partner account is separate from patient records.",
+    "benefitsTitle": "Why join",
+    "benefit1": "Be found by patients nearby",
+    "benefit2": "Simple online registration",
+    "benefit3": "Reviewed by HCQ before you go live",
+    "or": "or",
+    "back": "Back",
+    "useEmail": "Continue with email",
+    "usePhone": "Continue with mobile number",
+    "emailSubtitle": "We will send a 6-digit code to your email.",
+    "phoneSubtitle": "We will send a 6-digit code to your mobile number.",
+    "otpTitle": "Enter the code",
+    "resent": "A new code is on its way.",
+    "haveAccount": "Already have an account?",
+    "noAccount": "New to A-CureXpress Partners?",
+    "toLogin": "Log in",
+    "toSignup": "Create an account",
+    "noMethods": "Sign-in is not available right now.",
+    "stepUpTitle": "Confirm it is you",
+    "stepUpSubtitle": "This account has not been used for a while. Please confirm it is yours.",
+    "finish": {
+      "metaTitle": "Finish sign-up",
+      "title": "Finish sign-up",
+      "subtitle": "One last step before you continue.",
+      "nameLabel": "Full name",
+      "nameHint": "Your own name, not the business name.",
+      "terms": "I am 18 or older and I agree to the <terms>Terms of use</terms> and <privacy>Privacy policy</privacy>.",
+      "newTab": "(opens in a new tab)",
+      "submit": "Finish sign-up"
+    },
+    "reverify": {
+      "title": "Confirm it's you",
+      "body": "Before you submit, we'll send a code to your email.",
+      "send": "Send code",
+      "noEmail": "Add a confirmed email to your account to submit."
+    },
+    "errors": {
+      "invalid_phone": "Enter a 10-digit Indian mobile number.",
+      "cancelled": "Nothing was changed.",
+      "invalid_input": "Please check what you entered.",
+      "network_error": "You seem to be offline. Check your connection and try again.",
+      "in_use_email": "This email is already in use. Log in with it, or use a different email.",
+      "captcha_failed": "We could not complete the security check. Please try again.",
+      "terms_required": "Tick the box to continue.",
+      "invalid_or_expired": "That code is wrong or has expired. Check it, or ask for a new code.",
+      "rate_limited": "Too many attempts. Try again in a little while.",
+      "too_many_attempts": "Too many tries for this code. Ask for a new code.",
+      "unavailable": "Something went wrong on our side. Please try again.",
+      "invalid_email": "Enter a valid email address.",
+      "invalid_name": "Enter your name using 2 to 80 letters.",
+      "in_use_google": "This Google account is already in use.",
+      "method_disabled": "This sign-in option is not available right now. Please try another one.",
+      "invalid_code": "Enter the 6-digit code.",
+      "mismatch": "That code belongs to a different account. Sign in again.",
+      "in_use_phone": "This number is already in use."
+    }
+  },
+  "paused": {
+    "metaTitle": "Registrations paused",
+    "title": "Partner registrations are paused",
+    "body": "Please check back later."
+  },
+  "legal": {
+    "title": "This page is being prepared",
+    "body": "The final text will be published by HCQ Care before launch."
+  },
+  "errors": {
+    "loadTitle": "We couldn't load your account",
+    "loadBody": "Please try again in a moment.",
+    "retry": "Try again",
+    "not_authenticated": "Please sign in again.",
+    "not_found": "We couldn't find that application.",
+    "onboarding_closed": "Registrations are paused right now.",
+    "already_active": "You already have an application in progress.",
+    "rate_limited": "You've done this too many times. Try again later.",
+    "not_editable": "This application can't be changed now.",
+    "incomplete": "Some details are still missing.",
+    "consent_version_mismatch": "The terms were updated. Please read and accept them again.",
+    "reauth_required": "Please confirm it's you before submitting.",
+    "invalid_input": "Please check what you entered.",
+    "signup_incomplete": "Finish signing up first.",
+    "invalid_doc_type": "This document type isn't accepted here.",
+    "invalid_file": "This file could not be read. Upload a PDF, JPG or PNG under 5 MB.",
+    "upload_missing": "The upload didn't finish. Please try again.",
+    "upload_expired": "This upload took too long. Please choose the file again.",
+    "too_many_files": "You've reached the file limit for this application.",
+    "not_allowed": "This isn't available right now.",
+    "unavailable": "Something went wrong on our side. Please try again.",
+    "invalid_field": "Please check the highlighted field."
+  },
+  "documents": {
+    "types": {
+      "id_proof": "ID proof (PAN card, voter ID or passport)",
+      "logo": "Business logo",
+      "gst_certificate": "GST registration certificate",
+      "drug_licence": "Drug licence",
+      "shop_registration": "Shop registration",
+      "name_board_photo": "Photo of the shop's name board",
+      "clinic_registration_certificate": "Clinic registration certificate",
+      "authorisation_letter": "Authorisation letter from the owner",
+      "medical_registration_certificate": "Medical registration certificate",
+      "qualification_certificate": "Qualification certificate"
+    },
+    "title": "Documents",
+    "help": "Upload clear scans or photos. Only you and the HCQ review team can open them.",
+    "required": "Required",
+    "optional": "Optional",
+    "choose": "Choose file",
+    "camera": "Take a photo",
+    "dragHint": "or drag a file here",
+    "fileHint": "PDF, JPG or PNG, up to 5 MB",
+    "photoHint": "JPG or PNG, up to 5 MB",
+    "uploading": "Uploading…",
+    "uploaded": "Uploaded",
+    "replace": "Replace",
+    "remove": "Remove",
+    "preview": "View",
+    "flagged": "HCQ asked for a new file",
+    "remaining": "{used} of {max} uploads used for this application",
+    "unsupported": "This photo format isn't supported. Choose JPG, PNG or PDF.",
+    "too_large": "This file is larger than 5 MB.",
+    "wrong_type": "This file type isn't accepted here.",
+    "back": "Back to details",
+    "continue": "Continue to review",
+    "pausedNote": "Uploads are turned off while registrations are paused.",
+    "metaTitle": "Documents"
+  },
+  "partnerTypes": {
+    "shop": "Medical shop",
+    "clinic": "Clinic",
+    "independent_doctor": "Independent doctor"
+  },
+  "onboarding": {
+    "start": {
+      "metaTitle": "Choose your business type",
+      "title": "What kind of business are you registering?",
+      "body": "You can register one business at a time.",
+      "choose": "Choose",
+      "creating": "Creating…",
+      "shop": "Pharmacies and medical stores",
+      "clinic": "Clinics with one or more doctors",
+      "independent_doctor": "Doctors practising on their own"
+    },
+    "page": {
+      "metaTitle": "Business registration",
+      "congrats": "Congratulations! Your account is created. Let's get started",
+      "sub": "Fill the details for Business Registration",
+      "requiredNote": "All fields marked with * are required",
+      "required": "required",
+      "paused": "Registrations are paused. You can still save your details, but uploads and submission are turned off for now."
+    },
+    "stepper": {
+      "label": "Registration steps",
+      "account": "Account",
+      "details": "Business details",
+      "documents": "Documents",
+      "review": "Review & submit",
+      "done": "done",
+      "current": "current step"
+    },
+    "footer": {
+      "saveDraft": "Save draft",
+      "continue": "Continue",
+      "saving": "Saving…",
+      "saved": "All changes saved",
+      "unsaved": "You have unsaved changes"
+    },
+    "needsChanges": {
+      "title": "HCQ asked for some changes",
+      "itemsTitle": "What to change"
+    },
+    "business": {
+      "title": "Tell us about your business",
+      "help": "This is how patients will see you once you are approved.",
+      "name": "Business name",
+      "website": "Website",
+      "websiteHint": "Optional. Starts with https://",
+      "description": "Description",
+      "descriptionHint": "Shown to patients on your profile once approved.",
+      "counter": "{count}/500",
+      "logoNote": "Upload your logo on the Documents step."
+    },
+    "gstin": {
+      "title": "GSTIN",
+      "help": "Your GST number, if you have one.",
+      "label": "GSTIN",
+      "optional": "Optional",
+      "check": "Check format",
+      "valid": "The format looks right.",
+      "caption": "Format check only. HCQ verifies this during review.",
+      "saved": "Saved: ending {last4}",
+      "change": "Change"
+    },
+    "pan": {
+      "title": "PAN",
+      "help": "The PAN of the business or its owner.",
+      "label": "PAN",
+      "hint": "10 characters, like AAAAA9999A",
+      "saved": "Saved: XXXXXX{last4}",
+      "change": "Change"
+    },
+    "address": {
+      "title": "Business address",
+      "help": "Where patients can find you.",
+      "line1": "Address line 1",
+      "line2": "Address line 2",
+      "landmark": "Landmark",
+      "city": "City",
+      "state": "State",
+      "selectState": "Select a state",
+      "pincode": "Pincode"
+    },
+    "contact": {
+      "title": "Contact",
+      "help": "The person HCQ should contact about this application.",
+      "name": "Contact person",
+      "designation": "Designation",
+      "mobile": "Business mobile",
+      "email": "Business email"
+    },
+    "details": {
+      "title": "Business details",
+      "help": "What HCQ needs to check your registration.",
+      "shop_kind": "Shop type",
+      "shopKinds": {
+        "medical_shop": "Medical shop",
+        "pharmacy": "Pharmacy",
+        "both": "Both"
+      },
+      "owner_name": "Owner name",
+      "drug_licence_number": "Drug licence number",
+      "drug_licence_issuing_authority": "Issuing authority",
+      "drug_licence_expiry": "Licence expiry date",
+      "pharmacist_name": "Registered pharmacist name",
+      "pharmacist_registration_number": "Pharmacist registration number",
+      "online_orders": "I also want to receive online medicine orders",
+      "onlineOrdersHint": "This is a request. HCQ approves it separately.",
+      "clinic_registration_number": "Clinic registration number",
+      "owner_admin_name": "Owner or administrator name",
+      "not_owner": "I am not the owner",
+      "notOwnerHint": "You will upload an authorisation letter from the owner.",
+      "specialities": "Main specialities",
+      "specialitiesHint": "Separate with commas.",
+      "full_name": "Full name",
+      "qualifications": "Qualifications",
+      "speciality": "Speciality",
+      "medical_registration_number": "Medical registration number",
+      "state_medical_council": "State medical council",
+      "years_experience": "Years of experience",
+      "consult_mode": "How you will consult",
+      "consultModes": {
+        "online": "Online",
+        "at_clinic": "At a clinic",
+        "both": "Both"
+      },
+      "languages": "Languages",
+      "languagesHint": "Separate with commas."
+    },
+    "withdraw": {
+      "button": "Withdraw application",
+      "title": "Withdraw this application?",
+      "body": "{business} will be withdrawn. You can start a new application afterwards.",
+      "confirm": "Withdraw",
+      "cancel": "Keep it",
+      "unnamed": "This application"
+    }
+  },
+  "fieldErrors": {
+    "invalid_pan": "Enter a PAN like AAAAA9999A.",
+    "invalid_gstin": "Enter a 15-character GSTIN.",
+    "invalid_gstin_checksum": "This GSTIN doesn't look right. Check each character.",
+    "gstin_pan_mismatch": "The PAN inside this GSTIN doesn't match your PAN.",
+    "invalid_pincode": "Enter a 6-digit pincode.",
+    "invalid_mobile": "Enter a 10-digit Indian mobile number.",
+    "invalid_email": "Enter a valid email address.",
+    "description_too_long": "Keep the description to 500 characters.",
+    "invalid_website": "Enter a web address starting with https://",
+    "invalid_business_name": "Enter the business name (2 to 120 characters).",
+    "invalid_contact_name": "Enter the contact person's name.",
+    "invalid_designation": "Enter a designation.",
+    "invalid_address": "Enter the address (3 to 120 characters).",
+    "invalid_city": "Enter the city.",
+    "invalid_state": "Choose a state.",
+    "invalid_date": "Enter a real date.",
+    "invalid_name": "Enter a name (2 to 80 characters).",
+    "invalid_registration": "Enter the registration number.",
+    "invalid_authority": "Enter the issuing authority.",
+    "invalid_shop_kind": "Choose a shop type.",
+    "invalid_speciality": "Enter a speciality.",
+    "invalid_qualifications": "Enter your qualifications.",
+    "invalid_council": "Enter the state medical council.",
+    "invalid_language": "Enter a language.",
+    "generic": "Please check this field."
+  },
+  "states": {
+    "AN": "Andaman and Nicobar Islands",
+    "AP": "Andhra Pradesh",
+    "AR": "Arunachal Pradesh",
+    "AS": "Assam",
+    "BR": "Bihar",
+    "CH": "Chandigarh",
+    "CT": "Chhattisgarh",
+    "DN": "Dadra and Nagar Haveli and Daman and Diu",
+    "DL": "Delhi",
+    "GA": "Goa",
+    "GJ": "Gujarat",
+    "HR": "Haryana",
+    "HP": "Himachal Pradesh",
+    "JK": "Jammu and Kashmir",
+    "JH": "Jharkhand",
+    "KA": "Karnataka",
+    "KL": "Kerala",
+    "LA": "Ladakh",
+    "LD": "Lakshadweep",
+    "MP": "Madhya Pradesh",
+    "MH": "Maharashtra",
+    "MN": "Manipur",
+    "ML": "Meghalaya",
+    "MZ": "Mizoram",
+    "NL": "Nagaland",
+    "OR": "Odisha",
+    "PY": "Puducherry",
+    "PB": "Punjab",
+    "RJ": "Rajasthan",
+    "SK": "Sikkim",
+    "TN": "Tamil Nadu",
+    "TG": "Telangana",
+    "TR": "Tripura",
+    "UP": "Uttar Pradesh",
+    "UT": "Uttarakhand",
+    "WB": "West Bengal"
+  },
+  "review": {
+    "metaTitle": "Review and submit",
+    "title": "Review your application",
+    "edit": "Edit",
+    "notProvided": "Not provided",
+    "documentsTitle": "Documents",
+    "missingDoc": "Missing",
+    "view": "View",
+    "agreement": "I have read and accept the partner agreement (version {version}).",
+    "agreementLink": "Read the partner agreement",
+    "listing": "List my business on A-CureXpress after approval (version {version}).",
+    "submit": "Submit application",
+    "submitting": "Submitting…",
+    "incompleteTitle": "Please complete these before submitting",
+    "pendingUploads": "Wait for your uploads to finish",
+    "replace": "Replace: {doc}",
+    "missingSection": "Complete: {section}",
+    "sectionNames": {
+      "business": "Business details",
+      "gstin": "GSTIN",
+      "pan": "PAN",
+      "address": "Business address",
+      "contact": "Contact",
+      "type_details": "Business details for your type"
+    },
+    "reverifyNeeded": "For your security, confirm it's you before submitting.",
+    "confirmed": "Confirmed. You can submit now."
+  },
+  "status": {
+    "metaTitle": "Application status",
+    "submittedTitle": "We received your application",
+    "reviewTime": "HCQ usually reviews applications within {days} working days.",
+    "timelineTitle": "Timeline",
+    "states": {
+      "draft": "Draft started",
+      "submitted": "Submitted",
+      "under_review": "Under review",
+      "needs_changes": "Changes requested",
+      "approved": "Approved",
+      "rejected": "Not approved",
+      "suspended": "Suspended"
+    },
+    "rejectedTitle": "Your application was not approved",
+    "withdrawnTitle": "You withdrew this application",
+    "suspendedTitle": "Your partner account is suspended",
+    "reason": "Reason: {reason}",
+    "contact": "Questions? Contact partner support.",
+    "startNew": "Start a new application",
+    "pendingRole": "Your approval is being finalised. Please check back shortly."
+  },
+  "dashboard": {
+    "metaTitle": "Partner dashboard",
+    "greeting": "Hello, {name}",
+    "greetingNoName": "Hello",
+    "comingNext": "Coming next",
+    "badge": "Registered partner",
+    "badgeHint": "Approved by HCQ. Full verification not yet complete",
+    "title": {
+      "shop": "Your shop dashboard",
+      "clinic": "Your clinic dashboard",
+      "independent_doctor": "Your doctor dashboard"
+    },
+    "intro": "These tools open one by one after your approval. We will let you know as each one is ready.",
+    "cards": {
+      "shopProfile": {
+        "title": "Shop profile",
+        "body": "Your shop's name, photo, address and phone as patients will see them."
+      },
+      "hours": {
+        "title": "Opening hours",
+        "body": "Set opening hours, weekly closure and holidays."
+      },
+      "services": {
+        "title": "Services",
+        "body": "Choose what you help with, such as booking help or customer support."
+      },
+      "requests": {
+        "title": "Customer requests",
+        "body": "Requests for help from patients near your shop."
+      },
+      "orders": {
+        "title": "Orders",
+        "body": "Medicine orders from patients."
+      },
+      "clinicProfile": {
+        "title": "Clinic profile",
+        "body": "Your clinic's name, photos, address, hours and services."
+      },
+      "doctors": {
+        "title": "Doctors",
+        "body": "Add the doctors who work at your clinic. HCQ verifies each doctor."
+      },
+      "schedules": {
+        "title": "Schedules and fees",
+        "body": "Set each doctor's days, time slots and fee at this clinic."
+      },
+      "bookings": {
+        "title": "Bookings",
+        "body": "See and manage patient appointments at your clinic."
+      },
+      "doctorProfile": {
+        "title": "Professional profile",
+        "body": "Your qualifications, speciality, languages and experience."
+      },
+      "availability": {
+        "title": "Availability",
+        "body": "Set when you see patients in person and online."
+      },
+      "appointments": {
+        "title": "Appointments",
+        "body": "See and manage bookings from patients."
+      },
+      "consultations": {
+        "title": "Consultations",
+        "body": "Online consultations, notes and prescriptions."
+      },
+      "fees": {
+        "title": "Fees",
+        "body": "Set your consultation fees."
+      },
+      "earnings": {
+        "title": "Earnings",
+        "body": "Your earnings will show here once you start receiving orders and appointments."
       }
     }
   },
-  "login": {
-    "metaTitle": "Partner login",
-    "title": "Partner login",
-    "body": "Partner sign-in is coming soon. No account details are collected on this page.",
-    "back": "Back to partner home"
+  "unavailable": {
+    "metaTitle": "Something went wrong",
+    "title": "We couldn't load your account",
+    "body": "This is on our side. Please try again in a moment.",
+    "retry": "Try again",
+    "home": "Go to the partner home page"
   }
 }
