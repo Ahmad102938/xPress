@@ -4,7 +4,7 @@ import { revokeSessionByToken } from "../session";
 import { toPublicAuthError } from "./errors";
 import { within } from "./limiter";
 import { sendSignInCode, type AuthFailure, type CodeChannel, type SendCodeResult } from "./otp";
-import { limiterKey } from "./rate-limit";
+import { siteLimiterKey } from "./rate-limit";
 import { markRecentAuth, sessionIdFromToken } from "./recent-auth";
 import { clearSessionCookies } from "./session";
 
@@ -24,7 +24,7 @@ export async function sendReverifyCode(input: {
   captchaToken?: string | undefined;
 }): Promise<SendCodeResult> {
   const allowed = await within([
-    { limit: "reverifyPerUser", key: limiterKey("reverifyPerUser", input.userId) },
+    { limit: "reverifyPerUser", key: siteLimiterKey(input.site, "reverifyPerUser", input.userId) },
   ]);
   if (allowed === "error") return { ok: false, error: "unavailable" };
   if (!allowed) return { ok: false, error: "rate_limited" };
@@ -43,6 +43,7 @@ export async function sendReverifyCode(input: {
  * for the new one. Returns the new and the replaced session ids. `extraCookies` are the app's own session cookies, cleared on a mismatch.
  */
 export async function verifyReverifyCode(input: {
+  site: AuthSite;
   client: ServerClient;
   userId: string;
   channel: CodeChannel;
@@ -53,7 +54,10 @@ export async function verifyReverifyCode(input: {
   { ok: true; sessionId: string | null; previousSessionId: string | null } | AuthFailure
 > {
   const allowed = await within([
-    { limit: "verifyPerDestination", key: limiterKey("verifyPerDestination", input.destination) },
+    {
+      limit: "verifyPerDestination",
+      key: siteLimiterKey(input.site, "verifyPerDestination", input.destination),
+    },
   ]);
   if (allowed === "error") return { ok: false, error: "unavailable" };
   if (!allowed) return { ok: false, error: "too_many_attempts" };

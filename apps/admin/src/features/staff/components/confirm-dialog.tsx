@@ -10,6 +10,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
   Button,
+  InlineAlert,
 } from "@acurexpress/ui";
 import { reasonValid } from "../errors";
 
@@ -75,11 +76,7 @@ export function ConfirmDialog({
             </p>
           </div>
         )}
-        {error && (
-          <p role="alert" className="rounded-md border border-error p-3 text-sm text-error">
-            {error}
-          </p>
-        )}
+        {error && <InlineAlert>{error}</InlineAlert>}
         <div className="mt-4 flex flex-wrap justify-end gap-3">
           <AlertDialogCancel asChild>
             <Button type="button" variant="outline" className="min-h-11">

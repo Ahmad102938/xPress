@@ -197,6 +197,17 @@ export const PARTNER_ERROR = [
   "upload_missing",
   "upload_expired",
   "too_many_files",
+  // P1 shop records (docs/specs/shop-partner-p1.md §8.9)
+  "limit_reached",
+  "too_many_pending",
+  "already_pending",
+  "already_decided",
+  "no_change",
+  "checklist_incomplete",
+  "own_record",
+  "stale_request",
+  "file_required",
+  "reference_unavailable",
 ] as const;
 export type PartnerErrorKey = (typeof PARTNER_ERROR)[number];
 

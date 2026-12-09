@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
+import { invalidFieldClass } from "../feedback/field-error";
 import { ErrorNotice, SubmitButton, type ErrorKey } from "./panel-ui";
 
 export const RESEND_SECONDS = 30;
@@ -102,7 +103,7 @@ export function OtpStep({
         }}
         aria-invalid={error ? true : undefined}
         aria-describedby={`${id}-error`}
-        className="mt-1 h-14 w-full rounded-md border border-input bg-panel px-4 text-center font-mono text-2xl tracking-[0.6em] text-ink aria-[invalid=true]:border-error"
+        className={`mt-1 h-14 w-full rounded-md border border-input bg-panel px-4 text-center font-mono text-2xl tracking-[0.6em] text-ink focus-visible:border-brand-blue focus-visible:ring-4 focus-visible:ring-brand-blue/15 focus-visible:outline-none ${invalidFieldClass}`}
       />
       <ErrorNotice id={`${id}-error`} error={error} />
       {notice ? (

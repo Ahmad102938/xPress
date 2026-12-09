@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import {
   LEGAL_VERSIONS,
   docTypesFor,
   maskEmail,
+  partnerFieldId,
+  partnerSubmitIssues,
   requiredDocTypes,
   type PartnerType,
 } from "@acurexpress/core";
@@ -13,8 +15,25 @@ import { OnboardingHeader } from "@/features/onboarding/components/onboarding-he
 import { loadApplication } from "@/features/onboarding/load";
 import { requirePartnerState } from "@/features/gate/gate";
 import { SubmitPanel } from "@/features/review/submit-panel";
-import { Link } from "@/i18n/navigation";
+import { getPathname, Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
+
+/** Form labels (onboarding namespace) for the fields partnerSubmitIssues can report. */
+const FIELD_LABEL: Record<string, string> = {
+  business_name: "business.name",
+  description: "business.description",
+  pan: "pan.label",
+  gstin: "gstin.label",
+  address_line1: "address.line1",
+  city: "address.city",
+  state_code: "address.state",
+  pincode: "address.pincode",
+  contact_name: "contact.name",
+  contact_designation: "contact.designation",
+  business_mobile: "contact.mobile",
+  business_email: "contact.email",
+  applicant_is_owner: "details.ownerQuestion",
+};
 
 export async function generateMetadata({
   params,
@@ -55,6 +74,32 @@ async function Body() {
     (docs ?? []).filter((d) => d.review_state === "uploaded").map((d) => d.doc_type),
   );
   const type = a.partner_type as PartnerType;
+  // Exact fields to fix before submit (mirrors the database check; the database still decides).
+  const locale = await getLocale();
+  const formPath = getPathname({ href: "/onboarding", locale });
+  const fieldLabel = (field: string) => {
+    const key = FIELD_LABEL[field] ?? `details.${field}`;
+    return tOnb.has(key as Parameters<typeof tOnb>[0])
+      ? tOnb(key as Parameters<typeof tOnb>[0])
+      : field;
+  };
+  const issueLinks = partnerSubmitIssues(
+    { ...a, partner_type: type, type_details: a.type_details },
+    { today: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date()) },
+  ).map((issue) => ({
+    section: issue.section,
+    href: `${formPath}#${partnerFieldId(issue.section, issue.field)}`,
+    message:
+      issue.kind === "too_short"
+        ? t("issues.tooShort", {
+            field: fieldLabel(issue.field),
+            min: issue.min ?? 0,
+            have: issue.have ?? 0,
+          })
+        : issue.kind === "expired"
+          ? t("issues.expired", { field: fieldLabel(issue.field) })
+          : t("issues.missing", { field: fieldLabel(issue.field) }),
+  }));
   const required = new Set(
     requiredDocTypes(type, a.type_details.applicant_is_owner === false ? false : true),
   );
@@ -169,6 +214,7 @@ async function Body() {
         recentSignIn={gate.state.recent_sign_in === true}
         maskedEmail={email ? maskEmail(email) : null}
         disabled={gate.state.onboarding_open !== true}
+        issues={issueLinks}
       />
     </>
   );

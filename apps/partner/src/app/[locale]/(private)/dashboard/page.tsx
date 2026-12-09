@@ -1,17 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getTranslations, setRequestLocale } from "next-intl/server";
-import {
-  PARTNER_APPLICATION_SELECT,
-  firstName,
-  getFlags,
-  partnerDashboardCards,
-  type PartnerType,
-} from "@acurexpress/core";
-import { createClient } from "@acurexpress/db/server";
-import { RegisteredPartnerBadge } from "@acurexpress/ui";
-import { requirePartnerState } from "@/features/gate/gate";
+import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
+import { GateUnavailableError, gateInput, requirePartnerState } from "@/features/gate/gate";
+import { redirect } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
+import { myShopWorkspaces } from "@/portal/data/supabase-shop";
+import { workspaceHref } from "@/portal/nav";
+import { resolveLanding } from "@/portal/resolve";
 
 export async function generateMetadata({
   params,
@@ -21,66 +16,49 @@ export async function generateMetadata({
   return { title: t("metaTitle") };
 }
 
+/**
+ * The single post-login landing (docs/specs/partner-portal-seed1.md §5): resolves the user's
+ * destination and redirects. It renders nothing of its own.
+ */
 export default async function DashboardPage({ params }: PageProps<"/[locale]/dashboard">) {
   const { locale } = await params;
   setRequestLocale(locale as Locale);
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      <Suspense>
-        <Body />
-      </Suspense>
-    </div>
+    <Suspense>
+      <Resolve />
+    </Suspense>
   );
 }
 
-async function Body() {
+async function Resolve(): Promise<null> {
   const gate = await requirePartnerState("dashboard", "/dashboard");
-  const t = await getTranslations("dashboard");
-  const tTypes = await getTranslations("partnerTypes");
-  const supabase = await createClient();
-  const [{ data: profile }, { data: app }] = await Promise.all([
-    supabase.from("profiles").select("full_name").eq("id", gate.user.id).maybeSingle(),
-    gate.state.application
-      ? supabase
-          .from("partner_applications")
-          .select(PARTNER_APPLICATION_SELECT)
-          .eq("id", gate.state.application.id)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
-  ]);
-  const name = profile?.full_name ? firstName(profile.full_name) : null;
-  const flags = getFlags();
-  const type = (app?.partner_type ?? gate.state.application?.partner_type) as
-    PartnerType | undefined;
-  // One dashboard per partner type (shop, clinic, independent doctor); the card rule lives in core.
-  const cards = type ? partnerDashboardCards(type, flags) : (["earnings"] as const);
-  return (
-    <>
-      <h1 className="text-2xl font-extrabold text-ink">
-        {name ? t("greeting", { name }) : t("greetingNoName")}
-      </h1>
-      {app && (
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <p className="text-lg font-semibold text-ink">{app.business_name}</p>
-          <span className="text-body">{tTypes(app.partner_type as PartnerType)}</span>
-          <RegisteredPartnerBadge label={t("badge")} hint={t("badgeHint")} />
-        </div>
-      )}
-      {type && <h2 className="mt-6 text-xl font-bold text-ink">{t(`title.${type}`)}</h2>}
-      <p className="mt-1 text-body">{t("intro")}</p>
-      <ul className="mt-4 grid gap-4 md:grid-cols-2" data-partner-type={type}>
-        {cards.map((card) => (
-          <li key={card} className="panel p-5">
-            <div className="flex items-start justify-between gap-2">
-              <h3 className="font-bold text-ink">{t(`cards.${card}.title`)}</h3>
-              <span className="rounded-full border border-line px-2 py-0.5 text-xs font-semibold text-body">
-                {t("comingNext")}
-              </span>
-            </div>
-            <p className="mt-2 text-sm text-body">{t(`cards.${card}.body`)}</p>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
+  const app = gate.state.application;
+  // P1 (§14.2): shop workspaces are shop records (suspended ones skipped).
+  const shops =
+    gate.state.has_partner_role === true
+      ? (await myShopWorkspaces()).filter((row) => row.effective_state !== "suspended")
+      : [];
+  const destination = resolveLanding({
+    shopWorkspaces: shops.map((row) => ({
+      id: row.workspace_id,
+      applicationId: row.application_id,
+      name: row.display_name,
+      reference: row.reference,
+    })),
+    gate: gateInput(gate),
+    application: app
+      ? { id: app.id, partnerType: app.partner_type, status: app.status, withdrawn: app.withdrawn }
+      : null,
+  });
+  const locale = await getLocale();
+  switch (destination.kind) {
+    case "redirect":
+      return redirect({ href: destination.href, locale });
+    case "workspace":
+      return redirect({ href: workspaceHref(destination.id, destination.type), locale });
+    case "chooser":
+      return redirect({ href: "/workspaces", locale });
+    case "unavailable":
+      throw new GateUnavailableError();
+  }
 }

@@ -35,6 +35,7 @@ describe("@acurexpress/db/auth exports (T2-11)", () => {
         "sendSignInCode",
         "sessionIdFromToken",
         "siteBudgetKey",
+        "siteLimiterKey",
         "sourceFor",
         "startGoogleSignIn",
         "toPublicAuthError",

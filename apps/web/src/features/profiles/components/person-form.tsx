@@ -9,7 +9,7 @@ import {
   isMinor,
   type PatientProfileErrorKey,
 } from "@acurexpress/core";
-import { Button } from "@acurexpress/ui";
+import { Button, FieldError, InlineAlert, invalidFieldClass, useFeedback } from "@acurexpress/ui";
 import { createDependent, updatePatientProfile } from "../actions";
 import type { PatientProfile } from "../server/selected-profile";
 
@@ -23,6 +23,16 @@ const ISSUES = new Set([
   "required",
   "too_long",
 ]);
+
+/** Which field an issue belongs to, so that field turns red and shows the message under it. */
+const ISSUE_FIELD: Record<string, "name" | "dob" | "rel" | "phone"> = {
+  invalid_name: "name",
+  invalid_date: "dob",
+  date_too_old: "dob",
+  date_in_future: "dob",
+  invalid_relationship: "rel",
+  invalid_phone: "phone",
+};
 
 /**
  * One form for a person (docs/specs/signed-in-home.md item 40): add a dependent, or edit self or a
@@ -48,7 +58,7 @@ export function PersonForm({
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<PatientProfileErrorKey | null>(null);
   const [issue, setIssue] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const feedback = useFeedback();
   const [pending, startTransition] = useTransition();
   const adult = !isSelf && /^\d{4}-\d{2}-\d{2}$/.test(dob) && !isMinor(dob, new Date());
   const wasAdult = Boolean(profile?.dateOfBirth && !isMinor(profile.dateOfBirth, new Date()));
@@ -61,7 +71,6 @@ export function PersonForm({
     const value = (name: string) => String(form.get(name) ?? "").trim();
     setError(null);
     setIssue(null);
-    setSaved(false);
     startTransition(async () => {
       const result = profile
         ? await updatePatientProfile({
@@ -83,23 +92,42 @@ export function PersonForm({
             adultPermission: form.get("adultPermission") === "on",
           });
       if (result.ok) {
-        setSaved(true);
+        feedback.toast({ variant: "success", title: t("form.saved") });
         router.refresh();
         onSaved?.();
       } else {
         setError(result.error);
-        if (result.error === "invalid_input" && result.issue && ISSUES.has(result.issue))
+        if (result.error === "invalid_input" && result.issue && ISSUES.has(result.issue)) {
           setIssue(result.issue);
+          // Take the user straight to the field that needs fixing.
+          const target = ISSUE_FIELD[result.issue];
+          if (target)
+            requestAnimationFrame(() => document.getElementById(`${id}-${target}`)?.focus());
+        }
       }
     });
   }
 
   const field = "flex flex-col gap-1";
   const label = "text-sm font-semibold text-ink";
-  const input =
-    "min-h-11 rounded-lg border border-line bg-panel px-3 text-ink focus-visible:outline-2 focus-visible:outline-brand-blue aria-[invalid=true]:border-error";
+  const input = `min-h-11 rounded-lg border border-line bg-panel px-3 text-ink focus-visible:outline-2 focus-visible:outline-brand-blue ${invalidFieldClass}`;
   const blur = (name: string) => () => setTouched((value) => ({ ...value, [name]: true }));
-  const nameInvalid = touched.fullName && issue === "invalid_name";
+  const issueField = issue ? ISSUE_FIELD[issue] : undefined;
+  // A field is invalid while the server's issue points at it (cleared as soon as the user edits).
+  const invalid = (f: "name" | "dob" | "rel" | "phone") => (issueField === f ? true : undefined);
+  const fieldError = (f: "name" | "dob" | "rel" | "phone") =>
+    issueField === f && issue ? (
+      <FieldError id={`${id}-${f}-error`} className="mt-0">
+        {t(`issues.${issue}` as "issues.required")}
+      </FieldError>
+    ) : null;
+  const clear = (f: "name" | "dob" | "rel" | "phone") => () => {
+    if (issueField === f) {
+      setIssue(null);
+      setError(null);
+    }
+  };
+  void touched;
 
   return (
     <form
@@ -119,9 +147,12 @@ export function PersonForm({
           defaultValue={profile?.fullName ?? ""}
           autoComplete="name"
           onBlur={blur("fullName")}
-          aria-invalid={nameInvalid || undefined}
+          onChange={clear("name")}
+          aria-invalid={invalid("name")}
+          aria-describedby={issueField === "name" ? `${id}-name-error` : undefined}
           className={input}
         />
+        {fieldError("name")}
       </div>
       <div className={field}>
         <label htmlFor={`${id}-dob`} className={label}>
@@ -135,16 +166,31 @@ export function PersonForm({
           max={today}
           required={!isSelf}
           value={dob}
-          onChange={(event) => setDob(event.target.value)}
+          onChange={(event) => {
+            setDob(event.target.value);
+            clear("dob")();
+          }}
+          aria-invalid={invalid("dob")}
+          aria-describedby={issueField === "dob" ? `${id}-dob-error` : undefined}
           className={input}
         />
+        {fieldError("dob")}
       </div>
       {profile ? null : (
         <div className={field}>
           <label htmlFor={`${id}-rel`} className={label}>
             {t("form.relationship")}
           </label>
-          <select id={`${id}-rel`} name="relationship" required defaultValue="" className={input}>
+          <select
+            id={`${id}-rel`}
+            name="relationship"
+            required
+            defaultValue=""
+            onChange={clear("rel")}
+            aria-invalid={invalid("rel")}
+            aria-describedby={issueField === "rel" ? `${id}-rel-error` : undefined}
+            className={input}
+          >
             <option value="" disabled>
               {t("form.choose")}
             </option>
@@ -154,6 +200,7 @@ export function PersonForm({
               </option>
             ))}
           </select>
+          {fieldError("rel")}
         </div>
       )}
       <div className={field}>
@@ -201,9 +248,12 @@ export function PersonForm({
             inputMode="tel"
             placeholder="+919000000003"
             defaultValue={profile?.contactPhone ?? ""}
-            aria-describedby={`${id}-phone-hint`}
+            onChange={clear("phone")}
+            aria-invalid={invalid("phone")}
+            aria-describedby={`${id}-phone-hint${issueField === "phone" ? ` ${id}-phone-error` : ""}`}
             className={input}
           />
+          {fieldError("phone")}
           <p id={`${id}-phone-hint`} className="text-xs text-muted">
             {t("form.contactPhoneHint")}
           </p>
@@ -228,15 +278,12 @@ export function PersonForm({
           </div>
         </div>
       ) : null}
-      {error ? (
-        <p id={`${id}-error`} role="alert" className="text-sm font-medium text-error">
-          {issue ? t(`issues.${issue}` as "issues.required") : t(`errors.${error}`)}
-        </p>
-      ) : null}
-      {saved ? (
-        <p role="status" className="text-sm text-ink">
-          {t("form.saved")}
-        </p>
+      {error && !issueField ? (
+        <InlineAlert>
+          <span id={`${id}-error`}>
+            {issue ? t(`issues.${issue}` as "issues.required") : t(`errors.${error}`)}
+          </span>
+        </InlineAlert>
       ) : null}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={pending} aria-busy={pending}>

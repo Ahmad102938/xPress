@@ -75,7 +75,10 @@ describe("label completeness (§12)", () => {
           k !== "items_not_allowed" &&
           k !== "invalid_item" &&
           k !== "not_supported" &&
-          k !== "identity_not_confirmed",
+          k !== "identity_not_confirmed" &&
+          // P1 staff-only keys: the partner app never receives them (shop-partner-p1 §8.9).
+          k !== "own_record" &&
+          k !== "stale_request",
       )) {
         expect(messages.errors).toHaveProperty(key);
       }

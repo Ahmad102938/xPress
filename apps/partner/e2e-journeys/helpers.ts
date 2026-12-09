@@ -128,13 +128,34 @@ export function review(
     with s as (insert into auth.sessions (id, user_id, created_at, updated_at) values (gen_random_uuid(), '${id}', now(), now()) returning id)
     insert into public.staff_sessions (session_id, user_id, chain_started_at) select id, '${id}', now() from s returning session_id
   `);
+  // P3 (docs/specs/partner-p3-document-verification.md §9): staff verify every live document before an
+  // approval, as the approval gate requires once it is switched on.
+  const verify = decision === "approved" ? verifyDocuments(applicationId) : "";
   localSql(`
     begin;
     select set_config('request.jwt.claims', json_build_object('sub', '${id}', 'role', 'authenticated', 'aal', 'aal1', 'session_id', '${session}')::text, true);
     set local role authenticated;
+    ${verify}
     select public.review_partner_application('${applicationId}', '${decision}', ${reason === null ? "null" : `'${reason.replace(/'/g, "''")}'`}, '${items.replace(/'/g, "''")}'::jsonb);
     commit;
   `);
+}
+
+/**
+ * P3: statements that verify each live, unverified document of an application through the real
+ * function (only while HCQ has it: submitted or under review). Read as postgres, run as the caller.
+ */
+export function verifyDocuments(applicationId: string): string {
+  const ids =
+    localSql(`select coalesce(string_agg(d.id::text, ','), '') from public.partner_documents d
+    join public.partner_applications a on a.id = d.application_id
+    where d.application_id = '${applicationId}' and d.deleted_at is null and d.review_state = 'uploaded'
+      and d.verified_at is null and a.status in ('submitted', 'under_review')`);
+  return ids
+    .split(",")
+    .filter(Boolean)
+    .map((docId) => `select public.admin_verify_partner_document('${docId}');`)
+    .join("\n");
 }
 
 /** Removes the journey users and their partner rows (local only; append-only guards paused here). */
@@ -153,11 +174,44 @@ export function purgeJourneyUsers(): void {
     delete from public.partner_review_items where application_id in (select id from doomed_apps);
     alter table public.partner_decisions enable trigger partner_decisions_append_only;
     alter table public.partner_review_items enable trigger partner_review_items_append_only;
+    -- P1 shop records (docs/specs/shop-partner-p1.md): approvals create them; guards paused here only.
+    create temporary table doomed_shops on commit drop as select id from public.partners where application_id in (select id from doomed_apps);
+    alter table public.partner_notifications disable trigger partner_notifications_no_delete;
+    alter table public.shop_change_requests disable trigger shop_change_requests_no_delete;
+    alter table public.shop_special_days disable trigger shop_special_days_no_delete;
+    alter table public.shop_temporary_closures disable trigger shop_temporary_closures_no_delete;
+    alter table public.shop_hours_versions disable trigger shop_hours_versions_append_only;
+    alter table public.partner_record_events disable trigger partner_record_events_append_only;
+    alter table public.shop_licences disable trigger shop_licences_no_delete;
+    alter table public.shop_profiles disable trigger shop_profiles_no_delete;
+    alter table public.shop_files disable trigger shop_files_no_delete;
+    alter table public.partners disable trigger partners_no_delete;
+    delete from public.partner_notifications where partner_id in (select id from doomed_shops);
+    delete from public.shop_change_requests where partner_id in (select id from doomed_shops);
+    delete from public.shop_special_days where partner_id in (select id from doomed_shops);
+    delete from public.shop_temporary_closures where partner_id in (select id from doomed_shops);
+    delete from public.shop_hours_versions where partner_id in (select id from doomed_shops);
+    delete from public.partner_record_events where partner_id in (select id from doomed_shops);
+    delete from public.shop_licences where partner_id in (select id from doomed_shops);
+    delete from public.shop_profiles where partner_id in (select id from doomed_shops);
+    delete from public.shop_files where partner_id in (select id from doomed_shops);
+    delete from public.partners where id in (select id from doomed_shops);
+    alter table public.partner_notifications enable trigger partner_notifications_no_delete;
+    alter table public.shop_change_requests enable trigger shop_change_requests_no_delete;
+    alter table public.shop_special_days enable trigger shop_special_days_no_delete;
+    alter table public.shop_temporary_closures enable trigger shop_temporary_closures_no_delete;
+    alter table public.shop_hours_versions enable trigger shop_hours_versions_append_only;
+    alter table public.partner_record_events enable trigger partner_record_events_append_only;
+    alter table public.shop_licences enable trigger shop_licences_no_delete;
+    alter table public.shop_profiles enable trigger shop_profiles_no_delete;
+    alter table public.shop_files enable trigger shop_files_no_delete;
+    alter table public.partners enable trigger partners_no_delete;
     delete from public.partner_documents where application_id in (select id from doomed_apps);
     delete from public.partner_applications where id in (select id from doomed_apps);
     delete from public.profile_access where account_id in (select id from doomed);
     -- Staff rows (docs/specs/admin-foundation.md §13.2): assignments are never deleted, so their
     -- guard is switched off for this LOCAL purge only, inside this transaction.
+    delete from public.staff_alert_marks where staff_user_id in (select id from doomed);  -- P2
     delete from public.staff_sessions where user_id in (select id from doomed);
     alter table public.staff_role_assignments disable trigger staff_role_assignments_no_delete;
     delete from public.staff_role_assignments where user_id in (select id from doomed);
@@ -166,4 +220,76 @@ export function purgeJourneyUsers(): void {
     delete from auth.users where id in (select id from doomed);
     commit;
   `);
+}
+
+// ---------------------------------------------------------------------------------------------
+// P1 shop journeys (docs/specs/shop-partner-p1.md §15, §17.4). LOCAL only, synthetic data.
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Runs one statement as the local test staff member (ops_admin, registered staff session), through the
+ * real database functions, exactly as review() does for applications.
+ */
+export function asStaff(
+  statement: string,
+  role: "ops_admin" | "shop_reviewer" = "ops_admin",
+): string {
+  // P2: an ordinary shop reviewer (partner.e2e.* so the journey purge removes it) can escalate.
+  const reviewer =
+    role === "ops_admin" ? "e2e-reviewer@example.test" : "partner.e2e.junior-reviewer@example.test";
+  localSql(`
+    insert into auth.users (id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
+    select gen_random_uuid(), 'authenticated', 'authenticated', '${reviewer}', now(), '{}', now(), now()
+    where not exists (select 1 from auth.users where email = '${reviewer}');
+    insert into public.staff_members (user_id, login_email, display_name)
+    select id, '${reviewer}', 'E2E reviewer' from auth.users where email = '${reviewer}' on conflict (user_id) do nothing;
+    insert into public.staff_role_assignments (user_id, role_key)
+    select id, '${role}' from auth.users u where email = '${reviewer}'
+      and not exists (select 1 from public.staff_role_assignments a where a.user_id = u.id and a.role_key = '${role}' and a.revoked_at is null);
+  `);
+  const id = localSql(`select id from auth.users where email = '${reviewer}'`);
+  const session = localSql(`
+    with s as (insert into auth.sessions (id, user_id, created_at, updated_at) values (gen_random_uuid(), '${id}', now(), now()) returning id)
+    insert into public.staff_sessions (session_id, user_id, chain_started_at) select id, '${id}', now() from s returning session_id
+  `);
+  return localSql(`
+    begin;
+    select set_config('request.jwt.claims', json_build_object('sub', '${id}', 'role', 'authenticated', 'aal', 'aal1', 'session_id', '${session}')::text, true);
+    set local role authenticated;
+    ${statement};
+    commit;
+  `);
+}
+
+/** A submitted shop application with complete details for a user. Returns its id. */
+export function seedShopApplication(userId: string, name: string): string {
+  const expiry = new Date(Date.now() + 400 * 86_400_000).toISOString().slice(0, 10);
+  return localSql(`insert into public.partner_applications (owner_user_id, partner_type, status, submitted_at, review_round,
+      business_name, business_mobile, address_line1, city, state_code, pincode, type_details)
+    values ('${userId}', 'shop', 'submitted', now() - interval '1 day', 1, '${name}', '+919800000066', '12 Test Street',
+      'Bhopal', 'MP', '462001', '{"drug_licence_number":"E2E-DL-1","drug_licence_issuing_authority":"Test Drug Authority","drug_licence_expiry":"${expiry}"}')
+    returning id;`);
+}
+
+export function shopIdFor(applicationId: string): string {
+  return localSql(`select id from public.partners where application_id = '${applicationId}'`);
+}
+
+/** Gives both licences a recorded file so the documents checklist step is done (no bytes needed). */
+export function attachLicenceFiles(shopId: string): void {
+  localSql(`
+    with owner as (select owner_user_id as uid from public.partners where id = '${shopId}'),
+    f as (
+      insert into public.shop_files (partner_id, owner_user_id, purpose, storage_path, declared_mime, declared_size, size_bytes, state, pending_expires_at, uploaded_at)
+      select '${shopId}', uid, 'licence', uid::text || '/' || gen_random_uuid()::text || '.pdf', 'application/pdf', 100, 100, 'uploaded', now(), now() from owner
+      returning id
+    )
+    update public.shop_licences set current_file_id = (select id from f) where partner_id = '${shopId}';
+  `);
+}
+
+export function pendingRequest(shopId: string, kind: string): string {
+  return localSql(
+    `select id from public.shop_change_requests where partner_id = '${shopId}' and kind = '${kind}' and status = 'pending'`,
+  );
 }

@@ -101,3 +101,58 @@ export function parseApplicationDetail(raw: unknown): ApplicationDetail | null {
   const parsed = applicationDetailSchema.safeParse(raw);
   return parsed.success ? parsed.data : null;
 }
+
+/** admin_partner_applicant (spec §8.5a): the account behind the application. Strict: no user id. */
+const statusEnum = z.enum([
+  "draft",
+  "submitted",
+  "under_review",
+  "needs_changes",
+  "approved",
+  "rejected",
+  "suspended",
+]);
+export const applicantSchema = z.strictObject({
+  account: z.strictObject({
+    full_name: z.string().nullable(),
+    email: z.string().nullable(),
+    email_verified: z.boolean(),
+    phone: z.string().nullable(),
+    phone_verified: z.boolean(),
+    preferred_language: z.string().nullable(),
+    sign_in_methods: z.array(z.string()),
+    account_created_at: z.string().nullable(),
+    last_sign_in_at: z.string().nullable(),
+  }),
+  consents: z.array(
+    z.strictObject({
+      consent_type: z.string(),
+      document_version: z.string(),
+      granted: z.boolean(),
+      source: z.string(),
+      recorded_at: z.string(),
+    }),
+  ),
+  journey: z.array(
+    z.strictObject({
+      action: z.string(),
+      created_at: z.string(),
+      metadata: z.record(z.string(), z.unknown()),
+    }),
+  ),
+  other_applications: z.array(
+    z.strictObject({
+      id: z.string(),
+      partner_type: z.enum(["shop", "clinic", "independent_doctor"]),
+      status: statusEnum,
+      submitted_at: z.string().nullable(),
+      reviewed_at: z.string().nullable(),
+    }),
+  ),
+});
+export type ApplicantAccount = z.infer<typeof applicantSchema>;
+
+export function parseApplicant(raw: unknown): ApplicantAccount | null {
+  const parsed = applicantSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
+}

@@ -5,7 +5,7 @@ import {
   type StaffSessionStatus,
 } from "../admin";
 import { within } from "./limiter";
-import { clientIp, limiterKey } from "./rate-limit";
+import { clientIp, siteLimiterKey } from "./rate-limit";
 
 /**
  * Service-role call C (docs/specs/admin-foundation.md §9.1, §9.4): admin staff sign-in. A plain
@@ -20,11 +20,13 @@ export type StaffLoginCheck =
 
 export async function checkStaffLogin(email: string): Promise<StaffLoginCheck> {
   const ip = clientIp(await headers());
-  const ipOk = await within([{ limit: "adminLoginPerIp", key: limiterKey("adminLoginPerIp", ip) }]);
+  const ipOk = await within([
+    { limit: "adminLoginPerIp", key: siteLimiterKey("admin", "adminLoginPerIp", ip) },
+  ]);
   if (ipOk === "error") return "unavailable";
   if (!ipOk) return "ip_limited";
   const emailOk = await within([
-    { limit: "adminLoginPerEmail", key: limiterKey("adminLoginPerEmail", email) },
+    { limit: "adminLoginPerEmail", key: siteLimiterKey("admin", "adminLoginPerEmail", email) },
   ]);
   if (emailOk === "error") return "unavailable";
   if (!emailOk) return "email_limited";

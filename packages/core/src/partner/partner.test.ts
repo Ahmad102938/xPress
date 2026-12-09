@@ -224,4 +224,25 @@ describe("parsePartnerError", () => {
     expect(parsePartnerError("permission denied for table x")).toEqual({ key: "unknown" });
     expect(parsePartnerError(null)).toEqual({ key: "unknown" });
   });
+
+  it("maps the P1 shop record keys (shop-partner-p1 §8.9)", () => {
+    for (const key of [
+      "limit_reached",
+      "too_many_pending",
+      "already_pending",
+      "already_decided",
+      "no_change",
+      "checklist_incomplete",
+      "own_record",
+      "stale_request",
+      "file_required",
+      "reference_unavailable",
+    ] as const) {
+      expect(parsePartnerError(key)).toEqual({ key });
+    }
+    expect(parsePartnerError("invalid_field:display_name")).toEqual({
+      key: "invalid_field",
+      field: "display_name",
+    });
+  });
 });

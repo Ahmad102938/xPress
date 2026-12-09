@@ -17,9 +17,9 @@ describe("LIMITS", () => {
     for (const limit of Object.values(LIMITS)) expect(limit.kind).toMatch(/^[a-z-]+$/);
   });
 
-  it("keeps the values and kinds used before the move (live counters keep their keys)", () => {
+  it("keeps the kinds used before the move, with the 2026-12-02 limits", () => {
     expect(LIMITS).toEqual({
-      sendPerIp: { kind: "ip", windowSeconds: 3600, max: 10 },
+      sendPerIp: { kind: "ip", windowSeconds: 3600, max: 30 },
       sendPerDestination: { kind: "dest", windowSeconds: 3600, max: 5 },
       resendCooldown: { kind: "resend", windowSeconds: 30, max: 1 },
       verifyPerDestination: { kind: "verify", windowSeconds: 600, max: 5 },
@@ -28,8 +28,8 @@ describe("LIMITS", () => {
       reverifyPerUser: { kind: "reverify-user", windowSeconds: 3600, max: 5 },
       cspReportPerIp: { kind: "csp-ip", windowSeconds: 3600, max: 60 },
       profileWritePerUser: { kind: "profile-write-user", windowSeconds: 3600, max: 60 },
-      adminLoginPerIp: { kind: "admin-ip", windowSeconds: 3600, max: 8 },
-      adminLoginPerEmail: { kind: "admin-email", windowSeconds: 3600, max: 3 },
+      adminLoginPerIp: { kind: "admin-ip", windowSeconds: 3600, max: 20 },
+      adminLoginPerEmail: { kind: "admin-email", windowSeconds: 3600, max: 4 },
     });
   });
 

@@ -54,5 +54,8 @@ export function isCurrentPath(pathname: string, href: string): boolean {
       pathname === "/staff" ||
       (pathname.startsWith("/staff/") && !pathname.startsWith("/staff/roles"))
     );
+  // Shop profiles and change requests belong to the shop queue (docs/specs/shop-partner-p1.md §13.1, U8).
+  if (href === "/queues/shop" && (pathname === "/shops" || pathname.startsWith("/shops/")))
+    return true;
   return pathname === href || pathname.startsWith(`${href}/`);
 }

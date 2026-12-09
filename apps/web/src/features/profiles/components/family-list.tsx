@@ -14,6 +14,7 @@ import {
   Dialog,
   DialogContent,
   DialogTitle,
+  useFeedback,
 } from "@acurexpress/ui";
 import { archiveDependent, restoreDependent } from "../actions";
 import type { PatientProfile } from "../server/selected-profile";
@@ -28,15 +29,21 @@ export function FamilyList({ dependents }: { dependents: PatientProfile[] }) {
   const t = useTranslations("family");
   const router = useRouter();
   const [editing, setEditing] = useState<PatientProfile | "new" | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const feedback = useFeedback();
 
   function run(action: () => Promise<{ ok: boolean; error?: string }>) {
-    setError(null);
     startTransition(async () => {
       const result = await action();
-      if (result.ok) router.refresh();
-      else setError(result.error ?? "unavailable");
+      if (result.ok) return router.refresh();
+      // A list action failed: a toast with the reason and Retry (never a silent failure).
+      const key = result.error ?? "unavailable";
+      feedback.toast({
+        variant: "error",
+        title: t(`errors.${key}` as "errors.unavailable"),
+        action: { label: t("retry"), onAction: () => run(action) },
+        details: { code: key },
+      });
     });
   }
 
@@ -104,11 +111,6 @@ export function FamilyList({ dependents }: { dependents: PatientProfile[] }) {
       </ul>
       {dependents.some((person) => person.archived) ? (
         <p className="text-sm text-muted">{t("archivedHelp")}</p>
-      ) : null}
-      {error ? (
-        <p role="alert" className="text-sm text-error">
-          {t(`errors.${error}` as "errors.unavailable")}
-        </p>
       ) : null}
       <Button variant="outline" className="self-start" onClick={() => setEditing("new")}>
         {t("add")}

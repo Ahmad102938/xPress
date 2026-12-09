@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { Eye, EyeOff, ShieldAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@acurexpress/ui";
+import { Button, InlineAlert } from "@acurexpress/ui";
 import { revealTaxIds } from "../actions";
 
 /**
@@ -25,7 +25,7 @@ export function TaxIdsReveal({
   const [pending, start] = useTransition();
   useEffect(() => () => setValues(null), []);
 
-  const masked = (last4: string | null) => (last4 ? `••••••${last4}` : t("detail.notProvided"));
+  const masked = (last4: string | null) => (last4 ? `••••${last4}` : null);
   const reveal = () =>
     start(async () => {
       setError(null);
@@ -35,22 +35,28 @@ export function TaxIdsReveal({
     });
 
   return (
-    <div className="mt-4">
+    <div>
       <dl className="grid gap-4 sm:grid-cols-2">
         <div>
-          <dt className="text-xs font-semibold tracking-wide text-body uppercase">
-            {t("detail.fields.pan")}
-          </dt>
-          <dd className="mt-0.5 font-mono text-lg tracking-wider text-ink" aria-live="polite">
-            {values ? (values.pan ?? t("detail.notProvided")) : masked(panLast4)}
+          <dt className="text-xs font-semibold text-body">{t("detail.fields.pan")}</dt>
+          <dd
+            className="mt-0.5 font-mono text-base tracking-wide break-all text-ink"
+            aria-live="polite"
+          >
+            {(values ? values.pan : masked(panLast4)) ?? (
+              <span className="font-sans text-body italic">{t("detail.notProvided")}</span>
+            )}
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold tracking-wide text-body uppercase">
-            {t("detail.fields.gstin")}
-          </dt>
-          <dd className="mt-0.5 font-mono text-lg tracking-wider text-ink" aria-live="polite">
-            {values ? (values.gstin ?? t("detail.notProvided")) : masked(gstinLast4)}
+          <dt className="text-xs font-semibold text-body">{t("detail.fields.gstin")}</dt>
+          <dd
+            className="mt-0.5 font-mono text-base tracking-wide break-all text-ink"
+            aria-live="polite"
+          >
+            {(values ? values.gstin : masked(gstinLast4)) ?? (
+              <span className="font-sans text-body italic">{t("detail.notProvided")}</span>
+            )}
           </dd>
         </div>
       </dl>
@@ -83,11 +89,7 @@ export function TaxIdsReveal({
           {t("detail.revealNote")}
         </p>
       </div>
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-error">
-          {error}
-        </p>
-      )}
+      {error && <InlineAlert className="mt-3">{error}</InlineAlert>}
     </div>
   );
 }

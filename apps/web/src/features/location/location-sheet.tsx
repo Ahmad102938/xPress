@@ -5,6 +5,7 @@ import { ArrowLeft, Crosshair, MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   Button,
+  InlineAlert,
   Sheet,
   SheetClose,
   SheetContent,
@@ -134,9 +135,7 @@ export function LocationSheet() {
           <div id={`${id}-status`} className="mt-3 text-sm" aria-live="polite">
             {message ? <p className="text-body">{message}</p> : null}
             {error ? (
-              <p role="alert" className="rounded-md border border-error p-3 text-error">
-                {t(`errors.${error}` as "errors.unavailable")}
-              </p>
+              <InlineAlert>{t(`errors.${error}` as "errors.unavailable")}</InlineAlert>
             ) : null}
           </div>
         </div>

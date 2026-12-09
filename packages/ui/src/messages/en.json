@@ -44,5 +44,26 @@
       "sendEmail": "Send a code to {email}",
       "google": "Confirm with Google"
     }
+  },
+  "feedback": {
+    "region": "Notifications",
+    "dismiss": "Dismiss",
+    "close": "Close",
+    "details": "Technical details",
+    "devOnly": "Dev only",
+    "copy": "Copy details",
+    "copied": "Copied",
+    "fields": {
+      "code": "Code",
+      "requestId": "Request ID",
+      "digest": "Digest",
+      "message": "Message"
+    },
+    "variants": {
+      "success": "Success",
+      "error": "Error",
+      "warning": "Warning",
+      "info": "Information"
+    }
   }
 }

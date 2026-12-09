@@ -2,7 +2,7 @@
 
 * **Author:** Ahmad102938
 * **Date:** 2026-12-01 (rev 3, after Goldfish review rounds 1 and 2)
-* **Status:** Approved by the project owner 2026-12-01 (rev 3). Defaults Q1–Q6 confirmed. D25 applied to the Product Context (§22).
+* **Status:** Approved by the project owner 2026-12-01 (rev 3; rev 4 adds §8.5a, approved the same day). Defaults Q1–Q6 confirmed. D25 applied to the Product Context (§22).
 * **Builds on:** `docs/specs/admin-foundation.md` (A1, approved 2026-11-27, built, pushed to the staging project).
 
 ## Related documents
@@ -314,6 +314,24 @@ Returns exactly these keys:
 Type: a zod schema `applicationDetailSchema` in `apps/admin/src/features/review/schema.ts`. `zod` is added to
 `apps/admin/package.json` at the version `packages/core` already uses (`^4.6.7`; project-owner approval
 2026-12-01; no new package in the repo). The page parses the jsonb and treats a parse failure as `unavailable`.
+
+### 8.5a `admin_partner_applicant(p_id uuid)` returns jsonb (API, stable) — rev 4
+
+Migration M4 `20261201090300_partner_review_applicant.sql`. Prelude as §8 (staff-visible, `.read`,
+`not_found`). No audit row of its own: it is called only by the application page, whose view is already
+audited (§8.5). Returns exactly:
+
+| Key | Content |
+|---|---|
+| `account` | `full_name`, `email` (profile, else auth), `email_verified`, `phone`, `phone_verified`, `preferred_language`, `sign_in_methods` (distinct `auth.identities.provider`), `account_created_at`, `last_sign_in_at`. Never the user id. |
+| `consents` | The latest row per type for `terms_privacy`, `partner_agreement`, `partner_listing`: `consent_type`, `document_version`, `granted`, `source`, `recorded_at`. Never marketing. |
+| `journey` | The applicant's own `audit_log` rows on this application and its documents (`partner_application.*`, `partner_document.*`), oldest first, at most the latest 200: `action`, `created_at`, `metadata` passed through `audit_metadata_visible` (allow-listed values only). Staff actions are not included (they are in History). |
+| `other_applications` | The applicant's other staff-visible applications of types the caller may read: `id`, `partner_type`, `status`, `submitted_at`, `reviewed_at`. |
+
+Nothing from the patient side of the account is returned, not even whether a patient role exists
+(reviewer roles say "no patient data"). UI: an "Applicant account" card first in the main column,
+parsed by `applicantSchema` (zod, strict). Tests: `supabase/tests/12_partner_applicant.test.sql` (16),
+a `fgrants` row in test 10, a schema unit test, and J2 checks the card.
 
 ### 8.6 `admin_reveal_partner_tax_ids(p_id uuid)` (API, volatile)
 

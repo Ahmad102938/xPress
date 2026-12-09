@@ -41,7 +41,7 @@ async function Body() {
   const [{ data: docs }, { count }, { data: settings }] = await Promise.all([
     supabase
       .from("partner_documents")
-      .select("id, doc_type, review_state, uploaded_at")
+      .select("id, doc_type, review_state, uploaded_at, verified_at")
       .eq("application_id", loaded.app.id)
       .is("deleted_at", null),
     supabase

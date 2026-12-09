@@ -1,11 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   applicationIdFor,
+  asStaff,
   finishSignup,
   localSql,
   purgeJourneyUsers,
   resetLimits,
   review,
+  shopIdFor,
   signInWithEmail,
   uniqueEmail,
   userIdByEmail,
@@ -24,6 +26,19 @@ const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
   "base64",
 );
+
+/**
+ * Optional design screenshots (PARTNER_SHOTS=1), desktop and phone, saved under the git-ignored
+ * test-results folder. Off by default, so the journeys stay fast.
+ */
+async function shot(page: Page, name: string): Promise<void> {
+  if (!process.env.PARTNER_SHOTS) return;
+  const size = page.viewportSize();
+  await page.screenshot({ path: `test-results/partner-shots/${name}-desktop.png`, fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: `test-results/partner-shots/${name}-phone.png`, fullPage: true });
+  if (size) await page.setViewportSize(size);
+}
 
 test.beforeEach(() => {
   resetLimits();
@@ -82,6 +97,7 @@ test("J2-J4, J6, J7: shop applicant from draft to Registered partner", async ({ 
   await signInWithEmail(page, email);
   await finishSignup(page);
   await expect(page).toHaveURL(/\/onboarding\/start/);
+  await shot(page, "1-start");
   await page.getByRole("button", { name: /Medical shop/ }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
 
@@ -92,6 +108,7 @@ test("J2-J4, J6, J7: shop applicant from draft to Registered partner", async ({ 
   await page.reload();
   await expect(page.getByLabel("Business name")).toHaveValue("E2E Test Medical Store");
   await expect(page.getByText("Saved: XXXXXX234F")).toBeVisible();
+  await shot(page, "2-details");
 
   // J3: documents; a renamed HTML file is refused by the UX check.
   await page.getByRole("button", { name: "Continue" }).click();
@@ -112,14 +129,29 @@ test("J2-J4, J6, J7: shop applicant from draft to Registered partner", async ({ 
   await upload(page, "Shop registration", "registration.pdf", "application/pdf", PDF);
   await upload(page, "Photo of the shop's name board", "board.png", "image/png", PNG);
   await expect(page.getByText("Uploaded")).toHaveCount(5);
+  await shot(page, "3-documents");
 
   // J4: review and submit.
   await page.getByRole("link", { name: "Continue to review" }).click();
+  await shot(page, "4-review");
   await page.getByRole("checkbox", { name: /partner agreement/ }).check();
   await page.getByRole("checkbox", { name: /List my business/ }).check();
   await page.getByRole("button", { name: "Submit application" }).click();
   await expect(page).toHaveURL(/\/onboarding\/status$/);
   await expect(page.getByRole("heading", { name: "We received your application" })).toBeVisible();
+  await shot(page, "5-status");
+
+  // P3 (docs/specs/partner-p3-document-verification.md §7): each document's check by HCQ.
+  await expect(page.getByRole("heading", { name: "Your documents" })).toBeVisible();
+  await expect(page.getByText("Waiting for HCQ to check")).toHaveCount(5);
+  const drugLicence = localSql(
+    `select d.id from public.partner_documents d join public.partner_applications a on a.id = d.application_id
+     where a.owner_user_id = '${userIdByEmail(email)}' and d.doc_type = 'drug_licence' and d.deleted_at is null`,
+  );
+  asStaff(`select public.admin_verify_partner_document('${drugLicence}')`);
+  await page.reload();
+  await expect(page.getByText("Verified by HCQ")).toHaveCount(1);
+  await expect(page.getByText("Waiting for HCQ to check")).toHaveCount(4);
 
   // J6: needs changes on the PAN section and the ID proof document.
   const userId = userIdByEmail(email);
@@ -161,18 +193,22 @@ test("J2-J4, J6, J7: shop applicant from draft to Registered partner", async ({ 
   await page.getByRole("button", { name: "Submit application" }).click();
   await expect(page).toHaveURL(/\/onboarding\/status$/);
 
-  // J7: approval -> dashboard with the Registered partner badge.
+  // J7: approval -> /dashboard resolves to the shop workspace (docs/specs/partner-portal-seed1.md §5)
+  // with the Registered partner badge and the shop menu only.
   review(applicationId, "approved", null);
-  await page.goto("/dashboard");
-  await expect(page.getByText("Registered partner")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Your shop dashboard" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Opening hours" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Doctors" })).toHaveCount(0);
-  await expect(
-    page.getByText(
-      "Your earnings will show here once you start receiving orders and appointments.",
+  // P3: the licences of the new shop carry the verification of their documents.
+  expect(
+    localSql(
+      `select count(*) from public.shop_licences where partner_id = '${shopIdFor(applicationId)}' and last_verified_at is not null`,
     ),
-  ).toBeVisible();
+  ).toBe("2");
+  await page.goto("/dashboard");
+  // P1 (docs/specs/shop-partner-p1.md §14.2): the shop workspace is the record approval created.
+  await expect(page).toHaveURL(new RegExp(`/w/${shopIdFor(applicationId)}/shop$`));
+  await expect(page.getByText("Registered partner").first()).toBeVisible();
+  const menu = page.getByRole("navigation", { name: "Workspace menu" }).first();
+  await expect(menu.getByRole("link", { name: "Opening hours and holidays" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Doctors" })).toHaveCount(0);
 });
 
 test("J5: an old sign-in must re-verify by email code before submit", async ({ page }) => {
@@ -226,4 +262,38 @@ test("J10: with onboarding closed a new applicant reaches the paused page", asyn
       `select vault.update_secret((select id from vault.secrets where name = 'partner_onboarding_env_enabled'), 'yes')`,
     );
   }
+});
+
+test("J11: a too-short description is marked on the field and named on the review page", async ({
+  page,
+}) => {
+  const email = uniqueEmail("short");
+  await page.goto("/signup");
+  await signInWithEmail(page, email);
+  await finishSignup(page);
+  await page.getByRole("button", { name: /Clinic/ }).click();
+  await expect(page).toHaveURL(/\/onboarding$/);
+
+  // Leaving the field with fewer than 20 characters shows the rule on the field itself.
+  await page.getByLabel("Business name").fill("E2E Short Description Clinic");
+  const description = page.getByLabel("Description");
+  await description.fill("Too short");
+  await description.blur();
+  await expect(page.getByText("Add at least 20 characters (11 more needed).")).toBeVisible();
+  await expect(description).toHaveAttribute("aria-invalid", "true");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("All changes saved")).toBeVisible();
+
+  // The review page names the exact field and links straight to it.
+  await page.goto("/onboarding/review");
+  await expect(page.getByText("Before you submit, please fix these")).toBeVisible();
+  const link = page.getByRole("link", {
+    name: "Description: add at least 20 characters (you have 9)",
+  });
+  await expect(link).toBeVisible();
+  // The clinic owner answer defaults to "I am the owner" and is never reported as missing.
+  await expect(page.getByRole("link", { name: /Owner of the business/ })).toHaveCount(0);
+  await link.click();
+  await expect(page).toHaveURL(/\/onboarding#field-business-description$/);
+  await expect(page.getByLabel("Description")).toBeFocused();
 });

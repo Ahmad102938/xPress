@@ -2,7 +2,15 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from "@acurexpress/ui";
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  FieldError,
+  invalidFieldClass,
+} from "@acurexpress/ui";
 import { TurnstileWidget, isCaptchaEnabled } from "@acurexpress/ui/auth";
 import {
   reverifyOptions,
@@ -30,6 +38,9 @@ export type ReverifyAction =
 type Channel = { channel: ReverifyChannel; masked: string };
 const ERROR_KEYS = [
   "rate_limited",
+  "resend_cooldown",
+  "rate_limited_network",
+  "service_busy",
   "invalid_or_expired",
   "too_many_attempts",
   "mismatch",
@@ -146,7 +157,7 @@ export function ReverifyDialog({
                   onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))}
                   aria-invalid={error ? true : undefined}
                   aria-describedby={error ? `${codeId}-error` : undefined}
-                  className="min-h-12 rounded-lg border border-line px-3 text-lg tracking-[0.3em] text-ink focus-visible:outline-2 focus-visible:outline-brand-blue"
+                  className={`min-h-12 rounded-lg border border-line px-3 text-lg tracking-[0.3em] text-ink focus-visible:outline-2 focus-visible:outline-brand-blue ${invalidFieldClass}`}
                 />
                 <Button type="submit" disabled={busy}>
                   {t("verify")}
@@ -177,9 +188,11 @@ export function ReverifyDialog({
               </div>
             )}
             {error ? (
-              <p id={`${codeId}-error`} role="alert" className="text-sm font-medium text-error">
-                {t(`errors.${error}`)}
-              </p>
+              <div role="alert">
+                <FieldError id={`${codeId}-error`} className="mt-0">
+                  {t(`errors.${error}`)}
+                </FieldError>
+              </div>
             ) : null}
           </>
         )}

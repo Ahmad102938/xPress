@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { createLogger, type AuthLogFields } from "@acurexpress/core";
 import { STAFF_ERROR_KEYS } from "@/features/staff/errors";
 import { REVIEW_ERROR_KEYS } from "@/features/review/errors";
+import { SHOP_ERROR_KEYS } from "@/features/shops/errors";
 
 /**
  * The admin site's allow-list logger (docs/specs/admin-foundation.md §9.7, Appendix A): closed
@@ -28,6 +29,12 @@ const logger = createLogger({
     "stale",
     ...STAFF_ERROR_KEYS,
     ...REVIEW_ERROR_KEYS.filter((key) => !(STAFF_ERROR_KEYS as readonly string[]).includes(key)),
+    // P1 shop actions (docs/specs/shop-partner-p1.md §13.3).
+    ...SHOP_ERROR_KEYS.filter(
+      (key) =>
+        !(STAFF_ERROR_KEYS as readonly string[]).includes(key) &&
+        !(REVIEW_ERROR_KEYS as readonly string[]).includes(key),
+    ),
   ],
 });
 

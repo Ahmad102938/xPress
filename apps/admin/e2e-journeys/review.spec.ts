@@ -62,6 +62,24 @@ async function signInNew(
   ).toBeVisible();
 }
 
+/** Decision panel (§9.2): pick the decision, then "<Action>…", then confirm in the dialog. */
+async function chooseDecision(page: Page, action: string): Promise<void> {
+  await page.getByRole("button", { name: action, exact: true }).click();
+}
+async function confirmDecision(page: Page, action: string): Promise<void> {
+  await page.getByRole("button", { name: `${action}…` }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: action, exact: true }).click();
+}
+async function openTab(page: Page, name: string): Promise<void> {
+  await page.getByRole("tab", { name: new RegExp(`^${name}`) }).click();
+}
+
+/** Optional full-page screenshots for design review: REVIEW_SHOTS=1 (saved under test-results, git-ignored). */
+async function shot(page: Page, name: string): Promise<void> {
+  if (process.env.REVIEW_SHOTS)
+    await page.screenshot({ path: `test-results/review-shots/${name}.png`, fullPage: true });
+}
+
 async function expectAxeClean(page: Page): Promise<void> {
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
@@ -122,13 +140,20 @@ test("J2: start review picks the application up", async () => {
   await expect(
     superPage.getByRole("heading", { level: 1, name: "E2E Alpha Pharma" }),
   ).toBeVisible();
+  // Applicant account card (§8.5a): the registering account's email, verified.
+  await openTab(superPage, "Applicant");
+  const applicantCard = superPage.getByRole("region", { name: "Applicant account" });
+  await expect(applicantCard.getByText(/admin\.e2e\.applicant\.a\./)).toBeVisible();
+  await expect(applicantCard.getByText("Verified").first()).toBeVisible();
   await expectAxeClean(superPage);
-  await superPage.getByRole("button", { name: "Start review" }).click();
-  await superPage.getByRole("alertdialog").getByRole("button", { name: "Start review" }).click();
+  await chooseDecision(superPage, "Start review");
+  await confirmDecision(superPage, "Start review");
   await expect(superPage.getByText("Picked up by Review Lead")).toBeVisible();
 });
 
 test("J3: download a document; the open is audited", async () => {
+  await openTab(superPage, "Documents");
+  await expectAxeClean(superPage);
   const downloadPromise = superPage.waitForEvent("download");
   await superPage.getByRole("button", { name: "Download: Drug licence" }).click();
   const download = await downloadPromise;
@@ -149,6 +174,11 @@ test("J4: a file whose bytes do not match is refused and pre-ticked", async () =
   await expect(
     superPage.getByRole("checkbox", { name: "Photo of the shop's name board" }),
   ).toBeChecked();
+  await shot(superPage, "detail-documents-1280");
+  await openTab(superPage, "Overview");
+  await shot(superPage, "detail-overview-1280");
+  await openTab(superPage, "Applicant");
+  await shot(superPage, "detail-applicant-1280");
 });
 
 test("J5: Reveal shows PAN and GSTIN; the page never contained them before", async () => {
@@ -159,6 +189,7 @@ test("J5: Reveal shows PAN and GSTIN; the page never contained them before", asy
   expect(html).not.toContain(PAN);
   expect(rsc).not.toContain(PAN);
   expect(html).not.toContain(GSTIN);
+  await openTab(superPage, "Overview");
   await superPage.getByRole("button", { name: "Reveal PAN and GSTIN" }).click();
   await expect(superPage.getByText(PAN, { exact: true })).toBeVisible();
   await expect(superPage.getByText(GSTIN, { exact: true })).toBeVisible();
@@ -185,8 +216,7 @@ test("J6: ask for changes on a section and the pre-ticked document", async () =>
   await superPage
     .getByLabel("Reason for the applicant")
     .fill("Two items need fixing before approval.");
-  await superPage.getByRole("button", { name: "Ask for changes" }).click();
-  await superPage.getByRole("alertdialog").getByRole("button", { name: "Ask for changes" }).click();
+  await confirmDecision(superPage, "Ask for changes");
   await expect(
     superPage
       .getByText("Sent back to the applicant.")
@@ -202,15 +232,15 @@ test("J6: ask for changes on a section and the pre-ticked document", async () =>
 
 test("J7: approve one application and reject another (a reason is required)", async () => {
   await superPage.goto(`/queues/shop/${ids.B}`);
-  await superPage.getByRole("button", { name: "Approve" }).click();
-  await superPage.getByRole("alertdialog").getByRole("button", { name: "Approve" }).click();
+  await chooseDecision(superPage, "Approve");
+  await confirmDecision(superPage, "Approve");
   await expect
     .poll(() => localSql(`select status from public.partner_applications where id = '${ids.B}'`))
     .toBe("approved");
 
   await superPage.goto(`/queues/clinic/${ids.C}`);
-  await superPage.getByRole("button", { name: "Reject" }).click();
-  await superPage.getByRole("alertdialog").getByRole("button", { name: "Reject" }).click();
+  await chooseDecision(superPage, "Reject");
+  await confirmDecision(superPage, "Reject");
   await expect(
     superPage.getByRole("alertdialog").getByText("Write a reason for the applicant."),
   ).toBeVisible();
@@ -218,8 +248,7 @@ test("J7: approve one application and reject another (a reason is required)", as
   await superPage
     .getByLabel("Reason for the applicant")
     .fill("The clinic registration is not valid.");
-  await superPage.getByRole("button", { name: "Reject" }).click();
-  await superPage.getByRole("alertdialog").getByRole("button", { name: "Reject" }).click();
+  await confirmDecision(superPage, "Reject");
   await expect
     .poll(() => localSql(`select status from public.partner_applications where id = '${ids.C}'`))
     .toBe("rejected");
@@ -241,6 +270,7 @@ test("J9 + J10: a read-only shop viewer reads but cannot decide, and cannot open
     360,
   );
   await expectAxeClean(viewer);
+  await shot(viewer, "detail-viewer-360");
   for (const path of [
     `/queues/clinic/${ids.C}`,
     `/queues/shop/${ids.C}`,

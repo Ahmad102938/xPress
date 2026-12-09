@@ -22,6 +22,8 @@ import { RoleChips } from "@/components/role-chips";
 import { StaffShell } from "@/components/staff-shell";
 import { requireStaff } from "@/features/gate/require-staff";
 import { auditPage, listStaff, queueCounts, type AuditRow } from "@/features/staff/data";
+import { shopCounts, type ShopCountRow } from "@/features/shops/data";
+import { ShopsCard } from "@/features/shops/components/shops-card";
 import { waitingAge } from "@/lib/age";
 import { card, primaryButton, textLink } from "@/lib/ui";
 
@@ -60,10 +62,12 @@ export default async function DashboardPage() {
   const tAge = await getTranslations("age");
   const tAudit = await getTranslations("audit");
   const canAudit = staff.permissions.includes("audit.read");
-  const [rows, activity, people] = await Promise.all([
+  const canShops = staff.permissions.includes("partner.shop.read");
+  const [rows, activity, people, shops] = await Promise.all([
     queueCounts(),
     canAudit ? auditPage({}).then((r) => r.slice(0, 6)) : Promise.resolve([] as AuditRow[]),
     canAudit && staff.permissions.includes("staff.read") ? listStaff() : Promise.resolve([]),
+    canShops ? shopCounts() : Promise.resolve([] as ShopCountRow[]),
   ]);
   const names = new Map(people.map((p) => [p.user_id, p.display_name]));
 
@@ -321,6 +325,9 @@ export default async function DashboardPage() {
               </section>
             )}
           </div>
+
+          {/* Shop profiles (P1, D15) */}
+          {canShops && <ShopsCard counts={shops} />}
 
           {/* Queue cards */}
           <section aria-labelledby="queues-title" className="mt-8">

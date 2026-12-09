@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(3);
+select plan(8);
 
 create temporary view called_functions as
 select distinct p.oid, n.nspname, p.proname
@@ -42,5 +42,54 @@ select is(
   'exactly the three storage policy helpers (T4 §5.4, A2 §8.2) are partner functions called by policies; none from a CHECK or default (T3-6)'
 );
 
+-- P1 explicit grant table (docs/specs/shop-partner-p1.md §8, §16.3). Every other P1 function is internal.
+create temporary view p1_functions as
+select p.oid, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public' and p.proname ~ '^(shop_|my_shop_|my_partner_workspaces|my_partner_notifications|mark_partner_notifications_read|update_shop_|save_shop_|remove_shop_|set_shop_|end_shop_|start_shop_|finalize_shop_|discard_shop_|request_shop_|withdraw_shop_|submit_shop_|admin_shop_|admin_change_requests|admin_decide_shop_|admin_record_shop_|admin_open_shop_|partner_create_shop|partner_backfill|partner_notif|partner_new_reference|partner_insert_with|partner_lock|partner_effective_state|partner_verified_on|is_partner_member|partner_applications_create_shop|partner_record|partners_)';
+select is(
+  (select array_agg(proname::text order by proname::text) from p1_functions where has_function_privilege('authenticated', oid, 'execute')),
+  array['admin_change_requests', 'admin_decide_shop_change', 'admin_decide_shop_profile', 'admin_open_shop_file',
+        'admin_record_shop_reverification', 'admin_shop_counts', 'admin_shop_get', 'admin_shop_history', 'admin_shop_list',
+        'discard_shop_file', 'end_shop_closure', 'finalize_shop_file', 'mark_partner_notifications_read',
+        'my_partner_notifications', 'my_partner_workspaces', 'my_shop_dashboard', 'my_shop_hours', 'my_shop_profile',
+        'my_shop_shell', 'remove_shop_special_day', 'request_shop_change', 'save_shop_hours', 'save_shop_special_day',
+        'set_shop_closure', 'shop_file_readable', 'shop_file_staff_readable', 'shop_file_upload_allowed', 'start_shop_file',
+        'submit_shop_profile', 'update_shop_details', 'withdraw_shop_change'],
+  'P1: exactly the 31 functions in the spec''s grant table are executable by authenticated');
+select is(
+  (select array_agg(proname::text order by proname::text) from p1_functions
+   where has_function_privilege('anon', oid, 'execute') or has_function_privilege('service_role', oid, 'execute')),
+  null, 'P1: no function is executable by anon or service_role');
+select is(
+  (select array_agg(proname::text order by proname::text) from called_functions where proname like 'shop\_%'),
+  array['shop_file_readable', 'shop_file_staff_readable', 'shop_file_upload_allowed'],
+  'P1: exactly the three shop storage policy helpers are called by policies');
+
+-- P2 grant table (docs/specs/shop-partner-p2-staff-alerts-escalation.md §4.4-§4.5).
+select is(
+  (select array_agg(p.proname::text order by p.proname::text) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public'
+     and p.proname in ('admin_escalate_shop_change', 'admin_send_back_shop_change', 'admin_escalate_shop_profile',
+       'admin_send_back_shop_profile', 'my_staff_alerts', 'my_staff_alert_counts', 'mark_staff_alerts_seen',
+       'shop_is_senior', 'shop_senior_available', 'shop_escalation_reason')
+     and has_function_privilege('authenticated', p.oid, 'execute')
+     and not has_function_privilege('anon', p.oid, 'execute')
+     and not has_function_privilege('service_role', p.oid, 'execute')),
+  array['admin_escalate_shop_change', 'admin_escalate_shop_profile', 'admin_send_back_shop_change',
+        'admin_send_back_shop_profile', 'mark_staff_alerts_seen', 'my_staff_alert_counts', 'my_staff_alerts'],
+  'P2: exactly the 7 staff functions are executable by authenticated (never anon or service_role); the 3 helpers are internal');
+-- P3 grant table (docs/specs/partner-p3-document-verification.md §5).
+select is(
+  (select array_agg(p.proname::text order by p.proname::text) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public'
+     and p.proname in ('admin_verify_partner_document', 'admin_reject_partner_documents', 'admin_application_documents',
+       'admin_documents_gate_on', 'admin_verify_shop_licence', 'admin_reject_shop_licence',
+       'partner_document_reviewable', 'shop_licence_decidable', 'shop_licences_staff_json', 'partner_documents_verified_rules')
+     and has_function_privilege('authenticated', p.oid, 'execute')
+     and not has_function_privilege('anon', p.oid, 'execute')
+     and not has_function_privilege('service_role', p.oid, 'execute')),
+  array['admin_application_documents', 'admin_documents_gate_on', 'admin_reject_partner_documents',
+        'admin_reject_shop_licence', 'admin_verify_partner_document', 'admin_verify_shop_licence'],
+  'P3: exactly the 6 staff functions are executable by authenticated (never anon or service_role); the 4 helpers are internal');
 select * from finish();
 rollback;

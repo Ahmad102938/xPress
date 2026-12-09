@@ -195,7 +195,11 @@ select is(
   (select array_agg(key order by key) from public.app_settings),
   array['partner_gstin_required_clinic', 'partner_gstin_required_independent_doctor', 'partner_gstin_required_shop',
         'partner_max_docs_per_application', 'partner_max_live_docs_per_type', 'partner_max_uploads_per_day',
-        'partner_max_uploads_per_hour', 'partner_review_working_days', 'recent_auth_minutes'],
+        'partner_max_uploads_per_hour', 'partner_review_working_days', 'recent_auth_minutes',
+        -- P1 (docs/specs/shop-partner-p1.md §10): public shop settings; the two cap settings stay hidden.
+        'shop_checklist_required_documents', 'shop_checklist_required_hours', 'shop_checklist_required_photo',
+        'shop_checklist_required_shop_profile', 'shop_licence_reminder_days', 'shop_max_intervals_per_day',
+        'shop_max_pending_changes', 'shop_max_special_days', 'shop_special_day_horizon_days'],
   'authenticated sees only public settings');
 reset role;
 

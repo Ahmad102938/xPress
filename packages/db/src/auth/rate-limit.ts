@@ -26,6 +26,19 @@ export function limiterKey(limit: LimitName, value: string, env: Env = process.e
   return hmacKey(LIMITS[limit].kind, value, env);
 }
 
+/**
+ * The key for one SIGN-IN limit on one site: the site is part of the counted value, so the patient,
+ * partner and admin sites never share a counter (owner decision 2026-12-02).
+ */
+export function siteLimiterKey(
+  site: AuthSite,
+  limit: LimitName,
+  value: string,
+  env: Env = process.env,
+): string {
+  return hmacKey(LIMITS[limit].kind, `${site}:${value}`, env);
+}
+
 /** The key of a site's hourly send budget. */
 export function siteBudgetKey(site: AuthSite, env: Env = process.env): string {
   return hmacKey(SITE_SEND_BUDGET[site].kind, site, env);
@@ -48,13 +61,28 @@ export interface Limiter {
 
 export type LimitCheck = { limit: LimitName; key: string } | { budget: AuthSite; key: string };
 
-/** True when every named limit still allows this request (each one is counted). */
-export async function allow(limiter: Limiter, checks: ReadonlyArray<LimitCheck>): Promise<boolean> {
-  let allowed = true;
+/** Which check refused: a limit name, or "budget" for the site's hourly send budget. */
+export type Blocked = LimitName | "budget";
+
+/**
+ * Counts the checks in order and STOPS at the first one that refuses, returning it (null when all
+ * allow). A refused attempt therefore never spends the later limits: pressing "resend" during the
+ * 30 s wait no longer uses up the email's hourly sends. Put the most specific check first.
+ */
+export async function firstBlocked(
+  limiter: Limiter,
+  checks: ReadonlyArray<LimitCheck>,
+): Promise<Blocked | null> {
   for (const check of checks) {
     const { windowSeconds, max } =
       "limit" in check ? LIMITS[check.limit] : SITE_SEND_BUDGET[check.budget];
-    if (!(await limiter.hit(check.key, windowSeconds, max))) allowed = false;
+    if (!(await limiter.hit(check.key, windowSeconds, max)))
+      return "limit" in check ? check.limit : "budget";
   }
-  return allowed;
+  return null;
+}
+
+/** True when every check allows this request (stops counting at the first refusal). */
+export async function allow(limiter: Limiter, checks: ReadonlyArray<LimitCheck>): Promise<boolean> {
+  return (await firstBlocked(limiter, checks)) === null;
 }

@@ -16,6 +16,8 @@ export const REVIEW_ERROR_KEYS = [
   "rate_limited",
   "type_mismatch",
   "file_unavailable",
+  // P3 (docs/specs/partner-p3-document-verification.md §4)
+  "documents_unverified",
   "unavailable",
 ] as const;
 

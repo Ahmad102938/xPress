@@ -5,3 +5,5 @@ export * from "./documents";
 export * from "./return-path";
 export * from "./gate";
 export * from "./dashboard";
+export * from "./submit-issues";
+export * from "./shop";

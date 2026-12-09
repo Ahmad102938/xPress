@@ -6,12 +6,20 @@
  * with the same kind would share one counter. A unit test fails if two limits share a kind. The kind
  * values equal the ones used before this move, so live counters keep their keys.
  *
+ * Sign-in limits are counted PER SITE (owner decision 2026-12-02, replacing the shared counters of
+ * T2-6): the patient, partner and admin sites never use up each other's counters, so a busy patient
+ * sign-in can't lock partner or admin sign-in for the same email. Keys add the site to the value
+ * (siteLimiterKey). Supabase's own project-wide limits still apply to all sites together.
+ * The checks stop at the first limit that says no, so a blocked attempt never spends other limits.
+ *
  * Limits counted in a server action protect traffic through our server only; direct Auth API calls
  * are limited by Supabase's captcha and built-in limits (T2-9). Per-user limits on state-changing
  * partner work live in database functions instead (T2-C3).
  */
 export const LIMITS = {
-  sendPerIp: { kind: "ip", windowSeconds: 3600, max: 10 },
+  // A backstop against one network flooding a site, not the main control: mobile carriers in India
+  // often share one address across many users, so this is kept well above the per-email limit.
+  sendPerIp: { kind: "ip", windowSeconds: 3600, max: 30 },
   sendPerDestination: { kind: "dest", windowSeconds: 3600, max: 5 },
   resendCooldown: { kind: "resend", windowSeconds: 30, max: 1 },
   verifyPerDestination: { kind: "verify", windowSeconds: 600, max: 5 },
@@ -24,8 +32,8 @@ export const LIMITS = {
   // Admin sign-in (docs/specs/admin-foundation.md TD8): counted ONCE for every submitted email,
   // before the staff check, and kept below sendPerIp / sendPerDestination so the shared limits never
   // trip first and cannot reveal which emails are staff.
-  adminLoginPerIp: { kind: "admin-ip", windowSeconds: 3600, max: 8 },
-  adminLoginPerEmail: { kind: "admin-email", windowSeconds: 3600, max: 3 },
+  adminLoginPerIp: { kind: "admin-ip", windowSeconds: 3600, max: 20 },
+  adminLoginPerEmail: { kind: "admin-email", windowSeconds: 3600, max: 4 },
 } as const;
 
 export type LimitName = keyof typeof LIMITS;

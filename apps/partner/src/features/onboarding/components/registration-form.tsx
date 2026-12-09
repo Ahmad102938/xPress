@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
+  DESCRIPTION_MIN,
+  partnerFieldId,
   DESCRIPTION_MAX,
   INDIAN_STATE_CODES,
   gstinMatchesPan,
@@ -10,7 +12,7 @@ import {
   type PartnerSectionKey,
   type PartnerType,
 } from "@acurexpress/core";
-import { Button } from "@acurexpress/ui";
+import { Button, useFeedback } from "@acurexpress/ui";
 import type { OnboardingResult } from "../actions";
 import { Field, SectionRow, inputClass } from "./field";
 import { useSectionSaver } from "./use-section-saver";
@@ -69,7 +71,8 @@ export function RegistrationForm({
     contact: {},
     type_details: {},
   });
-  const [banner, setBanner] = useState<string | null>(null);
+  const [descriptionTouched, setDescriptionTouched] = useState(false);
+  const feedback = useFeedback();
   const router = useRouter();
 
   const message = (issue: string | undefined) =>
@@ -83,8 +86,15 @@ export function RegistrationForm({
       const field = result.field ?? section;
       return setErrors((e) => ({ ...e, [section]: { [field]: message(result.issue) } }));
     }
+    // Not a field problem (network, session, rate limit): a toast with Retry, never a silent failure.
     const key = result.error as Parameters<typeof tErrors>[0];
-    setBanner(tErrors.has(key) ? tErrors(key) : tErrors("unavailable"));
+    feedback.toast({
+      variant: "error",
+      title: tErrors("saveFailedTitle"),
+      description: tErrors.has(key) ? tErrors(key) : tErrors("unavailable"),
+      action: { label: tErrors("retry"), onAction: () => void saveAll() },
+      details: { code: result.error },
+    });
   };
 
   const set = (section: PartnerSectionKey, key: string, value: unknown) => {
@@ -92,6 +102,28 @@ export function RegistrationForm({
     setErrors((e) => ({ ...e, [section]: { ...e[section], [key]: "" } }));
     saver.markDirty(section);
   };
+  // Once on load: save the clinic owner default for drafts created before it existed, and jump to a
+  // field linked from the review page (#field-<section>-<key>).
+  const ownerDefaulted = useRef(
+    application.partner_type === "clinic" &&
+      (application.type_details as Values).applicant_is_owner === undefined,
+  );
+  useEffect(() => {
+    if (ownerDefaulted.current) {
+      ownerDefaulted.current = false;
+      void saver
+        .saveNow("type_details", payload("type_details", values))
+        .then(handle("type_details"));
+    }
+    const target = window.location.hash.slice(1);
+    if (target.startsWith("field-")) {
+      const field = document.getElementById(target);
+      field?.scrollIntoView({ block: "center" });
+      field?.focus({ preventScroll: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on load by design
+  }, []);
+
   const setDetail = (key: string, value: unknown) =>
     set("type_details", "type_details", {
       ...(values.type_details.type_details as Values),
@@ -127,6 +159,7 @@ export function RegistrationForm({
     } = {},
   ) => (
     <Field
+      fieldId={partnerFieldId(section as "business", key)}
       label={label}
       required={opts.required}
       hint={opts.hint}
@@ -158,6 +191,7 @@ export function RegistrationForm({
     type = "text",
   ) => (
     <Field
+      fieldId={partnerFieldId("type_details", key)}
       label={label}
       required={required}
       hint={hint}
@@ -193,20 +227,12 @@ export function RegistrationForm({
   return (
     <form
       onSubmit={(event) => event.preventDefault()}
-      className="panel px-4 md:px-6"
+      className="rounded-3xl border border-line bg-panel px-4 shadow-[0_8px_30px_rgb(15_27_51/0.05)] sm:px-6 md:px-8"
       aria-describedby="required-note"
     >
       <p id="required-note" className="pt-4 text-sm text-body">
         {t("page.requiredNote")}
       </p>
-      {banner && (
-        <p
-          role="alert"
-          className="mt-3 rounded-md border border-error bg-panel p-3 text-sm text-error"
-        >
-          {banner}
-        </p>
-      )}
 
       <SectionRow
         title={t("business.title")}
@@ -224,10 +250,19 @@ export function RegistrationForm({
           type: "url",
         })}
         <Field
+          fieldId={partnerFieldId("business", "description")}
           label={t("business.description")}
           required
           hint={t("business.descriptionHint")}
-          error={errors.business.description || null}
+          error={
+            errors.business.description ||
+            (descriptionTouched && description.trim().length < DESCRIPTION_MIN
+              ? t("business.descriptionTooShort", {
+                  min: DESCRIPTION_MIN,
+                  more: DESCRIPTION_MIN - description.trim().length,
+                })
+              : null)
+          }
         >
           {({ id, describedBy, invalid }) => (
             <>
@@ -241,9 +276,21 @@ export function RegistrationForm({
                 className={`${inputClass} h-auto py-2`}
                 value={description}
                 onChange={(event) => set("business", "description", event.target.value)}
+                onBlur={() => setDescriptionTouched(true)}
               />
-              <p id={`${id}-count`} className="text-right text-sm text-muted" aria-live="polite">
-                {t("business.counter", { count: description.length })}
+              <p
+                id={`${id}-count`}
+                className="flex justify-between gap-2 text-sm text-body"
+                aria-live="polite"
+              >
+                <span>{t("business.minimum", { min: DESCRIPTION_MIN })}</span>
+                <span
+                  className={
+                    description.trim().length >= DESCRIPTION_MIN ? "text-green-ink" : undefined
+                  }
+                >
+                  {t("business.counter", { count: description.length })}
+                </span>
               </p>
             </>
           )}
@@ -349,6 +396,7 @@ export function RegistrationForm({
         {application.partner_type === "shop" && (
           <>
             <Choice
+              fieldId={partnerFieldId("type_details", "shop_kind")}
               label={t("details.shop_kind")}
               required
               value={String(details.shop_kind ?? "")}
@@ -405,6 +453,7 @@ export function RegistrationForm({
             )}
             {detailText("owner_admin_name", t("details.owner_admin_name"), true)}
             <Check
+              fieldId={partnerFieldId("type_details", "applicant_is_owner")}
               label={t("details.not_owner")}
               hint={t("details.notOwnerHint")}
               checked={details.applicant_is_owner === false}
@@ -455,7 +504,7 @@ export function RegistrationForm({
         )}
       </SectionRow>
 
-      <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-panel px-4 py-3 md:-mx-6 md:px-6">
+      <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center justify-between gap-3 rounded-b-3xl border-t border-line bg-panel/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgb(15_27_51/0.06)] backdrop-blur sm:-mx-6 sm:px-6 md:-mx-8 md:px-8">
         <p className="text-sm text-body" aria-live="polite">
           {saver.saving
             ? t("footer.saving")
@@ -511,7 +560,12 @@ function initialValues(a: ApplicationView): Record<PartnerSectionKey, Values> {
       business_email: a.business_email ?? "",
     },
     type_details: {
-      type_details: { ...a.type_details },
+      // Clinics: leaving "I am not the owner" unticked means the applicant IS the owner. Without this
+      // default the required answer stayed empty and submit failed with a vague "Business details".
+      type_details:
+        a.partner_type === "clinic" && (a.type_details as Values).applicant_is_owner === undefined
+          ? { ...a.type_details, applicant_is_owner: true }
+          : { ...a.type_details },
       requested_capabilities: [...a.requested_capabilities],
     },
   };
@@ -547,7 +601,7 @@ function MaskedValue({
   const [editing, setEditing] = useState(savedText === null);
   if (editing) return <>{children}</>;
   return (
-    <div className="flex items-center justify-between gap-3 rounded-md border border-line p-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-tint-blue-soft p-3">
       <span className="font-mono text-ink">{savedText}</span>
       <Button type="button" variant="outline" className="min-h-11" onClick={() => setEditing(true)}>
         {changeLabel}
@@ -649,7 +703,12 @@ function StateSelect({
   const t = useTranslations("onboarding.address");
   const tStates = useTranslations("states");
   return (
-    <Field label={t("state")} required error={error}>
+    <Field
+      fieldId={partnerFieldId("address", "state_code")}
+      label={t("state")}
+      required
+      error={error}
+    >
       {({ id, describedBy, invalid }) => (
         <select
           id={id}
@@ -673,12 +732,14 @@ function StateSelect({
 }
 
 function Choice({
+  fieldId,
   label,
   required,
   value,
   options,
   onChange,
 }: {
+  fieldId?: string;
   label: string;
   required?: boolean;
   value: string;
@@ -696,12 +757,13 @@ function Choice({
         )}
       </legend>
       <div className="mt-2 flex flex-wrap gap-2">
-        {options.map((option) => (
+        {options.map((option, i) => (
           <label
             key={option.value}
-            className="flex min-h-11 items-center gap-2 rounded-md border border-line px-3"
+            className="flex min-h-12 items-center gap-2.5 rounded-xl border border-line bg-panel px-4 font-semibold text-ink has-[:checked]:border-brand-blue has-[:checked]:bg-tint-blue has-[:checked]:text-deep-blue has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-blue"
           >
             <input
+              id={i === 0 ? fieldId : undefined}
               type="radio"
               name={label}
               value={option.value}
@@ -718,11 +780,13 @@ function Choice({
 }
 
 function Check({
+  fieldId,
   label,
   hint,
   checked,
   onChange,
 }: {
+  fieldId?: string;
   label: string;
   hint?: string;
   checked: boolean;
@@ -731,6 +795,7 @@ function Check({
   return (
     <label className="flex min-h-11 items-start gap-3">
       <input
+        id={fieldId}
         type="checkbox"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}

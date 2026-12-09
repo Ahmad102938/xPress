@@ -17,6 +17,8 @@ type Props = {
   roleLabel: string | null;
   permissions: readonly string[];
   staging: boolean;
+  /** P2: the alerts bell (server-rendered), shown before the avatar. */
+  bell?: React.ReactNode;
 };
 
 /**
@@ -24,7 +26,7 @@ type Props = {
  * left drawer with the full navigation, and a bottom tab bar for the most used places. The drawer
  * is a modal dialog (focus trapped, Escape closes, focus returns to the button).
  */
-export function MobileChrome({ displayName, roleLabel, permissions, staging }: Props) {
+export function MobileChrome({ displayName, roleLabel, permissions, staging, bell }: Props) {
   const t = useTranslations("header");
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -75,6 +77,7 @@ export function MobileChrome({ displayName, roleLabel, permissions, staging }: P
             <Menu aria-hidden="true" className="size-6" />
           </button>
           <p className="flex-1 truncate text-base font-bold text-ink">{t("product")}</p>
+          {bell}
           <span className="sr-only">{t("signedInAs", { name: displayName })}</span>
           <StaffAvatar name={displayName} className="mr-1 size-9" />
         </header>

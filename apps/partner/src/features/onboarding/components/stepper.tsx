@@ -1,4 +1,6 @@
+import { Check } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { cn } from "@acurexpress/ui";
 
 const STEPS = ["account", "details", "documents", "review"] as const;
 export type OnboardingStep = (typeof STEPS)[number];
@@ -9,25 +11,49 @@ export async function Stepper({ current }: { current: OnboardingStep }) {
   const index = STEPS.indexOf(current);
   return (
     <nav aria-label={t("label")} className="mt-6">
-      <ol className="flex flex-wrap gap-2">
-        {STEPS.map((step, i) => (
-          <li
-            key={step}
-            aria-current={i === index ? "step" : undefined}
-            className={`flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm ${
-              i === index
-                ? "border-brand-blue font-bold text-brand-blue"
-                : i < index
-                  ? "border-line text-ink"
-                  : "border-line text-muted"
-            }`}
-          >
-            <span aria-hidden="true">{i < index ? "✓" : i + 1}</span>
-            {t(step)}
-            {i < index && <span className="sr-only">({t("done")})</span>}
-            {i === index && <span className="sr-only">({t("current")})</span>}
-          </li>
-        ))}
+      <ol className="grid grid-cols-4">
+        {STEPS.map((step, i) => {
+          const done = i < index;
+          const now = i === index;
+          return (
+            <li
+              key={step}
+              aria-current={now ? "step" : undefined}
+              className="relative flex flex-col items-center gap-2 text-center"
+            >
+              {i > 0 && (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute top-5 right-1/2 h-0.5 w-full -translate-y-1/2",
+                    i <= index ? "bg-brand-blue" : "bg-line",
+                  )}
+                />
+              )}
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "relative z-10 inline-flex size-10 items-center justify-center rounded-full text-sm font-bold",
+                  done && "bg-brand-blue text-white",
+                  now && "bg-deep-blue text-white ring-4 ring-tint-blue",
+                  !done && !now && "bg-panel text-body ring-1 ring-line",
+                )}
+              >
+                {done ? <Check className="size-5" /> : i + 1}
+              </span>
+              <span
+                className={cn(
+                  "px-1 text-xs leading-tight sm:text-sm",
+                  now ? "font-bold text-deep-blue" : done ? "font-semibold text-ink" : "text-body",
+                )}
+              >
+                {t(step)}
+                {done && <span className="sr-only"> ({t("done")})</span>}
+                {now && <span className="sr-only"> ({t("current")})</span>}
+              </span>
+            </li>
+          );
+        })}
       </ol>
     </nav>
   );

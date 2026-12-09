@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button, cn } from "@acurexpress/ui";
+import { Button, cn, InlineAlert } from "@acurexpress/ui";
 import { formatDateTime, waitingAge } from "@/lib/age";
 import { card, tableHead } from "@/lib/ui";
 import { loadQueuePage } from "../actions";
@@ -164,11 +164,7 @@ export function QueueList({
         </table>
       </div>
 
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-error">
-          {error}
-        </p>
-      )}
+      {error && <InlineAlert className="mt-3">{error}</InlineAlert>}
       {hasMore && (
         <div className="mt-4 flex justify-center">
           <Button

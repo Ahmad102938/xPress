@@ -24,7 +24,7 @@ describe("TaxIdsReveal (O2, TD5)", () => {
     revealTaxIds.mockResolvedValue({ ok: true, pan: "ABCDE1234F", gstin: "23ABCDE1234F1Z8" });
     renderWithIntl(<TaxIdsReveal applicationId="b1" panLast4="234F" gstinLast4="1Z8" />);
     expect(screen.queryByText("ABCDE1234F")).toBeNull();
-    expect(screen.getByText("••••••234F")).toBeTruthy();
+    expect(screen.getByText("••••234F")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Reveal PAN and GSTIN" }));
     await waitFor(() => expect(screen.getByText("ABCDE1234F")).toBeTruthy());
     fireEvent.click(screen.getByRole("button", { name: "Hide" }));

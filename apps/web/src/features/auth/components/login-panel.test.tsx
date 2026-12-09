@@ -147,7 +147,7 @@ describe("LoginPanel: phone flow to Finish sign-up", () => {
     renderPanel();
     fireEvent.change(screen.getByLabelText("Mobile number"), { target: { value: "9876543210" } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    expect(await screen.findByText(/Too many requests/)).toBeInTheDocument();
+    expect(await screen.findByText(/Too many codes were sent/)).toBeInTheDocument();
     expect(screen.getByLabelText("Mobile number")).toBeInTheDocument();
   });
 });

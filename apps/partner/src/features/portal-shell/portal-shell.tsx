@@ -1,0 +1,126 @@
+import { cache } from "react";
+import { getTranslations } from "next-intl/server";
+import { firstName } from "@acurexpress/core";
+import { createClient } from "@acurexpress/db/server";
+import { company, displayValue } from "@/config/company";
+import { partnerGate } from "@/features/gate/gate";
+import { Link } from "@/i18n/navigation";
+import { getPartnerData } from "@/portal/data";
+import { isRealShop } from "@/portal/data/composite";
+import { isSampleEnv } from "@/portal/env";
+import { listWorkspaces } from "@/portal/guard";
+import type { Workspace } from "@/portal/types";
+import { BottomNav } from "./bottom-nav";
+import { NotConnectedProvider } from "./not-connected";
+import { Sidebar } from "./sidebar";
+import { TopBar } from "./top-bar";
+import { initialsOf, type ShellWorkspace } from "./types";
+import { SampleDataStrip } from "./ui/sample-strip";
+
+/**
+ * The signed-in portal shell (brief §7): sidebar / rail / bottom nav from the nav config, top bar,
+ * sample strip, toast region, footer. Server component; the workspace was authorised by the caller.
+ */
+export async function toShellWorkspace(ws: Workspace): Promise<ShellWorkspace> {
+  const t = await getTranslations("portal.identity");
+  return {
+    id: ws.id,
+    type: ws.type,
+    doctorMode: ws.doctorMode,
+    name: ws.businessName ?? t("fallbackName"),
+    reference: ws.reference,
+    restricted: ws.state === "restricted",
+    sample: ws.sample,
+  };
+}
+
+/** The signed-in user's own name (profiles.full_name, own row). Cached per request. */
+export const currentUser = cache(
+  async (): Promise<{ name: string; initials: string; first: string | null }> => {
+    const gate = await partnerGate();
+    if (gate.kind !== "signed_in") return { name: "", initials: "", first: null };
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("profiles")
+      .select("full_name")
+      .eq("id", gate.user.id)
+      .maybeSingle();
+    const name = data?.full_name?.trim() ?? "";
+    return { name, initials: initialsOf(name), first: name ? firstName(name) : null };
+  },
+);
+
+export async function PortalShell({ ws, children }: { ws: Workspace; children: React.ReactNode }) {
+  const [data, lists, user, tFooter] = await Promise.all([
+    getPartnerData(),
+    listWorkspaces(),
+    currentUser(),
+    getTranslations("footer"),
+  ]);
+  const summary = await data.getShellSummary(ws);
+  const current = await toShellWorkspace(ws);
+  const real = await Promise.all(lists.real.map(toShellWorkspace));
+  const samples = await Promise.all(lists.samples.map(toShellWorkspace));
+  const support = {
+    email: displayValue(company.partnerSupport.email),
+    phone: displayValue(company.partnerSupport.phone),
+  };
+  // P1 (§14.1, U2): for a real shop the strip moves into PortalPage, shown only on sample-backed pages.
+  const sampleMode = isSampleEnv() && !isRealShop(ws);
+  return (
+    <NotConnectedProvider>
+      <Sidebar
+        ws={current}
+        real={real}
+        samples={samples}
+        counts={summary.counts}
+        support={support}
+      />
+      <div className="flex min-h-dvh flex-col md:pl-[72px] xl:pl-[248px]">
+        <TopBar ws={current} unread={summary.unreadNotifications} user={user} />
+        {sampleMode && <SampleDataStrip />}
+        <main
+          id="main"
+          tabIndex={-1}
+          className="flex-1 px-4 pt-4 pb-24 text-sm outline-none md:px-6 md:pt-6 md:pb-8 xl:px-8"
+        >
+          <div className="mx-auto w-full max-w-[1280px] min-w-0">{children}</div>
+        </main>
+        <footer className="mb-16 border-t border-line px-4 py-4 text-[13px] text-body md:mb-0 md:px-6 xl:px-8">
+          <div className="mx-auto flex max-w-[1280px] flex-col items-center gap-2 md:flex-row md:justify-between">
+            <p>{tFooter("copyright", { company: company.legalName })}</p>
+            <nav aria-label={tFooter("legal")}>
+              <ul className="flex flex-wrap justify-center gap-x-5">
+                {(["terms", "privacy", "partnerAgreement"] as const).map((slug) => (
+                  <li key={slug}>
+                    <Link
+                      href={`/legal/${slug}`}
+                      className="inline-flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline"
+                    >
+                      {tFooter(slug)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </div>
+        </footer>
+      </div>
+      <BottomNav ws={current} counts={summary.counts} company={company.legalName} />
+    </NotConnectedProvider>
+  );
+}
+
+/** Shell placeholder while the guard runs (same frame, no layout shift). */
+export function PortalShellSkeleton() {
+  return (
+    <div aria-busy="true" className="min-h-dvh md:pl-[72px] xl:pl-[248px]">
+      <div className="fixed inset-y-0 left-0 hidden w-[72px] border-r border-line bg-panel md:block xl:w-[248px]" />
+      <div className="h-14 border-b border-line bg-panel" />
+      <div className="mx-auto max-w-[1280px] space-y-4 px-4 pt-4 md:px-6 md:pt-6 xl:px-8">
+        <div className="h-8 w-64 animate-pulse rounded-lg bg-line motion-reduce:animate-none" />
+        <div className="h-40 animate-pulse rounded-2xl bg-panel motion-reduce:animate-none" />
+      </div>
+    </div>
+  );
+}

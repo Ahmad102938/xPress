@@ -12,9 +12,9 @@ const signInContexts: AuthErrorContext[] = ["send", "verify", "oauth"];
 describe("mapSupabaseAuthError", () => {
   it.each([
     ["otp_expired", "invalid_or_expired"],
-    ["over_request_rate_limit", "rate_limited"],
-    ["over_email_send_rate_limit", "rate_limited"],
-    ["over_sms_send_rate_limit", "rate_limited"],
+    ["over_request_rate_limit", "service_busy"],
+    ["over_email_send_rate_limit", "service_busy"],
+    ["over_sms_send_rate_limit", "service_busy"],
     ["captcha_failed", "captcha_failed"],
     ["signup_disabled", "method_disabled"],
     ["provider_disabled", "method_disabled"],
@@ -34,6 +34,30 @@ describe("mapSupabaseAuthError", () => {
     ["something_new", "unavailable"],
   ])("maps %s to %s", (code, key) => {
     expect(mapSupabaseAuthError({ code }, "verify")).toBe(key);
+  });
+
+  it("tells Supabase's per-email wait from its project quota on send", () => {
+    expect(
+      mapSupabaseAuthError(
+        {
+          code: "over_email_send_rate_limit",
+          message: "For security purposes, you can only request this after 27 seconds.",
+        },
+        "send",
+      ),
+    ).toBe("resend_cooldown");
+    expect(
+      mapSupabaseAuthError(
+        { code: "over_email_send_rate_limit", message: "email rate limit exceeded" },
+        "send",
+      ),
+    ).toBe("service_busy");
+    expect(
+      mapSupabaseAuthError(
+        { code: "over_request_rate_limit", message: "after 30 seconds" },
+        "verify",
+      ),
+    ).toBe("service_busy");
   });
 
   it("maps fetch failures to network_error", () => {

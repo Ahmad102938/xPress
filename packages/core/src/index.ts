@@ -102,3 +102,4 @@ export {
   type AuthLogFields,
   type AuthLogger,
 } from "./log";
+export { showDevDiagnostics } from "./diagnostics";

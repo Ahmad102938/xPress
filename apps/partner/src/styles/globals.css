@@ -3,3 +3,12 @@
 @import "shadcn/tailwind.css";
 /* Brand tokens, theme, base styles and shared utilities (bg-hero, scroller, panel, ...). */
 @import "@acurexpress/ui/styles.css";
+
+/* Partner-only refinement of the shared .panel surface (rounder corners and a hairline border, to
+   match the partner redesign). The patient web app keeps the shared token unchanged. */
+@layer utilities {
+  .panel {
+    border-radius: 1.25rem;
+    border: 1px solid var(--line);
+  }
+}

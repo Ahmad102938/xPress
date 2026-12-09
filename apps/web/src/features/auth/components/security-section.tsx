@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
   Button,
+  useFeedback,
 } from "@acurexpress/ui";
 import { clearClientState } from "@/features/session/clear-client-state";
 import { useSignOut } from "@/features/session/use-sign-out";
@@ -154,14 +155,29 @@ export function SecuritySection({ deletionRequested }: { deletionRequested: bool
           </AlertDialog>
         )}
       </div>
-      {message ? (
-        <p
-          role={message === "error" ? "alert" : "status"}
-          className={message === "error" ? "text-sm text-error" : "text-sm text-ink"}
-        >
-          {message === "error" ? t("error") : t("cancelled")}
-        </p>
-      ) : null}
+      <MessageToast message={message} error={t("error")} cancelled={t("cancelled")} />
     </section>
   );
+}
+
+/** Shows the latest result as a toast (error or success) each time it changes. */
+function MessageToast({
+  message,
+  error,
+  cancelled,
+}: {
+  message: "error" | "cancelled" | null;
+  error: string;
+  cancelled: string;
+}) {
+  const { toast } = useFeedback();
+  useEffect(() => {
+    if (message)
+      toast(
+        message === "error"
+          ? { variant: "error", title: error }
+          : { variant: "success", title: cancelled },
+      );
+  }, [message, toast, error, cancelled]);
+  return null;
 }

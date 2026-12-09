@@ -2,7 +2,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { LIMITS } from "@acurexpress/core";
 import { createHmac } from "node:crypto";
-import { allow, clientIp, limiterKey, siteBudgetKey, type Limiter } from "./rate-limit";
+import {
+  allow,
+  clientIp,
+  firstBlocked,
+  limiterKey,
+  siteBudgetKey,
+  siteLimiterKey,
+  type Limiter,
+} from "./rate-limit";
 
 const env = { RATE_LIMIT_HMAC_SECRET: "test-secret" };
 
@@ -26,6 +34,17 @@ describe("limiterKey", () => {
     expect(() => limiterKey("sendPerIp", "1.2.3.4", { VERCEL: "1" })).toThrow(
       /RATE_LIMIT_HMAC_SECRET/,
     );
+  });
+});
+
+describe("siteLimiterKey", () => {
+  it("gives each site its own counter for the same email", () => {
+    const web = siteLimiterKey("web", "sendPerDestination", "a@example.com", env);
+    const partner = siteLimiterKey("partner", "sendPerDestination", "a@example.com", env);
+    const admin = siteLimiterKey("admin", "sendPerDestination", "a@example.com", env);
+    expect(new Set([web, partner, admin]).size).toBe(3);
+    expect(web).toMatch(/^[0-9a-f]{64}$/);
+    expect(web).not.toBe(limiterKey("sendPerDestination", "a@example.com", env));
   });
 });
 
@@ -63,15 +82,30 @@ describe("allow", () => {
     expect(l.hit).toHaveBeenCalledWith("b", 3600, 5);
   });
 
-  it("blocks when any limit is exhausted but still counts every key", async () => {
+  it("stops at the first exhausted limit, so later limits are not spent", async () => {
     const l = limiter([false, true]);
     await expect(
       allow(l, [
-        { limit: "sendPerIp", key: "a" },
+        { limit: "resendCooldown", key: "a" },
         { limit: "sendPerDestination", key: "b" },
       ]),
     ).resolves.toBe(false);
-    expect(l.hit).toHaveBeenCalledTimes(2);
+    expect(l.hit).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports which check refused", async () => {
+    await expect(
+      firstBlocked(limiter([true, false]), [
+        { limit: "resendCooldown", key: "a" },
+        { limit: "sendPerDestination", key: "b" },
+      ]),
+    ).resolves.toBe("sendPerDestination");
+    await expect(firstBlocked(limiter([false]), [{ budget: "web", key: "s" }])).resolves.toBe(
+      "budget",
+    );
+    await expect(
+      firstBlocked(limiter([true]), [{ limit: "sendPerIp", key: "a" }]),
+    ).resolves.toBeNull();
   });
 
   it("counts the site budget with its own window", async () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { Mail, Smartphone } from "lucide-react";
 import { useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { maskEmail, maskPhone, type AuthMethodId } from "@acurexpress/core";
@@ -200,16 +201,20 @@ export function SignInPanel({
         />
       )}
       {methods.includes("google") && (methods.includes("email") || methods.includes("phone")) && (
-        <p className="text-center text-sm text-muted">{t("or")}</p>
+        <p className="flex items-center gap-3 text-xs font-semibold tracking-wide text-body uppercase">
+          <span aria-hidden="true" className="h-px flex-1 bg-line" />
+          {t("or")}
+          <span aria-hidden="true" className="h-px flex-1 bg-line" />
+        </p>
       )}
       {methods.includes("email") && (
         <Button
           type="button"
-          variant="outline"
           size="lg"
-          className="w-full"
+          className="min-h-12 w-full gap-2 rounded-xl"
           onClick={() => setStep({ kind: "email" })}
         >
+          <Mail aria-hidden="true" className="size-4" />
           {t("useEmail")}
         </Button>
       )}
@@ -218,9 +223,10 @@ export function SignInPanel({
           type="button"
           variant="outline"
           size="lg"
-          className="w-full"
+          className="min-h-12 w-full gap-2 rounded-xl"
           onClick={() => setStep({ kind: "phone" })}
         >
+          <Smartphone aria-hidden="true" className="size-4" />
           {t("usePhone")}
         </Button>
       )}

@@ -73,7 +73,7 @@ describe("OtpStep", () => {
   });
 
   it.each([
-    ["too_many_attempts", "Too many tries for this code."],
+    ["too_many_attempts", "Too many wrong codes. Ask for a new code"],
     ["network_error", "You seem to be offline."],
     ["captcha_failed", "We could not complete the security check."],
     ["method_disabled", "This sign-in option is not available right now."],

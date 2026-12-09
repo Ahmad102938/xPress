@@ -12,6 +12,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
   Button,
+  ErrorSummary,
+  useFeedback,
 } from "@acurexpress/ui";
 import { OtpStep } from "@acurexpress/ui/auth";
 import { sendSubmitReverifyCode, verifySubmitReverifyCode } from "@/features/auth/actions";
@@ -30,7 +32,10 @@ export function SubmitPanel({
   recentSignIn,
   maskedEmail,
   disabled,
+  issues,
 }: {
+  /** Field-level problems computed on the server (partnerSubmitIssues), each linking to its field. */
+  issues: { section: string; message: string; href: string }[];
   applicationId: string;
   businessName: string | null;
   agreementVersion: string;
@@ -48,8 +53,18 @@ export function SubmitPanel({
   const [listing, setListing] = useState(false);
   const [recent, setRecent] = useState(recentSignIn);
   const [codeSent, setCodeSent] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
+  const feedback = useFeedback();
+  // Failures that aren't about a field: a toast with the reason (and the code for developers).
+  const setError = (key: string | null, raw?: string) => {
+    if (!key) return;
+    feedback.toast({
+      variant: "error",
+      title: t("failedTitle"),
+      description: key,
+      details: raw ? { code: raw } : null,
+    });
+  };
   const [pending, startTransition] = useTransition();
   const router = useRouter();
 
@@ -60,7 +75,6 @@ export function SubmitPanel({
 
   const submit = () =>
     startTransition(async () => {
-      setError(null);
       setMissing([]);
       const result = await submitApplication({ applicationId, agreementVersion, listingVersion });
       if (result.ok) return router.push("/onboarding/status");
@@ -68,8 +82,19 @@ export function SubmitPanel({
       if (result.error === "reauth_required") setRecent(false);
       if (result.error === "consent_version_mismatch") return window.location.reload();
       if (result.error === "not_editable") return router.push("/onboarding/status");
-      setError(errorText(result.error));
+      setError(errorText(result.error), result.error);
     });
+
+  /** One missing key from the database → the precise field items, or a section/document link. */
+  const missingItems = (key: string): { message: string; href: string }[] => {
+    const parsed = parseIncompleteKey(key);
+    if (parsed.kind === "section") {
+      const precise = issues.filter((i) => i.section === parsed.key);
+      if (precise.length > 0) return precise;
+    }
+    const link = missingLink(key);
+    return [{ message: link.label, href: link.href }];
+  };
 
   const missingLink = (key: string) => {
     const parsed = parseIncompleteKey(key);
@@ -135,7 +160,7 @@ export function SubmitPanel({
                 startTransition(async () => {
                   const result = await sendSubmitReverifyCode();
                   if (result.ok) setCodeSent(true);
-                  else setError(errorText(result.error));
+                  else setError(errorText(result.error), result.error);
                 })
               }
             >
@@ -150,7 +175,7 @@ export function SubmitPanel({
                 startTransition(async () => {
                   const result = await verifySubmitReverifyCode({ code });
                   if (result.ok) setRecent(true);
-                  else setError(errorText(result.error));
+                  else setError(errorText(result.error), result.error);
                 })
               }
               onResend={() => startTransition(async () => void (await sendSubmitReverifyCode()))}
@@ -164,27 +189,21 @@ export function SubmitPanel({
         </p>
       )}
 
-      {missing.length > 0 && (
-        <div role="alert" className="mt-4 rounded-md border border-error p-4">
-          <p className="font-bold text-ink">{t("incompleteTitle")}</p>
-          <ul className="mt-2 list-disc pl-5">
-            {missing.map((key) => {
-              const link = missingLink(key);
-              return (
-                <li key={key}>
-                  <a href={link.href} className="text-brand-blue underline">
-                    {link.label}
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
-      {error && (
-        <p role="alert" className="mt-4 text-sm text-error">
-          {error}
-        </p>
+      {missing.length > 0 ? (
+        <ErrorSummary
+          className="mt-4"
+          title={t("incompleteTitle")}
+          items={missing.flatMap(missingItems)}
+        />
+      ) : (
+        issues.length > 0 && (
+          <ErrorSummary
+            focusOnShow={false}
+            className="mt-4 border-[#f3d8a0] bg-warning-bg text-[#7c3d06]"
+            title={t("beforeSubmitTitle")}
+            items={issues}
+          />
+        )
       )}
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
@@ -207,7 +226,7 @@ export function SubmitPanel({
                   startTransition(async () => {
                     const result = await withdrawApplication({ applicationId });
                     if (result.ok) router.push("/onboarding/start");
-                    else setError(errorText(result.error));
+                    else setError(errorText(result.error), result.error);
                   })
                 }
               >

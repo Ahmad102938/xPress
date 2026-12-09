@@ -19,7 +19,15 @@ import { routing } from "@/i18n/routing";
 const intl = createMiddleware(routing);
 
 /** Signed-in-only paths, without the locale prefix (docs/specs/partner-t5-screens.md §5). */
-export const PARTNER_PRIVATE_PREFIXES = ["/signup/finish", "/onboarding", "/dashboard"] as const;
+export const PARTNER_PRIVATE_PREFIXES = [
+  "/signup/finish",
+  "/onboarding",
+  "/dashboard",
+  // The partner portal (docs/specs/partner-portal-seed1.md §7.1): no page group, so the proxy only
+  // checks the session and sets private headers; the page guard decides access.
+  "/w",
+  "/workspaces",
+] as const;
 
 /** Server actions and prefetches never run the gate here (§4 "Where the gate runs"). */
 function isDocumentGet(request: NextRequest): boolean {
@@ -61,8 +69,9 @@ export default async function proxy(request: NextRequest) {
         csp: buildCsp({ level: "public" }),
       });
     }
-    const result = await proxyRpc<MyPartnerState>(request, "my_partner_state");
-    if (result.ok && group) {
+    // Only grouped paths are gated here; the portal's page guard reads the state itself.
+    const result = group ? await proxyRpc<MyPartnerState>(request, "my_partner_state") : null;
+    if (result?.ok && group) {
       const input = toGateInput(result.data);
       if (!allowedGroupsFor(input).includes(group)) {
         const target = new URL(localePath(resolvePartnerDestination(input, path)), request.url);

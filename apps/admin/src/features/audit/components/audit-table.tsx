@@ -2,7 +2,14 @@
 
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { Button, Sheet, SheetContent, SheetDescription, SheetTitle } from "@acurexpress/ui";
+import {
+  Button,
+  InlineAlert,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from "@acurexpress/ui";
 import type { AuditFilters, AuditRow } from "@/features/staff/data";
 import { formatDateTime } from "@/lib/age";
 import { loadMoreAudit } from "../actions";
@@ -101,11 +108,7 @@ export function AuditTable({
           </tbody>
         </table>
       </div>
-      {failed && (
-        <p role="alert" className="mt-3 text-sm text-error">
-          {t("invalidFilter")}
-        </p>
-      )}
+      {failed && <InlineAlert className="mt-3">{t("invalidFilter")}</InlineAlert>}
       {done ? (
         <p className="mt-3 text-sm text-muted">{t("end")}</p>
       ) : (

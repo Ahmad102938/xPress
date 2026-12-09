@@ -8,9 +8,9 @@ import {
 import { currentRequestId } from "../request-id";
 import { createClient, createOtpSenderClient } from "../server";
 import { isProviderLimited, toPublicAuthError } from "./errors";
-import { within, resetLimit } from "./limiter";
+import { blockedBy, resetLimit } from "./limiter";
 import { methodCookie } from "./method-cookie";
-import { clientIp, limiterKey, siteBudgetKey } from "./rate-limit";
+import { clientIp, siteBudgetKey, siteLimiterKey, type Blocked } from "./rate-limit";
 import { markRecentAuth, sessionIdFromToken } from "./recent-auth";
 import { attestEmailStepUp } from "./step-up";
 
@@ -33,9 +33,26 @@ export async function rememberMethod(method: AuthMethodId): Promise<void> {
   (await cookies()).set(cookie.name, cookie.value, cookie.options);
 }
 
+/** The message key for the check that refused a send (each tells the user what to do). */
+export function sendBlockedError(blocked: Blocked): AuthErrorKey {
+  switch (blocked) {
+    case "resendCooldown":
+      return "resend_cooldown";
+    case "sendPerDestination":
+      return "rate_limited";
+    case "sendPerIp":
+      return "rate_limited_network";
+    case "budget":
+      return "service_busy";
+    default:
+      return "rate_limited";
+  }
+}
+
 /**
- * Sends a sign-in code. Limits, in order: per IP, per destination, resend cooldown, the site's
- * hourly budget. A new code restarts the destination's verify counter.
+ * Sends a sign-in code. Limits, all counted for THIS site only, most specific first, stopping at the
+ * first refusal: resend cooldown (30 s), per destination (5/hour), per network (30/hour), the site's
+ * hourly budget. A new code restarts the destination's verify counter on this site.
  */
 export async function sendSignInCode(input: {
   site: AuthSite;
@@ -45,14 +62,20 @@ export async function sendSignInCode(input: {
   shouldCreateUser: boolean;
 }): Promise<SendCodeResult> {
   const ip = clientIp(await headers());
-  const allowed = await within([
-    { limit: "sendPerIp", key: limiterKey("sendPerIp", ip) },
-    { limit: "sendPerDestination", key: limiterKey("sendPerDestination", input.destination) },
-    { limit: "resendCooldown", key: limiterKey("resendCooldown", input.destination) },
+  const blocked = await blockedBy([
+    {
+      limit: "resendCooldown",
+      key: siteLimiterKey(input.site, "resendCooldown", input.destination),
+    },
+    {
+      limit: "sendPerDestination",
+      key: siteLimiterKey(input.site, "sendPerDestination", input.destination),
+    },
+    { limit: "sendPerIp", key: siteLimiterKey(input.site, "sendPerIp", ip) },
     { budget: input.site, key: siteBudgetKey(input.site) },
   ]);
-  if (allowed === "error") return { ok: false, error: "unavailable" };
-  if (!allowed) return { ok: false, error: "rate_limited" };
+  if (blocked === "error") return { ok: false, error: "unavailable" };
+  if (blocked) return { ok: false, error: sendBlockedError(blocked) };
 
   const sender = createOtpSenderClient(await currentRequestId());
   const options = {
@@ -76,7 +99,7 @@ export async function sendSignInCode(input: {
   }
 
   // A new code was sent: the verify-attempt counter for this destination starts again (R1-M8).
-  await resetLimit(limiterKey("verifyPerDestination", input.destination));
+  await resetLimit(siteLimiterKey(input.site, "verifyPerDestination", input.destination));
   return { ok: true };
 }
 
@@ -86,15 +109,20 @@ export async function sendSignInCode(input: {
  * runs its own site's gate with the returned client.
  */
 export async function verifySignInCode(input: {
+  site: AuthSite;
   method: CodeChannel;
   destination: string;
   code: string;
 }): Promise<VerifyCodeResult> {
-  const allowed = await within([
-    { limit: "verifyPerDestination", key: limiterKey("verifyPerDestination", input.destination) },
+  // Wrong codes are counted per destination on this site; a new code resets the count.
+  const blocked = await blockedBy([
+    {
+      limit: "verifyPerDestination",
+      key: siteLimiterKey(input.site, "verifyPerDestination", input.destination),
+    },
   ]);
-  if (allowed === "error") return { ok: false, error: "unavailable" };
-  if (!allowed) return { ok: false, error: "too_many_attempts" };
+  if (blocked === "error") return { ok: false, error: "unavailable" };
+  if (blocked) return { ok: false, error: "too_many_attempts" };
 
   const client = await createClient();
   const { data, error } =

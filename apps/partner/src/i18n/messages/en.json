@@ -13,7 +13,19 @@
     "help": "Help",
     "accountMenu": "Account menu",
     "signOut": "Sign out",
-    "logoLabel": "A-CureXpress Partners home"
+    "logoLabel": "A-CureXpress Partners home",
+    "partners": "Partners",
+    "menu": "Menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "nav": {
+      "who": "Who can join",
+      "how": "How it works",
+      "need": "What you will need",
+      "faq": "Questions"
+    },
+    "language": "Language",
+    "reviewedNote": "Reviewed by HCQ before you go live"
   },
   "footer": {
     "terms": "Terms of use",
@@ -21,7 +33,8 @@
     "partnerAgreement": "Partner agreement",
     "support": "Partner support",
     "copyright": "© {company}",
-    "pending": "Contact details coming soon"
+    "pending": "Contact details coming soon",
+    "legal": "Legal"
   },
   "landing": {
     "hero": {
@@ -32,7 +45,53 @@
       "mockTitle": "Sample listing",
       "mockName": "Your business name",
       "mockLine": "Open today · Bookings by A-CureXpress",
-      "mockNote": "Illustration only"
+      "mockNote": "Illustration only",
+      "badge": "For medical shops, clinics and doctors",
+      "note": "Your progress saves as you go · Keep your documents ready",
+      "mockOpen": "Open today",
+      "mockBook": "Book appointment",
+      "mockReviewed": "Reviewed by HCQ",
+      "mockNearby": "Nearby",
+      "identity": "List your medical shop, clinic or doctor practice on A-CureXpress",
+      "typesLabel": "Choose your business type",
+      "carouselLabel": "Partner types",
+      "slideOf": "{n} of {total}",
+      "pause": "Pause slides",
+      "play": "Play slides",
+      "prev": "Previous slide",
+      "next": "Next slide",
+      "slides": {
+        "shop": {
+          "tab": "Medical shop",
+          "badge": "For medical shops and pharmacies",
+          "title": "Get your medical shop found by patients nearby.",
+          "body": "List your medical shop or pharmacy on A-CureXpress. HCQ checks your licence before you go live.",
+          "cta": "Register your medical shop",
+          "mockName": "Your medical shop",
+          "mockChip": "Open today",
+          "mockAction": "Get directions"
+        },
+        "clinic": {
+          "tab": "Clinic",
+          "badge": "For clinics",
+          "title": "Let patients book your clinic online.",
+          "body": "One profile for your clinic. Add your doctors and take appointments once HCQ approves you.",
+          "cta": "Register your clinic",
+          "mockName": "Your clinic",
+          "mockChip": "Taking bookings",
+          "mockAction": "Book appointment"
+        },
+        "doctor": {
+          "tab": "Independent doctor",
+          "badge": "For independent doctors",
+          "title": "Your own profile as an independent doctor.",
+          "body": "Consult online, in your clinic or both. HCQ checks your registration before you go live.",
+          "cta": "Register as a doctor",
+          "mockName": "Your name",
+          "mockChip": "Online and in-clinic",
+          "mockAction": "Book a consultation"
+        }
+      }
     },
     "who": {
       "title": "Who can join",
@@ -41,22 +100,26 @@
         "b1": "Appear in nearby shop search",
         "b2": "Share your hours and services",
         "b3": "Help patients with their orders",
-        "cta": "Register as a medical shop"
+        "cta": "Register as a medical shop",
+        "sub": "For licensed pharmacies and chemists"
       },
       "clinic": {
         "title": "Clinic",
         "b1": "One profile for your clinic",
         "b2": "Add your doctors after approval",
         "b3": "Take appointments online",
-        "cta": "Register as a clinic"
+        "cta": "Register as a clinic",
+        "sub": "For multi-specialty and primary clinics"
       },
       "doctor": {
         "title": "Independent doctor",
         "b1": "Your own professional profile",
         "b2": "Online, in-clinic or both",
         "b3": "Set your availability after approval",
-        "cta": "Register as a doctor"
-      }
+        "cta": "Register as a doctor",
+        "sub": "For registered medical practitioners"
+      },
+      "subtitle": "Choose the option that fits you."
     },
     "how": {
       "title": "How it works",
@@ -75,20 +138,30 @@
       "s4": {
         "title": "Go live",
         "body": "Once approved, patients can find you."
-      }
+      },
+      "subtitle": "Four steps from sign-up to listing.",
+      "saveNote": "You can save your progress and come back any time."
     },
     "need": {
       "title": "What you will need",
-      "intro": "Keep scans or clear photos ready (PDF, JPG or PNG, up to 5 MB each).",
-      "optional": "Optional",
-      "whenNotOwner": "Only if you are not the owner"
+      "intro": "Just a few documents. We guide you through each one when you apply.",
+      "shop": "ID proof, drug licence, shop registration, your logo and a photo of your shop.",
+      "clinic": "ID proof, clinic registration certificate and your logo.",
+      "doctor": "ID proof, medical registration, qualification certificate and your logo.",
+      "photoTip": "A clear phone photo works. You can upload straight from your phone."
     },
     "get": {
       "title": "What you get",
       "appointments": "Appointments from patients",
       "orders": "Medicine orders (medical shops)",
       "dashboard": "A partner dashboard",
-      "statements": "Earnings statements"
+      "statements": "Earnings statements",
+      "subtitle": "What opens up once HCQ approves your application.",
+      "badge": "After approval",
+      "appointmentsBody": "Patients book you online once your listing is live.",
+      "ordersBody": "Receive medicine orders when this service opens.",
+      "dashboardBody": "Manage your profile and details in one place.",
+      "statementsBody": "See a clear record for each booking."
     },
     "faq": {
       "title": "Questions",
@@ -99,7 +172,42 @@
       "q3": "Can I register more than one business?",
       "a3": "Not yet. You can have one application at a time.",
       "q4": "Who do I contact?",
-      "a4": "Write to partner support. Contact details are listed at the bottom of this page."
+      "a4": "Write to partner support. Contact details are listed at the bottom of this page.",
+      "subtitle": "Everything you need to know before you apply."
+    },
+    "trust": {
+      "label": "Why partners trust the process",
+      "reviewed": {
+        "title": "Reviewed by HCQ",
+        "body": "Every application is checked before it goes live."
+      },
+      "private": {
+        "title": "Private documents",
+        "body": "Only you and the HCQ review team can open them."
+      },
+      "listing": {
+        "title": "You choose to be listed",
+        "body": "Your listing goes live only with your consent."
+      },
+      "time": {
+        "title": "Usually {days} working days",
+        "body": "If something is missing, we tell you exactly what to fix."
+      }
+    },
+    "safe": {
+      "badge": "Your privacy",
+      "title": "Your documents stay private",
+      "b1": "Stored in a private file store, never on a public page.",
+      "b2": "Only you and the HCQ review team can open them.",
+      "b3": "Every time a reviewer opens a file, it is recorded.",
+      "link": "Read the privacy policy"
+    },
+    "cta": {
+      "title": "Ready to get listed?",
+      "body": "Create your account and start your application today.",
+      "register": "Register your business",
+      "login": "Login",
+      "note": "Reviewed by HCQ before you go live"
     }
   },
   "auth": {
@@ -152,8 +260,8 @@
       "captcha_failed": "We could not complete the security check. Please try again.",
       "terms_required": "Tick the box to continue.",
       "invalid_or_expired": "That code is wrong or has expired. Check it, or ask for a new code.",
-      "rate_limited": "Too many attempts. Try again in a little while.",
-      "too_many_attempts": "Too many tries for this code. Ask for a new code.",
+      "rate_limited": "Too many codes were sent to this email or number in the last hour. Try again in about an hour, or use another sign-in method.",
+      "too_many_attempts": "Too many wrong codes. Ask for a new code and try again.",
       "unavailable": "Something went wrong on our side. Please try again.",
       "invalid_email": "Enter a valid email address.",
       "invalid_name": "Enter your name using 2 to 80 letters.",
@@ -161,8 +269,24 @@
       "method_disabled": "This sign-in option is not available right now. Please try another one.",
       "invalid_code": "Enter the 6-digit code.",
       "mismatch": "That code belongs to a different account. Sign in again.",
-      "in_use_phone": "This number is already in use."
-    }
+      "in_use_phone": "This number is already in use.",
+      "resend_cooldown": "Please wait about 30 seconds before asking for a new code.",
+      "rate_limited_network": "Too many sign-in attempts from this network in the last hour. Try again later, or switch to another network (for example, mobile data).",
+      "service_busy": "Our email service is busy right now. Please try again in a few minutes."
+    },
+    "badge": "Partner portal",
+    "steps": {
+      "label": "Your application in four steps",
+      "account": "Account",
+      "business": "Business",
+      "documents": "Documents",
+      "review": "Review"
+    },
+    "stepNow": "Step 1 of 4: create your account",
+    "benefit1Body": "Patients near you can find your shop, clinic or practice.",
+    "benefit2Body": "Fill in your details and upload documents online.",
+    "benefit3Body": "HCQ checks every application before it is listed.",
+    "privacy": "Your documents are visible only to you and the HCQ review team."
   },
   "paused": {
     "metaTitle": "Registrations paused",
@@ -193,9 +317,18 @@
     "upload_missing": "The upload didn't finish. Please try again.",
     "upload_expired": "This upload took too long. Please choose the file again.",
     "too_many_files": "You've reached the file limit for this application.",
+    "limit_reached": "You've reached the limit for this. Remove one before adding another.",
+    "too_many_pending": "You have too many changes waiting for review. Wait for a decision, or withdraw one.",
+    "already_pending": "There's already one waiting for this. Wait for a decision, or withdraw it first.",
+    "already_decided": "This has already been decided, so it can't be changed now.",
+    "no_change": "Nothing has changed. Edit a value before sending.",
+    "checklist_incomplete": "Some steps are still to do. Finish them, then send for review.",
+    "file_required": "Please attach the file this change needs.",
+    "reference_unavailable": "Something went wrong on our side. Please try again in a moment.",
     "not_allowed": "This isn't available right now.",
     "unavailable": "Something went wrong on our side. Please try again.",
-    "invalid_field": "Please check the highlighted field."
+    "invalid_field": "Please check the highlighted field.",
+    "saveFailedTitle": "We couldn't save your changes"
   },
   "documents": {
     "types": {
@@ -232,7 +365,10 @@
     "back": "Back to details",
     "continue": "Continue to review",
     "pausedNote": "Uploads are turned off while registrations are paused.",
-    "metaTitle": "Documents"
+    "metaTitle": "Documents",
+    "checkTitle": "Your documents",
+    "verified": "Verified by HCQ",
+    "waitingCheck": "Waiting for HCQ to check"
   },
   "partnerTypes": {
     "shop": "Medical shop",
@@ -287,7 +423,9 @@
       "description": "Description",
       "descriptionHint": "Shown to patients on your profile once approved.",
       "counter": "{count}/500",
-      "logoNote": "Upload your logo on the Documents step."
+      "logoNote": "Upload your logo on the Documents step.",
+      "descriptionTooShort": "Add at least {min} characters ({more} more needed).",
+      "minimum": "At least {min} characters"
     },
     "gstin": {
       "title": "GSTIN",
@@ -363,7 +501,8 @@
         "both": "Both"
       },
       "languages": "Languages",
-      "languagesHint": "Separate with commas."
+      "languagesHint": "Separate with commas.",
+      "ownerQuestion": "Owner of the business"
     },
     "withdraw": {
       "button": "Withdraw application",
@@ -465,7 +604,14 @@
       "type_details": "Business details for your type"
     },
     "reverifyNeeded": "For your security, confirm it's you before submitting.",
-    "confirmed": "Confirmed. You can submit now."
+    "confirmed": "Confirmed. You can submit now.",
+    "failedTitle": "That didn't work",
+    "beforeSubmitTitle": "Before you submit, please fix these",
+    "issues": {
+      "missing": "{field}: required",
+      "tooShort": "{field}: add at least {min} characters (you have {have})",
+      "expired": "{field}: this date has passed"
+    }
   },
   "status": {
     "metaTitle": "Application status",
@@ -487,7 +633,24 @@
     "reason": "Reason: {reason}",
     "contact": "Questions? Contact partner support.",
     "startNew": "Start a new application",
-    "pendingRole": "Your approval is being finalised. Please check back shortly."
+    "pendingRole": "Your approval is being finalised. Please check back shortly.",
+    "badge": "Application status",
+    "refLabel": "Application {ref}",
+    "nextTitle": "What happens next",
+    "next1": "We check your details and the documents you uploaded.",
+    "next2": "If something needs fixing, we tell you exactly what and why.",
+    "next3": "You will see the decision here as soon as it is made.",
+    "viewApplication": "View my application",
+    "statusesLabel": "Application statuses",
+    "steps": {
+      "started": "Application started",
+      "submitted": "Submitted",
+      "review": "Under review",
+      "decision": "Decision"
+    },
+    "pendingStep": "Waiting",
+    "doneStep": "Done",
+    "currentStep": "Now"
   },
   "dashboard": {
     "metaTitle": "Partner dashboard",
@@ -571,5 +734,1286 @@
     "body": "This is on our side. Please try again in a moment.",
     "retry": "Try again",
     "home": "Go to the partner home page"
+  },
+  "portal": {
+    "meta": {
+      "chooser": "Your businesses",
+      "notFound": "Page not found"
+    },
+    "shell": {
+      "root": "Partner portal",
+      "breadcrumb": "Breadcrumb",
+      "menu": "Workspace menu",
+      "help": "Help and support",
+      "notifications": "Notifications",
+      "notificationsUnread": "Notifications, {count} unread",
+      "account": "Account menu",
+      "signOut": "Sign out",
+      "signedInAs": "Signed in as {name}",
+      "more": "More",
+      "moreTitle": "More options",
+      "close": "Close",
+      "language": "Language",
+      "needHelp": "Need help? Partner support",
+      "supportPending": "Contact details coming soon",
+      "notEmergency": "Not an emergency service",
+      "emergency": "This is not an emergency service. In an emergency, call your local emergency number.",
+      "sampleStrip": "Sample data. This is a layout preview, not your real information.",
+      "illustrative": "Illustrative data",
+      "loading": "Loading",
+      "badgeCount": "{count} new"
+    },
+    "switcher": {
+      "label": "Switch business",
+      "yourBusinesses": "Your businesses",
+      "addAnother": "Add another business",
+      "samples": "Design samples",
+      "current": "Current",
+      "reference": "Ref. {ref}"
+    },
+    "types": {
+      "shop": "Medical shop",
+      "clinic": "Clinic",
+      "doctor": "Independent doctor"
+    },
+    "doctorMode": {
+      "online_only": "Online-only",
+      "clinic_linked": "Clinic-linked"
+    },
+    "nav": {
+      "dashboard": "Dashboard",
+      "shopProfile": "Shop profile",
+      "shopHours": "Opening hours and holidays",
+      "shopServices": "Services",
+      "shopRequests": "Customer requests",
+      "clinicProfile": "Clinic profile",
+      "clinicDoctors": "Doctors",
+      "clinicSchedule": "Schedule and availability",
+      "clinicAppointments": "Appointments",
+      "clinicServices": "Services and booking rules",
+      "doctorProfile": "My profile",
+      "doctorAvailability": "Availability and leave",
+      "doctorConsultations": "Consultations",
+      "doctorFees": "Fees and modes",
+      "doctorClinics": "Linked clinics",
+      "earnings": "Earnings and settlements",
+      "documents": "Documents and verification",
+      "settings": "Settings",
+      "help": "Help and support",
+      "notifications": "Notifications"
+    },
+    "navShort": {
+      "dashboard": "Home",
+      "shopRequests": "Requests",
+      "shopProfile": "Profile",
+      "earnings": "Earnings",
+      "clinicAppointments": "Appointments",
+      "clinicDoctors": "Doctors",
+      "doctorConsultations": "Consultations",
+      "doctorAvailability": "Availability",
+      "more": "More"
+    },
+    "soon": "Soon",
+    "notConnected": "Saving is not switched on yet. Your changes were not saved.",
+    "empty": {
+      "title": "This section will be available soon.",
+      "body": "We will switch it on once your business details are connected."
+    },
+    "notFound": {
+      "title": "Page not found",
+      "body": "This page does not exist in your workspace, or you do not have access to it.",
+      "back": "Go to your dashboard"
+    },
+    "restricted": {
+      "title": "Your listing is paused",
+      "body": "Your workspace tools are switched off while your account is paused. Contact partner support if you have questions.",
+      "help": "Open Help and support"
+    },
+    "chooser": {
+      "title": "Choose a business",
+      "intro": "Pick the business you want to manage.",
+      "open": "Open {name}",
+      "none": "You have no approved business yet.",
+      "samplesIntro": "Layout previews filled with sample data. Shown outside production only.",
+      "status": "Approved"
+    },
+    "identity": {
+      "hello": "Hello, {name}",
+      "helloNoName": "Hello",
+      "registered": "Registered partner",
+      "registeredHint": "Approved by HCQ. Full verification not yet complete",
+      "reference": "Ref. {ref}",
+      "fallbackName": "Your business"
+    },
+    "listing": {
+      "not_visible": "Not visible to patients yet",
+      "live": "Live: patients can find you",
+      "paused": "Paused: your listing is hidden",
+      "contactSupport": "Contact partner support"
+    },
+    "status": {
+      "application": {
+        "approved": "Approved",
+        "suspended": "Suspended"
+      },
+      "listing": {
+        "not_visible": "Not visible to patients yet",
+        "live": "Live",
+        "paused": "Paused"
+      },
+      "request": {
+        "new": "New",
+        "accepted": "Accepted",
+        "in_progress": "In progress",
+        "completed": "Completed",
+        "declined": "Declined"
+      },
+      "booking": {
+        "requested": "Requested",
+        "pending_payment": "Pending payment",
+        "confirmed": "Confirmed",
+        "checked_in": "Checked in",
+        "completed": "Completed",
+        "reschedule_requested": "Reschedule requested",
+        "cancelled": "Cancelled",
+        "rejected": "Rejected",
+        "no_show": "No-show"
+      },
+      "document": {
+        "verified": "Verified",
+        "pending_review": "Pending review",
+        "needs_update": "Needs update",
+        "expired": "Expired",
+        "due_soon": "Due soon"
+      },
+      "consult": {
+        "booked": "Booked",
+        "ready": "Ready to join",
+        "in_consultation": "In consultation",
+        "completed": "Completed"
+      },
+      "link": {
+        "active": "Active",
+        "pending": "Pending",
+        "ended": "Ended"
+      },
+      "checklist": {
+        "done": "Done",
+        "needs_setup": "Needs setup"
+      },
+      "statement": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "paid": "Paid"
+      },
+      "clinicStatus": {
+        "draft": "Draft",
+        "pending_verification": "Pending verification",
+        "active": "Active",
+        "paused": "Paused"
+      },
+      "doctorStatus": {
+        "pending_approval": "Pending approval",
+        "registered": "Registered Doctor",
+        "verified": "A-CureXpress Verified",
+        "suspended_expired": "Suspended / Expired"
+      }
+    },
+    "ui": {
+      "locked": "Locked. Verified by HCQ.",
+      "requestChange": "Request change",
+      "chooseFile": "Choose file",
+      "upload": "Upload",
+      "unsaved": "Unsaved changes",
+      "discard": "Discard",
+      "save": "Save changes",
+      "cancel": "Cancel",
+      "reasonRequired": "Please give a reason.",
+      "errorSummary": "Please fix the following:",
+      "view": "View",
+      "open": "Open",
+      "edit": "Edit",
+      "remove": "Remove",
+      "add": "Add",
+      "close": "Close",
+      "optional": "optional",
+      "viewAll": "View all",
+      "all": "All",
+      "noResults": "Nothing matches these filters.",
+      "clearFilters": "Clear filters",
+      "search": "Search",
+      "showing": "Showing {shown} of {total}",
+      "characters": "{count} / {max}",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "minutesAgo": "{count, plural, one {# minute ago} other {# minutes ago}}",
+      "hoursAgo": "{count, plural, one {# hour ago} other {# hours ago}}",
+      "daysAgo": "{count, plural, one {# day ago} other {# days ago}}",
+      "lastVerified": "Last verified {date}",
+      "expires": "Expires {date}",
+      "noExpiry": "No expiry",
+      "notVerified": "Not verified yet",
+      "required": "Required",
+      "emergency": "This is not an emergency service. In an emergency, call your local emergency number."
+    },
+    "verification": {
+      "verified": "A-CureXpress Verified",
+      "registeredDoctor": "Registered Doctor",
+      "registeredPartner": "Registered partner",
+      "pending": "Pending HCQ review",
+      "checkedTitle": "What HCQ checked",
+      "checked1": "Registration number checked",
+      "checked2": "Documents checked",
+      "checked3": "Agreement signed"
+    },
+    "listingBanner": {
+      "steps": "{done} of {total} steps done",
+      "continue": "Continue setup",
+      "contactSupport": "Contact partner support",
+      "not_visible": {
+        "title": "Finish your setup",
+        "body": "Patients will see your listing once your details are complete and HCQ has confirmed them."
+      },
+      "live": {
+        "title": "Patients can find you",
+        "body": "Your listing is visible on A-CureXpress."
+      },
+      "paused": {
+        "title": "Your listing is hidden",
+        "body": "Patients cannot see your listing right now. Contact partner support to find out why."
+      }
+    },
+    "hours": {
+      "ist": "All times in Indian Standard Time",
+      "copyMonday": "Copy Monday hours to all weekdays",
+      "open": "Open",
+      "closed": "Closed",
+      "closedAllDay": "Closed all day",
+      "from": "From",
+      "to": "To",
+      "addBreak": "Add break",
+      "break": "Break",
+      "breakFrom": "break starts",
+      "breakTo": "break ends",
+      "removeBreak": "Remove break",
+      "days": {
+        "0": "Monday",
+        "1": "Tuesday",
+        "2": "Wednesday",
+        "3": "Thursday",
+        "4": "Friday",
+        "5": "Saturday",
+        "6": "Sunday"
+      },
+      "daysShort": {
+        "0": "Mon",
+        "1": "Tue",
+        "2": "Wed",
+        "3": "Thu",
+        "4": "Fri",
+        "5": "Sat",
+        "6": "Sun"
+      },
+      "problems": {
+        "closeBeforeOpen": "Closing time must be after opening time.",
+        "breakOutside": "A break must be inside opening hours.",
+        "breakOverlap": "Breaks cannot overlap.",
+        "breakOrder": "A break must end after it starts.",
+        "breakAtEdge": "A break cannot start at opening time or end at closing time.",
+        "tooManyBreaks": "Too many breaks for one day."
+      },
+      "dayError": "{day}: {problem}"
+    },
+    "dash": {
+      "checklistTitle": {
+        "shop": "Set up your shop",
+        "clinic": "Set up your clinic",
+        "doctor": "Set up your practice"
+      },
+      "checklistSubtitle": "Complete these steps so patients can find you.",
+      "checklistProgress": "{percent}% of setup done",
+      "kpiLabel": "Your numbers",
+      "messagesTitle": "Messages from HCQ",
+      "messageNew": "New",
+      "messageKinds": {
+        "notice": "Notice",
+        "guideline": "Guideline"
+      },
+      "noMessages": "No messages yet.",
+      "documentsTitle": "Documents and verification",
+      "manageDocuments": "Manage documents",
+      "renewalDue": "Renewal due {date}",
+      "helpTitle": "Help and support",
+      "contactSupport": "Contact support",
+      "earningsTitle": "Earnings snapshot",
+      "earningsThisWeek": "This week",
+      "nextSettlement": "Next settlement: {cycle}, {date}",
+      "viewEarnings": "View earnings and settlements",
+      "weeklyTrend": "Weekly earnings",
+      "week": "Week",
+      "amount": "Amount",
+      "checklistSubtitleShop": "Complete these steps and submit your profile for HCQ review."
+    },
+    "kpi": {
+      "newRequests": "New requests",
+      "openRequests": "Open requests",
+      "completedWeek": "Completed this week",
+      "completeness": "Profile completeness",
+      "appointmentsToday": "Appointments today",
+      "upcomingWeek": "Upcoming this week",
+      "doctorsLinked": "Doctors linked",
+      "consultationsToday": "Consultations today",
+      "earningsWeek": "Earnings this week",
+      "thisWeek": "This week",
+      "pendingSettlement": "Pending settlement",
+      "paidThisMonth": "Paid this month",
+      "nextSettlement": "Next settlement date",
+      "captions": {
+        "newRequests": "Waiting for you to accept",
+        "openRequests": "Accepted or in progress",
+        "completedWeek": "Requests completed",
+        "actionsLeft": "{count, plural, one {# step left} other {# steps left}}",
+        "bookedToday": "Booked for today",
+        "upcomingWeek": "In the next 7 days",
+        "pendingDoctors": "{count, plural, =0 {No pending requests} one {# pending request} other {# pending requests}}",
+        "completedCount": "{count} completed",
+        "beforeStatement": "Before statement adjustments"
+      },
+      "deltas": {
+        "lastTwoHours": "{value} in last 2 hours",
+        "vsLastWeek": "{value} vs last week"
+      }
+    },
+    "checklist": {
+      "shopProfile": {
+        "label": "Shop profile",
+        "description": "Name, photo and contact phone"
+      },
+      "clinicProfile": {
+        "label": "Clinic profile",
+        "description": "Name, photo and contact details"
+      },
+      "doctorProfile": {
+        "label": "My profile",
+        "description": "Photo, qualifications and languages"
+      },
+      "address": {
+        "label": "Address and map location",
+        "description": "Confirmed by HCQ"
+      },
+      "hours": {
+        "label": "Opening hours and holidays",
+        "description": "Weekly hours and closed days"
+      },
+      "services": {
+        "label": "Services you offer",
+        "description": "Choose the services patients can ask for"
+      },
+      "stock": {
+        "label": "Stock information setting",
+        "description": "How patients learn what you have"
+      },
+      "payout": {
+        "label": "Payout details",
+        "description": "Where your settlements are paid"
+      },
+      "specialities": {
+        "label": "Services and specialities",
+        "description": "What your clinic offers"
+      },
+      "facilities": {
+        "label": "Facilities and accessibility",
+        "description": "Help patients plan their visit"
+      },
+      "bookingModes": {
+        "label": "Booking modes",
+        "description": "Offline at the clinic, online, or both"
+      },
+      "cancellation": {
+        "label": "Cancellation policy and booking rules",
+        "description": "What patients agree to when booking"
+      },
+      "addDoctors": {
+        "label": "Add doctors",
+        "description": "Doctors who see patients at your clinic"
+      },
+      "registration": {
+        "label": "Medical registration",
+        "description": "Number, authority and evidence"
+      },
+      "modes": {
+        "label": "Consultation modes",
+        "description": "Video, audio or secure messaging"
+      },
+      "fees": {
+        "label": "Fees and follow-up policy",
+        "description": "Your fee per mode and follow-ups"
+      },
+      "availability": {
+        "label": "Weekly availability",
+        "description": "When patients can book you"
+      },
+      "agreement": {
+        "label": "Agreement and payout",
+        "description": "Signed agreement and payout account"
+      },
+      "documents": {
+        "label": "Licences on file",
+        "description": "Drug licence and shop registration, not expired"
+      },
+      "photo": {
+        "label": "Shop photo",
+        "description": "A clear photo of your shop front"
+      },
+      "recommended": "Recommended",
+      "verifiedAddress": {
+        "label": "Verified address",
+        "description": "Confirmed by HCQ"
+      }
+    },
+    "shop": {
+      "dashboard": {
+        "today": "Today",
+        "openNow": "Open now",
+        "closedNow": "Closed today",
+        "todayHours": "{from} – {to}",
+        "changeHours": "Change today's hours",
+        "tempClosed": "Temporarily closed today",
+        "tempClosedHint": "Pauses new customer requests for the rest of today.",
+        "recentRequests": "Recent customer requests",
+        "recentRequestsSub": "General help and booking coordination",
+        "viewAllRequests": "View all requests",
+        "liveNote": "When your listing is live, new requests from patients near you appear here.",
+        "closeTodayTitle": "Close your shop for today?",
+        "closeTodayBody": "Your shop shows as closed for the rest of today. Your weekly hours do not change.",
+        "reopenTodayTitle": "Reopen your shop today?",
+        "reopenTodayBody": "Your regular hours apply again from now.",
+        "closeToday": "Close for today",
+        "reopenToday": "Reopen",
+        "closedToday": "Closed for today.",
+        "reopened": "Reopened.",
+        "notificationsTitle": "Updates from HCQ",
+        "noNotifications": "No updates yet.",
+        "viewNotifications": "View all updates",
+        "tempClosedHintReal": "Marks your shop as closed for the rest of today."
+      },
+      "profile": {
+        "title": "Shop profile",
+        "intro": "This is what patients see. Changes to locked items need HCQ review.",
+        "sections": {
+          "basic": "Basic details",
+          "contact": "Contact details",
+          "address": "Address and location",
+          "services": "Services offered",
+          "stock": "Stock information setting",
+          "licence": "Licence and registration"
+        },
+        "name": "Shop name",
+        "nameRequired": "Enter your shop name.",
+        "photo": "Shop logo or storefront photo",
+        "photoHint": "JPG or PNG, up to 5 MB. A clear daytime photo works best.",
+        "description": "Short description",
+        "descriptionHint": "Do not list specific medicines or prescription brands.",
+        "descriptionTooLong": "Use 300 characters or fewer.",
+        "reference": "Application reference",
+        "status": "Status",
+        "primaryPhone": "Primary phone",
+        "primaryPhoneHint": "Shown to customers after they confirm a request.",
+        "phoneInvalid": "Enter a 10-digit Indian mobile number.",
+        "verify": "Verify",
+        "verified": "Verified",
+        "alternatePhone": "Alternate phone",
+        "email": "Business email",
+        "emailInvalid": "Enter a valid email address.",
+        "street": "Street address",
+        "locality": "Locality",
+        "city": "City",
+        "state": "State",
+        "pincode": "PIN code",
+        "addressNote": "Verified address. To change it, request a change and HCQ will re-verify.",
+        "mapTitle": "Map location",
+        "mapPlaceholder": "Map preview appears after HCQ confirms your address",
+        "requestAddressChange": "Request address change",
+        "servicesCaption": "Services are approved by HCQ.",
+        "manageServices": "Change services",
+        "stockLegend": "How patients learn about stock",
+        "stockConfirm": "Confirm availability with the shop",
+        "stockConfirmBody": "Patients call or message the shop to check before visiting.",
+        "stockManual": "Stock updated manually by the shop",
+        "stockManualBody": "Your staff update item availability by hand.",
+        "recommended": "Default",
+        "stockNote": "Live availability is never shown unless it is connected to reliable data.",
+        "drug_licence": "Drug licence number",
+        "shop_registration": "Shop registration number",
+        "gstin": "GSTIN",
+        "uploadRenewed": "Upload renewed document",
+        "previewTitle": "Live preview",
+        "previewBadge": "Patient view",
+        "previewOpen": "Open today",
+        "previewClosed": "Closed",
+        "completeness": "Profile completeness",
+        "completenessBody": "Finish the remaining steps to complete your profile.",
+        "shopReference": "Shop reference",
+        "photoOnFile": "Photo on file",
+        "photoNone": "No photo yet",
+        "descriptionTooLongReal": "Use 500 characters or fewer.",
+        "introReal": "Your business details held by HCQ. Changes to locked items need HCQ review.",
+        "primaryPhoneHintReal": "Main business number HCQ uses to reach you.",
+        "descriptionHintReal": "A short description of your shop for HCQ."
+      },
+      "hours": {
+        "eyebrow": "Opening hours",
+        "title": "Opening hours and holidays",
+        "intro": "Keep your hours up to date so patients know when you are open.",
+        "weekly": "Weekly hours",
+        "weeklySub": "Your regular hours, every week.",
+        "weeklyClosure": "Weekly closure: {days}",
+        "noWeeklyClosure": "Open every day",
+        "special": "Holidays and special days",
+        "specialSub": "Closed days or different hours for holidays and festivals.",
+        "addSpecial": "Add holiday or special day",
+        "editSpecial": "Edit holiday or special day",
+        "date": "Date",
+        "occasion": "Occasion or note",
+        "dayStatus": "Hours",
+        "closedDay": "Closed",
+        "specialHours": "{from} – {to}",
+        "actions": "Actions",
+        "closedThatDay": "Closed all day",
+        "removeTitle": "Remove this day?",
+        "removeBody": "Your regular weekly hours will apply on this date.",
+        "noSpecial": "No holidays or special days added.",
+        "dateRequired": "Choose a date.",
+        "noteRequired": "Add a short note.",
+        "tempTitle": "Temporarily closed",
+        "tempBody": "Pause your listing without changing your weekly hours.",
+        "tempFrom": "From date",
+        "tempTo": "To date",
+        "tempNote": "Note for patients",
+        "tempInfo": "Patients will see \"Temporarily closed\" on your listing.",
+        "tempDates": "Choose the dates.",
+        "tempOrder": "The end date must be on or after the start date.",
+        "previewTitle": "Today's status preview",
+        "previewNow": "Right now",
+        "previewListing": "How your listing shows it",
+        "tipsTitle": "Tips",
+        "tip1": "Add breaks so patients do not arrive while the counter is closed.",
+        "tip2": "Add festival holidays a few days before so patients see them in time.",
+        "untilReopen": "Until I reopen",
+        "midnight": "12:00 AM (midnight)",
+        "removeConfirm": "Remove",
+        "specialSaved": "Special day saved.",
+        "specialRemoved": "Special day removed.",
+        "saved": "Opening hours saved.",
+        "introReal": "Keep your opening hours up to date.",
+        "tempBodyReal": "Close for a while without changing your weekly hours.",
+        "tempNoteReal": "Note (optional)",
+        "tempInfoReal": "While this is on, your shop shows as closed until you reopen.",
+        "previewListingReal": "Today's status",
+        "tip1Real": "Add breaks so your hours match when the counter is open.",
+        "tip2Real": "Add festival holidays a few days ahead."
+      },
+      "services": {
+        "title": "Services",
+        "intro": "Choose the services customers can request from your shop.",
+        "caption": "Services are approved by HCQ.",
+        "booking_assistance": {
+          "title": "Booking assistance",
+          "body": "Help customers book clinic visits or consultations."
+        },
+        "customer_support": {
+          "title": "Customer support",
+          "body": "Answer general questions at your counter or by phone."
+        },
+        "order_coordination": {
+          "title": "Eligible order coordination",
+          "body": "Coordinate eligible orders with customers.",
+          "note": "Eligible orders only"
+        },
+        "other_approved": {
+          "title": "Other approved services",
+          "body": "Additional services agreed with HCQ.",
+          "note": "Requires HCQ approval"
+        }
+      },
+      "requests": {
+        "eyebrow": "Customer requests",
+        "title": "Customer requests",
+        "intro": "Help customers with bookings, questions and eligible orders.",
+        "search": "Search by request ID",
+        "type": "Request type",
+        "allTypes": "All request types",
+        "date": "Received",
+        "dates": {
+          "all": "Any time",
+          "today": "Today",
+          "7": "Last 7 days",
+          "30": "Last 30 days"
+        },
+        "tabs": "Request status",
+        "columns": {
+          "id": "Request ID",
+          "type": "Type",
+          "received": "Received",
+          "preferred": "Preferred time",
+          "status": "Status",
+          "action": "Action"
+        },
+        "types": {
+          "booking_help": "Booking help",
+          "customer_support": "Customer support",
+          "order_coordination": "Order coordination"
+        },
+        "anyTime": "Any time",
+        "preferredRange": "{day}, {from} – {to}",
+        "panel": {
+          "type": "Request type",
+          "received": "Received",
+          "customer": "Customer",
+          "callAfterAccept": "Call is available after you accept the request.",
+          "call": "Call",
+          "preferred": "Preferred time",
+          "note": "Customer note",
+          "timeline": "Timeline",
+          "steps": {
+            "received": "Received",
+            "accepted": "Accepted",
+            "in_progress": "In progress",
+            "completed": "Completed"
+          },
+          "pending": "Not yet",
+          "privacy": "Prescription and health details are never shown in this list.",
+          "accept": "Accept request",
+          "decline": "Decline request",
+          "declineTitle": "Decline this request?",
+          "declineBody": "The customer will be told the shop cannot help with this request.",
+          "declineReason": "Reason",
+          "markCompleted": "Mark as completed",
+          "completeTitle": "Mark this request as completed?"
+        },
+        "emptyTitle": "No customer requests yet",
+        "emptyBody": "When customers ask your shop for help, their requests appear here."
+      },
+      "changes": {
+        "requestChange": "Request change",
+        "waiting": "Waiting for HCQ review",
+        "proposed": "Requested: {value}",
+        "withdraw": "Withdraw request",
+        "withdrawTitle": "Withdraw this request?",
+        "withdrawBody": "Your current details stay as they are. You can send a new request later.",
+        "withdrawn": "Request withdrawn.",
+        "rejected": "HCQ did not accept your last request: {reason}",
+        "approvedNote": "Your last request was accepted.",
+        "panelTitle": "Request a change: {field}",
+        "panelBody": "HCQ checks the change before it shows on your profile. Your current details stay until then.",
+        "current": "Current",
+        "newValue": "New {field}",
+        "reason": "Why are you changing this?",
+        "reasonHint": "A short note for the HCQ reviewer (up to 500 characters).",
+        "reasonRequired": "Write a short reason.",
+        "file": "Supporting file",
+        "fileRequired": "Attach the file for this change.",
+        "fileHintImage": "JPG or PNG, up to 5 MB.",
+        "fileHintDoc": "PDF, JPG or PNG, up to 5 MB.",
+        "fileOptional": "Address proof (optional)",
+        "uploading": "Uploading…",
+        "fileReady": "File attached",
+        "send": "Send request",
+        "sending": "Sending…",
+        "sent": "Request sent to HCQ.",
+        "cancel": "Cancel",
+        "reauth": "For your security, sign in again before sending this request.",
+        "reauthLink": "Sign in again",
+        "fields": {
+          "display_name": "Shop name",
+          "primary_phone": "Main phone",
+          "address_line1": "Street address",
+          "address_line2": "Area or locality",
+          "landmark": "Landmark",
+          "city": "City",
+          "state_code": "State",
+          "pincode": "PIN code",
+          "number": "Number",
+          "issuing_authority": "Issuing authority",
+          "issued_on": "Issue date",
+          "expires_on": "Expiry date"
+        },
+        "kinds": {
+          "display_name": "Shop name",
+          "primary_phone": "Main phone",
+          "logo": "Shop photo",
+          "address": "Address",
+          "drug_licence": "Drug licence",
+          "shop_registration": "Shop registration"
+        },
+        "escalated": "Waiting for a senior HCQ reviewer"
+      },
+      "licence": {
+        "uploadRenewed": "Upload renewed licence",
+        "renewHint": "Send the renewed licence details and a scan. HCQ checks them before they replace the current ones.",
+        "photoChange": "Change photo",
+        "needsUpdateReason": "HCQ asked for a renewed copy: {reason}"
+      },
+      "errors": {
+        "title": "We couldn't save that",
+        "not_authenticated": "Please sign in again.",
+        "not_found": "This isn't available any more. Refresh the page.",
+        "not_allowed": "This isn't available right now.",
+        "unavailable": "Something went wrong on our side. Please try again.",
+        "rate_limited": "You've made a lot of changes in the last hour. Try again later.",
+        "invalid_input": "Please check what you entered.",
+        "invalid_field": "Please check the highlighted field.",
+        "invalid_transition": "Your profile can't be submitted in its current status.",
+        "not_editable": "This can't be changed now.",
+        "reason_required": "Write a short reason.",
+        "reauth_required": "For your security, sign in again before sending this request.",
+        "limit_reached": "You've reached the limit for special days. Remove one before adding another.",
+        "too_many_pending": "You have too many changes waiting for review. Wait for a decision, or withdraw one.",
+        "already_pending": "There is already one waiting for this. Wait for a decision, or withdraw it first.",
+        "already_decided": "This request was already decided. Refresh the page.",
+        "no_change": "Nothing has changed. Edit a value before sending.",
+        "checklist_incomplete": "Some required steps are still to do.",
+        "file_required": "Attach the file for this change.",
+        "invalid_file": "This file could not be read. Upload a PDF, JPG or PNG under 5 MB.",
+        "upload_missing": "The upload didn't finish. Please try again.",
+        "upload_expired": "This upload took too long. Please choose the file again.",
+        "too_many_files": "Too many files are waiting. Try again later.",
+        "reference_unavailable": "Something went wrong on our side. Please try again.",
+        "saved": "Changes saved."
+      }
+    },
+    "documents": {
+      "kinds": {
+        "id_proof": "ID proof",
+        "drug_licence": "Drug licence",
+        "shop_registration": "Shop registration",
+        "logo": "Logo",
+        "shop_photo": "Shop photo",
+        "clinic_registration": "Clinic registration certificate",
+        "medical_registration": "Medical registration",
+        "qualification_certificate": "Qualification certificate"
+      }
+    },
+    "modes": {
+      "offline": "Offline at clinic",
+      "online": "Online",
+      "offlineShort": "At clinic",
+      "onlineShort": "Online"
+    },
+    "clinic": {
+      "dashboard": {
+        "todayTitle": "Today's appointments",
+        "todaySub": "Booking ID, doctor, mode and status. Patient details are not shown here.",
+        "viewAll": "View all appointments",
+        "noneToday": "No appointments today.",
+        "modesTitle": "Booking modes",
+        "modesSub": "Choose how patients can book at your clinic.",
+        "manageModes": "Change booking rules",
+        "rosterTitle": "Doctor roster",
+        "rosterSub": "Doctors who see patients at your clinic",
+        "manageDoctors": "Manage doctors"
+      },
+      "profile": {
+        "title": "Clinic profile",
+        "intro": "This is what patients see. Changes to locked items need HCQ review.",
+        "sections": {
+          "basic": "Basic details",
+          "address": "Address and location",
+          "facilities": "Facilities and accessibility",
+          "instructions": "Appointment instructions"
+        },
+        "name": "Clinic name",
+        "nameRequired": "Enter your clinic name.",
+        "photo": "Clinic logo or photo",
+        "description": "Short description",
+        "phone": "Clinic phone",
+        "email": "Clinic email",
+        "status": "Listing status",
+        "facilitiesLegend": "Facilities",
+        "facilities": {
+          "wheelchair": "Wheelchair access",
+          "ramp": "Ramp or lift",
+          "accessible_toilet": "Accessible toilet",
+          "waiting_area": "Waiting area",
+          "drinking_water": "Drinking water",
+          "parking": "Parking",
+          "sign_language": "Sign language help on request"
+        },
+        "facilitiesNote": "Anything else patients should know",
+        "instructions": "Instructions shown when patients book",
+        "instructionsHint": "For example: where to park or which floor to come to."
+      },
+      "doctors": {
+        "title": "Doctors",
+        "intro": "Doctors who see patients at your clinic.",
+        "tabs": "Doctor list",
+        "tabActive": "Active",
+        "tabPending": "Pending requests",
+        "tabEnded": "Ended",
+        "experience": "{count, plural, one {# year experience} other {# years experience}}",
+        "languages": "Languages: {list}",
+        "bookable": "Bookable: {modes}",
+        "notBookable": "Not bookable yet",
+        "viewSchedule": "View schedule at this clinic",
+        "requestAdd": "Request to add a doctor",
+        "requestAddTitle": "Request to add a doctor",
+        "doctorName": "Doctor's name",
+        "contact": "Doctor's phone or email",
+        "message": "Message",
+        "send": "Send request",
+        "nameRequired": "Enter the doctor's name.",
+        "contactRequired": "Enter a phone number or email.",
+        "verifyNote": "New doctors are verified by HCQ before they appear on your listing. Adding a doctor never changes their credentials.",
+        "requestRemoval": "Request removal",
+        "removalTitle": "Request removal of {name}?",
+        "removalBody": "Removing a doctor does not delete their profile or past bookings.",
+        "removalReason": "Reason",
+        "empty": {
+          "active": "No active doctors yet.",
+          "pending": "No pending requests.",
+          "ended": "No ended links."
+        }
+      },
+      "schedule": {
+        "title": "Schedule and availability",
+        "intro": "Your clinic hours, and when each doctor sees patients here.",
+        "clinicHours": "Clinic hours",
+        "clinicHoursSub": "The hours your clinic is open.",
+        "doctorsTitle": "Doctors at this clinic",
+        "caption": "Doctors manage their own availability. Your clinic hours limit what they can offer here.",
+        "day": "Day",
+        "leave": "Leave: {from} – {to}",
+        "noLeave": "No leave planned",
+        "noSlots": "No hours at this clinic",
+        "conflictTitle": "Check this time",
+        "conflict": "{doctor} has hours on {day} ({from} – {to}) outside your clinic hours."
+      },
+      "appointments": {
+        "title": "Appointments",
+        "intro": "Bookings at your clinic. Patient details are not shown here.",
+        "filters": "Filters",
+        "date": "Date",
+        "doctor": "Doctor",
+        "mode": "Mode",
+        "status": "Status",
+        "allDoctors": "All doctors",
+        "allModes": "All modes",
+        "allStatuses": "All statuses",
+        "columns": {
+          "id": "Booking ID",
+          "doctor": "Doctor",
+          "mode": "Mode",
+          "time": "Time",
+          "status": "Status",
+          "action": "Action"
+        },
+        "panelFee": "Fee",
+        "panelTimeline": "Status history",
+        "checkIn": "Mark checked in",
+        "checkInTitle": "Mark this booking as checked in?",
+        "emptyTitle": "No appointments yet",
+        "emptyBody": "When patients book your clinic, their appointments appear here."
+      },
+      "services": {
+        "title": "Services and booking rules",
+        "intro": "What your clinic offers and the rules patients agree to when booking.",
+        "servicesTitle": "Services offered",
+        "servicesHint": "One per line.",
+        "specialities": "Specialities",
+        "addSpeciality": "Add speciality",
+        "specialityLabel": "New speciality",
+        "removeSpeciality": "Remove {name}",
+        "modesTitle": "Booking modes",
+        "instructions": "Appointment instructions",
+        "cancellationTitle": "Cancellation policy",
+        "cancellationText": "Policy shown to patients",
+        "hoursBefore": "Patients can cancel up to this many hours before",
+        "hoursInvalid": "Enter a number from 0 to 72.",
+        "checkIn": "We use check-in",
+        "checkInBody": "Front desk marks patients as checked in when they arrive.",
+        "areas": "Areas served",
+        "areasHint": "Cities or PIN codes, separated by commas."
+      }
+    },
+    "consultModes": {
+      "video": "Video",
+      "audio": "Audio",
+      "message": "Secure messaging",
+      "offline": "At clinic"
+    },
+    "doctor": {
+      "context": {
+        "label": "Show consultations for",
+        "all": "All clinics",
+        "online": "Online"
+      },
+      "dashboard": {
+        "statusTitle": "Your status",
+        "bookingsEnabled": "Bookings: enabled",
+        "bookingsDisabled": "Bookings: not yet enabled",
+        "todayTitle": "Today's consultations",
+        "todaySub": "Patients are shown by first name and initial only.",
+        "noneToday": "No consultations today.",
+        "join": "Join",
+        "joinHint": "Join opens shortly before the start time.",
+        "viewAll": "View all consultations",
+        "weekTitle": "This week's availability",
+        "noHours": "No hours",
+        "editAvailability": "Edit availability",
+        "leaveTitle": "Leave and exceptions",
+        "addLeave": "Add leave",
+        "noLeave": "No leave planned.",
+        "modesTitle": "Consultation modes and fees",
+        "off": "Off",
+        "duration": "{minutes} min",
+        "followUp": "Follow-up",
+        "followUpValue": "Within {days} days · {fee}",
+        "free": "No fee",
+        "updateFees": "Update fees and modes",
+        "clinicsTitle": "Linked clinics",
+        "onlineOnlyTitle": "No clinics linked",
+        "onlineOnlyBody": "You are listed as an online-only doctor. No clinic address is shown to patients.",
+        "offlineToday": "At clinic today",
+        "noOfflineToday": "No clinic visits today."
+      },
+      "profile": {
+        "title": "My profile",
+        "intro": "This is what patients see. Your registration is checked by HCQ.",
+        "sections": {
+          "basic": "About you",
+          "registration": "Medical registration",
+          "verification": "Verification",
+          "agreement": "Agreement"
+        },
+        "name": "Full name",
+        "nameRequired": "Enter your full name.",
+        "photo": "Profile photo",
+        "photoHint": "A clear, recent photo. JPG or PNG, up to 5 MB.",
+        "qualifications": "Qualifications",
+        "degree": "Degree",
+        "institution": "Institution",
+        "year": "Year",
+        "addQualification": "Add qualification",
+        "removeQualification": "Remove qualification {n}",
+        "qualificationRequired": "Add at least one qualification with a degree.",
+        "speciality": "Speciality",
+        "languages": "Languages you consult in",
+        "languageOptions": {
+          "English": "English",
+          "Hindi": "Hindi",
+          "Marathi": "Marathi",
+          "Bengali": "Bengali",
+          "Tamil": "Tamil",
+          "Telugu": "Telugu",
+          "Gujarati": "Gujarati",
+          "Urdu": "Urdu"
+        },
+        "experience": "Years of experience",
+        "experienceInvalid": "Enter a number from 0 to 70.",
+        "biography": "Biography",
+        "regNumber": "Registration number",
+        "authority": "Registration authority",
+        "regStatus": "Verification status",
+        "evidence": "Registration evidence",
+        "verificationIntro": "What each status means:",
+        "states": {
+          "pending_approval": "HCQ is reviewing your application. Patients cannot book you yet.",
+          "registered": "Your profile is approved. Full verification is not complete yet.",
+          "verified": "HCQ checked your registration number and documents, and your agreement is signed.",
+          "suspended_expired": "Bookings are paused until HCQ resolves an issue or a document is renewed."
+        },
+        "agreementVersion": "Version",
+        "agreementSigned": "Signed on",
+        "agreementStatus": "Status",
+        "agreementStatuses": {
+          "signed": "Signed",
+          "pending": "Not signed yet"
+        }
+      },
+      "availability": {
+        "title": "Availability and leave",
+        "intro": "When patients can book you, online and at each linked clinic.",
+        "slot": "Slot length (minutes)",
+        "capacity": "Patients per slot",
+        "slotInvalid": "Choose a slot length from 5 to 120 minutes.",
+        "overlapNote": "Overlapping slots across online and all clinics are blocked.",
+        "conflictTitle": "Overlapping hours",
+        "conflict": "{day}, {from} – {to}: {contexts}",
+        "leaveTitle": "Leave, holidays and exceptions",
+        "addLeave": "Add leave",
+        "leaveFrom": "From",
+        "leaveTo": "To",
+        "leaveNote": "Note",
+        "leaveDates": "Choose valid dates.",
+        "noLeave": "No leave planned.",
+        "removeLeave": "Remove leave {from} – {to}"
+      },
+      "consultations": {
+        "title": "Consultations",
+        "intro": "Your booked consultations. Patients are shown by first name and initial only.",
+        "tabs": "Consultation period",
+        "today": "Today",
+        "upcoming": "Upcoming",
+        "past": "Past",
+        "empty": {
+          "today": "No consultations today.",
+          "upcoming": "No upcoming consultations.",
+          "past": "No past consultations."
+        },
+        "patient": "Patient",
+        "mode": "Mode",
+        "time": "Time",
+        "waiting": "Waiting room",
+        "waitingStates": {
+          "waiting": "Patient is waiting",
+          "notYet": "Patient has not joined yet",
+          "done": "Consultation finished"
+        },
+        "shared": "Shared by the patient with consent",
+        "sharedEmpty": "Nothing has been shared for this consultation.",
+        "notes": "Notes and follow-up",
+        "prescription": "Prescription",
+        "prescriptionNote": "Switched on after review",
+        "summary": "Summary and receipt"
+      },
+      "fees": {
+        "title": "Fees and modes",
+        "intro": "Choose how patients can consult you and set your fee for each.",
+        "fee": "Fee (₹)",
+        "duration": "Duration (minutes)",
+        "feeInvalid": "Enter a fee from 0 to 100000.",
+        "durationInvalid": "Enter a duration from 5 to 120 minutes.",
+        "followUpTitle": "Follow-up policy",
+        "followUpDays": "Follow-up window (days)",
+        "followUpFee": "Follow-up fee (₹)",
+        "clinicFeesTitle": "Fee at linked clinics",
+        "clinicFee": "Fee at {clinic} (₹)",
+        "note": "Platform charges and taxes appear on your statements."
+      },
+      "clinics": {
+        "title": "Linked clinics",
+        "intro": "Clinics where you see patients in person.",
+        "fee": "Fee: {fee}",
+        "noFee": "Fee not set",
+        "endLink": "End link",
+        "endTitle": "End your link with {clinic}?",
+        "endBody": "Patients will no longer be able to book you at this clinic. Past bookings stay.",
+        "endReason": "Reason",
+        "requestLink": "Request to link with a clinic",
+        "requestLinkBody": "Ask an approved clinic to add you."
+      }
+    },
+    "earnings": {
+      "eyebrow": "Earnings",
+      "title": "Earnings and settlements",
+      "intro": "Your settled amounts and statements.",
+      "cycle": "Settlement cycle: {cycle}",
+      "chartTitle": "Weekly earnings",
+      "chartSub": "Last 8 weeks",
+      "payoutTitle": "Payout account",
+      "payoutMasked": "Account ending {digits}",
+      "payoutNone": "No payout account added yet.",
+      "payoutNote": "Stored securely. HCQ staff cannot see your full account number.",
+      "updatePayout": "Update payout details",
+      "payoutDialogTitle": "Update payout details",
+      "payoutDialogBody": "Enter the new account. It is stored securely and only the last digits are shown here.",
+      "accountHolder": "Account holder name",
+      "accountNumber": "Account number",
+      "confirmAccount": "Re-enter account number",
+      "ifsc": "Branch code (IFSC)",
+      "accountMismatch": "The account numbers do not match.",
+      "fieldRequired": "This field is required.",
+      "statementsTitle": "Statements",
+      "columns": {
+        "id": "Statement",
+        "period": "Period",
+        "gross": "Gross",
+        "deductions": "Deductions",
+        "adjustments": "Adjustments",
+        "net": "Net payable",
+        "status": "Status",
+        "paid": "Paid on",
+        "actions": "Actions"
+      },
+      "download": "Download",
+      "downloadLabel": "Download {id}",
+      "detailTitle": "Statement {id}",
+      "detailPeriod": "{from} – {to}",
+      "netPayable": "Net payable",
+      "footnote": "Settlement terms follow your signed partner agreement.",
+      "emptyTitle": "No statements yet",
+      "emptyBody": "Your first statement appears after your first settlement cycle."
+    },
+    "documentsPage": {
+      "title": "Documents and verification",
+      "intro": "Keep your documents up to date so your listing stays active.",
+      "renewal": "{document} expires on {date}. Upload a renewed copy before then.",
+      "columns": {
+        "document": "Document",
+        "status": "Status",
+        "expiry": "Expires",
+        "verified": "Last verified",
+        "upload": "New version"
+      },
+      "uploadNew": "Upload new version",
+      "agreementTitle": "Partner agreement",
+      "agreementVersion": "Version",
+      "agreementSigned": "Signed on",
+      "gstinTitle": "GSTIN",
+      "gstinBody": "Held by HCQ from your application. Read only.",
+      "renew": "Upload renewed licence",
+      "introReal": "Keep your licence documents up to date.",
+      "needsUpdateReason": "HCQ asked for a renewed copy: {reason}"
+    },
+    "settings": {
+      "title": "Settings",
+      "intro": "Your account, language and notification choices.",
+      "accountTitle": "Account",
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone",
+      "accountNote": "To change these, contact partner support.",
+      "languageTitle": "Language",
+      "languageBody": "Choose the language for the partner portal.",
+      "notificationsTitle": "Notifications",
+      "notificationsBody": "Choose which emails you receive.",
+      "emailLabel": "Email",
+      "otherChannels": "SMS and app notifications",
+      "kinds": {
+        "application": "Application and verification",
+        "requests": "Requests",
+        "bookings": "Bookings",
+        "settlements": "Settlements",
+        "expiry": "Expiry reminders",
+        "security": "Security"
+      },
+      "securityNote": "Security emails cannot be turned off.",
+      "privacyTitle": "Data and privacy",
+      "privacyRequests": "Request access, correction or deletion of your data",
+      "teamTitle": "Team members",
+      "teamBody": "Invite staff to help manage this business.",
+      "signOutTitle": "Sign out",
+      "signOutBody": "Sign out of the partner portal on this device."
+    },
+    "help": {
+      "title": "Help and support",
+      "intro": "Contact partner support for help with your account or listing.",
+      "contactTitle": "Partner support",
+      "faqTitle": "Questions and answers",
+      "faqBody": "Common questions about joining and using A-CureXpress.",
+      "faqLink": "Read the questions",
+      "reviewTime": "HCQ usually reviews applications within {days} working days."
+    },
+    "notificationsPage": {
+      "title": "Notifications",
+      "intro": "Updates about your business on A-CureXpress.",
+      "today": "Today",
+      "earlier": "Earlier",
+      "unread": "Unread",
+      "markAll": "Mark all as read",
+      "kinds": {
+        "application": "Application and verification",
+        "requests": "Requests",
+        "bookings": "Bookings",
+        "settlements": "Settlements",
+        "expiry": "Expiry reminder",
+        "security": "Security",
+        "profile": "Profile review",
+        "licence": "Licence reminder"
+      },
+      "emptyTitle": "No notifications yet",
+      "emptyBody": "Updates about your business will appear here.",
+      "marked": "All marked as read."
+    },
+    "profileState": {
+      "draft": {
+        "title": "Complete your profile",
+        "body": "Finish the steps below, then submit your profile for HCQ review."
+      },
+      "in_review": {
+        "title": "Your profile is with HCQ for review",
+        "body": "We will let you know here when the review is done. You can still keep your details up to date."
+      },
+      "changes_requested": {
+        "title": "HCQ asked for changes",
+        "body": "Update your profile, then submit it again."
+      },
+      "approved": {
+        "title": "Your profile is approved",
+        "body": "Keep your hours and licences up to date."
+      },
+      "paused": {
+        "title": "Your profile is paused",
+        "body": "You can still keep your details up to date. Contact partner support if you have questions."
+      },
+      "reason": "Reason from HCQ: {reason}",
+      "verifiedOn": "Verified on {date}",
+      "registered": "Registered partner",
+      "contactSupport": "Contact partner support",
+      "continue": "Continue setup",
+      "label": "Profile status",
+      "states": {
+        "draft": "Draft",
+        "in_review": "In review",
+        "changes_requested": "Changes requested",
+        "approved": "Approved",
+        "paused": "Paused"
+      },
+      "submit": "Submit profile for review",
+      "submitDisabled": "Finish the required steps first.",
+      "submitInReview": "Already submitted. HCQ is reviewing your profile.",
+      "submitNotNow": "Your profile can't be submitted in its current status.",
+      "submitted": "Profile submitted for review.",
+      "missing": "Still to do: {steps}",
+      "escalated": "A senior HCQ reviewer is checking your profile."
+    },
+    "notifications": {
+      "kinds": {
+        "profile_approved": {
+          "title": "Profile approved",
+          "body": "HCQ approved the profile of {shop}."
+        },
+        "profile_changes_requested": {
+          "title": "Changes requested",
+          "body": "HCQ asked for changes to the profile of {shop}. Open your dashboard to see the reason."
+        },
+        "profile_paused": {
+          "title": "Profile paused",
+          "body": "HCQ paused the profile of {shop}. Open your dashboard to see the reason."
+        },
+        "profile_resumed": {
+          "title": "Profile resumed",
+          "body": "HCQ resumed the profile of {shop}."
+        },
+        "change_approved": {
+          "title": "Change accepted",
+          "body": "HCQ accepted your change to {field}."
+        },
+        "change_rejected": {
+          "title": "Change not accepted",
+          "body": "HCQ did not accept your change to {field}. Open your profile to see the reason."
+        },
+        "licence_due": {
+          "title": "Licence renewal due",
+          "body": "A licence of {shop} expires soon or has expired. Upload the renewed licence."
+        },
+        "change_escalated": {
+          "title": "With a senior reviewer",
+          "body": "Your change to {field} is with a senior HCQ reviewer."
+        },
+        "profile_escalated": {
+          "title": "With a senior reviewer",
+          "body": "The profile of {shop} is with a senior HCQ reviewer."
+        },
+        "licence_verified": {
+          "title": "Licence verified",
+          "body": "HCQ verified the {field} of {shop}."
+        },
+        "licence_rejected": {
+          "title": "Licence needs an update",
+          "body": "HCQ asked for a renewed {field} for {shop}. Open Documents to see why."
+        }
+      }
+    }
   }
 }

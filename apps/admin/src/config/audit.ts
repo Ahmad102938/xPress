@@ -1,4 +1,7 @@
-/** Actions the audit filter offers (the database allows staff.*, partner_application.*, partner_document.*). */
+/**
+ * Actions the audit filter offers (the database allows staff.*, partner_application.*, partner_document.*
+ * and, since P1 M8 (D5), shop.*, shop_change.*, shop_file.*).
+ */
 export const AUDIT_ACTIONS = [
   "staff.invited",
   "staff.invitation_revoked",
@@ -20,4 +23,31 @@ export const AUDIT_ACTIONS = [
   "partner_document.uploaded",
   "partner_document.deleted",
   "partner_document.opened",
+  "partner_document.verified",
+  "partner_document.rejected",
+  "partner_document.verification_reset",
+  "shop.created",
+  "shop.viewed",
+  "shop.details_updated",
+  "shop.hours_saved",
+  "shop.special_day_saved",
+  "shop.special_day_removed",
+  "shop.closure_set",
+  "shop.closure_ended",
+  "shop.profile_state_changed",
+  "shop.reverified",
+  "shop_change.requested",
+  "shop_change.withdrawn",
+  "shop_change.approved",
+  "shop_change.rejected",
+  "shop_change.escalated",
+  "shop_change.sent_back",
+  "shop.profile_escalated",
+  "shop.profile_sent_back",
+  "shop.licence_verified",
+  "shop.licence_rejected",
+  "shop_file.upload_started",
+  "shop_file.uploaded",
+  "shop_file.discarded",
+  "shop_file.opened",
 ] as const;

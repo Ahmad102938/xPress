@@ -113,7 +113,7 @@ afterEach(() => {
 
 // ---- sending codes ---------------------------------------------------------------------------
 describe("sendPhoneOtp", () => {
-  it("normalises the number, applies IP, destination, cooldown and site budget limits, and sends", async () => {
+  it("normalises the number, applies cooldown, destination, network and site budget limits (per site, most specific first), and sends", async () => {
     await expect(actions.sendPhoneOtp({ phone: "98765 43210" })).resolves.toEqual({ ok: true });
     expect(signInWithOtp).toHaveBeenCalledWith({
       phone: "+919876543210",
@@ -121,9 +121,9 @@ describe("sendPhoneOtp", () => {
     });
     // The last hit is the patient site's hourly send budget (docs/specs/partner-t2-shared-auth.md §9).
     expect(hits.map((hit) => [hit.window, hit.max])).toEqual([
-      [3600, 10],
-      [3600, 5],
       [30, 1],
+      [3600, 5],
+      [3600, 30],
       [3600, 1000],
     ]);
     expect(rateLimitReset).toHaveBeenCalledOnce();
@@ -159,12 +159,14 @@ describe("sendPhoneOtp", () => {
     });
   });
 
-  it("returns rate_limited when a limit is exhausted and does not call Supabase", async () => {
+  it("stops at the first refusing limit, names it, and does not call Supabase", async () => {
     limitAllows = false;
     await expect(actions.sendPhoneOtp({ phone: "9876543210" })).resolves.toEqual({
       ok: false,
-      error: "rate_limited",
+      error: "resend_cooldown",
     });
+    // Only the cooldown was counted: a refused send never spends the hourly limits.
+    expect(hits).toHaveLength(1);
     expect(signInWithOtp).not.toHaveBeenCalled();
   });
 });
@@ -178,14 +180,30 @@ describe("sendEmailOtp (no enumeration, R2-M18)", () => {
     expect(newUser).toEqual({ ok: true });
   });
 
-  it("maps Supabase limits to rate_limited", async () => {
+  it("maps Supabase's project quota to service_busy and its per-email wait to resend_cooldown", async () => {
     signInWithOtp.mockResolvedValue({
       data: {},
-      error: { code: "over_email_send_rate_limit", status: 429 },
+      error: {
+        code: "over_email_send_rate_limit",
+        status: 429,
+        message: "email rate limit exceeded",
+      },
     });
     await expect(actions.sendEmailOtp({ email: "a@example.test" })).resolves.toEqual({
       ok: false,
-      error: "rate_limited",
+      error: "service_busy",
+    });
+    signInWithOtp.mockResolvedValue({
+      data: {},
+      error: {
+        code: "over_email_send_rate_limit",
+        status: 429,
+        message: "you can only request this after 21 seconds",
+      },
+    });
+    await expect(actions.sendEmailOtp({ email: "b@example.test" })).resolves.toEqual({
+      ok: false,
+      error: "resend_cooldown",
     });
   });
 

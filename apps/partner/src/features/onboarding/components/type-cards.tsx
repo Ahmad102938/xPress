@@ -1,9 +1,10 @@
 "use client";
 
+import { Building2, Stethoscope, Store } from "lucide-react";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { PARTNER_TYPES, type PartnerType } from "@acurexpress/core";
-import { cn } from "@acurexpress/ui";
+import { cn, InlineAlert } from "@acurexpress/ui";
 import { createApplication } from "../actions";
 import { useRouter } from "@/i18n/navigation";
 
@@ -46,27 +47,32 @@ export function TypeCards({
               aria-pressed={chosen === type}
               onClick={() => choose(type)}
               className={cn(
-                "panel flex min-h-32 w-full flex-col items-start p-5 text-left focus-visible:outline-2 focus-visible:outline-brand-blue disabled:opacity-60",
-                chosen === type && "border-2 border-brand-blue",
+                "flex min-h-40 w-full flex-col items-start rounded-2xl border border-line bg-panel p-5 text-left shadow-[var(--shadow-panel)] hover:border-brand-blue hover:bg-tint-blue-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue disabled:opacity-60",
+                chosen === type && "border-2 border-brand-blue bg-tint-blue-soft",
               )}
             >
+              <span
+                aria-hidden="true"
+                className="mb-4 inline-flex size-12 items-center justify-center rounded-xl bg-tint-blue text-brand-blue"
+              >
+                {type === "shop" ? (
+                  <Store className="size-6" />
+                ) : type === "clinic" ? (
+                  <Building2 className="size-6" />
+                ) : (
+                  <Stethoscope className="size-6" />
+                )}
+              </span>
               <span className="text-lg font-bold text-ink">{tTypes(type)}</span>
               <span className="mt-1 text-sm text-body">{t(type)}</span>
-              <span className="mt-4 font-semibold text-brand-blue">
+              <span className="mt-auto inline-flex items-center gap-1.5 pt-4 font-semibold text-brand-blue">
                 {pending && chosen === type ? t("creating") : t("choose")}
               </span>
             </button>
           </li>
         ))}
       </ul>
-      {error && (
-        <p
-          role="alert"
-          className="mt-4 rounded-md border border-error bg-panel p-3 text-sm text-error"
-        >
-          {error}
-        </p>
-      )}
+      {error && <InlineAlert className="mt-4">{error}</InlineAlert>}
     </div>
   );
 }

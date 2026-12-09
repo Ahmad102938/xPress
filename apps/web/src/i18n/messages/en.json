@@ -457,8 +457,8 @@
     "success": "You are logged in.",
     "errors": {
       "invalid_or_expired": "That code is wrong or has expired. Check it, or ask for a new code.",
-      "too_many_attempts": "Too many tries for this code. Ask for a new code.",
-      "rate_limited": "Too many requests. Please wait a few minutes and try again.",
+      "too_many_attempts": "Too many wrong codes. Ask for a new code and try again.",
+      "rate_limited": "Too many codes were sent to this email or number in the last hour. Try again in about an hour, or use another sign-in method.",
       "captcha_failed": "We could not complete the security check. Please try again.",
       "network_error": "You seem to be offline. Check your connection and try again.",
       "method_disabled": "This sign-in option is not available right now. Please try another one.",
@@ -472,7 +472,10 @@
       "in_use_phone": "This number is already in use.",
       "in_use_email": "This email is already in use. Log in with it, or use a different email.",
       "in_use_google": "This Google account is already in use.",
-      "cancelled": "Nothing was changed."
+      "cancelled": "Nothing was changed.",
+      "resend_cooldown": "Please wait about 30 seconds before asking for a new code.",
+      "rate_limited_network": "Too many sign-in attempts from this network in the last hour. Try again later, or switch to another network (for example, mobile data).",
+      "service_busy": "Our email service is busy right now. Please try again in a few minutes."
     },
     "header": {
       "login": "Login / Sign up",
@@ -640,7 +643,8 @@
     },
     "bookingForCaption": "Booking for",
     "bookingForValue": "{relationship} ({name})",
-    "changeWho": ". Change who you book for"
+    "changeWho": ". Change who you book for",
+    "retry": "Try again"
   },
   "profile": {
     "title": "Profile",
@@ -715,13 +719,16 @@
     "close": "Close",
     "noChannel": "We cannot confirm it is you right now because this account has no verified mobile number or email. Please contact support.",
     "errors": {
-      "rate_limited": "Too many requests. Please wait a few minutes and try again.",
+      "rate_limited": "Too many codes were sent to this email or number in the last hour. Try again in about an hour, or use another sign-in method.",
       "invalid_or_expired": "That code is wrong or has expired. Ask for a new code.",
-      "too_many_attempts": "Too many tries for this code. Ask for a new code.",
+      "too_many_attempts": "Too many wrong codes. Ask for a new code and try again.",
       "mismatch": "That code belongs to a different account. You have been signed out.",
       "invalid_input": "Enter the 6-digit code.",
       "unavailable": "Something went wrong on our side. Please try again.",
-      "captcha_failed": "We could not complete the security check. Please try again."
+      "captcha_failed": "We could not complete the security check. Please try again.",
+      "resend_cooldown": "Please wait about 30 seconds before asking for a new code.",
+      "rate_limited_network": "Too many sign-in attempts from this network in the last hour. Try again later, or switch to another network (for example, mobile data).",
+      "service_busy": "Our email service is busy right now. Please try again in a few minutes."
     }
   },
   "idle": {

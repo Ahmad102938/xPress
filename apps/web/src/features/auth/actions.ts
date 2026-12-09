@@ -21,6 +21,7 @@ import {
   clientIp,
   endLocalSession as endSharedLocalSession,
   limiterKey,
+  siteLimiterKey,
   requireRecentAuth,
   resetLimit,
   sendReverifyCode as sendSharedReverifyCode,
@@ -118,7 +119,7 @@ async function verifyCode(
   destination: string,
   code: string,
 ): Promise<StateResult> {
-  const result = await verifySignInCode({ method, destination, code });
+  const result = await verifySignInCode({ site: "web", method, destination, code });
   if (!result.ok) return fail("auth.otp_verify", method, result.error);
   const auth = await authState(result.client);
   logAuthEvent("auth.otp_verify", { method, outcome: "ok", locale: await locale() });
@@ -318,7 +319,7 @@ export async function addPhone(input: { phone: string }): Promise<ProfileResult>
   const { error } = await ctx.supabase.auth.updateUser({ phone: parsed.data.phone });
   if (error) return fail("auth.contact_change", "phone", mapSupabaseAuthError(error, "profile"));
   try {
-    await resetLimit(limiterKey("verifyPerDestination", parsed.data.phone));
+    await resetLimit(siteLimiterKey("web", "verifyPerDestination", parsed.data.phone));
   } catch {
     // expires on its own
   }
@@ -345,7 +346,7 @@ export async function verifyAddPhone(input: {
   const allowed = await within([
     {
       limit: "verifyPerDestination",
-      key: limiterKey("verifyPerDestination", parsed.data.destination),
+      key: siteLimiterKey("web", "verifyPerDestination", parsed.data.destination),
     },
   ]);
   if (allowed === "error") return fail("auth.contact_change", "phone", "unavailable");
@@ -376,7 +377,7 @@ export async function addEmail(input: { email: string }): Promise<ProfileResult>
   const { error } = await ctx.supabase.auth.updateUser({ email: parsed.data.email });
   if (error) return fail("auth.contact_change", "email", mapSupabaseAuthError(error, "profile"));
   try {
-    await resetLimit(limiterKey("verifyPerDestination", parsed.data.email));
+    await resetLimit(siteLimiterKey("web", "verifyPerDestination", parsed.data.email));
   } catch {
     // expires on its own
   }
@@ -402,7 +403,7 @@ export async function verifyAddEmail(input: {
   const allowed = await within([
     {
       limit: "verifyPerDestination",
-      key: limiterKey("verifyPerDestination", parsed.data.destination),
+      key: siteLimiterKey("web", "verifyPerDestination", parsed.data.destination),
     },
   ]);
   if (allowed === "error") return fail("auth.contact_change", "email", "unavailable");
@@ -533,6 +534,7 @@ export async function verifyReverifyCode(input: {
   const contact = pickContact(ctx.user, input.channel);
   if (!contact) return fail("auth.reverify", "none", "unavailable");
   const result = await verifySharedReverifyCode({
+    site: "web",
     client: ctx.supabase,
     userId: ctx.userId,
     channel: contact.channel,

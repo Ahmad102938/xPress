@@ -14,17 +14,24 @@ export async function OnboardingHeader({
 }) {
   const t = await getTranslations("onboarding");
   return (
-    <header className="mb-6">
+    <header className="mb-6 rounded-3xl border border-line bg-gradient-to-br from-tint-blue to-tint-blue-soft p-5 sm:p-7">
       <div className="flex items-start gap-3">
-        <ClipboardCheck aria-hidden="true" className="mt-1 size-8 shrink-0 text-brand-blue" />
+        <span
+          aria-hidden="true"
+          className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-blue text-white shadow-sm"
+        >
+          <ClipboardCheck className="size-6" />
+        </span>
         <div>
-          <h1 className="text-2xl font-extrabold text-ink">{t("page.congrats")}</h1>
+          <h1 className="text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
+            {t("page.congrats")}
+          </h1>
           <p className="mt-1 text-body">{t("page.sub")}</p>
         </div>
       </div>
       <Stepper current={step} />
       {reason && (
-        <div role="status" className="mt-4 rounded-md border border-warning bg-warning-bg p-4">
+        <div role="status" className="mt-5 rounded-2xl border border-warning bg-warning-bg p-4">
           <p className="font-bold text-ink">{t("needsChanges.title")}</p>
           <p className="mt-1 text-ink">{reason}</p>
         </div>
@@ -32,7 +39,7 @@ export async function OnboardingHeader({
       {paused && (
         <p
           role="status"
-          className="mt-4 rounded-md border border-warning bg-warning-bg p-3 text-sm text-ink"
+          className="mt-5 rounded-2xl border border-warning bg-warning-bg p-3 text-sm text-ink"
         >
           {t("page.paused")}
         </p>

@@ -4,7 +4,7 @@ import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button, cn } from "@acurexpress/ui";
+import { Button, cn, InlineAlert } from "@acurexpress/ui";
 import { formatDateTime } from "@/lib/age";
 import { card } from "@/lib/ui";
 import { addNote } from "../actions";
@@ -80,11 +80,7 @@ export function NotesPanel({
           <p id={`${id}-hint`} className="mt-1 text-sm text-body">
             {t("hint")}
           </p>
-          {error && (
-            <p role="alert" className="mt-2 text-sm text-error">
-              {error}
-            </p>
-          )}
+          {error && <InlineAlert className="mt-2">{error}</InlineAlert>}
           {message && (
             <p role="status" className="mt-2 text-sm text-green-ink">
               {message}

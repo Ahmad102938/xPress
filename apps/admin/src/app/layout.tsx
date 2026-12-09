@@ -3,6 +3,8 @@ import { Inter } from "next/font/google";
 import { connection } from "next/server";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
+import { showDevDiagnostics } from "@acurexpress/core";
+import { FeedbackProvider } from "@acurexpress/ui";
 import { AdminAuthErrorText } from "@/features/auth/components/auth-error-text";
 import "@/styles/globals.css";
 
@@ -33,15 +35,17 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={inter.variable}>
       <body className="min-h-dvh bg-page text-ink">
         <NextIntlClientProvider locale="en" messages={messages} timeZone="Asia/Kolkata">
-          <AdminAuthErrorText>
-            <a
-              href="#main"
-              className="sr-only z-50 rounded-md bg-panel px-4 py-2 font-semibold focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
-            >
-              {t("skipToContent")}
-            </a>
-            {children}
-          </AdminAuthErrorText>
+          <FeedbackProvider showDevDetails={showDevDiagnostics()}>
+            <AdminAuthErrorText>
+              <a
+                href="#main"
+                className="sr-only z-50 rounded-md bg-panel px-4 py-2 font-semibold focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+              >
+                {t("skipToContent")}
+              </a>
+              {children}
+            </AdminAuthErrorText>
+          </FeedbackProvider>
         </NextIntlClientProvider>
       </body>
     </html>

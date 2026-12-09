@@ -130,6 +130,7 @@ export function purgeStaff(): void {
   localSql(`
     begin;
     create temporary table doomed on commit drop as select id from auth.users where email like 'admin.e2e.%@example.test';
+    delete from public.staff_alert_marks;  -- P2: alert seen marks reference staff members
     delete from public.staff_sessions;
     alter table public.staff_role_assignments disable trigger staff_role_assignments_no_delete;
     delete from public.staff_role_assignments;
@@ -236,12 +237,17 @@ export async function purgeReviewData(): Promise<void> {
     localSql(`select coalesce(string_agg(d.storage_path, ','), '') from public.partner_documents d
     join public.partner_applications a on a.id = d.application_id
     join auth.users u on u.id = a.owner_user_id where u.email like 'admin.e2e.%@example.test'`);
-  if (paths) {
+  const shopPaths =
+    localSql(`select coalesce(string_agg(f.storage_path, ','), '') from public.shop_files f
+    join auth.users u on u.id = f.owner_user_id
+    where f.source_document_id is null and u.email like 'admin.e2e.%@example.test'`);
+  const allPaths = [paths, shopPaths].filter(Boolean).join(",");
+  if (allPaths) {
     const { url, key } = storageBase();
     await fetch(`${url}/storage/v1/object/partner-documents`, {
       method: "DELETE",
       headers: { authorization: `Bearer ${key}`, apikey: key, "content-type": "application/json" },
-      body: JSON.stringify({ prefixes: paths.split(",") }),
+      body: JSON.stringify({ prefixes: allPaths.split(",") }),
     });
   }
   localSql(`
@@ -257,6 +263,38 @@ export async function purgeReviewData(): Promise<void> {
     alter table public.partner_review_notes enable trigger partner_review_notes_append_only;
     alter table public.partner_decisions enable trigger partner_decisions_append_only;
     alter table public.partner_review_items enable trigger partner_review_items_append_only;
+    -- P1 shop records created by approvals (docs/specs/shop-partner-p1.md): guards paused here only.
+    create temporary table doomed_shops on commit drop as select id from public.partners where application_id in (select id from doomed_apps);
+    alter table public.partner_notifications disable trigger partner_notifications_no_delete;
+    alter table public.shop_change_requests disable trigger shop_change_requests_no_delete;
+    alter table public.shop_special_days disable trigger shop_special_days_no_delete;
+    alter table public.shop_temporary_closures disable trigger shop_temporary_closures_no_delete;
+    alter table public.shop_hours_versions disable trigger shop_hours_versions_append_only;
+    alter table public.partner_record_events disable trigger partner_record_events_append_only;
+    alter table public.shop_licences disable trigger shop_licences_no_delete;
+    alter table public.shop_profiles disable trigger shop_profiles_no_delete;
+    alter table public.shop_files disable trigger shop_files_no_delete;
+    alter table public.partners disable trigger partners_no_delete;
+    delete from public.partner_notifications where partner_id in (select id from doomed_shops);
+    delete from public.shop_change_requests where partner_id in (select id from doomed_shops);
+    delete from public.shop_special_days where partner_id in (select id from doomed_shops);
+    delete from public.shop_temporary_closures where partner_id in (select id from doomed_shops);
+    delete from public.shop_hours_versions where partner_id in (select id from doomed_shops);
+    delete from public.partner_record_events where partner_id in (select id from doomed_shops);
+    delete from public.shop_licences where partner_id in (select id from doomed_shops);
+    delete from public.shop_profiles where partner_id in (select id from doomed_shops);
+    delete from public.shop_files where partner_id in (select id from doomed_shops);
+    delete from public.partners where id in (select id from doomed_shops);
+    alter table public.partner_notifications enable trigger partner_notifications_no_delete;
+    alter table public.shop_change_requests enable trigger shop_change_requests_no_delete;
+    alter table public.shop_special_days enable trigger shop_special_days_no_delete;
+    alter table public.shop_temporary_closures enable trigger shop_temporary_closures_no_delete;
+    alter table public.shop_hours_versions enable trigger shop_hours_versions_append_only;
+    alter table public.partner_record_events enable trigger partner_record_events_append_only;
+    alter table public.shop_licences enable trigger shop_licences_no_delete;
+    alter table public.shop_profiles enable trigger shop_profiles_no_delete;
+    alter table public.shop_files enable trigger shop_files_no_delete;
+    alter table public.partners enable trigger partners_no_delete;
     delete from public.partner_documents where application_id in (select id from doomed_apps);
     delete from public.user_roles where user_id in (select id from doomed);
     delete from public.partner_applications where id in (select id from doomed_apps);
@@ -269,4 +307,91 @@ export async function purgeReviewData(): Promise<void> {
     delete from auth.users where id in (select id from doomed) and email like 'admin.e2e.applicant.%';
     commit;
   `);
+}
+
+// ---------------------------------------------------------------------------------------------
+// P1 shop record fixtures (docs/specs/shop-partner-p1.md §17.4). LOCAL only, synthetic data.
+// ---------------------------------------------------------------------------------------------
+
+export const WEEK = `{"1":[["09:00","21:00"]],"2":[["09:00","21:00"]],"3":[["09:00","21:00"]],"4":[["09:00","21:00"]],"5":[["09:00","21:00"]],"6":[["10:00","18:00"]],"7":[]}`;
+
+/**
+ * An approved shop application with a complete profile (the approval trigger creates the record), then
+ * the record moved to `state`. Returns the shop record id and its owner.
+ */
+export function seedShopRecord(
+  ownerId: string,
+  name: string,
+  state: "draft" | "in_review" | "approved" = "in_review",
+): { shopId: string; appId: string } {
+  const expiry = new Date(Date.now() + 400 * 86_400_000).toISOString().slice(0, 10);
+  const appId =
+    localSql(`insert into public.partner_applications (owner_user_id, partner_type, status, submitted_at, review_round,
+      business_name, business_mobile, address_line1, city, state_code, pincode, type_details)
+    values ('${ownerId}', 'shop', 'submitted', now() - interval '3 days', 1, '${name}', '+919800000077', '12 Test Street',
+      'Bhopal', 'MP', '462001', '{"drug_licence_number":"E2E-DL-1","drug_licence_issuing_authority":"Test Drug Authority","drug_licence_expiry":"${expiry}"}')
+    returning id;`);
+  localSql(
+    `update public.partner_applications set status = 'approved', reviewed_at = now() where id = '${appId}'`,
+  );
+  const shopId = localSql(`select id from public.partners where application_id = '${appId}'`);
+  localSql(
+    `insert into public.shop_hours_versions (partner_id, week, created_by) values ('${shopId}', '${WEEK}', '${ownerId}')`,
+  );
+  if (state !== "draft") {
+    localSql(`update public.partners set profile_state = '${state}', state_changed_at = now() - interval '2 hours',
+      submitted_at = now() - interval '2 hours', last_verified_at = ${state === "approved" ? "now()" : "null"} where id = '${shopId}'`);
+  }
+  return { shopId, appId };
+}
+
+/** Uploads bytes and records an uploaded shop file with the stored object's version and size. */
+export async function seedShopFile(
+  shopId: string,
+  purpose: "logo" | "licence" | "address_proof",
+  mime: "application/pdf" | "image/png",
+  bytes: Uint8Array,
+): Promise<{ id: string; path: string }> {
+  const { url, key } = storageBase();
+  const owner = localSql(`select owner_user_id from public.partners where id = '${shopId}'`);
+  const id = localSql("select gen_random_uuid()");
+  const path = `${owner}/${id}.${mime === "application/pdf" ? "pdf" : "png"}`;
+  const response = await fetch(`${url}/storage/v1/object/partner-documents/${path}`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${key}`,
+      apikey: key,
+      "content-type": mime,
+      "x-upsert": "true",
+    },
+    body: Buffer.from(bytes),
+  });
+  if (!response.ok) throw new Error(`upload failed: ${response.status}`);
+  localSql(`insert into public.shop_files (id, partner_id, owner_user_id, purpose, storage_path, declared_mime, declared_size,
+      size_bytes, object_version, state, pending_expires_at, uploaded_at)
+    select '${id}', '${shopId}', '${owner}', '${purpose}', '${path}', '${mime}', ${bytes.length}, ${bytes.length}, o.version,
+      'uploaded', now(), now()
+    from storage.objects o where o.bucket_id = 'partner-documents' and o.name = '${path}';`);
+  return { id, path };
+}
+
+/** Gives both licences a file so the documents checklist step is done. */
+export function attachLicenceFile(shopId: string, fileId: string): void {
+  localSql(
+    `update public.shop_licences set current_file_id = '${fileId}' where partner_id = '${shopId}'`,
+  );
+}
+
+/** A pending change request, as the shop partner would send it (inserted directly, LOCAL only). */
+export function seedChangeRequest(
+  shopId: string,
+  kind: string,
+  proposed: Record<string, unknown>,
+  reason: string,
+  fileId?: string,
+): string {
+  const json = JSON.stringify(proposed).replaceAll("'", "''");
+  return localSql(`insert into public.shop_change_requests (partner_id, kind, proposed, file_id, owner_reason, created_by)
+    select id, '${kind}', '${json}'::jsonb, ${fileId ? `'${fileId}'` : "null"}, '${reason}', owner_user_id
+    from public.partners where id = '${shopId}' returning id;`);
 }

@@ -1,5 +1,5 @@
 import { rateLimitHit, rateLimitReset } from "../admin";
-import { allow, type LimitCheck, type Limiter } from "./rate-limit";
+import { allow, firstBlocked, type Blocked, type LimitCheck, type Limiter } from "./rate-limit";
 
 /**
  * Service-role call A (docs/specs/partner-t2-shared-auth.md §7): the shared limiter. A plain server
@@ -13,6 +13,17 @@ const limiter: Limiter = { hit: rateLimitHit, reset: rateLimitReset };
 export async function within(checks: ReadonlyArray<LimitCheck>): Promise<boolean | "error"> {
   try {
     return await allow(limiter, checks);
+  } catch {
+    return "error";
+  }
+}
+
+/** Like within(), but says which check refused (null = allowed). A limiter failure is "error". */
+export async function blockedBy(
+  checks: ReadonlyArray<LimitCheck>,
+): Promise<Blocked | null | "error"> {
+  try {
+    return await firstBlocked(limiter, checks);
   } catch {
     return "error";
   }

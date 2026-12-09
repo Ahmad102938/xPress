@@ -6,8 +6,16 @@
 
 export const SIGN_IN_ERRORS = [
   "invalid_or_expired",
+  /** Too many wrong codes for this email or phone: ask for a new code (it resets the count). */
   "too_many_attempts",
+  /** Too many codes sent to this email or phone on this site in the last hour. */
   "rate_limited",
+  /** A new code was asked for too soon: wait about 30 seconds. */
+  "resend_cooldown",
+  /** Too many codes from this network on this site in the last hour. */
+  "rate_limited_network",
+  /** The email/SMS service (or this site's hourly budget) is busy: try again later. */
+  "service_busy",
   "captcha_failed",
   "network_error",
   "method_disabled",
@@ -41,15 +49,23 @@ export type AuthErrorContext = "send" | "verify" | "oauth" | "profile";
 /** The parts of a supabase-js AuthError we read. */
 export interface SupabaseAuthErrorLike {
   code?: string | undefined;
+  /** Read only to tell Supabase's per-email wait ("after 30 seconds") from its project quota. */
+  message?: string | undefined;
   name?: string | undefined;
   status?: number | undefined;
 }
 
-const RATE_LIMITED = new Set([
+/** Supabase quota or request limits: shared by every site on the project, never a per-user fault. */
+const PROVIDER_LIMITED = new Set([
   "over_request_rate_limit",
   "over_email_send_rate_limit",
   "over_sms_send_rate_limit",
 ]);
+
+/** Supabase's own per-email/phone wait between codes ("...only request this after 30 seconds"). */
+function isProviderCooldown(error: SupabaseAuthErrorLike): boolean {
+  return /after \d+ seconds?/i.test(error.message ?? "");
+}
 
 const METHOD_DISABLED = new Set([
   "signup_disabled",
@@ -91,7 +107,10 @@ export function mapSupabaseAuthError(
     return PROFILE_ONLY[code] ?? "unavailable";
   }
   if (code === "otp_expired") return "invalid_or_expired";
-  if (RATE_LIMITED.has(code)) return "rate_limited";
+  if (PROVIDER_LIMITED.has(code)) {
+    if (context === "send" && isProviderCooldown(error)) return "resend_cooldown";
+    return "service_busy";
+  }
   if (code === "captcha_failed") return "captcha_failed";
   if (METHOD_DISABLED.has(code)) return "method_disabled";
   return "unavailable";

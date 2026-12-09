@@ -3,6 +3,8 @@ import { Inter, Noto_Sans_Devanagari } from "next/font/google";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
+import { showDevDiagnostics } from "@acurexpress/core";
+import { FeedbackProvider } from "@acurexpress/ui";
 import { PartnerAuthErrorText } from "@/features/auth/components/auth-error-text";
 import { CLIENT_NAMESPACES } from "@/i18n/client-namespaces";
 import { routing } from "@/i18n/routing";
@@ -49,16 +51,18 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
       className={`${inter.variable} ${locale === "hi" ? devanagari.variable : ""}`}
     >
       <body className="min-h-dvh bg-page">
-        <NextIntlClientProvider locale={locale} messages={clientMessages}>
-          <PartnerAuthErrorText>
-            <a
-              href="#main"
-              className="sr-only z-50 rounded-md bg-panel px-4 py-2 font-semibold focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
-            >
-              {t("skipToContent")}
-            </a>
-            {children}
-          </PartnerAuthErrorText>
+        <NextIntlClientProvider locale={locale} messages={clientMessages} timeZone="Asia/Kolkata">
+          <FeedbackProvider showDevDetails={showDevDiagnostics()}>
+            <PartnerAuthErrorText>
+              <a
+                href="#main"
+                className="sr-only z-50 rounded-md bg-panel px-4 py-2 font-semibold focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+              >
+                {t("skipToContent")}
+              </a>
+              {children}
+            </PartnerAuthErrorText>
+          </FeedbackProvider>
         </NextIntlClientProvider>
       </body>
     </html>

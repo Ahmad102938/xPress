@@ -1,0 +1,7 @@
+{
+  "app/(staff)/page.tsx": ["#0b7a79", "#5b3fd1", "#e6f7f7", "#f1eefe"],
+  "app/layout.tsx": ["#0A2E9E"],
+  "components/auth-frame.tsx": ["#0b3bc4"],
+  "features/review/components/decision-panel.tsx": ["#a1121a", "#fdecec"],
+  "features/review/components/review-status.tsx": ["#0b5e5d", "#a1121a", "#e6f7f7", "#fdecec"]
+}

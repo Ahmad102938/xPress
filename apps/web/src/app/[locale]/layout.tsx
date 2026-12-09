@@ -1,3 +1,5 @@
+import { showDevDiagnostics } from "@acurexpress/core";
+import { FeedbackProvider } from "@acurexpress/ui";
 import type { Metadata, Viewport } from "next";
 import { Inter, Noto_Sans_Devanagari } from "next/font/google";
 import { notFound } from "next/navigation";
@@ -26,6 +28,8 @@ const devanagari = Noto_Sans_Devanagari({
 
 /** Only these namespaces are sent to the browser (client components). Keeps the payload small. */
 const CLIENT_NAMESPACES = [
+  // Shared toasts, error dialog and error states (@acurexpress/ui feedback)
+  "feedback",
   "hero",
   "search",
   "header",
@@ -81,8 +85,10 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
       className={locale === "hi" ? `${inter.variable} ${devanagari.variable}` : inter.variable}
     >
       <body className="min-h-dvh">
-        <NextIntlClientProvider locale={locale} messages={clientMessages}>
-          <PatientAuthErrorText>{children}</PatientAuthErrorText>
+        <NextIntlClientProvider locale={locale} messages={clientMessages} timeZone="Asia/Kolkata">
+          <FeedbackProvider showDevDetails={showDevDiagnostics()}>
+            <PatientAuthErrorText>{children}</PatientAuthErrorText>
+          </FeedbackProvider>
         </NextIntlClientProvider>
       </body>
     </html>

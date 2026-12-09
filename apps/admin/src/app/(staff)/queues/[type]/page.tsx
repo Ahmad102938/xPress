@@ -3,13 +3,14 @@ import { notFound } from "next/navigation";
 import { Hourglass, Search } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { partnerTypeFromSlug } from "@acurexpress/core";
-import { cn } from "@acurexpress/ui";
+import { cn, FieldError, InlineAlert } from "@acurexpress/ui";
 import { PageHeader } from "@/components/page-header";
 import { StaffShell } from "@/components/staff-shell";
 import { requireStaff } from "@/features/gate/require-staff";
 import { parseSearch, parseView, queuePage, queueSummary } from "@/features/review/data";
 import { QueueList } from "@/features/review/components/queue-list";
 import { QueueTabs } from "@/features/review/components/queue-tabs";
+import { ShopsTabs, showsShopsTabs } from "@/features/shops/components/shops-tabs";
 import { waitingAge } from "@/lib/age";
 import { card, field, secondaryButton, textLink } from "@/lib/ui";
 
@@ -55,7 +56,12 @@ export default async function QueuePage({ params, searchParams }: PageProps<"/qu
           </p>
         }
       />
-      <div className="mt-6">
+      {showsShopsTabs(slug) && (
+        <div className="mt-6">
+          <ShopsTabs current="applications" />
+        </div>
+      )}
+      <div className={showsShopsTabs(slug) ? "mt-4" : "mt-6"}>
         <QueueTabs slug={slug} view={view} q={search.q} summary={summary} />
       </div>
       <form
@@ -91,15 +97,13 @@ export default async function QueuePage({ params, searchParams }: PageProps<"/qu
           </a>
         )}
         {search.tooShort && (
-          <p id="queue-search-hint" role="alert" className="w-full text-sm text-error">
+          <FieldError id="queue-search-hint" className="w-full">
             {t("queue.searchHint")}
-          </p>
+          </FieldError>
         )}
       </form>
       {"error" in page ? (
-        <p role="alert" className="mt-4 text-error">
-          {t(`errors.${page.error}`)}
-        </p>
+        <InlineAlert className="mt-4">{t(`errors.${page.error}`)}</InlineAlert>
       ) : (
         <QueueList
           key={`${view}:${search.q ?? ""}`}

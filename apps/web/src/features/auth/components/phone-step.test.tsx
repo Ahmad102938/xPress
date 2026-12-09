@@ -42,7 +42,9 @@ describe("PhoneStep", () => {
 
   it("shows a server error and disables the button while sending", () => {
     renderWithIntl(<PhoneStep onSubmit={() => {}} pending error="rate_limited" />);
-    expect(screen.getByRole("alert")).toHaveTextContent("Too many requests.");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Too many codes were sent to this email or number",
+    );
     expect(screen.getByRole("button", { name: /Sending code/ })).toBeDisabled();
   });
 

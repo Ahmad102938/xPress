@@ -14,6 +14,12 @@ const PARTNER_EVENTS = [
   "partner.submit",
   "partner.withdraw",
   "partner.gate",
+  // P1 shop records (docs/specs/shop-partner-p1.md §14.4).
+  "partner.shop_save",
+  "partner.shop_change",
+  "partner.shop_submit",
+  "partner.shop_file",
+  "partner.notifications_read",
 ] as const;
 
 const logger = createLogger({

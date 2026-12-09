@@ -129,14 +129,14 @@ isOneToOne: false
                   ]
                 },"partner_documents": {
                   Row: {
-                    "application_id": string,"created_at": string,"declared_mime": string,"declared_size": number,"deleted_at": string | null,"doc_type": string,"id": string,"owner_user_id": string,"pending_expires_at": string,"review_state": Database["public"]['Enums']["partner_document_state"],"size_bytes": number | null,"storage_path": string,"updated_at": string,"uploaded_at": string | null
+                    "application_id": string,"created_at": string,"declared_mime": string,"declared_size": number,"deleted_at": string | null,"doc_type": string,"id": string,"owner_user_id": string,"pending_expires_at": string,"review_state": Database["public"]['Enums']["partner_document_state"],"size_bytes": number | null,"storage_path": string,"updated_at": string,"uploaded_at": string | null,"verified_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "application_id": string,"created_at"?: string,"declared_mime": string,"declared_size": number,"deleted_at"?: string | null,"doc_type": string,"id"?: string,"owner_user_id": string,"pending_expires_at": string,"review_state"?: Database["public"]['Enums']["partner_document_state"],"size_bytes"?: number | null,"storage_path": string,"updated_at"?: string,"uploaded_at"?: string | null
+                    "application_id": string,"created_at"?: string,"declared_mime": string,"declared_size": number,"deleted_at"?: string | null,"doc_type": string,"id"?: string,"owner_user_id": string,"pending_expires_at": string,"review_state"?: Database["public"]['Enums']["partner_document_state"],"size_bytes"?: number | null,"storage_path": string,"updated_at"?: string,"uploaded_at"?: string | null,"verified_at"?: string | null
                   }
                   Update: {
-                    "application_id"?: string,"created_at"?: string,"declared_mime"?: string,"declared_size"?: number,"deleted_at"?: string | null,"doc_type"?: string,"id"?: string,"owner_user_id"?: string,"pending_expires_at"?: string,"review_state"?: Database["public"]['Enums']["partner_document_state"],"size_bytes"?: number | null,"storage_path"?: string,"updated_at"?: string,"uploaded_at"?: string | null
+                    "application_id"?: string,"created_at"?: string,"declared_mime"?: string,"declared_size"?: number,"deleted_at"?: string | null,"doc_type"?: string,"id"?: string,"owner_user_id"?: string,"pending_expires_at"?: string,"review_state"?: Database["public"]['Enums']["partner_document_state"],"size_bytes"?: number | null,"storage_path"?: string,"updated_at"?: string,"uploaded_at"?: string | null,"verified_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -144,6 +144,46 @@ isOneToOne: false
       columns: ["application_id"]
 isOneToOne: false
       referencedRelation: "partner_applications"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"partner_notifications": {
+                  Row: {
+                    "created_at": string,"id": string,"kind": Database["public"]['Enums']["partner_notification_kind"],"params": NonNullable<Json>,"partner_id": string,"read_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"kind": Database["public"]['Enums']["partner_notification_kind"],"params"?: NonNullable<Json>,"partner_id": string,"read_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["partner_notification_kind"],"params"?: NonNullable<Json>,"partner_id"?: string,"read_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "partner_notifications_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"partner_record_events": {
+                  Row: {
+                    "actor_id": string | null,"created_at": string,"from_state": Database["public"]['Enums']["partner_profile_state"] | null,"id": string,"kind": string,"partner_id": string,"reason": string | null,"to_state": Database["public"]['Enums']["partner_profile_state"] | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"created_at"?: string,"from_state"?: Database["public"]['Enums']["partner_profile_state"] | null,"id"?: string,"kind": string,"partner_id": string,"reason"?: string | null,"to_state"?: Database["public"]['Enums']["partner_profile_state"] | null
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"created_at"?: string,"from_state"?: Database["public"]['Enums']["partner_profile_state"] | null,"id"?: string,"kind"?: string,"partner_id"?: string,"reason"?: string | null,"to_state"?: Database["public"]['Enums']["partner_profile_state"] | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "partner_record_events_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
       referencedColumns: ["id"]
     }
                   ]
@@ -190,6 +230,26 @@ isOneToOne: false
       columns: ["decision_id"]
 isOneToOne: false
       referencedRelation: "partner_decisions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"partners": {
+                  Row: {
+                    "application_id": string,"created_at": string,"escalated_at": string | null,"escalated_by": string | null,"id": string,"last_verified_at": string | null,"owner_user_id": string,"partner_type": Database["public"]['Enums']["partner_type"],"profile_state": Database["public"]['Enums']["partner_profile_state"],"reference": string,"state_before_pause": Database["public"]['Enums']["partner_profile_state"] | null,"state_changed_at": string,"state_reason": string | null,"submitted_at": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "application_id": string,"created_at"?: string,"escalated_at"?: string | null,"escalated_by"?: string | null,"id"?: string,"last_verified_at"?: string | null,"owner_user_id": string,"partner_type": Database["public"]['Enums']["partner_type"],"profile_state"?: Database["public"]['Enums']["partner_profile_state"],"reference": string,"state_before_pause"?: Database["public"]['Enums']["partner_profile_state"] | null,"state_changed_at"?: string,"state_reason"?: string | null,"submitted_at"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "application_id"?: string,"created_at"?: string,"escalated_at"?: string | null,"escalated_by"?: string | null,"id"?: string,"last_verified_at"?: string | null,"owner_user_id"?: string,"partner_type"?: Database["public"]['Enums']["partner_type"],"profile_state"?: Database["public"]['Enums']["partner_profile_state"],"reference"?: string,"state_before_pause"?: Database["public"]['Enums']["partner_profile_state"] | null,"state_changed_at"?: string,"state_reason"?: string | null,"submitted_at"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "partners_application_id_fkey"
+      columns: ["application_id"]
+isOneToOne: true
+      referencedRelation: "partner_applications"
       referencedColumns: ["id"]
     }
                   ]
@@ -274,6 +334,196 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"shop_change_requests": {
+                  Row: {
+                    "created_at": string,"created_by": string,"decided_at": string | null,"decided_by": string | null,"decision_reason": string | null,"escalated_at": string | null,"escalated_by": string | null,"escalation_reason": string | null,"file_id": string | null,"id": string,"kind": Database["public"]['Enums']["shop_change_kind"],"owner_reason": string,"partner_id": string,"previous": Json | null,"proposed": NonNullable<Json>,"status": Database["public"]['Enums']["shop_change_status"],"updated_at": string,"withdrawn_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_reason"?: string | null,"escalated_at"?: string | null,"escalated_by"?: string | null,"escalation_reason"?: string | null,"file_id"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["shop_change_kind"],"owner_reason": string,"partner_id": string,"previous"?: Json | null,"proposed": NonNullable<Json>,"status"?: Database["public"]['Enums']["shop_change_status"],"updated_at"?: string,"withdrawn_at"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_reason"?: string | null,"escalated_at"?: string | null,"escalated_by"?: string | null,"escalation_reason"?: string | null,"file_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["shop_change_kind"],"owner_reason"?: string,"partner_id"?: string,"previous"?: Json | null,"proposed"?: NonNullable<Json>,"status"?: Database["public"]['Enums']["shop_change_status"],"updated_at"?: string,"withdrawn_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shop_change_requests_file_id_fkey"
+      columns: ["file_id"]
+isOneToOne: false
+      referencedRelation: "shop_files"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shop_change_requests_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"shop_files": {
+                  Row: {
+                    "created_at": string,"declared_mime": string,"declared_size": number,"deleted_at": string | null,"id": string,"object_version": string | null,"owner_user_id": string,"partner_id": string,"pending_expires_at": string,"purpose": Database["public"]['Enums']["shop_file_purpose"],"size_bytes": number | null,"source_document_id": string | null,"state": Database["public"]['Enums']["partner_document_state"],"storage_path": string,"updated_at": string,"uploaded_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"declared_mime": string,"declared_size": number,"deleted_at"?: string | null,"id"?: string,"object_version"?: string | null,"owner_user_id": string,"partner_id": string,"pending_expires_at": string,"purpose": Database["public"]['Enums']["shop_file_purpose"],"size_bytes"?: number | null,"source_document_id"?: string | null,"state"?: Database["public"]['Enums']["partner_document_state"],"storage_path": string,"updated_at"?: string,"uploaded_at"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"declared_mime"?: string,"declared_size"?: number,"deleted_at"?: string | null,"id"?: string,"object_version"?: string | null,"owner_user_id"?: string,"partner_id"?: string,"pending_expires_at"?: string,"purpose"?: Database["public"]['Enums']["shop_file_purpose"],"size_bytes"?: number | null,"source_document_id"?: string | null,"state"?: Database["public"]['Enums']["partner_document_state"],"storage_path"?: string,"updated_at"?: string,"uploaded_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shop_files_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shop_files_source_document_id_fkey"
+      columns: ["source_document_id"]
+isOneToOne: false
+      referencedRelation: "partner_documents"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"shop_hours_versions": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"id": string,"partner_id": string,"week": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"partner_id": string,"week": NonNullable<Json>
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"partner_id"?: string,"week"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shop_hours_versions_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"shop_licences": {
+                  Row: {
+                    "created_at": string,"current_file_id": string | null,"expires_on": string | null,"id": string,"issued_on": string | null,"issuing_authority": string | null,"kind": Database["public"]['Enums']["shop_licence_kind"],"last_verified_at": string | null,"number": string | null,"partner_id": string,"rejected_at": string | null,"rejection_reason": string | null,"source_document_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"current_file_id"?: string | null,"expires_on"?: string | null,"id"?: string,"issued_on"?: string | null,"issuing_authority"?: string | null,"kind": Database["public"]['Enums']["shop_licence_kind"],"last_verified_at"?: string | null,"number"?: string | null,"partner_id": string,"rejected_at"?: string | null,"rejection_reason"?: string | null,"source_document_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"current_file_id"?: string | null,"expires_on"?: string | null,"id"?: string,"issued_on"?: string | null,"issuing_authority"?: string | null,"kind"?: Database["public"]['Enums']["shop_licence_kind"],"last_verified_at"?: string | null,"number"?: string | null,"partner_id"?: string,"rejected_at"?: string | null,"rejection_reason"?: string | null,"source_document_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shop_licences_current_file_id_fkey"
+      columns: ["current_file_id"]
+isOneToOne: false
+      referencedRelation: "shop_files"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shop_licences_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shop_licences_source_document_id_fkey"
+      columns: ["source_document_id"]
+isOneToOne: false
+      referencedRelation: "partner_documents"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"shop_profiles": {
+                  Row: {
+                    "address_line1": string,"address_line2": string | null,"alternate_phone": string | null,"business_email": string | null,"city": string,"created_at": string,"description": string | null,"display_name": string,"landmark": string | null,"logo_file_id": string | null,"partner_id": string,"pincode": string,"primary_phone": string,"state_code": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address_line1": string,"address_line2"?: string | null,"alternate_phone"?: string | null,"business_email"?: string | null,"city": string,"created_at"?: string,"description"?: string | null,"display_name": string,"landmark"?: string | null,"logo_file_id"?: string | null,"partner_id": string,"pincode": string,"primary_phone": string,"state_code": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "address_line1"?: string,"address_line2"?: string | null,"alternate_phone"?: string | null,"business_email"?: string | null,"city"?: string,"created_at"?: string,"description"?: string | null,"display_name"?: string,"landmark"?: string | null,"logo_file_id"?: string | null,"partner_id"?: string,"pincode"?: string,"primary_phone"?: string,"state_code"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shop_profiles_logo_file_id_fkey"
+      columns: ["logo_file_id"]
+isOneToOne: false
+      referencedRelation: "shop_files"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shop_profiles_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: true
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"shop_special_days": {
+                  Row: {
+                    "closed": boolean,"created_at": string,"created_by": string | null,"id": string,"intervals": NonNullable<Json>,"label": string,"on_date": string,"partner_id": string,"removed_at": string | null,"removed_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed": boolean,"created_at"?: string,"created_by"?: string | null,"id"?: string,"intervals"?: NonNullable<Json>,"label": string,"on_date": string,"partner_id": string,"removed_at"?: string | null,"removed_by"?: string | null
+                  }
+                  Update: {
+                    "closed"?: boolean,"created_at"?: string,"created_by"?: string | null,"id"?: string,"intervals"?: NonNullable<Json>,"label"?: string,"on_date"?: string,"partner_id"?: string,"removed_at"?: string | null,"removed_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shop_special_days_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"shop_temporary_closures": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"ended_at": string | null,"ended_by": string | null,"ends_on": string | null,"id": string,"note": string | null,"partner_id": string,"starts_on": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"ended_at"?: string | null,"ended_by"?: string | null,"ends_on"?: string | null,"id"?: string,"note"?: string | null,"partner_id": string,"starts_on": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"ended_at"?: string | null,"ended_by"?: string | null,"ends_on"?: string | null,"id"?: string,"note"?: string | null,"partner_id"?: string,"starts_on"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shop_temporary_closures_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"staff_alert_marks": {
+                  Row: {
+                    "seen_at": string,"staff_user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "seen_at": string,"staff_user_id": string
+                  }
+                  Update: {
+                    "seen_at"?: string,"staff_user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "staff_alert_marks_staff_user_id_fkey"
+      columns: ["staff_user_id"]
+isOneToOne: true
+      referencedRelation: "staff_members"
+      referencedColumns: ["user_id"]
+    }
                   ]
                 },"staff_invitation_roles": {
                   Row: {
@@ -461,15 +711,46 @@ isOneToOne: false
 "admin_add_partner_note":
 { Args: { "p_body": string,"p_id": string }; Returns: string
                            },
+"admin_application_documents":
+{ Args: { "p_application": string }; Returns: {
+              "doc_type": string,"document_id": string,"needs_replacement": boolean,"verified": boolean
+            }[]
+                           },
 "admin_audit_page":
 { Args: { "p_action"?: string,"p_actor"?: string,"p_before_at"?: string,"p_before_id"?: string,"p_from"?: string,"p_limit"?: number,"p_to"?: string }; Returns: {
               "action": string,"actor_id": string,"created_at": string,"id": string,"metadata": Json,"subject_id": string,"subject_type": string
             }[]
                            },
+"admin_change_requests":
+{ Args: { "p_after"?: Json,"p_kind"?: Database["public"]['Enums']["shop_change_kind"],"p_limit"?: number,"p_status"?: string }; Returns: Json
+                           },
+"admin_decide_shop_change":
+{ Args: { "p_decision": string,"p_id": string,"p_reason": string }; Returns: undefined
+                           },
+"admin_decide_shop_profile":
+{ Args: { "p_decision": string,"p_partner": string,"p_reason": string }; Returns: undefined
+                           },
+"admin_documents_gate_on":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"admin_escalate_shop_change":
+{ Args: { "p_id": string,"p_reason": string }; Returns: undefined
+                           },
+"admin_escalate_shop_profile":
+{ Args: { "p_partner": string,"p_reason": string }; Returns: undefined
+                           },
 "admin_open_partner_document":
 { Args: { "p_id": string }; Returns: {
               "declared_mime": string,"storage_path": string
             }[]
+                           },
+"admin_open_shop_file":
+{ Args: { "p_file": string }; Returns: {
+              "declared_mime": string,"storage_path": string
+            }[]
+                           },
+"admin_partner_applicant":
+{ Args: { "p_id": string }; Returns: Json
                            },
 "admin_partner_application":
 { Args: { "p_id": string }; Returns: Json
@@ -489,6 +770,15 @@ isOneToOne: false
               "count": number,"oldest_submitted_at": string,"partner_type": Database["public"]['Enums']["partner_type"],"status": Database["public"]['Enums']["partner_application_status"]
             }[]
                            },
+"admin_record_shop_reverification":
+{ Args: { "p_partner": string,"p_reason": string }; Returns: undefined
+                           },
+"admin_reject_partner_documents":
+{ Args: { "p_application": string,"p_items": Json }; Returns: undefined
+                           },
+"admin_reject_shop_licence":
+{ Args: { "p_kind": Database["public"]['Enums']["shop_licence_kind"],"p_partner": string,"p_reason": string }; Returns: undefined
+                           },
 "admin_reveal_partner_tax_ids":
 { Args: { "p_id": string }; Returns: {
               "gstin": string,"pan": string
@@ -496,6 +786,26 @@ isOneToOne: false
                            },
 "admin_role_catalog":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_send_back_shop_change":
+{ Args: { "p_id": string,"p_reason": string }; Returns: undefined
+                           },
+"admin_send_back_shop_profile":
+{ Args: { "p_partner": string,"p_reason": string }; Returns: undefined
+                           },
+"admin_shop_counts":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "item_count": number,"oldest_at": string,"view_name": string
+            }[]
+                           },
+"admin_shop_get":
+{ Args: { "p_partner": string }; Returns: Json
+                           },
+"admin_shop_history":
+{ Args: { "p_before"?: Json,"p_limit"?: number,"p_partner": string }; Returns: Json
+                           },
+"admin_shop_list":
+{ Args: { "p_after"?: Json,"p_limit"?: number,"p_search"?: string,"p_view"?: string }; Returns: Json
                            },
 "admin_staff_get":
 { Args: { "p_user_id": string }; Returns: {
@@ -511,6 +821,12 @@ isOneToOne: false
 { Args: { "p_search"?: string,"p_status"?: Database["public"]['Enums']["staff_status"] }; Returns: {
               "created_at": string,"display_name": string,"last_sign_in_at": string,"login_email": string,"roles": Json,"status": Database["public"]['Enums']["staff_status"],"truncated": boolean,"user_id": string
             }[]
+                           },
+"admin_verify_partner_document":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"admin_verify_shop_licence":
+{ Args: { "p_kind": Database["public"]['Enums']["shop_licence_kind"],"p_partner": string }; Returns: undefined
                            },
 "archive_dependent":
 { Args: { "p_profile_id": string }; Returns: undefined
@@ -554,10 +870,19 @@ isOneToOne: false
 "discard_partner_document":
 { Args: { "p_id": string,"p_reason"?: string }; Returns: undefined
                            },
+"discard_shop_file":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"end_shop_closure":
+{ Args: { "p_partner": string }; Returns: undefined
+                           },
 "ensure_self_profile":
 { Args: { "p_account": string }; Returns: undefined
                            },
 "finalize_partner_document":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"finalize_shop_file":
 { Args: { "p_id": string }; Returns: undefined
                            },
 "finish_partner_signup":
@@ -593,14 +918,55 @@ isOneToOne: false
 "is_iso_date":
 { Args: { "p_value": string }; Returns: boolean
                            },
+"is_partner_member":
+{ Args: { "p_partner": string,"p_role": string }; Returns: boolean
+                           },
 "ist_today":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"mark_partner_notifications_read":
+{ Args: { "p_ids"?: (string)[],"p_partner": string }; Returns: undefined
+                           },
+"mark_staff_alerts_seen":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "my_auth_state":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"my_partner_notifications":
+{ Args: { "p_partner": string }; Returns: {
+              "created_at": string,"id": string,"kind": string,"params": Json,"read_at": string
+            }[]
+                           },
 "my_partner_state":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_partner_workspaces":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "application_id": string,"display_name": string,"effective_state": Database["public"]['Enums']["partner_effective_state"],"partner_type": Database["public"]['Enums']["partner_type"],"reference": string,"workspace_id": string
+            }[]
+                           },
+"my_shop_dashboard":
+{ Args: { "p_partner": string }; Returns: Json
+                           },
+"my_shop_hours":
+{ Args: { "p_partner": string }; Returns: Json
+                           },
+"my_shop_profile":
+{ Args: { "p_partner": string }; Returns: Json
+                           },
+"my_shop_shell":
+{ Args: { "p_partner": string }; Returns: Json
+                           },
+"my_staff_alert_counts":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "new_count": number,"open_count": number
+            }[]
+                           },
+"my_staff_alerts":
+{ Args: { "p_limit"?: number }; Returns: {
+              "change_kind": Database["public"]['Enums']["shop_change_kind"],"is_new": boolean,"kind": string,"partner_id": string,"ref_id": string,"reference": string,"shop_name": string,"since": string
+            }[]
                            },
 "my_staff_state":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -611,12 +977,59 @@ isOneToOne: false
 "partner_allowed_transitions":
 { Args: { "p_status": Database["public"]['Enums']["partner_application_status"] }; Returns: (Database["public"]['Enums']["partner_application_status"])[]
                            },
+"partner_backfill_shop_records":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"partner_create_shop_record":
+{ Args: { "p_application": string,"p_via": string }; Returns: string
+                           },
 "partner_doc_type_mimes":
 { Args: { "p_doc_type": string,"p_type": Database["public"]['Enums']["partner_type"] }; Returns: (string)[]
                            },
 "partner_document_readable":
 { Args: { "p_name": string }; Returns: boolean
                            },
+"partner_document_reviewable":
+{ Args: { "p_action": string,"p_application": string }; Returns: {
+              "address_line1": string | null,
+"address_line2": string | null,
+"audit_flushed_at": string,
+"audit_pending_fields": (string)[],
+"business_email": string | null,
+"business_mobile": string | null,
+"business_name": string | null,
+"city": string | null,
+"contact_designation": string | null,
+"contact_name": string | null,
+"created_at": string,
+"decision_reason": string | null,
+"description": string | null,
+"gstin": string | null,
+"gstin_last4": string | null,
+"id": string,
+"landmark": string | null,
+"owner_user_id": string,
+"pan": string | null,
+"pan_last4": string | null,
+"partner_type": Database["public"]['Enums']["partner_type"],
+"pincode": string | null,
+"requested_capabilities": (string)[],
+"review_round": number,
+"reviewed_at": string | null,
+"reviewed_by": string | null,
+"state_code": string | null,
+"status": Database["public"]['Enums']["partner_application_status"],
+"submitted_at": string | null,
+"type_details": NonNullable<Json>,
+"updated_at": string,
+"website": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "partner_applications"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "partner_document_staff_readable":
 { Args: { "p_name": string }; Returns: boolean
                            },
@@ -626,11 +1039,47 @@ isOneToOne: false
 "partner_documents_missing":
 { Args: { "p_application_id": string }; Returns: (string)[]
                            },
+"partner_effective_state":
+{ Args: { "p_partner": string }; Returns: Database["public"]['Enums']["partner_effective_state"]
+                           },
 "partner_flush_section_audit":
 { Args: { "p_application_id": string }; Returns: undefined
                            },
+"partner_insert_with_reference":
+{ Args: { "p_application": string,"p_owner": string,"p_type": Database["public"]['Enums']["partner_type"] }; Returns: string
+                           },
+"partner_lock":
+{ Args: { "p_partner": string }; Returns: {
+              "application_id": string,
+"created_at": string,
+"escalated_at": string | null,
+"escalated_by": string | null,
+"id": string,
+"last_verified_at": string | null,
+"owner_user_id": string,
+"partner_type": Database["public"]['Enums']["partner_type"],
+"profile_state": Database["public"]['Enums']["partner_profile_state"],
+"reference": string,
+"state_before_pause": Database["public"]['Enums']["partner_profile_state"] | null,
+"state_changed_at": string,
+"state_reason": string | null,
+"submitted_at": string | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "partners"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "partner_missing_sections":
 { Args: { "p_application_id": string }; Returns: (string)[]
+                           },
+"partner_new_reference":
+{ Args: { "p_type": Database["public"]['Enums']["partner_type"] }; Returns: string
+                           },
+"partner_notify":
+{ Args: { "p_kind": Database["public"]['Enums']["partner_notification_kind"],"p_params"?: Json,"p_partner": string }; Returns: undefined
                            },
 "partner_onboarding_open":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -646,6 +1095,9 @@ isOneToOne: false
                            },
 "partner_type_details_ok":
 { Args: { "p_details": Json,"p_strict": boolean,"p_type": Database["public"]['Enums']["partner_type"] }; Returns: boolean
+                           },
+"partner_verified_on":
+{ Args: { "p_partner": string }; Returns: string
                            },
 "raise_profile_error":
 { Args: { "p_key": string }; Returns: undefined
@@ -671,8 +1123,14 @@ isOneToOne: false
 "register_staff_session":
 { Args: { "p_previous_session_id"?: string,"p_session_id": string,"p_user_id": string }; Returns: string
                            },
+"remove_shop_special_day":
+{ Args: { "p_id": string,"p_partner": string }; Returns: undefined
+                           },
 "request_account_deletion":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"request_shop_change":
+{ Args: { "p_file": string,"p_kind": Database["public"]['Enums']["shop_change_kind"],"p_partner": string,"p_proposed": Json,"p_reason": string }; Returns: string
                            },
 "restore_dependent":
 { Args: { "p_profile_id": string }; Returns: undefined
@@ -686,6 +1144,12 @@ isOneToOne: false
 "revoke_staff_role":
 { Args: { "p_reason": string,"p_role_key": string,"p_user_id": string }; Returns: undefined
                            },
+"save_shop_hours":
+{ Args: { "p_closure": Json,"p_partner": string,"p_week": Json }; Returns: undefined
+                           },
+"save_shop_special_day":
+{ Args: { "p_closed": boolean,"p_date": string,"p_id": string,"p_intervals": Json,"p_label": string,"p_partner": string }; Returns: string
+                           },
 "self_profile_id":
 { Args: { "p_account": string }; Returns: string
                            },
@@ -694,6 +1158,253 @@ isOneToOne: false
                            },
 "set_default_address":
 { Args: { "p_address_id": string }; Returns: undefined
+                           },
+"set_shop_closure":
+{ Args: { "p_ends_on": string,"p_note": string,"p_partner": string,"p_starts_on": string }; Returns: undefined
+                           },
+"shop_apply_change":
+{ Args: { "p_request": string }; Returns: undefined
+                           },
+"shop_audit":
+{ Args: { "p_action": string,"p_metadata"?: Json,"p_partner": string }; Returns: undefined
+                           },
+"shop_change_current":
+{ Args: { "p_kind": Database["public"]['Enums']["shop_change_kind"],"p_partner": string }; Returns: Json
+                           },
+"shop_change_normalise":
+{ Args: { "p_kind": Database["public"]['Enums']["shop_change_kind"],"p_partner": string,"p_proposed": Json }; Returns: Json
+                           },
+"shop_changes_json":
+{ Args: { "p_partner": string }; Returns: Json
+                           },
+"shop_checklist":
+{ Args: { "p_partner": string }; Returns: Json
+                           },
+"shop_checklist_missing":
+{ Args: { "p_partner": string }; Returns: (string)[]
+                           },
+"shop_closure_set_internal":
+{ Args: { "p_ends_on": string,"p_note": string,"p_partner": string,"p_starts_on": string }; Returns: string
+                           },
+"shop_current_closure":
+{ Args: { "p_partner": string }; Returns: {
+              "created_at": string,
+"created_by": string | null,
+"ended_at": string | null,
+"ended_by": string | null,
+"ends_on": string | null,
+"id": string,
+"note": string | null,
+"partner_id": string,
+"starts_on": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "shop_temporary_closures"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"shop_current_week":
+{ Args: { "p_partner": string }; Returns: Json
+                           },
+"shop_date_ist":
+{ Args: { "p_at": string }; Returns: string
+                           },
+"shop_day_intervals":
+{ Args: { "p_day": string,"p_partner": string }; Returns: {
+              "intervals": Json,"source": string
+            }[]
+                           },
+"shop_escalation_reason":
+{ Args: { "p_reason": string }; Returns: string
+                           },
+"shop_file_intact":
+{ Args: { "p_file": string }; Returns: boolean
+                           },
+"shop_file_partner":
+{ Args: { "p_file": string }; Returns: string
+                           },
+"shop_file_readable":
+{ Args: { "p_name": string }; Returns: boolean
+                           },
+"shop_file_staff_readable":
+{ Args: { "p_name": string }; Returns: boolean
+                           },
+"shop_file_upload_allowed":
+{ Args: { "p_name": string }; Returns: boolean
+                           },
+"shop_hours_json":
+{ Args: { "p_partner": string }; Returns: Json
+                           },
+"shop_intervals_ok":
+{ Args: { "p_intervals": Json,"p_max": number }; Returns: boolean
+                           },
+"shop_is_senior":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"shop_latest_document":
+{ Args: { "p_application": string,"p_doc_type": string }; Returns: {
+              "application_id": string,
+"created_at": string,
+"declared_mime": string,
+"declared_size": number,
+"deleted_at": string | null,
+"doc_type": string,
+"id": string,
+"owner_user_id": string,
+"pending_expires_at": string,
+"review_state": Database["public"]['Enums']["partner_document_state"],
+"size_bytes": number | null,
+"storage_path": string,
+"updated_at": string,
+"uploaded_at": string | null,
+"verified_at": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "partner_documents"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"shop_licence_decidable":
+{ Args: { "p_kind": Database["public"]['Enums']["shop_licence_kind"],"p_partner": string,"p_reason": string,"p_reject": boolean }; Returns: string
+                           },
+"shop_licence_due_item":
+{ Args: { "p_partner": string }; Returns: Json
+                           },
+"shop_licence_status":
+{ Args: { "p_expires_on": string }; Returns: string
+                           },
+"shop_licence_value_error":
+{ Args: { "p_authority": string,"p_expires_on": string,"p_issued_on": string,"p_kind": Database["public"]['Enums']["shop_licence_kind"],"p_number": string }; Returns: string
+                           },
+"shop_licences_json":
+{ Args: { "p_partner": string }; Returns: Json
+                           },
+"shop_licences_staff_json":
+{ Args: { "p_partner": string }; Returns: Json
+                           },
+"shop_like_prefix":
+{ Args: { "p_text": string }; Returns: string
+                           },
+"shop_norm":
+{ Args: { "p_value": string }; Returns: string
+                           },
+"shop_open_state":
+{ Args: { "p_at": string,"p_partner": string }; Returns: {
+              "is_open": boolean,"source": string
+            }[]
+                           },
+"shop_optional_reason":
+{ Args: { "p_reason": string }; Returns: string
+                           },
+"shop_owner_access":
+{ Args: { "p_partner": string }; Returns: {
+              "application_id": string,
+"created_at": string,
+"escalated_at": string | null,
+"escalated_by": string | null,
+"id": string,
+"last_verified_at": string | null,
+"owner_user_id": string,
+"partner_type": Database["public"]['Enums']["partner_type"],
+"profile_state": Database["public"]['Enums']["partner_profile_state"],
+"reference": string,
+"state_before_pause": Database["public"]['Enums']["partner_profile_state"] | null,
+"state_changed_at": string,
+"state_reason": string | null,
+"submitted_at": string | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "partners"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"shop_owner_lock":
+{ Args: { "p_partner": string }; Returns: {
+              "application_id": string,
+"created_at": string,
+"escalated_at": string | null,
+"escalated_by": string | null,
+"id": string,
+"last_verified_at": string | null,
+"owner_user_id": string,
+"partner_type": Database["public"]['Enums']["partner_type"],
+"profile_state": Database["public"]['Enums']["partner_profile_state"],
+"reference": string,
+"state_before_pause": Database["public"]['Enums']["partner_profile_state"] | null,
+"state_changed_at": string,
+"state_reason": string | null,
+"submitted_at": string | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "partners"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"shop_owner_write_actions":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"shop_owner_write_cap":
+{ Args: { "p_partner": string }; Returns: undefined
+                           },
+"shop_parse_date":
+{ Args: { "p_field": string,"p_value": Json }; Returns: string
+                           },
+"shop_profile_json":
+{ Args: { "p_partner": string }; Returns: Json
+                           },
+"shop_profile_value_error":
+{ Args: { "p_address_line1": string,"p_address_line2": string,"p_alternate_phone": string,"p_business_email": string,"p_city": string,"p_description": string,"p_display_name": string,"p_landmark": string,"p_pincode": string,"p_primary_phone": string,"p_state_code": string }; Returns: string
+                           },
+"shop_required_reason":
+{ Args: { "p_reason": string }; Returns: string
+                           },
+"shop_senior_available":
+{ Args: { "p_except": string,"p_partner": string }; Returns: boolean
+                           },
+"shop_setting":
+{ Args: { "p_default": number,"p_key": string }; Returns: number
+                           },
+"shop_staff_decisions_cap":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"shop_staff_name":
+{ Args: { "p_actor": string,"p_owner": string }; Returns: Json
+                           },
+"shop_staff_record":
+{ Args: { "p_partner": string,"p_verb": string }; Returns: {
+              "application_id": string,
+"created_at": string,
+"escalated_at": string | null,
+"escalated_by": string | null,
+"id": string,
+"last_verified_at": string | null,
+"owner_user_id": string,
+"partner_type": Database["public"]['Enums']["partner_type"],
+"profile_state": Database["public"]['Enums']["partner_profile_state"],
+"reference": string,
+"state_before_pause": Database["public"]['Enums']["partner_profile_state"] | null,
+"state_changed_at": string,
+"state_reason": string | null,
+"submitted_at": string | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "partners"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"shop_time_ok":
+{ Args: { "p_is_close": boolean,"p_value": string }; Returns: boolean
+                           },
+"shop_week_ok":
+{ Args: { "p_max": number,"p_week": Json }; Returns: boolean
                            },
 "staff_action_cap":
 { Args: { "p_actions": (string)[],"p_default": number,"p_setting": string }; Returns: undefined
@@ -746,11 +1457,17 @@ isOneToOne: false
 "start_partner_document":
 { Args: { "p_application": string,"p_doc_type": string,"p_mime": string,"p_size": number }; Returns: Json
                            },
+"start_shop_file":
+{ Args: { "p_mime": string,"p_partner": string,"p_purpose": Database["public"]['Enums']["shop_file_purpose"],"p_size": number }; Returns: Json
+                           },
 "step_up_needed":
 { Args: { "p_cleared": string,"p_last_seen_at": string,"p_session": string }; Returns: boolean
                            },
 "submit_partner_application":
 { Args: { "p_agreement_version": string,"p_id": string,"p_listing_version": string }; Returns: undefined
+                           },
+"submit_shop_profile":
+{ Args: { "p_partner": string }; Returns: undefined
                            },
 "touch_last_seen":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -761,6 +1478,9 @@ isOneToOne: false
 "update_patient_profile":
 { Args: { "p_adult_permission"?: boolean,"p_clear"?: (string)[],"p_consultation_language"?: string,"p_contact_phone"?: string,"p_date_of_birth"?: string,"p_full_name"?: string,"p_gender"?: Database["public"]['Enums']["profile_gender"],"p_profile_id": string }; Returns: undefined
                            },
+"update_shop_details":
+{ Args: { "p_alternate_phone": string,"p_business_email": string,"p_description": string,"p_partner": string }; Returns: undefined
+                           },
 "upsert_patient_address":
 { Args: { "p_address_id"?: string,"p_city": string,"p_clear"?: (string)[],"p_label": string,"p_landmark"?: string,"p_latitude"?: number,"p_line1": string,"p_line2"?: string,"p_longitude"?: number,"p_pincode": string,"p_profile_id": string,"p_state": string }; Returns: string
                            },
@@ -770,12 +1490,15 @@ isOneToOne: false
 "withdraw_partner_application":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"withdraw_shop_change":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "write_audit":
 { Args: { "p_action": string,"p_actor_id": string,"p_metadata"?: Json,"p_subject_id": string,"p_subject_type": string }; Returns: undefined
                            }
           }
           Enums: {
-            "app_role": "patient"|"clinic_admin"|"clinic_staff"|"doctor"|"pharmacy_staff"|"shop_partner"|"delivery_partner"|"support"|"admin"|"partner"|"partner_reviewer","consent_source": "phone"|"email"|"google"|"profile"|"partner_onboarding","consent_type": "terms_privacy"|"marketing"|"partner_agreement"|"partner_listing","partner_application_status": "draft"|"submitted"|"under_review"|"needs_changes"|"approved"|"rejected"|"suspended","partner_document_state": "pending_check"|"uploaded"|"needs_replacement","partner_review_target": "section"|"document","partner_type": "shop"|"clinic"|"independent_doctor","profile_access_role": "owner","profile_capability": "read"|"manage"|"book"|"view_records","profile_gender": "female"|"male"|"other"|"prefer_not_to_say","profile_relationship": "self"|"child"|"parent"|"spouse"|"sibling"|"grandparent"|"other","staff_status": "active"|"deactivated"
+            "app_role": "patient"|"clinic_admin"|"clinic_staff"|"doctor"|"pharmacy_staff"|"shop_partner"|"delivery_partner"|"support"|"admin"|"partner"|"partner_reviewer","consent_source": "phone"|"email"|"google"|"profile"|"partner_onboarding","consent_type": "terms_privacy"|"marketing"|"partner_agreement"|"partner_listing","partner_application_status": "draft"|"submitted"|"under_review"|"needs_changes"|"approved"|"rejected"|"suspended","partner_document_state": "pending_check"|"uploaded"|"needs_replacement","partner_effective_state": "draft"|"in_review"|"changes_requested"|"approved"|"paused"|"suspended","partner_notification_kind": "profile_approved"|"profile_changes_requested"|"profile_paused"|"profile_resumed"|"change_approved"|"change_rejected"|"change_escalated"|"profile_escalated"|"licence_verified"|"licence_rejected","partner_profile_state": "draft"|"in_review"|"changes_requested"|"approved"|"paused","partner_review_target": "section"|"document","partner_type": "shop"|"clinic"|"independent_doctor","profile_access_role": "owner","profile_capability": "read"|"manage"|"book"|"view_records","profile_gender": "female"|"male"|"other"|"prefer_not_to_say","profile_relationship": "self"|"child"|"parent"|"spouse"|"sibling"|"grandparent"|"other","shop_change_kind": "display_name"|"primary_phone"|"logo"|"address"|"drug_licence"|"shop_registration","shop_change_status": "pending"|"approved"|"rejected"|"withdrawn","shop_file_purpose": "logo"|"licence"|"address_proof","shop_licence_kind": "drug_licence"|"shop_registration","staff_status": "active"|"deactivated"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -895,7 +1618,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["patient", "clinic_admin", "clinic_staff", "doctor", "pharmacy_staff", "shop_partner", "delivery_partner", "support", "admin", "partner", "partner_reviewer"],"consent_source": ["phone", "email", "google", "profile", "partner_onboarding"],"consent_type": ["terms_privacy", "marketing", "partner_agreement", "partner_listing"],"partner_application_status": ["draft", "submitted", "under_review", "needs_changes", "approved", "rejected", "suspended"],"partner_document_state": ["pending_check", "uploaded", "needs_replacement"],"partner_review_target": ["section", "document"],"partner_type": ["shop", "clinic", "independent_doctor"],"profile_access_role": ["owner"],"profile_capability": ["read", "manage", "book", "view_records"],"profile_gender": ["female", "male", "other", "prefer_not_to_say"],"profile_relationship": ["self", "child", "parent", "spouse", "sibling", "grandparent", "other"],"staff_status": ["active", "deactivated"]
+            "app_role": ["patient", "clinic_admin", "clinic_staff", "doctor", "pharmacy_staff", "shop_partner", "delivery_partner", "support", "admin", "partner", "partner_reviewer"],"consent_source": ["phone", "email", "google", "profile", "partner_onboarding"],"consent_type": ["terms_privacy", "marketing", "partner_agreement", "partner_listing"],"partner_application_status": ["draft", "submitted", "under_review", "needs_changes", "approved", "rejected", "suspended"],"partner_document_state": ["pending_check", "uploaded", "needs_replacement"],"partner_effective_state": ["draft", "in_review", "changes_requested", "approved", "paused", "suspended"],"partner_notification_kind": ["profile_approved", "profile_changes_requested", "profile_paused", "profile_resumed", "change_approved", "change_rejected", "change_escalated", "profile_escalated", "licence_verified", "licence_rejected"],"partner_profile_state": ["draft", "in_review", "changes_requested", "approved", "paused"],"partner_review_target": ["section", "document"],"partner_type": ["shop", "clinic", "independent_doctor"],"profile_access_role": ["owner"],"profile_capability": ["read", "manage", "book", "view_records"],"profile_gender": ["female", "male", "other", "prefer_not_to_say"],"profile_relationship": ["self", "child", "parent", "spouse", "sibling", "grandparent", "other"],"shop_change_kind": ["display_name", "primary_phone", "logo", "address", "drug_licence", "shop_registration"],"shop_change_status": ["pending", "approved", "rejected", "withdrawn"],"shop_file_purpose": ["logo", "licence", "address_proof"],"shop_licence_kind": ["drug_licence", "shop_registration"],"staff_status": ["active", "deactivated"]
           }
         }
 } as const

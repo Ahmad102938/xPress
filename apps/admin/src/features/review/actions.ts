@@ -165,3 +165,54 @@ export async function decide(input: {
   okLog();
   return { ok: true, status: decision };
 }
+
+/** P3 §3.2: mark one live uploaded document verified (the database checks permission and state). */
+export async function verifyDocument(input: { documentId: string }): Promise<{ ok: true } | Fail> {
+  const documentId = String(input.documentId ?? "");
+  if (!UUID.test(documentId)) return fail("invalid_input");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_verify_partner_document", { p_id: documentId });
+  if (error) return fail(toReviewError(error));
+  okLog();
+  return { ok: true };
+}
+
+/**
+ * P3 §3.2 (V1, V5): reject one or more documents, each with a note for the partner. The database
+ * sends the application back at once (needs_changes) with one review item per document.
+ */
+export async function rejectDocuments(input: {
+  applicationId: string;
+  items: { documentId: string; note: string }[];
+}): Promise<{ ok: true } | Fail> {
+  const applicationId = String(input.applicationId ?? "");
+  const items = Array.isArray(input.items) ? input.items : [];
+  const ids = new Set(items.map((item) => item?.documentId));
+  if (
+    !UUID.test(applicationId) ||
+    items.length < 1 ||
+    items.length > 30 ||
+    ids.size !== items.length ||
+    items.some(
+      (item) =>
+        typeof item?.documentId !== "string" ||
+        !UUID.test(item.documentId) ||
+        typeof item.note !== "string" ||
+        item.note.trim().length < 1 ||
+        item.note.trim().length > LIMITS.itemNote,
+    )
+  ) {
+    return fail("invalid_input");
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_reject_partner_documents", {
+    p_application: applicationId,
+    p_items: items.map((item) => ({
+      document_id: item.documentId,
+      partner_note: item.note.trim(),
+    })),
+  });
+  if (error) return fail(toReviewError(error));
+  okLog();
+  return { ok: true };
+}

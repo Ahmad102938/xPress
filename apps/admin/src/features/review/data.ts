@@ -1,6 +1,11 @@
 import { createClient } from "@acurexpress/db/server";
 import type { Database } from "@acurexpress/db";
-import { parseApplicationDetail, type ApplicationDetail } from "./schema";
+import {
+  parseApplicant,
+  parseApplicationDetail,
+  type ApplicantAccount,
+  type ApplicationDetail,
+} from "./schema";
 import { toReviewError, type ReviewErrorKey } from "./errors";
 
 /**
@@ -70,4 +75,39 @@ export async function applicationDetail(id: string): Promise<ApplicationDetail |
   const parsed = parseApplicationDetail(data);
   if (!parsed) throw new Error("application_unparsable");
   return parsed;
+}
+
+/** The applicant account (§8.5a), or null when it cannot be loaded (the page still renders). */
+export async function applicantAccount(id: string): Promise<ApplicantAccount | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_partner_applicant", { p_id: id });
+  if (error) return null;
+  return parseApplicant(data);
+}
+
+/**
+ * P3 (docs/specs/partner-p3-document-verification.md §3.2-§3.3): which live documents are verified,
+ * and whether approval currently needs all of them. The database decides both; null when the
+ * functions are not available (the page then shows the A2 card without verification controls).
+ */
+export type DocumentChecks = {
+  gateOn: boolean;
+  byId: Record<string, { verified: boolean; needsReplacement: boolean }>;
+  unverified: string[];
+};
+
+export async function documentChecks(applicationId: string): Promise<DocumentChecks | null> {
+  const supabase = await createClient();
+  const [docs, gate] = await Promise.all([
+    supabase.rpc("admin_application_documents", { p_application: applicationId }),
+    supabase.rpc("admin_documents_gate_on"),
+  ]);
+  if (docs.error || gate.error) return null;
+  const byId: DocumentChecks["byId"] = {};
+  const unverified = new Set<string>();
+  for (const row of docs.data ?? []) {
+    byId[row.document_id] = { verified: row.verified, needsReplacement: row.needs_replacement };
+    if (!row.verified) unverified.add(row.doc_type);
+  }
+  return { gateOn: gate.data === true, byId, unverified: [...unverified].sort() };
 }

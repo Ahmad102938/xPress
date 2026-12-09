@@ -19,7 +19,14 @@ export {
   type SendCodeResult,
   type VerifyCodeResult,
 } from "./otp";
-export { clientIp, hmacSecret, limiterKey, siteBudgetKey, type LimitCheck } from "./rate-limit";
+export {
+  clientIp,
+  hmacSecret,
+  limiterKey,
+  siteBudgetKey,
+  siteLimiterKey,
+  type LimitCheck,
+} from "./rate-limit";
 export {
   RECENT_AUTH_DEFAULT_MINUTES,
   RECENT_COOKIE,

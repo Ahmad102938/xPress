@@ -47,5 +47,26 @@
       "sendEmail": "{email} पर कोड भेजें",
       "google": "Google से पुष्टि करें"
     }
+  },
+  "feedback": {
+    "region": "सूचनाएँ",
+    "dismiss": "हटाएँ",
+    "close": "बंद करें",
+    "details": "तकनीकी विवरण",
+    "devOnly": "केवल डेवलपर",
+    "copy": "विवरण कॉपी करें",
+    "copied": "कॉपी हो गया",
+    "fields": {
+      "code": "कोड",
+      "requestId": "अनुरोध ID",
+      "digest": "डाइजेस्ट",
+      "message": "संदेश"
+    },
+    "variants": {
+      "success": "सफल",
+      "error": "त्रुटि",
+      "warning": "चेतावनी",
+      "info": "जानकारी"
+    }
   }
 }

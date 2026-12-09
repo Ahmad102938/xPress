@@ -108,6 +108,7 @@ export async function verifyCode(input: {
   if (!parsed.success)
     return { ok: false, error: "invalid_input", issue: parsed.error.issues[0]?.message };
   const result = await verifySignInCode({
+    site: "partner",
     method: input.channel,
     destination: parsed.data.destination,
     code: parsed.data.code,
@@ -187,6 +188,7 @@ export async function verifySubmitReverifyCode(input: { code: string }): Promise
   const email = data.user?.email_confirmed_at ? data.user.email : undefined;
   if (!data.user || !email) return { ok: false, error: "unavailable" };
   const result = await verifySharedReverifyCode({
+    site: "partner",
     client: supabase,
     userId: data.user.id,
     channel: "email",
@@ -238,7 +240,12 @@ export async function verifyStepUpEmailCode(input: { code: string }): Promise<Ac
   const email = data.user?.email_confirmed_at ? data.user.email : undefined;
   if (!email) return { ok: false, error: "unavailable" };
   // An email code proves the account's email: the shared verify attests the step-up (call B).
-  const result = await verifySignInCode({ method: "email", destination: email, code: code.data });
+  const result = await verifySignInCode({
+    site: "partner",
+    method: "email",
+    destination: email,
+    code: code.data,
+  });
   if (!result.ok) return failed("auth.step_up", "email", result);
   partnerLog("auth.step_up", { method: "email", outcome: "ok" });
   return { ok: true };

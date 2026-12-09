@@ -71,6 +71,12 @@ describe("isCurrentPath", () => {
     ["/staff/roles", "/staff/roles", true],
     ["/queues/shop", "/queues/shop", true],
     ["/queues/shopping", "/queues/shop", false],
+    // P1 (U8): shop profiles and change requests light up the shop queue item.
+    ["/shops", "/queues/shop", true],
+    ["/shops/changes", "/queues/shop", true],
+    ["/shops/0b5e4c1e-0000-4000-8000-000000000000", "/queues/shop", true],
+    ["/shopsx", "/queues/shop", false],
+    ["/shops", "/queues/clinic", false],
   ])("%s on %s is %s", (pathname, href, expected) => {
     expect(isCurrentPath(pathname, href)).toBe(expected);
   });

@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
   Button,
+  InlineAlert,
 } from "@acurexpress/ui";
 import { deleteAddress, setDefaultAddress, upsertAddress } from "../actions";
 
@@ -219,11 +220,7 @@ export function AddressManager({
           {t("addAddress")}
         </Button>
       )}
-      {error ? (
-        <p role="alert" className="text-sm text-error">
-          {tFamily(error as "errors.unavailable")}
-        </p>
-      ) : null}
+      {error ? <InlineAlert>{tFamily(error as "errors.unavailable")}</InlineAlert> : null}
     </div>
   );
 }

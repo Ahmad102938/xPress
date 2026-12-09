@@ -14,4 +14,6 @@ export const CLIENT_NAMESPACES = [
   "partnerTypes",
   "review",
   "status",
+  "portal",
+  "feedback",
 ] as const;

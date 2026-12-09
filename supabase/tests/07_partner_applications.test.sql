@@ -319,6 +319,10 @@ with x as (update public.partner_applications set pan = 'ABCDE1234F', gstin = nu
 select lives_ok(format('select public.submit_partner_application(%L, %L, %L)', (select id from ids where name = 'a_app'), 'draft-2026-11', 'draft-2026-11'), 'A resubmits');
 select is((select review_round from public.partner_applications), 2, 'resubmit starts round 2');
 reset role;
+-- P3 (docs/specs/partner-p3-document-verification.md §9): staff verify the documents before approving, as
+-- the approval gate requires once it is switched on (19_document_verification tests the verify function).
+update public.partner_documents set verified_at = now()
+where application_id = (select id from ids where name = 'a_app') and deleted_at is null and review_state = 'uploaded';
 
 set local role authenticated;
 select pg_temp.as_user('75555555-5555-4555-8555-555555555555', '7e111111-1111-4111-8111-111111111111', 'aal2');

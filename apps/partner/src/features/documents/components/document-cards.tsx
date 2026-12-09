@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { PARTNER_DOC_TYPES, type PartnerDocTypeKey } from "@acurexpress/core";
-import { Button } from "@acurexpress/ui";
+import { Button, InlineAlert } from "@acurexpress/ui";
 import { createClient } from "@acurexpress/db/client";
 import { discardDocument, finalizeUpload, previewDocument, startUpload } from "../actions";
 import { prepareFile } from "../prepare-file";
@@ -13,6 +13,8 @@ export interface DocumentRow {
   doc_type: string;
   review_state: "pending_check" | "uploaded" | "needs_replacement";
   uploaded_at: string | null;
+  /** P3: when HCQ verified this file (null until checked). */
+  verified_at?: string | null;
 }
 
 /**
@@ -186,6 +188,9 @@ function Card({
       {current && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
           <span className="font-semibold text-green-ink">✓ {t("uploaded")}</span>
+          {current.verified_at && (
+            <span className="font-semibold text-green-ink">· {t("verified")}</span>
+          )}
           <Button
             type="button"
             variant="outline"
@@ -247,11 +252,7 @@ function Card({
           <span className="hidden text-sm text-muted md:inline">{t("dragHint")}</span>
         </div>
       )}
-      {error && (
-        <p role="alert" className="mt-2 text-sm text-error">
-          {error}
-        </p>
-      )}
+      {error && <InlineAlert className="mt-2">{error}</InlineAlert>}
     </div>
   );
 }

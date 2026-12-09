@@ -92,7 +92,12 @@ export async function verifyStaffCode(input: {
   if (!parsed.success || !code.success) return { ok: false, error: "invalid_code" };
   const email = parsed.data;
 
-  const result = await verifySignInCode({ method: "email", destination: email, code: code.data });
+  const result = await verifySignInCode({
+    site: "admin",
+    method: "email",
+    destination: email,
+    code: code.data,
+  });
   if (!result.ok) {
     adminLog("auth.otp_verify", { method: "email", outcome: result.error });
     return { ok: false, error: result.error };
@@ -167,6 +172,7 @@ export async function verifyStaffReverifyCode(input: {
   if (!me) return { ok: false, error: "unavailable" };
   if (!code.success) return { ok: false, error: "invalid_code" };
   const result = await verifyReverifyCode({
+    site: "admin",
     client: me.supabase,
     userId: me.userId,
     channel: "email",

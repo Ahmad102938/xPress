@@ -1,9 +1,10 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
-import { Loader2 } from "lucide-react";
+import { CircleAlert, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "../components/button";
+import { invalidFieldClass } from "../feedback/field-error";
 import { cn } from "../lib/utils";
 
 /** Shared bits for the sign-in steps: the error notice and the full-width submit button. */
@@ -27,22 +28,22 @@ export function AuthErrorTextProvider({
   return <ErrorTextContext.Provider value={text}>{children}</ErrorTextContext.Provider>;
 }
 
-/** Announced to screen readers; never relies on colour alone (icon-free text plus a border). */
+/**
+ * Announced to screen readers; never relies on colour alone: an alert icon, the message and a soft
+ * red card. The live region stays mounted (empty) so the first error is announced.
+ */
 export function ErrorNotice({ id, error }: { id?: string; error: ErrorKey | null }) {
   const text = useContext(ErrorTextContext);
   const t = useTranslations("authUi");
   return (
-    <p
-      id={id}
-      role="alert"
-      aria-live="assertive"
-      className={cn(
-        "text-sm",
-        error ? "mt-3 rounded-md border border-error bg-panel p-3 text-error" : "sr-only",
-      )}
-    >
-      {error ? (text ? text(error) : t("errorFallback")) : ""}
-    </p>
+    <div id={id} role="alert" aria-live="assertive" className={cn(error ? "mt-3" : "sr-only")}>
+      {error ? (
+        <p className="flex items-start gap-2.5 rounded-xl border border-[#f5b5b5] bg-[#fef2f2] p-3 text-sm font-medium text-[#7f1d1d]">
+          <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-error" />
+          <span>{text ? text(error) : t("errorFallback")}</span>
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -77,5 +78,4 @@ export function SubmitButton({
   );
 }
 
-export const inputClass =
-  "h-12 w-full rounded-md border border-input bg-panel px-3 text-base text-ink placeholder:text-muted aria-[invalid=true]:border-error";
+export const inputClass = `h-12 w-full rounded-md border border-input bg-panel px-3 text-base text-ink placeholder:text-muted focus-visible:border-brand-blue focus-visible:ring-4 focus-visible:ring-brand-blue/15 focus-visible:outline-none ${invalidFieldClass}`;

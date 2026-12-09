@@ -30,7 +30,7 @@ test("five wrong codes force a new code", async ({ page }) => {
     await expect(dialog.getByRole("alert")).toContainText("That code is wrong or has expired");
   }
   await dialog.getByLabel("6-digit code").fill("999995");
-  await expect(dialog.getByRole("alert")).toContainText("Too many tries for this code");
+  await expect(dialog.getByRole("alert")).toContainText("Too many wrong codes");
 });
 
 test("non-Indian numbers are refused before any code is sent", async ({ page }) => {

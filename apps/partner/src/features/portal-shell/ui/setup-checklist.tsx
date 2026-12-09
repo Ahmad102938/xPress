@@ -1,0 +1,112 @@
+import { ChevronRight, type LucideIcon } from "lucide-react";
+import { Link } from "@/i18n/navigation";
+import { Status } from "./status";
+
+/** Setup checklist: progress ring plus rows that link to the page or section that finishes each step. */
+export function ProgressRing({ value, label }: { value: number; label: string }) {
+  const r = 22;
+  const c = 2 * Math.PI * r;
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      className="relative inline-flex size-14 shrink-0 items-center justify-center"
+    >
+      <svg aria-hidden="true" viewBox="0 0 52 52" className="absolute inset-0 -rotate-90">
+        <circle cx="26" cy="26" r={r} fill="none" stroke="#eaf1ff" strokeWidth="6" />
+        <circle
+          cx="26"
+          cy="26"
+          r={r}
+          fill="none"
+          stroke="#155dfc"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - value / 100)}
+        />
+      </svg>
+      <span aria-hidden="true" className="text-xs font-bold text-ink">
+        {value}%
+      </span>
+    </span>
+  );
+}
+
+export function SetupChecklist({
+  title,
+  subtitle,
+  progressLabel,
+  items,
+  recommendedLabel,
+  footer,
+}: {
+  title: string;
+  subtitle: string;
+  progressLabel: string;
+  items: {
+    key: string;
+    label: string;
+    description: string;
+    done: boolean;
+    href: string;
+    icon: LucideIcon;
+    /** P1: false shows the "Recommended" tag; such a step does not count towards progress. */
+    required?: boolean;
+  }[];
+  /** P1: the tag text for steps that are not required. */
+  recommendedLabel?: string;
+  /** P1: the card footer (the shop's Submit profile button). */
+  footer?: React.ReactNode;
+}) {
+  const counted = items.filter((i) => i.required !== false);
+  const done = counted.filter((i) => i.done).length;
+  const pct = counted.length ? Math.round((done / counted.length) * 100) : 0;
+  return (
+    <section aria-labelledby="setup-title" className="panel bg-panel p-4 sm:p-5">
+      <div className="flex items-center gap-4">
+        <ProgressRing value={pct} label={progressLabel} />
+        <div className="min-w-0">
+          <h2 id="setup-title" className="text-base font-semibold text-ink">
+            {title}
+          </h2>
+          <p className="text-sm text-body">{subtitle}</p>
+        </div>
+      </div>
+      <ol className="mt-4 divide-y divide-line">
+        {items.map((item, i) => {
+          const Icon = item.icon;
+          return (
+            <li key={item.key}>
+              <Link
+                href={item.href}
+                className="group flex min-h-14 items-center gap-3 rounded-lg py-2.5 focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
+              >
+                <span
+                  aria-hidden="true"
+                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-tint-blue-soft text-brand-blue ring-1 ring-line"
+                >
+                  <Icon className="size-[18px]" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold text-ink group-hover:text-brand-blue">
+                    {i + 1}. {item.label}
+                    {item.required === false && recommendedLabel && (
+                      <span className="ml-2 rounded-full bg-page px-2 py-0.5 align-middle text-xs font-semibold text-body ring-1 ring-line">
+                        {recommendedLabel}
+                      </span>
+                    )}
+                  </span>
+                  <span className="block text-[13px] text-body">{item.description}</span>
+                </span>
+                <Status kind="checklist" value={item.done ? "done" : "needs_setup"} />
+                <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-body" />
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+      {footer && <div className="mt-4 border-t border-line pt-4">{footer}</div>}
+    </section>
+  );
+}

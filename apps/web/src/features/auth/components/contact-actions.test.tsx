@@ -42,7 +42,8 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("ContactActions", () => {
+// The slow steps wait up to 10 s (`slow`), so the test itself needs more than the default 5 s.
+describe("ContactActions", { timeout: 15_000 }, () => {
   it("lists contacts masked and offers to add what is missing or change what exists", () => {
     renderWithIntl(<ContactActions {...base} />);
     expect(screen.getByText("•@example.test")).toBeInTheDocument();

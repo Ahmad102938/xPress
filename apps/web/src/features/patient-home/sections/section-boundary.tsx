@@ -1,6 +1,7 @@
 "use client";
 
 import { Component, Suspense, type ReactNode } from "react";
+import { CircleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Button, cn } from "@acurexpress/ui";
@@ -22,7 +23,10 @@ function SectionError({ minHeight, onRetry }: { minHeight: string; onRetry: () =
         minHeight,
       )}
     >
-      <p className="font-medium text-ink">{t("title")}</p>
+      <p className="flex items-center gap-2 font-medium text-ink">
+        <CircleAlert aria-hidden="true" className="size-5 shrink-0 text-error" />
+        {t("title")}
+      </p>
       <Button
         size="sm"
         variant="outline"

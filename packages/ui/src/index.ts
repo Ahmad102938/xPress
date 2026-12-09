@@ -53,3 +53,6 @@ export {
 } from "./brand/verification-badge";
 
 export { uiMessages, type UiMessages } from "./messages";
+
+// App-wide feedback: toasts, error dialog, field errors, error summary, error state.
+export * from "./feedback";

@@ -1,5 +1,7 @@
 import { ShieldCheck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { AlertBell } from "@/features/alerts/components/alert-bell";
+import { alertCounts } from "@/features/alerts/data";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import type { ActiveStaff } from "@/features/gate/state";
 import { IdleGuard } from "@/features/session/idle-guard";
@@ -30,6 +32,9 @@ export async function StaffShell({
   const t = await getTranslations("header");
   const staging = !isProductionEnv();
   const role = primaryRole(staff);
+  // P2 (§5.1): the alerts bell for staff who can decide shop requests.
+  const reviewer = staff.permissions.includes("partner.shop.decide");
+  const counts = reviewer ? await alertCounts() : null;
   return (
     <div className="min-h-dvh lg:pl-64">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-deep-blue text-white lg:flex">
@@ -64,6 +69,7 @@ export async function StaffShell({
         </p>
         <div className="flex items-center gap-4">
           {staging && <StagingTag />}
+          {reviewer && <AlertBell fresh={counts?.fresh ?? null} />}
           <div className="flex items-center gap-3">
             <StaffAvatar name={staff.displayName} className="size-9" />
             <div className="leading-tight">
@@ -82,6 +88,7 @@ export async function StaffShell({
         roleLabel={role}
         permissions={staff.permissions}
         staging={staging}
+        bell={reviewer ? <AlertBell fresh={counts?.fresh ?? null} /> : undefined}
       />
 
       <main

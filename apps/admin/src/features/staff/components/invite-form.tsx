@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { emailSchema } from "@acurexpress/core";
-import { Button } from "@acurexpress/ui";
+import { Button, InlineAlert } from "@acurexpress/ui";
 import { inviteStaff } from "../actions";
 import { useStaffAction } from "./use-staff-action";
 
@@ -67,11 +67,7 @@ export function InviteForm({
       <div>
         <h2 className="text-lg font-bold">{t("confirmTitle")}</h2>
         <p className="mt-2">{t("confirmBody", { email, roles: labels })}</p>
-        {error && (
-          <p role="alert" className="mt-3 rounded-md border border-error p-3 text-sm text-error">
-            {error}
-          </p>
-        )}
+        {error && <InlineAlert className="mt-3">{error}</InlineAlert>}
         <div className="mt-4 flex flex-wrap gap-3">
           <Button
             type="button"
@@ -164,11 +160,7 @@ export function InviteForm({
           })}
         </ul>
       </fieldset>
-      {localError && (
-        <p role="alert" className="mt-3 rounded-md border border-error p-3 text-sm text-error">
-          {localError}
-        </p>
-      )}
+      {localError && <InlineAlert className="mt-3">{localError}</InlineAlert>}
       <Button type="submit" className="mt-5 min-h-11 w-full sm:w-auto">
         {t("review")}
       </Button>

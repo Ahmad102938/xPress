@@ -303,7 +303,40 @@
         "upload_started": "Document upload started",
         "uploaded": "Document uploaded",
         "deleted": "Document deleted",
-        "opened": "Document opened"
+        "opened": "Document opened",
+        "verified": "Document verified",
+        "rejected": "Document rejected",
+        "verification_reset": "Document verification reset"
+      },
+      "shop": {
+        "created": "Shop record created",
+        "viewed": "Shop record viewed",
+        "details_updated": "Shop details updated",
+        "hours_saved": "Opening hours saved",
+        "special_day_saved": "Special day saved",
+        "special_day_removed": "Special day removed",
+        "closure_set": "Temporary closure set",
+        "closure_ended": "Temporary closure ended",
+        "profile_state_changed": "Shop profile status changed",
+        "reverified": "Shop re-verified",
+        "profile_escalated": "Profile review escalated",
+        "profile_sent_back": "Escalated profile review sent back",
+        "licence_verified": "Licence verified",
+        "licence_rejected": "Licence rejected"
+      },
+      "shop_change": {
+        "requested": "Change requested",
+        "withdrawn": "Change request withdrawn",
+        "approved": "Change approved",
+        "rejected": "Change rejected",
+        "escalated": "Change escalated",
+        "sent_back": "Escalated change sent back"
+      },
+      "shop_file": {
+        "upload_started": "Shop file upload started",
+        "uploaded": "Shop file uploaded",
+        "discarded": "Shop file discarded",
+        "opened": "Shop file opened"
       }
     }
   },
@@ -329,14 +362,17 @@
       "invalid_email": "Enter a valid email address.",
       "invalid_code": "Enter the 6-digit code.",
       "invalid_or_expired": "That code didn't work. Check it, or ask for a new code.",
-      "too_many_attempts": "Too many tries for this code. Ask for a new code.",
-      "rate_limited": "Too many attempts. Try again in a little while.",
+      "too_many_attempts": "Too many wrong codes. Ask for a new code and try again.",
+      "rate_limited": "Too many codes were sent to this email or number in the last hour. Try again in about an hour, or use another sign-in method.",
       "captcha_failed": "We could not complete the security check. Please try again.",
       "network_error": "You seem to be offline. Check your connection and try again.",
       "invalid_name": "Enter your name using 2 to 80 characters.",
       "no_invitation": "This invitation is no longer valid. Ask a Super Admin for a new one.",
       "mismatch": "That code belongs to a different account. Sign in again.",
-      "unavailable": "Something went wrong on our side. Please try again."
+      "unavailable": "Something went wrong on our side. Please try again.",
+      "resend_cooldown": "Please wait about 30 seconds before asking for a new code.",
+      "rate_limited_network": "Too many sign-in attempts from this network in the last hour. Try again later, or switch to another network (for example, mobile data).",
+      "service_busy": "Our email service is busy right now. Please try again in a few minutes."
     }
   },
   "review": {
@@ -439,7 +475,17 @@
       },
       "size": "{kb} KB",
       "readOnly": "You can read this application but can't decide applications of this type.",
-      "ownApplication": "You cannot decide or add notes on your own application."
+      "ownApplication": "You cannot decide or add notes on your own application.",
+      "waitingFor": "Waiting {age}",
+      "facts": {
+        "location": "Location",
+        "contact": "Contact",
+        "account": "Applicant account",
+        "documents": "Documents",
+        "documentsAll": "{uploaded} uploaded",
+        "documentsMissing": "{uploaded} uploaded · {missing} missing"
+      },
+      "noDecisionOpen": "No decision is open for this status in the admin site."
     },
     "decision": {
       "title": "Decision",
@@ -486,7 +532,10 @@
       "pretickNote": "This file is not the type it claims to be. Please upload it again as a PDF, JPEG or PNG.",
       "invalidItems": "Each ticked item needs a note of 1 to 500 characters.",
       "invalidReason": "Write a reason of up to 1000 characters.",
-      "invalidInternal": "Keep the internal note under 2000 characters."
+      "invalidInternal": "Keep the internal note under 2000 characters.",
+      "choose": "Choose what to do with this application.",
+      "continue": "{action}…",
+      "verifyFirst": "Verify every document first. Still to verify:"
     },
     "history": {
       "title": "History",
@@ -526,7 +575,8 @@
       "rate_limited": "You've reached the hourly limit for this action. Try again later.",
       "type_mismatch": "This file isn't the type it claims to be. Ask the applicant to upload it again.",
       "file_unavailable": "We couldn't open this file. Try again.",
-      "unavailable": "Something went wrong on our side. Please try again."
+      "unavailable": "Something went wrong on our side. Please try again.",
+      "documents_unverified": "Verify every document before approving."
     },
     "docTypes": {
       "id_proof": "ID proof (PAN card, voter ID or passport)",
@@ -578,6 +628,379 @@
     "capabilities": {
       "online_medicine_orders": "Online medicine orders",
       "pharmacy_dispensing": "Pharmacy dispensing"
+    },
+    "applicant": {
+      "title": "Applicant account",
+      "subtitle": "The account that registered this application.",
+      "name": "Account name",
+      "email": "Sign-in email",
+      "phone": "Phone",
+      "methods": "Sign-in methods",
+      "created": "Account created",
+      "lastSignIn": "Last sign-in",
+      "language": "Language",
+      "verified": "Verified",
+      "notVerified": "Not verified",
+      "none": "Not provided",
+      "never": "Never",
+      "methodNames": {
+        "email": "Email code",
+        "phone": "Phone code",
+        "google": "Google"
+      },
+      "languages": {
+        "en": "English",
+        "hi": "Hindi"
+      },
+      "consentsTitle": "Consents",
+      "consentsEmpty": "No consents recorded.",
+      "consentNames": {
+        "terms_privacy": "Terms of use and privacy",
+        "partner_agreement": "Partner agreement",
+        "partner_listing": "Listing consent"
+      },
+      "consentLine": "Version {version} · {state} · {date}",
+      "given": "given",
+      "withdrawn": "withdrawn",
+      "journeyTitle": "Application journey",
+      "journeyHint": "The applicant's own steps on this application, oldest first.",
+      "journeyEmpty": "No steps recorded.",
+      "fieldsChanged": "Fields: {fields}",
+      "otherTitle": "Other applications from this account",
+      "otherEmpty": "No other applications.",
+      "otherLine": "{type} · {status}",
+      "unavailable": "Account details couldn't be loaded."
+    },
+    "tabs": {
+      "label": "Application sections",
+      "overview": "Overview",
+      "documents": "Documents",
+      "applicant": "Applicant",
+      "activity": "Activity"
+    },
+    "verify": {
+      "verify": "Verify",
+      "verifying": "Verifying…",
+      "verified": "Verified by HCQ",
+      "notVerified": "Not verified yet",
+      "rejected": "Rejected: waiting for a new file",
+      "verifiedOne": "{label} verified.",
+      "rejectThis": "Reject: {label}",
+      "noteLabel": "What should the partner fix? (shown to the partner)",
+      "noteRequired": "Write a note for each document you reject.",
+      "sendBackHint": "Rejected documents go back to the partner at once with your notes. Verified documents stay verified.",
+      "sendBack": "{count, plural, one {Send back 1 rejected document} other {Send back # rejected documents}}",
+      "confirmTitle": "Send rejected documents back?",
+      "confirmBody": "{count, plural, one {The application goes back to the partner, who replaces this document and submits again.} other {The application goes back to the partner, who replaces these # documents and submits again.}}",
+      "sentBack": "{count, plural, one {Sent back with 1 rejected document.} other {Sent back with # rejected documents.}}"
+    }
+  },
+  "shops": {
+    "tabs": {
+      "label": "Medical shop sections",
+      "applications": "Applications",
+      "profiles": "Profiles",
+      "changes": "Change requests"
+    },
+    "list": {
+      "metaTitle": "Shop profiles",
+      "title": "Shop profiles",
+      "subtitle": "Approved shops and their profile reviews.",
+      "viewsLabel": "Shop profile views",
+      "searchLabel": "Search by shop name or SHP reference",
+      "search": "Search",
+      "clear": "Clear search",
+      "searchHint": "Enter 2 to 60 characters.",
+      "colShop": "Shop",
+      "colStatus": "Status",
+      "colLicence": "Licence",
+      "colChanges": "Open changes",
+      "colSince": "In this status",
+      "empty": "No shops in this view.",
+      "emptySearch": "No shops match this search.",
+      "loadMore": "Show more",
+      "loading": "Loading…",
+      "openChanges": "{count, plural, one {# open change} other {# open changes}}",
+      "since": "{age}"
+    },
+    "views": {
+      "in_review": "In review",
+      "changes_requested": "Changes requested",
+      "paused": "Paused",
+      "approved": "Approved",
+      "draft": "Draft",
+      "suspended": "Suspended",
+      "licence_expired": "Licence expired",
+      "licence_due_soon": "Licence due soon",
+      "all": "All",
+      "escalated": "Escalated",
+      "licence_needs_update": "Licence needs update"
+    },
+    "state": {
+      "draft": "Draft",
+      "in_review": "In review",
+      "changes_requested": "Changes requested",
+      "approved": "Approved",
+      "paused": "Paused",
+      "suspended": "Suspended"
+    },
+    "licenceStatus": {
+      "valid": "Licence valid",
+      "due_soon": "Licence due soon",
+      "expired": "Licence expired"
+    },
+    "changes": {
+      "metaTitle": "Change requests",
+      "title": "Change requests",
+      "subtitle": "Changes shop partners asked for to details HCQ verified.",
+      "statusLabel": "Change request status",
+      "pending": "Pending",
+      "decided": "Decided",
+      "kindLabel": "Field",
+      "allKinds": "All fields",
+      "filter": "Apply",
+      "colShop": "Shop",
+      "colField": "Field",
+      "colStatus": "Status",
+      "colWhen": "Sent",
+      "colClosed": "Closed",
+      "empty": "No change requests here.",
+      "waiting": "Waiting {age}",
+      "escalated": "Escalated"
+    },
+    "kind": {
+      "display_name": "Shop name",
+      "primary_phone": "Main phone",
+      "logo": "Shop photo",
+      "address": "Address",
+      "drug_licence": "Drug licence",
+      "shop_registration": "Shop registration"
+    },
+    "changeStatus": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "detail": {
+      "metaTitle": "Shop profile",
+      "back": "Back to shop profiles",
+      "reference": "Reference {reference}",
+      "verifiedOn": "Verified on {date}",
+      "registered": "Registered partner",
+      "applicationLink": "Open the application",
+      "deletionNotice": "The shop partner asked to delete their account. The shop record is kept.",
+      "readOnly": "You can view this shop but not decide on it.",
+      "ownRecord": "This is your own shop, so another reviewer must decide on it.",
+      "suspendedNote": "The application is suspended, so no decision can be made on this shop.",
+      "stateReason": "Reason given: {reason}",
+      "notProvided": "Not provided",
+      "profileTitle": "Profile",
+      "name": "Shop name",
+      "description": "Description",
+      "primaryPhone": "Main phone",
+      "alternatePhone": "Other phone",
+      "email": "Business email",
+      "photo": "Shop photo",
+      "photoYes": "Uploaded",
+      "photoNo": "None",
+      "gstin": "GSTIN",
+      "gstinMasked": "•••• {last4}",
+      "agreement": "Partner agreement",
+      "agreementValue": "Version {version}, signed {date}",
+      "addressTitle": "Address",
+      "hoursTitle": "Opening hours",
+      "openNow": "Open now",
+      "closedNow": "Closed now",
+      "noHours": "No opening hours saved yet.",
+      "closedDay": "Closed",
+      "closure": "Temporarily closed from {from}",
+      "closureUntil": "Temporarily closed {from} to {to}",
+      "specialDays": "Special days",
+      "specialClosed": "{date}: {label} (closed)",
+      "specialOpen": "{date}: {label} ({hours})",
+      "days": {
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday",
+        "7": "Sunday"
+      },
+      "licencesTitle": "Licences",
+      "licenceNumber": "Number",
+      "licenceAuthority": "Issued by",
+      "licenceIssued": "Issued",
+      "licenceExpires": "Expires",
+      "licenceVerified": "Last verified",
+      "noExpiry": "No expiry",
+      "fileYes": "File on record",
+      "fileNo": "No file",
+      "licenceKind": {
+        "drug_licence": "Drug licence",
+        "shop_registration": "Shop registration"
+      },
+      "filesTitle": "Files",
+      "notScanned": "Not virus-scanned",
+      "noFiles": "No files yet.",
+      "download": "Download",
+      "downloading": "Opening…",
+      "carriedOver": "From the application",
+      "size": "{kb} KB",
+      "purpose": {
+        "logo": "Shop photo",
+        "licence": "Licence scan",
+        "address_proof": "Address proof"
+      },
+      "checklistTitle": "Profile checklist",
+      "stepDone": "Done",
+      "stepTodo": "To do",
+      "stepOptional": "Recommended",
+      "step": {
+        "shop_profile": "Shop name and phone",
+        "address": "Verified address",
+        "hours": "Opening hours",
+        "documents": "Licences on file",
+        "photo": "Shop photo"
+      },
+      "requestsTitle": "Change requests",
+      "noRequests": "No change requests yet.",
+      "proposed": "Proposed",
+      "current": "Current",
+      "previous": "Before",
+      "partnerReason": "Partner's reason",
+      "decisionReason": "Decision reason",
+      "sentOn": "Sent {date}",
+      "decidedOn": "Decided {date} by {name}",
+      "withdrawnOn": "Withdrawn {date}",
+      "attachedFile": "Attached file",
+      "empty": "(empty)",
+      "approveChange": "Approve change",
+      "rejectChange": "Reject change",
+      "historyTitle": "History",
+      "historyEmpty": "No history yet.",
+      "historyMore": "Show older",
+      "historyLoading": "Loading…",
+      "actor": {
+        "staff": "{name}",
+        "partner": "Shop partner",
+        "system": "System"
+      },
+      "actorUnknown": "Staff member",
+      "historyState": "{from} → {to}",
+      "historyFields": "Fields: {fields}",
+      "historyReason": "Reason: {reason}",
+      "escalated": "Escalated by {name}: {reason}",
+      "seniorOnly": "Only a senior reviewer can decide this.",
+      "escalatedTag": "Escalated"
+    },
+    "decision": {
+      "title": "Decision",
+      "choose": "Choose what to do with this shop profile.",
+      "approve": "Approve profile",
+      "request_changes": "Request changes",
+      "pause": "Pause",
+      "resume": "Resume",
+      "reverify": "Record re-verification",
+      "confirmTitle": {
+        "approve": "Approve this shop profile?",
+        "request_changes": "Ask the shop to make changes?",
+        "pause": "Pause this shop profile?",
+        "resume": "Resume this shop profile?",
+        "reverify": "Record a re-verification?"
+      },
+      "confirmBody": {
+        "approve": "The profile becomes approved and today becomes its verification date. The shop partner is told.",
+        "request_changes": "The shop partner sees your reason and can update the profile, then submit again.",
+        "pause": "The profile is paused. The shop partner sees your reason and can still keep details up to date.",
+        "resume": "The profile returns to the status it had before the pause. The shop partner is told.",
+        "reverify": "Records that HCQ checked this shop again today. Nothing else changes."
+      },
+      "approveChangeTitle": "Approve this change?",
+      "approveChangeBody": "The new value replaces the current one straight away. The shop partner is told.",
+      "rejectChangeTitle": "Reject this change?",
+      "rejectChangeBody": "Nothing changes. The shop partner sees your reason.",
+      "optionalReason": "Note for the record (optional)",
+      "done": {
+        "approve": "Profile approved.",
+        "request_changes": "Changes requested.",
+        "pause": "Profile paused.",
+        "resume": "Profile resumed.",
+        "reverify": "Re-verification recorded.",
+        "approve_change": "Change approved.",
+        "reject_change": "Change rejected.",
+        "escalate": "Escalated to a senior reviewer.",
+        "send_back": "Sent back to reviewers."
+      },
+      "escalate": "Escalate to a senior reviewer",
+      "sendBack": "Send back to reviewers",
+      "escalateTitle": "Escalate to a senior reviewer?",
+      "escalateBody": "A senior reviewer decides this instead. The shop partner is told it is with a senior reviewer; they never see your reason.",
+      "sendBackTitle": "Send back to reviewers?",
+      "sendBackBody": "Any reviewer can decide it again. The shop partner is not notified."
+    },
+    "errors": {
+      "not_authenticated": "Please sign in again.",
+      "not_authorised": "You don't have access to this.",
+      "not_found": "This isn't available, or you don't have access to it.",
+      "not_editable": "The application is suspended, so this shop can't be changed now.",
+      "invalid_input": "Please check what you entered.",
+      "invalid_transition": "This shop changed while you were looking at it. Refresh the page.",
+      "reason_required": "Write a reason (at least the minimum length).",
+      "checklist_incomplete": "A required checklist step is not done any more, for example a licence has expired.",
+      "already_decided": "This request was already decided or withdrawn. Refresh the page.",
+      "own_record": "You cannot decide on your own shop.",
+      "stale_request": "This change can't be applied any more: its file or values changed. Reject it with a reason so the shop can send a new one.",
+      "rate_limited": "You've reached the hourly limit for this action. Try again later.",
+      "invalid_file": "This file changed after it was uploaded, so it can't be opened.",
+      "type_mismatch": "This file isn't the type it claims to be.",
+      "file_unavailable": "We couldn't open this file. Try again.",
+      "unavailable": "Something went wrong on our side. Please try again.",
+      "already_escalated": "This is already with a senior reviewer.",
+      "no_senior_available": "No senior reviewer can take this right now. Decide it yourself or ask an Admin.",
+      "escalated_senior_only": "Only a senior reviewer can decide this.",
+      "file_required": "This licence has no file to check yet."
+    },
+    "card": {
+      "title": "Shop profiles",
+      "body": "Profile reviews, change requests and licence dates.",
+      "inReview": "Profiles in review",
+      "changes": "Change requests",
+      "expired": "Licences expired",
+      "dueSoon": "Licences due soon",
+      "open": "Open shop profiles",
+      "openChanges": "Open change requests",
+      "escalated": "Escalated",
+      "needsUpdate": "Licences to renew"
+    },
+    "licence": {
+      "open": "Open file",
+      "verify": "Verify",
+      "reject": "Reject licence",
+      "verifyTitle": "Verify the {kind}?",
+      "verifyBody": "Confirm that you checked the file and the details match. The partner is told it is verified.",
+      "rejectTitle": "Reject the {kind}?",
+      "rejectBody": "The partner sees your reason and is asked to upload a renewed licence. The shop stays as it is.",
+      "needsUpdate": "Needs update",
+      "verifiedDone": "{kind} verified.",
+      "rejectedDone": "{kind} rejected. The partner was told."
+    }
+  },
+  "alerts": {
+    "title": "Alerts",
+    "subtitle": "Shop requests waiting for a reviewer, newest first.",
+    "bell": "Alerts, {count} new",
+    "bellNone": "Alerts",
+    "new": "New",
+    "empty": "Nothing is waiting for you.",
+    "waiting": "Waiting {age}",
+    "unavailable": "Alerts could not be loaded. Try again.",
+    "kind": {
+      "change_requested": "Change request: {field}",
+      "profile_submitted": "Profile submitted for review",
+      "change_escalated": "Escalated change: {field}",
+      "profile_escalated": "Escalated profile review"
     }
   }
 }

@@ -43,6 +43,8 @@ export default defineConfig({
       ]),
       NEXT_PUBLIC_SITE_URL: `http://localhost:${PORT}`,
       NEXT_DIST_DIR: ".next-partner-e2e",
+      // Partner portal design samples (docs/specs/partner-portal-seed1.md §11); read at build and runtime.
+      VERCEL_ENV: "preview",
     },
   },
 });
