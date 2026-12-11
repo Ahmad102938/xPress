@@ -30,6 +30,9 @@ describe("LIMITS", () => {
       profileWritePerUser: { kind: "profile-write-user", windowSeconds: 3600, max: 60 },
       adminLoginPerIp: { kind: "admin-ip", windowSeconds: 3600, max: 20 },
       adminLoginPerEmail: { kind: "admin-email", windowSeconds: 3600, max: 4 },
+      // L1 public directory reads per visitor IP (docs/specs/listing-l1-public-directory.md §6.2).
+      directoryPerIp: { kind: "dir-ip", windowSeconds: 60, max: 120 },
+      partnerGeocodePerUser: { kind: "geo-user", windowSeconds: 3600, max: 20 },
     });
   });
 

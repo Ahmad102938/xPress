@@ -6,6 +6,8 @@ import { RegistrationForm } from "@/features/onboarding/components/registration-
 import { OnboardingHeader } from "@/features/onboarding/components/onboarding-header";
 import { loadApplication } from "@/features/onboarding/load";
 import { requirePartnerState } from "@/features/gate/gate";
+import { MapLocationCard } from "@/features/map-location/components/map-location-card";
+import { headers } from "next/headers";
 import type { Locale } from "@/i18n/routing";
 
 export async function generateMetadata({
@@ -44,6 +46,19 @@ async function Body() {
         notes={loaded.sectionNotes}
         medicineSales={getFlags().medicineSales}
       />
+      {/* L2 (docs/specs/listing-l2-partner-pins.md §4.1): shops and clinics place their map pin. */}
+      {(loaded.app.partner_type === "shop" || loaded.app.partner_type === "clinic") && (
+        <MapLocationCard
+          applicationId={loaded.app.id}
+          initial={
+            loaded.app.location_lat !== null && loaded.app.location_lng !== null
+              ? { lat: loaded.app.location_lat, lng: loaded.app.location_lng }
+              : null
+          }
+          confirmed={loaded.app.location_confirmed_at !== null}
+          nonce={(await headers()).get("x-nonce") ?? undefined}
+        />
+      )}
     </>
   );
 }

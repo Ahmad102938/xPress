@@ -1,6 +1,6 @@
 /**
  * Actions the audit filter offers (the database allows staff.*, partner_application.*, partner_document.*
- * and, since P1 M8 (D5), shop.*, shop_change.*, shop_file.*).
+ * and, since P1 M8 (D5), shop.*, shop_change.*, shop_file.*; since L1, listing.*).
  */
 export const AUDIT_ACTIONS = [
   "staff.invited",
@@ -50,4 +50,14 @@ export const AUDIT_ACTIONS = [
   "shop_file.uploaded",
   "shop_file.discarded",
   "shop_file.opened",
+  "listing.pin_suggest_requested",
+  "listing.pin_suggested",
+  "listing.pin_confirmed",
+  "listing.hidden",
+  "listing.shown",
+  "listing.location_requested",
+  "listing.location_withdrawn",
+  "listing.location_approved",
+  "listing.location_rejected",
+  "partner_application.location_confirmed",
 ] as const;

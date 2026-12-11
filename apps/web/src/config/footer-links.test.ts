@@ -4,7 +4,17 @@ import { bottomBarLinks, footerGroups, footerHref, visibleFooterGroups } from ".
 import { findStub, isStubAvailable } from "./stub-pages";
 
 // Real pages (not stubs). /login became a real page with sign-in (docs/specs/auth.md R1-M25).
-const REAL_PAGES = new Set(["/", "/sitemap", "/login", "/appointments", "/account"]);
+// L1 (docs/specs/listing-l1-public-directory.md §6.1): the directory pages are real pages now.
+const REAL_PAGES = new Set([
+  "/",
+  "/sitemap",
+  "/login",
+  "/appointments",
+  "/account",
+  "/doctors",
+  "/clinics",
+  "/shops",
+]);
 const pathOf = (href: string) => href.split("?")[0] ?? href;
 
 describe("footer links config", () => {

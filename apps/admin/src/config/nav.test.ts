@@ -14,7 +14,16 @@ describe("navFor (§9.6): only items the permissions allow", () => {
         "staff.read",
         "audit.read",
       ]),
-    ).toEqual(["dashboard", "queueShop", "queueClinic", "queueDoctor", "staff", "roles", "audit"]);
+    ).toEqual([
+      "dashboard",
+      "queueShop",
+      "queueClinic",
+      "queueDoctor",
+      "listings",
+      "staff",
+      "roles",
+      "audit",
+    ]);
   });
   it("ops_admin sees the dashboard and the three queues", () => {
     expect(
@@ -25,14 +34,17 @@ describe("navFor (§9.6): only items the permissions allow", () => {
         "partner.doctor.read",
         "partner.shop.decide",
       ]),
-    ).toEqual(["dashboard", "queueShop", "queueClinic", "queueDoctor"]);
+    ).toEqual(["dashboard", "queueShop", "queueClinic", "queueDoctor", "listings"]);
   });
   it.each([
     ["partner.shop.read", "queueShop"],
     ["partner.clinic.read", "queueClinic"],
     ["partner.doctor.read", "queueDoctor"],
-  ])("a reviewer with %s sees the dashboard and that queue only", (permission, queue) => {
-    expect(keys(["dashboard.view", permission])).toEqual(["dashboard", queue]);
+  ])("a reviewer with %s sees the dashboard, that queue and Listings (L1)", (permission, queue) => {
+    expect(keys(["dashboard.view", permission])).toEqual(["dashboard", queue, "listings"]);
+  });
+  it("Listings needs a partner read permission (L1)", () => {
+    expect(keys(["dashboard.view", "staff.read"])).not.toContain("listings");
   });
   it("no permissions, no items", () => {
     expect(keys([])).toEqual([]);
@@ -43,7 +55,7 @@ describe("navGroupsFor: sections in order, empty ones left out", () => {
   it("a shop reviewer gets Overview and Partners only", () => {
     const groups = navGroupsFor(["dashboard.view", "partner.shop.read"]);
     expect(groups.map((g) => g.group)).toEqual(["overview", "partners"]);
-    expect(groups[1]?.items.map((i) => i.key)).toEqual(["queueShop"]);
+    expect(groups[1]?.items.map((i) => i.key)).toEqual(["queueShop", "listings"]);
   });
   it("super_admin gets all three sections", () => {
     const all = [

@@ -112,6 +112,7 @@ export function toLicenceRows(licences: LicenceRaw[], gstinLast4: string | null)
 function toProfileState(
   raw: Pick<DashboardRaw, "effective_state" | "state_reason" | "verified_on"> & {
     escalated?: boolean;
+    listing?: { listed: boolean; on_map: boolean } | null;
   },
   canSubmit: boolean,
 ): ShopProfileState {
@@ -123,6 +124,7 @@ function toProfileState(
     verifiedOn: raw.verified_on,
     canSubmit,
     escalated: raw.escalated === true,
+    directory: raw.listing ? { listed: raw.listing.listed, onMap: raw.listing.on_map } : null,
   };
 }
 

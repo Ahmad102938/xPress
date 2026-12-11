@@ -48,6 +48,9 @@ const CLIENT_NAMESPACES = [
   "idle",
   "patientHome",
   "errors",
+  // L1 public directory (docs/specs/listing-l1-public-directory.md §6): results, map, Registered label
+  "directory",
+  "badges",
 ] as const;
 
 export function generateStaticParams() {

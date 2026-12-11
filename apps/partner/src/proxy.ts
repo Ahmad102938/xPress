@@ -91,9 +91,25 @@ export default async function proxy(request: NextRequest) {
   const response = finalizeResponse(request, intlResponse, requestHeaders);
   return isPrivate
     ? applyPrivateHeaders(response, {
-        csp: buildCsp({ level: "private", ...(nonce ? { nonce } : {}) }),
+        csp: buildCsp({
+          level: "private",
+          maps: isPartnerMapPath(path),
+          ...(nonce ? { nonce } : {}),
+        }),
       })
     : applyPublicHeaders(response, { csp: buildCsp({ level: "public" }) });
+}
+
+/**
+ * L2 (docs/specs/listing-l2-partner-pins.md §8): pages that show a Google map: registration (pin step and
+ * status page) and a real shop's profile (location change). Path without the locale prefix.
+ */
+export function isPartnerMapPath(path: string): boolean {
+  return (
+    path === "/onboarding" ||
+    path.startsWith("/onboarding/") ||
+    /^\/w\/[^/]+\/(shop|clinic)\/profile\/?$/.test(path)
+  );
 }
 
 export const config = {

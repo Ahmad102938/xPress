@@ -84,6 +84,8 @@ export const shopDashboardSchema = z.object({
   licences: z.array(licence),
   notifications: z.array(notification),
   escalated: z.boolean().optional(), // P2
+  // L1 (docs/specs/listing-l1-public-directory.md §7): in the patient directory, and on the map.
+  listing: z.object({ listed: z.boolean(), on_map: z.boolean() }).nullable().optional(),
 });
 export const shopProfileSchema = z.object({
   effective_state: effectiveState,

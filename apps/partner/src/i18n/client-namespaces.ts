@@ -16,4 +16,6 @@ export const CLIENT_NAMESPACES = [
   "status",
   "portal",
   "feedback",
+  // L2 partner map pin (docs/specs/listing-l2-partner-pins.md §4.1)
+  "mapLocation",
 ] as const;

@@ -216,3 +216,33 @@ export async function rejectDocuments(input: {
   okLog();
   return { ok: true };
 }
+
+/** L2 §3.2: confirm (and possibly move) a shop or clinic map pin during review. Coordinates never logged. */
+export async function confirmApplicationLocation(input: {
+  applicationId: string;
+  lat: number;
+  lng: number;
+}): Promise<{ ok: true } | Fail> {
+  const applicationId = String(input.applicationId ?? "");
+  const lat = Number(input.lat);
+  const lng = Number(input.lng);
+  if (
+    !UUID.test(applicationId) ||
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    lat < 6 ||
+    lat > 37.6 ||
+    lng < 68 ||
+    lng > 97.5
+  )
+    return fail("invalid_input");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_confirm_application_location", {
+    p_application: applicationId,
+    p_lat: lat,
+    p_lng: lng,
+  });
+  if (error) return fail(toReviewError(error));
+  okLog();
+  return { ok: true };
+}

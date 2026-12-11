@@ -1,4 +1,8 @@
-import { routeClass as sharedRouteClass, type RouteClass } from "@acurexpress/db/security";
+import {
+  routeClass as sharedRouteClass,
+  stripLocalePrefix as stripLocalePrefixShared,
+  type RouteClass,
+} from "@acurexpress/db/security";
 
 /**
  * The patient site's route classes (docs/specs/signed-in-home.md, Technical Plan "Route classes"):
@@ -14,6 +18,20 @@ export const PRIVATE_PREFIXES = [
   "/support",
   "/home",
 ] as const;
+
+/**
+ * Public directory paths (docs/specs/listing-l1-public-directory.md §8): rendered per request with a
+ * nonce CSP that also allows Google Maps. Public otherwise (indexable details, normal cache rules).
+ */
+export const DIRECTORY_PREFIXES = ["/shops", "/clinics", "/doctors"] as const;
+
+export function isDirectoryPath(pathname: string, locales: readonly string[]): boolean {
+  const { path } = stripLocalePrefixShared(pathname, locales);
+  const trimmed = path.length > 1 ? path.replace(/\/+$/, "") : path;
+  return DIRECTORY_PREFIXES.some(
+    (prefix) => trimmed === prefix || trimmed.startsWith(`${prefix}/`),
+  );
+}
 
 export function routeClass(pathname: string, locales: readonly string[]): RouteClass {
   return sharedRouteClass(pathname, locales, PRIVATE_PREFIXES);

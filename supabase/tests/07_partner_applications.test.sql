@@ -4,6 +4,8 @@ begin;
 create extension if not exists pgtap with schema extensions;
 
 select plan(138);
+-- L2 (docs/specs/listing-l2-partner-pins.md): the map pin requirement is covered by 21_partner_pins; off here.
+update public.app_settings set int_value = 0 where key = 'partner_pin_required';
 
 -- ---------------------------------------------------------------------------------------------
 -- Fixtures (as postgres)
@@ -164,7 +166,7 @@ select is(
   (select array_agg(column_name::text collate "C" order by column_name::text collate "C")
    from information_schema.column_privileges
    where table_schema = 'public' and table_name = 'partner_applications' and grantee = 'authenticated' and privilege_type = 'SELECT'),
-  array['address_line1', 'address_line2', 'business_email', 'business_mobile', 'business_name', 'city', 'contact_designation', 'contact_name', 'created_at', 'decision_reason', 'description', 'gstin_last4', 'id', 'landmark', 'owner_user_id', 'pan_last4', 'partner_type', 'pincode', 'requested_capabilities', 'review_round', 'reviewed_at', 'state_code', 'status', 'submitted_at', 'type_details', 'updated_at', 'website']::text[],
+  array['address_line1', 'address_line2', 'business_email', 'business_mobile', 'business_name', 'city', 'contact_designation', 'contact_name', 'created_at', 'decision_reason', 'description', 'gstin_last4', 'id', 'landmark', 'location_confirmed_at', 'location_lat', 'location_lng', 'owner_user_id', 'pan_last4', 'partner_type', 'pincode', 'requested_capabilities', 'review_round', 'reviewed_at', 'state_code', 'status', 'submitted_at', 'type_details', 'updated_at', 'website']::text[],
   'PARTNER_APPLICATION_COLUMNS equals the granted select columns');
 
 -- ---------------------------------------------------------------------------------------------

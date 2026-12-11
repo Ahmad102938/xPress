@@ -158,7 +158,7 @@ async function HomeContent({
       case "near_you":
         return (
           <SectionBoundary key={id} section={id} minHeight={HEIGHT.near_you}>
-            <NearYouSection source={source} ctx={ctx} />
+            <NearYouSection />
           </SectionBoundary>
         );
       case "shops_near_you":

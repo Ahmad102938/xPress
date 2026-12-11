@@ -188,7 +188,16 @@ describe("dashboard", () => {
       verifiedOn: null,
       canSubmit: false,
       escalated: false,
+      directory: null,
     });
+  });
+  it("L1: carries whether the shop is in the patient directory and on its map", () => {
+    const vm = toShopDashboard(
+      dash({ effective_state: "approved", listing: { listed: true, on_map: false } }),
+      "S",
+      t,
+    );
+    expect(vm.profile?.directory).toEqual({ listed: true, onMap: false });
   });
   it("P2: carries the escalation flag, never a reason", () => {
     const vm = toShopDashboard(dash({ effective_state: "in_review", escalated: true }), "S", t);

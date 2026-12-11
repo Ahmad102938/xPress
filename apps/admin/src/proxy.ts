@@ -31,12 +31,25 @@ function isDocumentGet(request: NextRequest): boolean {
   return !h.has("next-action") && !h.has("next-router-prefetch") && h.get("purpose") !== "prefetch";
 }
 
+/**
+ * Pages that load Google Maps: the L1 pin editor (/listings) and, since L2, an application page
+ * (/queues/<type>/<id>: the partner's map pin). docs/specs/listing-l2-partner-pins.md §8.
+ */
+export function isMapPath(path: string): boolean {
+  return (
+    path === "/listings" ||
+    path.startsWith("/listings/") ||
+    /^\/queues\/[a-z]+\/[0-9a-f-]{36}\/?$/i.test(path)
+  );
+}
+
 export function adminCsp(path: string, nonce: string): string {
   return buildCsp({
     level: "private",
     nonce,
     turnstile: (ADMIN_TURNSTILE_PATHS as readonly string[]).includes(path),
     google: false,
+    maps: isMapPath(path),
   });
 }
 

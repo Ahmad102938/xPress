@@ -21,7 +21,8 @@
         "CRON_SECRET",
         "NEXT_DIST_DIR",
         "SESSION_IDLE_MINUTES",
-        "PATIENT_HOME_FIXTURES"
+        "PATIENT_HOME_FIXTURES",
+        "GOOGLE_MAPS_SERVER_KEY"
       ]
     },
     "start": {
@@ -41,7 +42,8 @@
         "CRON_SECRET",
         "NEXT_DIST_DIR",
         "SESSION_IDLE_MINUTES",
-        "PATIENT_HOME_FIXTURES"
+        "PATIENT_HOME_FIXTURES",
+        "GOOGLE_MAPS_SERVER_KEY"
       ]
     },
     "dev": {
@@ -60,7 +62,8 @@
         "CRON_SECRET",
         "NEXT_DIST_DIR",
         "SESSION_IDLE_MINUTES",
-        "PATIENT_HOME_FIXTURES"
+        "PATIENT_HOME_FIXTURES",
+        "GOOGLE_MAPS_SERVER_KEY"
       ]
     },
     "lint": {
@@ -90,7 +93,8 @@
         "CRON_SECRET",
         "NEXT_DIST_DIR",
         "SESSION_IDLE_MINUTES",
-        "PATIENT_HOME_FIXTURES"
+        "PATIENT_HOME_FIXTURES",
+        "GOOGLE_MAPS_SERVER_KEY"
       ],
       "passThroughEnv": ["CI", "PLAYWRIGHT_*", "HOME"]
     },
@@ -108,7 +112,8 @@
         "NEXT_DIST_DIR",
         "MAILPIT_URL",
         "SESSION_IDLE_MINUTES",
-        "PATIENT_HOME_FIXTURES"
+        "PATIENT_HOME_FIXTURES",
+        "GOOGLE_MAPS_SERVER_KEY"
       ],
       "passThroughEnv": ["CI", "PLAYWRIGHT_*", "HOME"]
     }

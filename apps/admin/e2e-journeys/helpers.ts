@@ -284,6 +284,14 @@ export async function purgeReviewData(): Promise<void> {
     delete from public.shop_licences where partner_id in (select id from doomed_shops);
     delete from public.shop_profiles where partner_id in (select id from doomed_shops);
     delete from public.shop_files where partner_id in (select id from doomed_shops);
+    -- L1: listing rows reference the application and the shop record (no-delete guard paused here).
+    -- L2: location change requests reference the application (no-delete guard paused here).
+    alter table public.partner_location_requests disable trigger partner_location_requests_no_delete;
+    delete from public.partner_location_requests where application_id in (select id from doomed_apps);
+    alter table public.partner_location_requests enable trigger partner_location_requests_no_delete;
+    alter table public.partner_listings disable trigger partner_listings_no_delete;
+    delete from public.partner_listings where application_id in (select id from doomed_apps);
+    alter table public.partner_listings enable trigger partner_listings_no_delete;
     delete from public.partners where id in (select id from doomed_shops);
     alter table public.partner_notifications enable trigger partner_notifications_no_delete;
     alter table public.shop_change_requests enable trigger shop_change_requests_no_delete;

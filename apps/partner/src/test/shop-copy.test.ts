@@ -39,6 +39,12 @@ const ALLOWED_PREFIXES = [
   "portal.shop.profile.preview",
   "portal.shop.profile.services",
   "portal.shop.profile.manageServices",
+  // L1 (docs/specs/listing-l1-public-directory.md §7): approved shops ARE in the patient directory now;
+  // only these status lines say so.
+  "portal.shop.directory.",
+  // L2 (docs/specs/listing-l2-partner-pins.md): the map pin decision notices.
+  "portal.notifications.kinds.location_approved.",
+  "portal.notifications.kinds.location_rejected.",
 ];
 
 /**

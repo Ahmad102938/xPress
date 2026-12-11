@@ -48,6 +48,16 @@ export const applicationDetailSchema = z.strictObject({
   picked_up_by_name: text,
   is_self: z.boolean(),
   can_decide: z.boolean(),
+  // L2 (docs/specs/listing-l2-partner-pins.md §8): the partner's map pin; optional for the release order.
+  location: z
+    .strictObject({
+      lat: z.number(),
+      lng: z.number(),
+      confirmed_at: text,
+      confirmed_by_name: text,
+    })
+    .nullable()
+    .optional(),
   allowed_decisions: z.array(status),
   documents: z.array(
     z.strictObject({

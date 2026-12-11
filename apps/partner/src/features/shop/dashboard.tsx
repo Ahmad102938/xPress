@@ -9,6 +9,7 @@ import {
   BriefcaseMedical,
   MapPin,
   Package,
+  Info,
   Store,
   Wallet,
   ArrowRight,
@@ -216,6 +217,25 @@ async function RealShopDashboard({
         continueHref={workspaceHref(ws.id, firstOpen?.href ?? "shop/profile")}
         helpHref={workspaceHref(ws.id, "help")}
       />
+      {profile.directory && (
+        <p
+          role="status"
+          className="flex items-start gap-2 rounded-xl border border-line bg-panel p-4 text-sm text-ink"
+        >
+          {profile.directory.listed ? (
+            <Store aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-green-ink" />
+          ) : (
+            <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-body" />
+          )}
+          <span>
+            {profile.directory.listed
+              ? profile.directory.onMap
+                ? t("shop.directory.listedOnMap")
+                : t("shop.directory.listed")
+              : t("shop.directory.notListed")}
+          </span>
+        </p>
+      )}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-8">
           <SetupChecklist

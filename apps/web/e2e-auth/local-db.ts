@@ -80,6 +80,14 @@ export function purgeTestUsers() {
     alter table public.partner_decisions enable trigger partner_decisions_append_only;
     alter table public.partner_review_items enable trigger partner_review_items_append_only;
     delete from public.partner_documents where application_id in (select id from doomed_apps);
+    -- L1: listing rows reference the application and the shop record (no-delete guard paused here).
+    -- L2: location change requests reference the application (no-delete guard paused here).
+    alter table public.partner_location_requests disable trigger partner_location_requests_no_delete;
+    delete from public.partner_location_requests where application_id in (select id from doomed_apps);
+    alter table public.partner_location_requests enable trigger partner_location_requests_no_delete;
+    alter table public.partner_listings disable trigger partner_listings_no_delete;
+    delete from public.partner_listings where application_id in (select id from doomed_apps);
+    alter table public.partner_listings enable trigger partner_listings_no_delete;
     delete from public.partner_applications where id in (select id from doomed_apps);
     -- Staff rows (docs/specs/admin-foundation.md §13.2), assignment guard paused for this purge.
     delete from public.staff_sessions where user_id in (select id from doomed);

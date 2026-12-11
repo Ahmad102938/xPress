@@ -130,7 +130,8 @@ export function review(
   `);
   // P3 (docs/specs/partner-p3-document-verification.md §9): staff verify every live document before an
   // approval, as the approval gate requires once it is switched on.
-  const verify = decision === "approved" ? verifyDocuments(applicationId) : "";
+  const verify =
+    decision === "approved" ? verifyDocuments(applicationId) + confirmLocation(applicationId) : "";
   localSql(`
     begin;
     select set_config('request.jwt.claims', json_build_object('sub', '${id}', 'role', 'authenticated', 'aal', 'aal1', 'session_id', '${session}')::text, true);
@@ -156,6 +157,20 @@ export function verifyDocuments(applicationId: string): string {
     .filter(Boolean)
     .map((docId) => `select public.admin_verify_partner_document('${docId}');`)
     .join("\n");
+}
+
+/**
+ * L2: staff confirm the partner's map pin before approving (the database refuses otherwise). Read as
+ * postgres, run as the caller.
+ */
+export function confirmLocation(applicationId: string): string {
+  const pin =
+    localSql(`select coalesce(location_lat::text || ',' || location_lng::text, '') from public.partner_applications
+    where id = '${applicationId}' and location_lat is not null and location_confirmed_at is null
+      and status in ('submitted', 'under_review')`);
+  if (!pin) return "";
+  const [lat, lng] = pin.split(",");
+  return `\nselect public.admin_confirm_application_location('${applicationId}', ${Number(lat)}, ${Number(lng)});`;
 }
 
 /** Removes the journey users and their partner rows (local only; append-only guards paused here). */
@@ -195,6 +210,14 @@ export function purgeJourneyUsers(): void {
     delete from public.shop_licences where partner_id in (select id from doomed_shops);
     delete from public.shop_profiles where partner_id in (select id from doomed_shops);
     delete from public.shop_files where partner_id in (select id from doomed_shops);
+    -- L1: listing rows reference the application and the shop record (no-delete guard paused here).
+    -- L2: location change requests reference the application (no-delete guard paused here).
+    alter table public.partner_location_requests disable trigger partner_location_requests_no_delete;
+    delete from public.partner_location_requests where application_id in (select id from doomed_apps);
+    alter table public.partner_location_requests enable trigger partner_location_requests_no_delete;
+    alter table public.partner_listings disable trigger partner_listings_no_delete;
+    delete from public.partner_listings where application_id in (select id from doomed_apps);
+    alter table public.partner_listings enable trigger partner_listings_no_delete;
     delete from public.partners where id in (select id from doomed_shops);
     alter table public.partner_notifications enable trigger partner_notifications_no_delete;
     alter table public.shop_change_requests enable trigger shop_change_requests_no_delete;

@@ -24,6 +24,8 @@ import { requireStaff } from "@/features/gate/require-staff";
 import { auditPage, listStaff, queueCounts, type AuditRow } from "@/features/staff/data";
 import { shopCounts, type ShopCountRow } from "@/features/shops/data";
 import { ShopsCard } from "@/features/shops/components/shops-card";
+import { ListingsCard } from "@/features/listings/components/listings-card";
+import { LISTING_READ_PERMISSIONS, listingCounts } from "@/features/listings/data";
 import { waitingAge } from "@/lib/age";
 import { card, primaryButton, textLink } from "@/lib/ui";
 
@@ -63,11 +65,13 @@ export default async function DashboardPage() {
   const tAudit = await getTranslations("audit");
   const canAudit = staff.permissions.includes("audit.read");
   const canShops = staff.permissions.includes("partner.shop.read");
-  const [rows, activity, people, shops] = await Promise.all([
+  const canListings = LISTING_READ_PERMISSIONS.some((p) => staff.permissions.includes(p));
+  const [rows, activity, people, shops, listings] = await Promise.all([
     queueCounts(),
     canAudit ? auditPage({}).then((r) => r.slice(0, 6)) : Promise.resolve([] as AuditRow[]),
     canAudit && staff.permissions.includes("staff.read") ? listStaff() : Promise.resolve([]),
     canShops ? shopCounts() : Promise.resolve([] as ShopCountRow[]),
+    canListings ? listingCounts() : Promise.resolve(null),
   ]);
   const names = new Map(people.map((p) => [p.user_id, p.display_name]));
 
@@ -328,6 +332,7 @@ export default async function DashboardPage() {
 
           {/* Shop profiles (P1, D15) */}
           {canShops && <ShopsCard counts={shops} />}
+          {listings && <ListingsCard counts={listings} />}
 
           {/* Queue cards */}
           <section aria-labelledby="queues-title" className="mt-8">

@@ -89,6 +89,6 @@ test.describe("private routes while signed out", () => {
 
   test("/ without a session is the public home", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByTestId("doctors-section")).toBeVisible();
+    await expect(page.getByTestId("quick-actions")).toBeVisible();
   });
 });

@@ -207,7 +207,7 @@ select throws_ok($$ select * from public.admin_partner_queue('shop') $$, 'P0001'
 select pg_temp.as_user('RV');
 select is(
   (select array_agg(k order by k) from jsonb_object_keys(public.admin_partner_application(pg_temp.app('A_SUB'))) k),
-  array['allowed_decisions', 'application', 'can_decide', 'decisions', 'documents', 'is_self', 'missing_documents', 'notes', 'notes_total', 'picked_up_by_name', 'review_items'],
+  array['allowed_decisions', 'application', 'can_decide', 'decisions', 'documents', 'is_self', 'location', 'missing_documents', 'notes', 'notes_total', 'picked_up_by_name', 'review_items'],
   'detail returns exactly the specified keys');
 select ok(
   not (public.admin_partner_application(pg_temp.app('A_SUB')) -> 'application' ?| array['pan', 'gstin', 'owner_user_id', 'reviewed_by', 'audit_pending_fields']),

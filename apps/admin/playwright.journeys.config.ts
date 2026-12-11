@@ -43,6 +43,9 @@ export default defineConfig({
         "RECENT_AUTH_SECRET",
       ]),
       NEXT_PUBLIC_SITE_URL: `http://localhost:${PORT}`,
+      // L1/L2: no Google calls from tests (empty keys override a developer .env).
+      GOOGLE_MAPS_SERVER_KEY: "",
+      NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY: "",
       NEXT_DIST_DIR: ".next-admin-e2e",
     },
   },

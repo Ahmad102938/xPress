@@ -2,7 +2,14 @@ import type { StaffPermission } from "@acurexpress/core";
 
 /** Sidebar items and the permission each needs (docs/specs/admin-foundation.md §9.6). */
 export type NavKey =
-  "dashboard" | "queueShop" | "queueClinic" | "queueDoctor" | "staff" | "roles" | "audit";
+  | "dashboard"
+  | "queueShop"
+  | "queueClinic"
+  | "queueDoctor"
+  | "listings"
+  | "staff"
+  | "roles"
+  | "audit";
 export type NavGroup = "overview" | "partners" | "administration";
 
 export const NAV_GROUPS: readonly NavGroup[] = ["overview", "partners", "administration"];
@@ -11,6 +18,8 @@ export const NAV_ITEMS: ReadonlyArray<{
   key: NavKey;
   href: string;
   permission: StaffPermission;
+  /** Shown when the caller has `permission` or any of these (L1: Listings spans every partner type). */
+  anyOf?: readonly StaffPermission[];
   group: NavGroup;
 }> = [
   { key: "dashboard", href: "/", permission: "dashboard.view", group: "overview" },
@@ -27,6 +36,13 @@ export const NAV_ITEMS: ReadonlyArray<{
     permission: "partner.doctor.read",
     group: "partners",
   },
+  {
+    key: "listings",
+    href: "/listings",
+    permission: "partner.shop.read",
+    anyOf: ["partner.clinic.read", "partner.doctor.read"],
+    group: "partners",
+  },
   { key: "staff", href: "/staff", permission: "staff.read", group: "administration" },
   { key: "roles", href: "/staff/roles", permission: "staff.read", group: "administration" },
   { key: "audit", href: "/audit", permission: "audit.read", group: "administration" },
@@ -34,7 +50,11 @@ export const NAV_ITEMS: ReadonlyArray<{
 
 /** Only the items the caller has the permission for (S3/S4: union over active roles). */
 export function navFor(permissions: readonly string[]) {
-  return NAV_ITEMS.filter((item) => permissions.includes(item.permission));
+  return NAV_ITEMS.filter(
+    (item) =>
+      permissions.includes(item.permission) ||
+      (item.anyOf ?? []).some((permission) => permissions.includes(permission)),
+  );
 }
 
 /** The caller's items grouped by section, empty sections left out. */

@@ -14,6 +14,10 @@ import { DecisionPanel } from "@/features/review/components/decision-panel";
 import { DocumentsCard } from "@/features/review/components/documents-card";
 import { HistoryCard } from "@/features/review/components/history-card";
 import { NotesPanel } from "@/features/review/components/notes-panel";
+import { LocationCard } from "@/features/review/components/location-card";
+import { headers } from "next/headers";
+import { DirectoryStatus } from "@/features/listings/components/directory-status";
+import { locationRequests } from "@/features/listings/data";
 import { ReviewProvider } from "@/features/review/components/review-context";
 import { SectionCards } from "@/features/review/components/section-cards";
 import { card, textLink } from "@/lib/ui";
@@ -39,12 +43,21 @@ export default async function ApplicationPage({ params }: PageProps<"/queues/[ty
   const detail = await applicationDetail(id);
   if (detail === "not_found" || detail.application.partner_type !== type) forbidden();
 
-  const [applicant, checks] = await Promise.all([applicantAccount(id), documentChecks(id)]);
-  // P3: staff verify or reject documents while the application is with HCQ (the database checks again).
+  const [applicant, checks, pendingPins] = await Promise.all([
+    applicantAccount(id),
+    documentChecks(id),
+    // L2: a pending pin change for this application (shown on the location card, decided on its own page).
+    type === "independent_doctor" ? Promise.resolve(null) : locationRequests(),
+  ]);
+  const pendingPin = pendingPins?.find((row) => row.application_id === id) ?? null;
+  // P3: staff verify or reject documents while the application is with HCQ; L1.1/L1.2 §16.3, §16.6:
+  // documents of approved partners can still be verified (never rejected here). The database checks again.
+  const inReview =
+    detail.application.status === "submitted" || detail.application.status === "under_review";
   const canVerify =
-    detail.can_decide &&
-    !detail.is_self &&
-    (detail.application.status === "submitted" || detail.application.status === "under_review");
+    detail.can_decide && !detail.is_self && (inReview || detail.application.status === "approved");
+  const canReject = canVerify && inReview;
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const t = await getTranslations("review");
   const tTypes = await getTranslations("partnerTypes");
   const typeLabel = tTypes(PARTNER_TYPE_SLUGS[type]);
@@ -72,7 +85,11 @@ export default async function ApplicationPage({ params }: PageProps<"/queues/[ty
                 applicationId={detail.application.id}
                 allowed={detail.allowed_decisions}
                 documents={detail.documents}
-                approvalBlockedBy={checks?.gateOn ? checks.unverified : []}
+                approvalBlockedBy={[
+                  ...(checks?.gateOn ? checks.unverified : []),
+                  // L2: a partner pin must be confirmed before approval (the database refuses otherwise).
+                  ...(detail.location && !detail.location.confirmed_at ? ["map_location"] : []),
+                ]}
               />
             ) : (
               <p role="note" className={cn(card, "flex items-start gap-3 p-4 text-sm text-ink")}>
@@ -88,21 +105,74 @@ export default async function ApplicationPage({ params }: PageProps<"/queues/[ty
                 {
                   id: "overview",
                   label: t("tabs.overview"),
-                  content: <SectionCards detail={detail} />,
+                  content: (
+                    <>
+                      <SectionCards detail={detail} />
+                      {/* L2: the partner's map pin, confirmed by staff during review (shops and clinics). */}
+                      {type !== "independent_doctor" && (
+                        <div className="mt-6">
+                          <LocationCard
+                            applicationId={detail.application.id}
+                            address={[
+                              detail.application.address_line1,
+                              detail.application.address_line2,
+                              detail.application.landmark,
+                              detail.application.city,
+                              detail.application.pincode,
+                            ]
+                              .filter((part) => part && part.trim())
+                              .join(", ")}
+                            location={detail.location ?? null}
+                            canConfirm={detail.can_decide && !detail.is_self && inReview}
+                            pendingRequest={
+                              pendingPin
+                                ? { id: pendingPin.id, createdAt: pendingPin.created_at }
+                                : null
+                            }
+                            nonce={nonce}
+                          />
+                        </div>
+                      )}
+                    </>
+                  ),
                 },
                 {
                   id: "documents",
                   label: t("tabs.documents"),
                   badge: detail.documents.length,
                   content: (
-                    <DocumentsCard
-                      applicationId={detail.application.id}
-                      checks={checks}
-                      canVerify={canVerify}
-                      documents={detail.documents}
-                      missing={detail.missing_documents}
-                      canDecide={detail.can_decide}
-                    />
+                    <>
+                      {/* L1.1: an approved shop's licences are verified on its shop record. */}
+                      {type === "shop" && detail.application.status === "approved" && (
+                        <p
+                          role="note"
+                          className={cn(card, "mb-4 flex items-start gap-3 p-4 text-sm text-ink")}
+                        >
+                          <Info
+                            aria-hidden="true"
+                            className="mt-0.5 size-4 shrink-0 text-brand-blue"
+                          />
+                          <span>
+                            {t("detail.shopLicencesHint")}{" "}
+                            <Link
+                              href={`/shops?view=all&q=${encodeURIComponent((detail.application.business_name ?? "").trim().slice(0, 60))}`}
+                              className={textLink}
+                            >
+                              {t("detail.shopLicencesLink")}
+                            </Link>
+                          </span>
+                        </p>
+                      )}
+                      <DocumentsCard
+                        applicationId={detail.application.id}
+                        checks={checks}
+                        canVerify={canVerify}
+                        canReject={canReject}
+                        documents={detail.documents}
+                        missing={detail.missing_documents}
+                        canDecide={detail.can_decide}
+                      />
+                    </>
                   ),
                 },
                 {
@@ -119,7 +189,9 @@ export default async function ApplicationPage({ params }: PageProps<"/queues/[ty
               ]}
             />
           </div>
-          <div className="min-w-0 lg:col-start-2 lg:row-start-2">
+          <div className="min-w-0 space-y-4 lg:col-start-2 lg:row-start-2">
+            {/* L1.3: for approved partners, the patient-directory status and why. */}
+            <DirectoryStatus applicationId={detail.application.id} />
             <NotesPanel
               applicationId={detail.application.id}
               notes={detail.notes}

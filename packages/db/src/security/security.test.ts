@@ -63,4 +63,21 @@ describe("buildCsp", () => {
     expect(csp).toContain("frame-src 'none'");
     expect(csp).toContain("frame-ancestors 'none'");
   });
+
+  it("adds the Google Maps hosts only when asked (docs/specs/listing-l1-public-directory.md §8)", () => {
+    const plain = buildCsp({ level: "private", nonce: "n", env });
+    expect(plain).not.toContain("maps.googleapis.com");
+    expect(plain).not.toContain("worker-src");
+    expect(buildCsp({ level: "private", nonce: "n", env, maps: false })).toBe(plain);
+    const csp = buildCsp({ level: "private", nonce: "n", env, maps: true });
+    const directive = (name: string) => csp.split("; ").find((d) => d.startsWith(`${name} `)) ?? "";
+    expect(directive("script-src")).toBe(
+      "script-src 'self' 'nonce-n' 'strict-dynamic' https://challenges.cloudflare.com https://maps.googleapis.com",
+    );
+    expect(directive("img-src")).toContain("https://*.gstatic.com");
+    expect(directive("connect-src")).toContain("https://*.googleapis.com");
+    expect(directive("font-src")).toBe("font-src 'self' https://fonts.gstatic.com");
+    expect(directive("worker-src")).toBe("worker-src 'self' blob:");
+    expect(directive("frame-src")).toContain("challenges.cloudflare.com");
+  });
 });

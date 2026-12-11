@@ -153,6 +153,8 @@ export interface ShopProfileState {
   canSubmit: boolean;
   /** P2: the review is with a senior HCQ reviewer (never the reason). */
   escalated?: boolean;
+  /** L1: whether the shop is in the patient directory (and on its map); absent before L1. */
+  directory?: { listed: boolean; onMap: boolean } | null;
 }
 
 export type ShopChangeKind =

@@ -18,6 +18,8 @@ export const REVIEW_ERROR_KEYS = [
   "file_unavailable",
   // P3 (docs/specs/partner-p3-document-verification.md §4)
   "documents_unverified",
+  // L2 (docs/specs/listing-l2-partner-pins.md §8)
+  "location_unconfirmed",
   "unavailable",
 ] as const;
 

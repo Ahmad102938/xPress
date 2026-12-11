@@ -34,7 +34,8 @@
       "overview": "Overview",
       "partners": "Partners",
       "administration": "Administration"
-    }
+    },
+    "listings": "Listings"
   },
   "login": {
     "metaTitle": "Staff sign in",
@@ -297,7 +298,8 @@
         "status_changed": "Application status changed",
         "viewed": "Application viewed",
         "tax_ids_revealed": "PAN and GSTIN revealed",
-        "note_added": "Internal note added"
+        "note_added": "Internal note added",
+        "location_confirmed": "Map location confirmed"
       },
       "partner_document": {
         "upload_started": "Document upload started",
@@ -337,6 +339,17 @@
         "uploaded": "Shop file uploaded",
         "discarded": "Shop file discarded",
         "opened": "Shop file opened"
+      },
+      "listing": {
+        "pin_suggest_requested": "Map pin lookup requested",
+        "pin_suggested": "Map pin suggested",
+        "pin_confirmed": "Map pin confirmed",
+        "hidden": "Listing hidden",
+        "shown": "Listing shown again",
+        "location_requested": "Map pin move requested",
+        "location_withdrawn": "Map pin move withdrawn",
+        "location_approved": "Map pin move approved",
+        "location_rejected": "Map pin move rejected"
       }
     }
   },
@@ -485,7 +498,9 @@
         "documentsAll": "{uploaded} uploaded",
         "documentsMissing": "{uploaded} uploaded · {missing} missing"
       },
-      "noDecisionOpen": "No decision is open for this status in the admin site."
+      "noDecisionOpen": "No decision is open for this status in the admin site.",
+      "shopLicencesHint": "This shop is approved. Verifying its drug licence or shop registration here also verifies it on the shop record, and the other way round. To ask the partner for a renewed licence, use Reject licence on the shop record.",
+      "shopLicencesLink": "Find its shop profile"
     },
     "decision": {
       "title": "Decision",
@@ -576,7 +591,8 @@
       "type_mismatch": "This file isn't the type it claims to be. Ask the applicant to upload it again.",
       "file_unavailable": "We couldn't open this file. Try again.",
       "unavailable": "Something went wrong on our side. Please try again.",
-      "documents_unverified": "Verify every document before approving."
+      "documents_unverified": "Verify every document before approving.",
+      "location_unconfirmed": "Confirm the shop's or clinic's map location first (Overview tab)."
     },
     "docTypes": {
       "id_proof": "ID proof (PAN card, voter ID or passport)",
@@ -588,7 +604,8 @@
       "clinic_registration_certificate": "Clinic registration certificate",
       "authorisation_letter": "Authorisation letter from the clinic's proprietor",
       "medical_registration_certificate": "Medical registration certificate",
-      "qualification_certificate": "Qualification certificate"
+      "qualification_certificate": "Qualification certificate",
+      "map_location": "Map location (confirm it on the Overview tab)"
     },
     "typeDetails": {
       "shop_kind": "Type of shop",
@@ -693,6 +710,23 @@
       "confirmTitle": "Send rejected documents back?",
       "confirmBody": "{count, plural, one {The application goes back to the partner, who replaces this document and submits again.} other {The application goes back to the partner, who replaces these # documents and submits again.}}",
       "sentBack": "{count, plural, one {Sent back with 1 rejected document.} other {Sent back with # rejected documents.}}"
+    },
+    "location": {
+      "title": "Map location",
+      "address": "Address",
+      "partnerPin": "The partner placed this pin. Check it against the address, drag it if needed, then confirm.",
+      "noPin": "The partner has not placed a pin. Click the map at the entrance, then confirm.",
+      "noPinYet": "No pin on this application yet. The partner has sent one for review.",
+      "noPinReadOnly": "No pin on this application yet.",
+      "pendingRequest": "Pin change sent by the partner on {date}, waiting for review.",
+      "reviewRequest": "Review request",
+      "confirmedBy": "Confirmed by {name}",
+      "marker": "Partner location",
+      "mapLabel": "Map: drag the pin or click to place it",
+      "mapUnavailable": "Map unavailable.",
+      "loading": "Loading map…",
+      "position": "Pin at {lat}, {lng}.",
+      "confirm": "Confirm location"
     }
   },
   "shops": {
@@ -984,7 +1018,8 @@
       "rejectBody": "The partner sees your reason and is asked to upload a renewed licence. The shop stays as it is.",
       "needsUpdate": "Needs update",
       "verifiedDone": "{kind} verified.",
-      "rejectedDone": "{kind} rejected. The partner was told."
+      "rejectedDone": "{kind} rejected. The partner was told.",
+      "verifiedOn": "Verified by HCQ on {date}"
     }
   },
   "alerts": {
@@ -1001,6 +1036,167 @@
       "profile_submitted": "Profile submitted for review",
       "change_escalated": "Escalated change: {field}",
       "profile_escalated": "Escalated profile review"
+    }
+  },
+  "listings": {
+    "title": "Listings",
+    "subtitle": "Approved partners in the patient directory: confirm map pins, hide or show listings.",
+    "detailTitle": "Listing",
+    "back": "Back to listings",
+    "viewsLabel": "Listing views",
+    "views": {
+      "pins": "Pins to confirm",
+      "hidden": "Hidden",
+      "all": "All"
+    },
+    "searchLabel": "Search by name or reference",
+    "searchSubmit": "Search",
+    "searchTooShort": "Type at least 2 characters.",
+    "loadError": "Listings couldn't be loaded. Refresh the page.",
+    "empty": {
+      "pins": "No listings are waiting for a map pin.",
+      "hidden": "No listings are hidden.",
+      "all": "No listings yet."
+    },
+    "types": {
+      "shop": "Medical shop",
+      "clinic": "Clinic",
+      "independent_doctor": "Independent doctor"
+    },
+    "state": {
+      "hidden": "Hidden",
+      "noMap": "Not on the map (doctor)",
+      "pinned": "Pin confirmed",
+      "suggested": "Pin suggested",
+      "noPin": "No pin",
+      "listed": "Listed",
+      "notListed": "Not listed"
+    },
+    "pinTitle": "Map pin",
+    "doctorNoMap": "Doctors are never shown on the map and show no street address.",
+    "addressShop": "Reviewed address",
+    "addressClinic": "Address (from the application)",
+    "statusTitle": "Directory status",
+    "hiddenBy": "Hidden by {name}: {reason}",
+    "openShop": "Open the shop record",
+    "ownRecord": "This is your own partner, so another staff member must manage it.",
+    "readOnly": "You can view this listing but not change it.",
+    "reasons": {
+      "not_approved": "The application is not approved (or is suspended).",
+      "no_consent": "The partner has not agreed to be listed.",
+      "deletion_requested": "The partner asked to delete their account.",
+      "hidden": "Hidden by HCQ.",
+      "shop_state": "The shop profile is not approved, or is paused.",
+      "licence_expired": "The drug licence has expired.",
+      "licence_rejected": "HCQ asked for a renewed licence.",
+      "registration_unverified": "The registration certificate is not verified yet."
+    },
+    "pendingRequest": "The partner asked to move this pin on {date}. The map below is the current pin, not the partner's. Review their pin in the request.",
+    "reviewRequest": "Review request",
+    "pin": {
+      "mapLabel": "Map: drag the pin or click to place it",
+      "markerTitle": "Listing location",
+      "loading": "Loading map…",
+      "mapUnavailable": "Map unavailable. You can still suggest a pin from the address and confirm it.",
+      "position": "Pin at {lat}, {lng}.",
+      "noPin": "No pin yet.",
+      "staleNote": "The address changed after this pin was set, so it is not on the public map until you confirm it again.",
+      "help": "Suggest a pin from the address, check it against the address, drag it if needed, then confirm.",
+      "suggest": "Suggest from address",
+      "confirm": "Confirm pin",
+      "suggested": "Pin suggested. Check it, then confirm.",
+      "confirmed": "Pin confirmed. It shows on the public map within a minute."
+    },
+    "hide": {
+      "title": "Public listing",
+      "help": "Hiding removes this partner from the patient directory within a minute. The reason is for HCQ staff only.",
+      "hide": "Hide listing",
+      "show": "Show listing",
+      "hideTitle": "Hide this listing?",
+      "hideBody": "The partner disappears from the patient directory and map. Their account and records are not changed.",
+      "showTitle": "Show this listing again?",
+      "showBody": "The partner appears in the patient directory again if every other listing rule is met."
+    },
+    "errors": {
+      "not_authenticated": "Please sign in again.",
+      "not_found": "This listing isn't available to you.",
+      "own_record": "You cannot manage your own listing.",
+      "invalid_input": "Please check the pin position.",
+      "invalid_transition": "This was already changed. Refresh the page.",
+      "reason_required": "Write a reason of at least 10 characters.",
+      "stale_request": "The address changed. Refresh the page and check the pin again.",
+      "rate_limited": "Too many listing changes in the last hour. Try again later.",
+      "geocode_failed": "Couldn't find this address. Place the pin on the map.",
+      "maps_not_configured": "Address lookup is not set up yet. Place the pin on the map.",
+      "unavailable": "Something went wrong on our side. Please try again."
+    },
+    "card": {
+      "title": "Listings",
+      "body": "Patient directory: map pins and hidden listings.",
+      "pins": "Pins to confirm",
+      "hidden": "Hidden",
+      "requests": "Location requests"
+    },
+    "status": {
+      "title": "Patient directory",
+      "listed": "Listed for patients (not on the map yet)",
+      "listedOnMap": "Listed for patients and shown on the map",
+      "notListed": "Not listed for patients yet",
+      "pinNeeded": "Next: confirm its map pin in Listings so it shows on the map and in nearest results.",
+      "open": "Open in Listings",
+      "shopState": {
+        "draft": "Shop profile is a draft. Next: the partner completes and submits it in the partner portal; then approve it in Shop profiles.",
+        "in_review": "Shop profile is waiting for HCQ review. Next: approve it in Shop profiles → In review.",
+        "changes_requested": "HCQ asked the partner for changes to the shop profile. Next: the partner updates and resubmits it.",
+        "paused": "Shop profile is paused. Next: resume it in Shop profiles when ready.",
+        "suspended": "The partner is suspended."
+      },
+      "reasons": {
+        "not_approved": "The application is not approved (or is suspended).",
+        "no_consent": "The partner has not agreed to be listed (registration consent).",
+        "deletion_requested": "The partner asked to delete their account.",
+        "hidden": "Hidden by HCQ in Listings.",
+        "licence_expired": "The drug licence has expired. Next: the partner renews it (change request), then approve it.",
+        "licence_rejected": "HCQ asked for a renewed licence. Next: the partner uploads it, then approve the change.",
+        "registration_unverified": "The registration certificate is not verified. Next: verify it on the application's Documents tab."
+      }
+    },
+    "requestsLink": "Location change requests ({count})",
+    "requests": {
+      "title": "Location change requests",
+      "subtitle": "Approved shops and clinics asking to move their map pin. The current pin stays until you approve.",
+      "back": "Back to listings",
+      "backToList": "Back to location requests",
+      "loadError": "Requests couldn't be loaded. Refresh the page.",
+      "empty": "No location change requests are waiting.",
+      "detailTitle": "Location change request",
+      "mapTitle": "Old and new pin",
+      "address": "Address",
+      "addressChanged": "The address changed after this request; approving is refused. Ask the partner to send a new request.",
+      "mapLabel": "Map with the current (O) and requested (N) pins",
+      "mapUnavailable": "Map unavailable.",
+      "loading": "Loading map…",
+      "legend": "O = current public pin, N = requested pin.",
+      "newPin": "Requested pin",
+      "oldPin": "Current pin",
+      "approve": "Approve new pin",
+      "reject": "Reject",
+      "approveTitle": "Approve the new pin?",
+      "approveBody": "The public map pin moves to the requested position within a minute.",
+      "rejectTitle": "Reject this request?",
+      "rejectBody": "The current pin stays. The partner sees your reason.",
+      "statusTitle": "Status",
+      "status": {
+        "pending": "Waiting for a decision",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "withdrawn": "Withdrawn by the partner"
+      },
+      "reason": "Partner's reason",
+      "decisionReason": "Decision note",
+      "ownRecord": "This is your own partner, so another staff member must decide.",
+      "readOnly": "You can view this request but not decide it.",
+      "openListing": "Open the listing"
     }
   }
 }

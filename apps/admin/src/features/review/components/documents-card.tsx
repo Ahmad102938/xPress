@@ -31,6 +31,7 @@ export function DocumentsCard({
   canDecide,
   checks = null,
   canVerify = false,
+  canReject = canVerify,
 }: {
   applicationId?: string;
   documents: ReviewDocument[];
@@ -38,6 +39,8 @@ export function DocumentsCard({
   canDecide: boolean;
   checks?: DocumentChecks | null;
   canVerify?: boolean;
+  /** L1.1 §16.3: false for approved partners (verify only). */
+  canReject?: boolean;
 }) {
   const t = useTranslations("review");
   const tv = useTranslations("review.verify");
@@ -214,7 +217,7 @@ export function DocumentsCard({
                   <Download aria-hidden="true" className="size-4" />
                   {busy === doc.id ? t("detail.downloading") : t("detail.download")}
                 </Button>
-                {actionable && (
+                {actionable && canReject && (
                   <div className="w-full">
                     <Button
                       type="button"
@@ -262,7 +265,7 @@ export function DocumentsCard({
           {message}
         </p>
       )}
-      {verifying && rejectIds.length > 0 && (
+      {verifying && canReject && rejectIds.length > 0 && (
         <div className="mt-4 border-t border-line pt-4">
           <p className="text-sm text-body">{tv("sendBackHint")}</p>
           {batchError && <InlineAlert className="mt-2">{batchError}</InlineAlert>}

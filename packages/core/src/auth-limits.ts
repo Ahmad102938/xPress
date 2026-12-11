@@ -34,6 +34,10 @@ export const LIMITS = {
   // trip first and cannot reveal which emails are staff.
   adminLoginPerIp: { kind: "admin-ip", windowSeconds: 3600, max: 20 },
   adminLoginPerEmail: { kind: "admin-email", windowSeconds: 3600, max: 4 },
+  // L1 public directory (docs/specs/listing-l1-public-directory.md §6.2, L-8): reads per visitor IP.
+  directoryPerIp: { kind: "dir-ip", windowSeconds: 60, max: 120 },
+  // L2 partner pin: "place pin from my address" geocodes per partner user (docs/specs/listing-l2-partner-pins.md §8).
+  partnerGeocodePerUser: { kind: "geo-user", windowSeconds: 3600, max: 20 },
 } as const;
 
 export type LimitName = keyof typeof LIMITS;

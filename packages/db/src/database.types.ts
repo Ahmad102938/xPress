@@ -95,17 +95,23 @@ export type Database = {
                   ]
                 },"partner_applications": {
                   Row: {
-                    "address_line1": string | null,"address_line2": string | null,"audit_flushed_at": string,"audit_pending_fields": (string)[],"business_email": string | null,"business_mobile": string | null,"business_name": string | null,"city": string | null,"contact_designation": string | null,"contact_name": string | null,"created_at": string,"decision_reason": string | null,"description": string | null,"gstin": string | null,"gstin_last4": string | null,"id": string,"landmark": string | null,"owner_user_id": string,"pan": string | null,"pan_last4": string | null,"partner_type": Database["public"]['Enums']["partner_type"],"pincode": string | null,"requested_capabilities": (string)[],"review_round": number,"reviewed_at": string | null,"reviewed_by": string | null,"state_code": string | null,"status": Database["public"]['Enums']["partner_application_status"],"submitted_at": string | null,"type_details": NonNullable<Json>,"updated_at": string,"website": string | null
+                    "address_line1": string | null,"address_line2": string | null,"audit_flushed_at": string,"audit_pending_fields": (string)[],"business_email": string | null,"business_mobile": string | null,"business_name": string | null,"city": string | null,"contact_designation": string | null,"contact_name": string | null,"created_at": string,"decision_reason": string | null,"description": string | null,"gstin": string | null,"gstin_last4": string | null,"id": string,"landmark": string | null,"location_confirmed_at": string | null,"location_confirmed_by": string | null,"location_lat": number | null,"location_lng": number | null,"owner_user_id": string,"pan": string | null,"pan_last4": string | null,"partner_type": Database["public"]['Enums']["partner_type"],"pincode": string | null,"requested_capabilities": (string)[],"review_round": number,"reviewed_at": string | null,"reviewed_by": string | null,"state_code": string | null,"status": Database["public"]['Enums']["partner_application_status"],"submitted_at": string | null,"type_details": NonNullable<Json>,"updated_at": string,"website": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_line1"?: string | null,"address_line2"?: string | null,"audit_flushed_at"?: string,"audit_pending_fields"?: (string)[],"business_email"?: string | null,"business_mobile"?: string | null,"business_name"?: string | null,"city"?: string | null,"contact_designation"?: string | null,"contact_name"?: string | null,"created_at"?: string,"decision_reason"?: string | null,"description"?: string | null,"gstin"?: string | null,"gstin_last4"?: never,"id"?: string,"landmark"?: string | null,"owner_user_id": string,"pan"?: string | null,"pan_last4"?: never,"partner_type": Database["public"]['Enums']["partner_type"],"pincode"?: string | null,"requested_capabilities"?: (string)[],"review_round"?: number,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"state_code"?: string | null,"status"?: Database["public"]['Enums']["partner_application_status"],"submitted_at"?: string | null,"type_details"?: NonNullable<Json>,"updated_at"?: string,"website"?: string | null
+                    "address_line1"?: string | null,"address_line2"?: string | null,"audit_flushed_at"?: string,"audit_pending_fields"?: (string)[],"business_email"?: string | null,"business_mobile"?: string | null,"business_name"?: string | null,"city"?: string | null,"contact_designation"?: string | null,"contact_name"?: string | null,"created_at"?: string,"decision_reason"?: string | null,"description"?: string | null,"gstin"?: string | null,"gstin_last4"?: never,"id"?: string,"landmark"?: string | null,"location_confirmed_at"?: string | null,"location_confirmed_by"?: string | null,"location_lat"?: number | null,"location_lng"?: number | null,"owner_user_id": string,"pan"?: string | null,"pan_last4"?: never,"partner_type": Database["public"]['Enums']["partner_type"],"pincode"?: string | null,"requested_capabilities"?: (string)[],"review_round"?: number,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"state_code"?: string | null,"status"?: Database["public"]['Enums']["partner_application_status"],"submitted_at"?: string | null,"type_details"?: NonNullable<Json>,"updated_at"?: string,"website"?: string | null
                   }
                   Update: {
-                    "address_line1"?: string | null,"address_line2"?: string | null,"audit_flushed_at"?: string,"audit_pending_fields"?: (string)[],"business_email"?: string | null,"business_mobile"?: string | null,"business_name"?: string | null,"city"?: string | null,"contact_designation"?: string | null,"contact_name"?: string | null,"created_at"?: string,"decision_reason"?: string | null,"description"?: string | null,"gstin"?: string | null,"gstin_last4"?: never,"id"?: string,"landmark"?: string | null,"owner_user_id"?: string,"pan"?: string | null,"pan_last4"?: never,"partner_type"?: Database["public"]['Enums']["partner_type"],"pincode"?: string | null,"requested_capabilities"?: (string)[],"review_round"?: number,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"state_code"?: string | null,"status"?: Database["public"]['Enums']["partner_application_status"],"submitted_at"?: string | null,"type_details"?: NonNullable<Json>,"updated_at"?: string,"website"?: string | null
+                    "address_line1"?: string | null,"address_line2"?: string | null,"audit_flushed_at"?: string,"audit_pending_fields"?: (string)[],"business_email"?: string | null,"business_mobile"?: string | null,"business_name"?: string | null,"city"?: string | null,"contact_designation"?: string | null,"contact_name"?: string | null,"created_at"?: string,"decision_reason"?: string | null,"description"?: string | null,"gstin"?: string | null,"gstin_last4"?: never,"id"?: string,"landmark"?: string | null,"location_confirmed_at"?: string | null,"location_confirmed_by"?: string | null,"location_lat"?: number | null,"location_lng"?: number | null,"owner_user_id"?: string,"pan"?: string | null,"pan_last4"?: never,"partner_type"?: Database["public"]['Enums']["partner_type"],"pincode"?: string | null,"requested_capabilities"?: (string)[],"review_round"?: number,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"state_code"?: string | null,"status"?: Database["public"]['Enums']["partner_application_status"],"submitted_at"?: string | null,"type_details"?: NonNullable<Json>,"updated_at"?: string,"website"?: string | null
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "partner_applications_location_confirmed_by_fkey"
+      columns: ["location_confirmed_by"]
+isOneToOne: false
+      referencedRelation: "staff_members"
+      referencedColumns: ["user_id"]
+    }
                   ]
                 },"partner_decisions": {
                   Row: {
@@ -145,6 +151,70 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "partner_applications"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"partner_listings": {
+                  Row: {
+                    "application_id": string,"created_at": string,"hidden_at": string | null,"hidden_by": string | null,"hidden_reason": string | null,"lat": number | null,"lng": number | null,"partner_id": string | null,"partner_type": Database["public"]['Enums']["partner_type"],"pin_address_key": string | null,"pin_set_at": string | null,"pin_set_by": string | null,"pin_state": string,"reference": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "application_id": string,"created_at"?: string,"hidden_at"?: string | null,"hidden_by"?: string | null,"hidden_reason"?: string | null,"lat"?: number | null,"lng"?: number | null,"partner_id"?: string | null,"partner_type": Database["public"]['Enums']["partner_type"],"pin_address_key"?: string | null,"pin_set_at"?: string | null,"pin_set_by"?: string | null,"pin_state"?: string,"reference": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "application_id"?: string,"created_at"?: string,"hidden_at"?: string | null,"hidden_by"?: string | null,"hidden_reason"?: string | null,"lat"?: number | null,"lng"?: number | null,"partner_id"?: string | null,"partner_type"?: Database["public"]['Enums']["partner_type"],"pin_address_key"?: string | null,"pin_set_at"?: string | null,"pin_set_by"?: string | null,"pin_state"?: string,"reference"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "partner_listings_application_id_fkey"
+      columns: ["application_id"]
+isOneToOne: true
+      referencedRelation: "partner_applications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "partner_listings_hidden_by_fkey"
+      columns: ["hidden_by"]
+isOneToOne: false
+      referencedRelation: "staff_members"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "partner_listings_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "partner_listings_pin_set_by_fkey"
+      columns: ["pin_set_by"]
+isOneToOne: false
+      referencedRelation: "staff_members"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"partner_location_requests": {
+                  Row: {
+                    "address_key": string,"application_id": string,"created_at": string,"decided_at": string | null,"decided_by": string | null,"decision_reason": string | null,"id": string,"lat": number,"lng": number,"partner_type": Database["public"]['Enums']["partner_type"],"reason": string,"requested_by": string,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address_key": string,"application_id": string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_reason"?: string | null,"id"?: string,"lat": number,"lng": number,"partner_type": Database["public"]['Enums']["partner_type"],"reason": string,"requested_by": string,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "address_key"?: string,"application_id"?: string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_reason"?: string | null,"id"?: string,"lat"?: number,"lng"?: number,"partner_type"?: Database["public"]['Enums']["partner_type"],"reason"?: string,"requested_by"?: string,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "partner_location_requests_application_id_fkey"
+      columns: ["application_id"]
+isOneToOne: false
+      referencedRelation: "partner_applications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "partner_location_requests_decided_by_fkey"
+      columns: ["decided_by"]
+isOneToOne: false
+      referencedRelation: "staff_members"
+      referencedColumns: ["user_id"]
     }
                   ]
                 },"partner_notifications": {
@@ -724,6 +794,12 @@ isOneToOne: false
 "admin_change_requests":
 { Args: { "p_after"?: Json,"p_kind"?: Database["public"]['Enums']["shop_change_kind"],"p_limit"?: number,"p_status"?: string }; Returns: Json
                            },
+"admin_confirm_application_location":
+{ Args: { "p_application": string,"p_lat": number,"p_lng": number }; Returns: undefined
+                           },
+"admin_decide_location_request":
+{ Args: { "p_decision": string,"p_id": string,"p_reason": string }; Returns: undefined
+                           },
 "admin_decide_shop_change":
 { Args: { "p_decision": string,"p_id": string,"p_reason": string }; Returns: undefined
                            },
@@ -738,6 +814,32 @@ isOneToOne: false
                            },
 "admin_escalate_shop_profile":
 { Args: { "p_partner": string,"p_reason": string }; Returns: undefined
+                           },
+"admin_hide_listing":
+{ Args: { "p_application": string,"p_reason": string }; Returns: undefined
+                           },
+"admin_listing_counts":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "item_count": number,"view_name": string
+            }[]
+                           },
+"admin_listing_get":
+{ Args: { "p_reference": string }; Returns: Json
+                           },
+"admin_listing_pin_request":
+{ Args: { "p_application": string }; Returns: Json
+                           },
+"admin_listing_status":
+{ Args: { "p_application": string }; Returns: Json
+                           },
+"admin_listings":
+{ Args: { "p_after"?: Json,"p_limit"?: number,"p_search"?: string,"p_view"?: string }; Returns: Json
+                           },
+"admin_location_request_get":
+{ Args: { "p_id": string }; Returns: Json
+                           },
+"admin_location_requests":
+{ Args: { "p_after"?: Json,"p_limit"?: number }; Returns: Json
                            },
 "admin_open_partner_document":
 { Args: { "p_id": string }; Returns: {
@@ -793,6 +895,9 @@ isOneToOne: false
 "admin_send_back_shop_profile":
 { Args: { "p_partner": string,"p_reason": string }; Returns: undefined
                            },
+"admin_set_listing_pin":
+{ Args: { "p_address_key": string,"p_application": string,"p_lat": number,"p_lng": number,"p_state": string }; Returns: undefined
+                           },
 "admin_shop_counts":
 { Args: Record<PropertyKey, never>; Returns: {
               "item_count": number,"oldest_at": string,"view_name": string
@@ -806,6 +911,9 @@ isOneToOne: false
                            },
 "admin_shop_list":
 { Args: { "p_after"?: Json,"p_limit"?: number,"p_search"?: string,"p_view"?: string }; Returns: Json
+                           },
+"admin_show_listing":
+{ Args: { "p_application": string }; Returns: undefined
                            },
 "admin_staff_get":
 { Args: { "p_user_id": string }; Returns: {
@@ -866,6 +974,29 @@ isOneToOne: false
                            },
 "dependent_cap":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"directory_cities":
+{ Args: { "p_type": Database["public"]['Enums']["partner_type"] }; Returns: {
+              "city": string,"listings": number
+            }[]
+                           },
+"directory_city_key":
+{ Args: { "p_city": string }; Returns: string
+                           },
+"directory_entry":
+{ Args: { "p_reference": string }; Returns: Json
+                           },
+"directory_nearest":
+{ Args: { "p_lat": number,"p_limit"?: number,"p_lng": number,"p_type": Database["public"]['Enums']["partner_type"] }; Returns: Json
+                           },
+"directory_online_doctors":
+{ Args: { "p_limit"?: number,"p_query"?: string }; Returns: Json
+                           },
+"directory_row":
+{ Args: { "p_application": string,"p_detail": boolean }; Returns: Json
+                           },
+"directory_search":
+{ Args: { "p_after"?: Json,"p_city"?: string,"p_limit"?: number,"p_open_now"?: boolean,"p_pincode"?: string,"p_query"?: string,"p_type": Database["public"]['Enums']["partner_type"] }; Returns: Json
                            },
 "discard_partner_document":
 { Args: { "p_id": string,"p_reason"?: string }; Returns: undefined
@@ -932,6 +1063,9 @@ isOneToOne: false
                            },
 "my_auth_state":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_location_requests":
+{ Args: { "p_application": string }; Returns: Json
                            },
 "my_partner_notifications":
 { Args: { "p_partner": string }; Returns: {
@@ -1008,6 +1142,10 @@ isOneToOne: false
 "gstin_last4": string | null,
 "id": string,
 "landmark": string | null,
+"location_confirmed_at": string | null,
+"location_confirmed_by": string | null,
+"location_lat": number | null,
+"location_lng": number | null,
 "owner_user_id": string,
 "pan": string | null,
 "pan_last4": string | null,
@@ -1048,6 +1186,104 @@ isOneToOne: false
 "partner_insert_with_reference":
 { Args: { "p_application": string,"p_owner": string,"p_type": Database["public"]['Enums']["partner_type"] }; Returns: string
                            },
+"partner_listing_address":
+{ Args: { "p_application": string }; Returns: {
+              "city": string,"key": string,"line": string,"pincode": string
+            }[]
+                           },
+"partner_listing_cap":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"partner_listing_ensure":
+{ Args: { "p_application": string }; Returns: undefined
+                           },
+"partner_listing_lock":
+{ Args: { "p_application": string }; Returns: {
+              "application_id": string,
+"created_at": string,
+"hidden_at": string | null,
+"hidden_by": string | null,
+"hidden_reason": string | null,
+"lat": number | null,
+"lng": number | null,
+"partner_id": string | null,
+"partner_type": Database["public"]['Enums']["partner_type"],
+"pin_address_key": string | null,
+"pin_set_at": string | null,
+"pin_set_by": string | null,
+"pin_state": string,
+"reference": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "partner_listings"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"partner_listing_name":
+{ Args: { "p_application": string }; Returns: string
+                           },
+"partner_listing_pin_current":
+{ Args: { "p_application": string }; Returns: boolean
+                           },
+"partner_listing_reasons":
+{ Args: { "p_application": string }; Returns: (string)[]
+                           },
+"partner_listing_staff":
+{ Args: { "p_action": string,"p_application": string }; Returns: {
+              "application_id": string,
+"created_at": string,
+"hidden_at": string | null,
+"hidden_by": string | null,
+"hidden_reason": string | null,
+"lat": number | null,
+"lng": number | null,
+"partner_id": string | null,
+"partner_type": Database["public"]['Enums']["partner_type"],
+"pin_address_key": string | null,
+"pin_set_at": string | null,
+"pin_set_by": string | null,
+"pin_state": string,
+"reference": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "partner_listings"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"partner_listing_staff_row":
+{ Args: { "p_application": string }; Returns: Json
+                           },
+"partner_listing_take_pin":
+{ Args: { "p_application": string }; Returns: undefined
+                           },
+"partner_location_owner":
+{ Args: { "p_application": string }; Returns: {
+              "application_id": string,
+"created_at": string,
+"hidden_at": string | null,
+"hidden_by": string | null,
+"hidden_reason": string | null,
+"lat": number | null,
+"lng": number | null,
+"partner_id": string | null,
+"partner_type": Database["public"]['Enums']["partner_type"],
+"pin_address_key": string | null,
+"pin_set_at": string | null,
+"pin_set_by": string | null,
+"pin_state": string,
+"reference": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "partner_listings"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "partner_lock":
 { Args: { "p_partner": string }; Returns: {
               "application_id": string,
@@ -1128,6 +1364,9 @@ isOneToOne: false
                            },
 "request_account_deletion":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"request_location_change":
+{ Args: { "p_address_key": string,"p_application": string,"p_lat": number,"p_lng": number,"p_reason": string }; Returns: string
                            },
 "request_shop_change":
 { Args: { "p_file": string,"p_kind": Database["public"]['Enums']["shop_change_kind"],"p_partner": string,"p_proposed": Json,"p_reason": string }; Returns: string
@@ -1487,6 +1726,9 @@ isOneToOne: false
 "verified_email":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"withdraw_location_request":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "withdraw_partner_application":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -1498,7 +1740,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "patient"|"clinic_admin"|"clinic_staff"|"doctor"|"pharmacy_staff"|"shop_partner"|"delivery_partner"|"support"|"admin"|"partner"|"partner_reviewer","consent_source": "phone"|"email"|"google"|"profile"|"partner_onboarding","consent_type": "terms_privacy"|"marketing"|"partner_agreement"|"partner_listing","partner_application_status": "draft"|"submitted"|"under_review"|"needs_changes"|"approved"|"rejected"|"suspended","partner_document_state": "pending_check"|"uploaded"|"needs_replacement","partner_effective_state": "draft"|"in_review"|"changes_requested"|"approved"|"paused"|"suspended","partner_notification_kind": "profile_approved"|"profile_changes_requested"|"profile_paused"|"profile_resumed"|"change_approved"|"change_rejected"|"change_escalated"|"profile_escalated"|"licence_verified"|"licence_rejected","partner_profile_state": "draft"|"in_review"|"changes_requested"|"approved"|"paused","partner_review_target": "section"|"document","partner_type": "shop"|"clinic"|"independent_doctor","profile_access_role": "owner","profile_capability": "read"|"manage"|"book"|"view_records","profile_gender": "female"|"male"|"other"|"prefer_not_to_say","profile_relationship": "self"|"child"|"parent"|"spouse"|"sibling"|"grandparent"|"other","shop_change_kind": "display_name"|"primary_phone"|"logo"|"address"|"drug_licence"|"shop_registration","shop_change_status": "pending"|"approved"|"rejected"|"withdrawn","shop_file_purpose": "logo"|"licence"|"address_proof","shop_licence_kind": "drug_licence"|"shop_registration","staff_status": "active"|"deactivated"
+            "app_role": "patient"|"clinic_admin"|"clinic_staff"|"doctor"|"pharmacy_staff"|"shop_partner"|"delivery_partner"|"support"|"admin"|"partner"|"partner_reviewer","consent_source": "phone"|"email"|"google"|"profile"|"partner_onboarding","consent_type": "terms_privacy"|"marketing"|"partner_agreement"|"partner_listing","partner_application_status": "draft"|"submitted"|"under_review"|"needs_changes"|"approved"|"rejected"|"suspended","partner_document_state": "pending_check"|"uploaded"|"needs_replacement","partner_effective_state": "draft"|"in_review"|"changes_requested"|"approved"|"paused"|"suspended","partner_notification_kind": "profile_approved"|"profile_changes_requested"|"profile_paused"|"profile_resumed"|"change_approved"|"change_rejected"|"change_escalated"|"profile_escalated"|"licence_verified"|"licence_rejected"|"location_approved"|"location_rejected","partner_profile_state": "draft"|"in_review"|"changes_requested"|"approved"|"paused","partner_review_target": "section"|"document","partner_type": "shop"|"clinic"|"independent_doctor","profile_access_role": "owner","profile_capability": "read"|"manage"|"book"|"view_records","profile_gender": "female"|"male"|"other"|"prefer_not_to_say","profile_relationship": "self"|"child"|"parent"|"spouse"|"sibling"|"grandparent"|"other","shop_change_kind": "display_name"|"primary_phone"|"logo"|"address"|"drug_licence"|"shop_registration","shop_change_status": "pending"|"approved"|"rejected"|"withdrawn","shop_file_purpose": "logo"|"licence"|"address_proof","shop_licence_kind": "drug_licence"|"shop_registration","staff_status": "active"|"deactivated"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1618,7 +1860,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["patient", "clinic_admin", "clinic_staff", "doctor", "pharmacy_staff", "shop_partner", "delivery_partner", "support", "admin", "partner", "partner_reviewer"],"consent_source": ["phone", "email", "google", "profile", "partner_onboarding"],"consent_type": ["terms_privacy", "marketing", "partner_agreement", "partner_listing"],"partner_application_status": ["draft", "submitted", "under_review", "needs_changes", "approved", "rejected", "suspended"],"partner_document_state": ["pending_check", "uploaded", "needs_replacement"],"partner_effective_state": ["draft", "in_review", "changes_requested", "approved", "paused", "suspended"],"partner_notification_kind": ["profile_approved", "profile_changes_requested", "profile_paused", "profile_resumed", "change_approved", "change_rejected", "change_escalated", "profile_escalated", "licence_verified", "licence_rejected"],"partner_profile_state": ["draft", "in_review", "changes_requested", "approved", "paused"],"partner_review_target": ["section", "document"],"partner_type": ["shop", "clinic", "independent_doctor"],"profile_access_role": ["owner"],"profile_capability": ["read", "manage", "book", "view_records"],"profile_gender": ["female", "male", "other", "prefer_not_to_say"],"profile_relationship": ["self", "child", "parent", "spouse", "sibling", "grandparent", "other"],"shop_change_kind": ["display_name", "primary_phone", "logo", "address", "drug_licence", "shop_registration"],"shop_change_status": ["pending", "approved", "rejected", "withdrawn"],"shop_file_purpose": ["logo", "licence", "address_proof"],"shop_licence_kind": ["drug_licence", "shop_registration"],"staff_status": ["active", "deactivated"]
+            "app_role": ["patient", "clinic_admin", "clinic_staff", "doctor", "pharmacy_staff", "shop_partner", "delivery_partner", "support", "admin", "partner", "partner_reviewer"],"consent_source": ["phone", "email", "google", "profile", "partner_onboarding"],"consent_type": ["terms_privacy", "marketing", "partner_agreement", "partner_listing"],"partner_application_status": ["draft", "submitted", "under_review", "needs_changes", "approved", "rejected", "suspended"],"partner_document_state": ["pending_check", "uploaded", "needs_replacement"],"partner_effective_state": ["draft", "in_review", "changes_requested", "approved", "paused", "suspended"],"partner_notification_kind": ["profile_approved", "profile_changes_requested", "profile_paused", "profile_resumed", "change_approved", "change_rejected", "change_escalated", "profile_escalated", "licence_verified", "licence_rejected", "location_approved", "location_rejected"],"partner_profile_state": ["draft", "in_review", "changes_requested", "approved", "paused"],"partner_review_target": ["section", "document"],"partner_type": ["shop", "clinic", "independent_doctor"],"profile_access_role": ["owner"],"profile_capability": ["read", "manage", "book", "view_records"],"profile_gender": ["female", "male", "other", "prefer_not_to_say"],"profile_relationship": ["self", "child", "parent", "spouse", "sibling", "grandparent", "other"],"shop_change_kind": ["display_name", "primary_phone", "logo", "address", "drug_licence", "shop_registration"],"shop_change_status": ["pending", "approved", "rejected", "withdrawn"],"shop_file_purpose": ["logo", "licence", "address_proof"],"shop_licence_kind": ["drug_licence", "shop_registration"],"staff_status": ["active", "deactivated"]
           }
         }
 } as const

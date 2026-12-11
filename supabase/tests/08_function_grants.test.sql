@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(8);
+select plan(11);
 
 create temporary view called_functions as
 select distinct p.oid, n.nspname, p.proname
@@ -91,5 +91,36 @@ select is(
   array['admin_application_documents', 'admin_documents_gate_on', 'admin_reject_partner_documents',
         'admin_reject_shop_licence', 'admin_verify_partner_document', 'admin_verify_shop_licence'],
   'P3: exactly the 6 staff functions are executable by authenticated (never anon or service_role); the 4 helpers are internal');
+-- L1 grant tables (docs/specs/listing-l1-public-directory.md §4.4-§4.5).
+select is(
+  (select array_agg(p.proname::text order by p.proname::text) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.proname like 'directory\_%'
+     and has_function_privilege('service_role', p.oid, 'execute')
+     and not has_function_privilege('anon', p.oid, 'execute')
+     and not has_function_privilege('authenticated', p.oid, 'execute')),
+  array['directory_cities', 'directory_entry', 'directory_nearest', 'directory_online_doctors', 'directory_search'],
+  'L1/L1.1: the 5 public directory reads are for the web server (service_role) only; directory_row and directory_city_key are internal');
+select is(
+  (select array_agg(p.proname::text order by p.proname::text) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and (p.proname like 'admin\_listing%' or p.proname like 'admin\_%\_listing%' or p.proname like 'partner\_listing%')
+     and has_function_privilege('authenticated', p.oid, 'execute')
+     and not has_function_privilege('anon', p.oid, 'execute')
+     and not has_function_privilege('service_role', p.oid, 'execute')),
+  array['admin_hide_listing', 'admin_listing_counts', 'admin_listing_get', 'admin_listing_pin_request', 'admin_listing_status',
+        'admin_listings', 'admin_set_listing_pin', 'admin_show_listing'],
+  'L1: exactly the 8 staff functions are executable by authenticated; partner_listing_* helpers are internal');
+-- L2 grant table (docs/specs/listing-l2-partner-pins.md).
+select is(
+  (select array_agg(p.proname::text order by p.proname::text) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public'
+     and p.proname in ('admin_confirm_application_location', 'request_location_change', 'withdraw_location_request',
+       'my_location_requests', 'admin_location_requests', 'admin_location_request_get', 'admin_decide_location_request',
+       'partner_location_owner', 'partner_listing_take_pin', 'partner_location_requests_validate')
+     and has_function_privilege('authenticated', p.oid, 'execute')
+     and not has_function_privilege('anon', p.oid, 'execute')
+     and not has_function_privilege('service_role', p.oid, 'execute')),
+  array['admin_confirm_application_location', 'admin_decide_location_request', 'admin_location_request_get',
+        'admin_location_requests', 'my_location_requests', 'request_location_change', 'withdraw_location_request'],
+  'L2: exactly the 7 pin functions are executable by authenticated; 3 helpers are internal');
 select * from finish();
 rollback;

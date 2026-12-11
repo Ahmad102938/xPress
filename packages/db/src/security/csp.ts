@@ -14,6 +14,25 @@ export type CspLevel = "public" | "private";
 type Env = Record<string, string | undefined>;
 
 const TURNSTILE = "https://challenges.cloudflare.com";
+
+/**
+ * Google Maps JavaScript API hosts (docs/specs/listing-l1-public-directory.md §8), added only with the
+ * opt-in `maps` option on pages that show a map (web directory pages, admin /listings).
+ */
+export const MAPS_CSP = {
+  script: ["https://maps.googleapis.com"],
+  img: [
+    "https://*.googleapis.com",
+    "https://*.gstatic.com",
+    "https://*.google.com",
+    "https://*.ggpht.com",
+    "https://*.googleusercontent.com",
+  ],
+  connect: ["https://*.googleapis.com", "https://*.google.com", "https://*.gstatic.com"],
+  font: ["https://fonts.gstatic.com"],
+  style: ["https://fonts.googleapis.com"],
+  worker: ["blob:"],
+} as const;
 export const CSP_REPORT_PATH = "/api/csp-report";
 
 function supabaseOrigin(env: Env): string | null {
@@ -30,6 +49,8 @@ export function buildCsp({
   env = process.env,
   turnstile: allowTurnstile = true,
   google = true,
+  maps = false,
+  scriptHashes = [],
 }: {
   level: CspLevel;
   nonce?: string;
@@ -38,6 +59,13 @@ export function buildCsp({
   turnstile?: boolean;
   /** false drops accounts.google.com from form-action (the admin app has no Google sign-in). */
   google?: boolean;
+  /** true adds the Google Maps hosts (MAPS_CSP); only pages that show a map pass it. */
+  maps?: boolean;
+  /**
+   * Base64 SHA-256 hashes of inline scripts that a nonce page renders without the nonce (a shared
+   * prerendered layout cannot read it). Only used with the private (nonce) level.
+   */
+  scriptHashes?: readonly string[];
 }): string {
   const dev = env.NODE_ENV === "development";
   const turnstile = allowTurnstile && Boolean(env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
@@ -48,19 +76,23 @@ export function buildCsp({
       ? ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'"]
       : ["'self'", "'unsafe-inline'"];
   if (turnstile) script.push(TURNSTILE);
+  if (maps) script.push(...MAPS_CSP.script);
+  if (level === "private" && nonce)
+    for (const hash of scriptHashes) script.push(`'sha256-${hash}'`);
   if (dev) script.push("'unsafe-eval'");
 
   const connect = ["'self'", ...(supabase ? [supabase] : []), ...(turnstile ? [TURNSTILE] : [])];
+  if (maps) connect.push(...MAPS_CSP.connect);
   if (dev) connect.push("ws:");
 
   const directives: Array<[string, string[]]> = [
     ["default-src", ["'self'"]],
     ["script-src", script],
     // React style attributes and Radix positioning need inline styles; styles cannot run script.
-    ["style-src", ["'self'", "'unsafe-inline'"]],
-    ["font-src", ["'self'"]],
-    // Initials avatars only, so no remote image hosts.
-    ["img-src", ["'self'", "data:", "blob:"]],
+    ["style-src", ["'self'", "'unsafe-inline'", ...(maps ? MAPS_CSP.style : [])]],
+    ["font-src", ["'self'", ...(maps ? MAPS_CSP.font : [])]],
+    // Initials avatars only, so no remote image hosts (map tiles only with `maps`).
+    ["img-src", ["'self'", "data:", "blob:", ...(maps ? MAPS_CSP.img : [])]],
     ["connect-src", connect],
     ["frame-src", turnstile ? [TURNSTILE] : ["'none'"]],
     [
@@ -71,6 +103,9 @@ export function buildCsp({
         ...(google ? ["https://accounts.google.com"] : []),
       ],
     ],
+    ...(maps
+      ? ([["worker-src", ["'self'", ...MAPS_CSP.worker]]] as Array<[string, string[]]>)
+      : []),
     ["object-src", ["'none'"]],
     ["base-uri", ["'self'"]],
     ["frame-ancestors", ["'none'"]],

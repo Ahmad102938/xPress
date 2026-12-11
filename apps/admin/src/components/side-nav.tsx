@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
+  MapPinned,
   Building2,
   ChevronRight,
   ClipboardList,
@@ -26,6 +27,7 @@ export const NAV_ICONS: Record<NavKey, typeof Users> = {
   staff: Users,
   roles: ShieldCheck,
   audit: FileClock,
+  listings: MapPinned,
 };
 
 /**

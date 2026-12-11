@@ -5,6 +5,8 @@ begin;
 create extension if not exists pgtap with schema extensions;
 
 select plan(61);
+-- L2 (docs/specs/listing-l2-partner-pins.md): the map pin requirement is covered by 21_partner_pins; off here.
+update public.app_settings set int_value = 0 where key = 'partner_pin_required';
 
 -- ---------------------------------------------------------------------------------------------
 -- Fixtures: A shop applicant, B clinic applicant, R reviewer.

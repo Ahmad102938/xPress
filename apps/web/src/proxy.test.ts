@@ -56,7 +56,10 @@ describe("proxy: the dual-state home", () => {
   it("serves the public home for a visitor without a session (no rewrite to /home, public CSP)", async () => {
     const response = await proxy(request("/"));
     expect(rewriteOf(response)).toBe("/en");
-    expect(scriptSrc(response)).toBe("script-src 'self' 'unsafe-inline'");
+    // L2 §4.3: the public Home shows the shops map, so it allows the Google Maps script host.
+    expect(scriptSrc(response)).toBe(
+      "script-src 'self' 'unsafe-inline' https://maps.googleapis.com",
+    );
     expect(response.headers.get("cache-control")).toBeNull();
     // next-intl's NEXT_LOCALE language cookie (no user data) is the only cookie, as before.
     expect(response.headers.get("set-cookie") ?? "").not.toMatch(/sb-|acx_/);
@@ -69,7 +72,7 @@ describe("proxy: the dual-state home", () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store, max-age=0");
     expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     expect(scriptSrc(response)).toMatch(
-      /^script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'$/,
+      /^script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic' https:\/\/maps\.googleapis\.com$/,
     );
   });
 
@@ -126,13 +129,29 @@ describe("proxy: private and public pages", () => {
   });
 
   it("never lets a client-sent nonce through on a public page", async () => {
-    const response = await proxy(request("/doctors", { "x-nonce": "attacker" }));
+    const response = await proxy(request("/help", { "x-nonce": "attacker" }));
     expect(response.headers.get("x-middleware-request-x-nonce")).toBeNull();
     expect(scriptSrc(response)).toBe("script-src 'self' 'unsafe-inline'");
   });
 
+  // L1 (docs/specs/listing-l1-public-directory.md §8): directory pages get their own nonce and the Maps hosts.
+  it.each(["/doctors", "/hi/shops", "/clinics/CLN-ABCDEF"])(
+    "gives the directory page %s a nonce CSP with Google Maps",
+    async (path) => {
+      const response = await proxy(request(path, { "x-nonce": "attacker" }));
+      const nonce = response.headers.get("x-middleware-request-x-nonce");
+      expect(nonce).toBeTruthy();
+      expect(nonce).not.toBe("attacker");
+      expect(scriptSrc(response)).toContain(`'nonce-${nonce}'`);
+      expect(scriptSrc(response)).toContain("https://maps.googleapis.com");
+      // The shared layout's emergency-bar script has no nonce there, so it is allowed by its hash.
+      expect(scriptSrc(response)).toMatch(/'sha256-[A-Za-z0-9+/]{43}='/);
+      expect(response.headers.get("cache-control") ?? "").not.toContain("no-store");
+    },
+  );
+
   it("gives public pages one public-level CSP and no no-store", async () => {
-    const response = await proxy(request("/doctors"));
+    const response = await proxy(request("/help"));
     expect(response.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
     expect(response.headers.get("cache-control")).toBeNull();
   });

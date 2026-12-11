@@ -41,8 +41,7 @@ for (const viewport of viewports) {
       await expect(page.getByRole("region", { name: "Highlights" })).toBeVisible();
       for (const heading of [
         "Browse by speciality",
-        "Verified doctors near you",
-        "Clinics on A-CureXpress",
+        // L1: the doctors and clinics rows show real listings only; without a database they stay hidden.
         "Medical shops near you",
         "How it works",
         "Why you can trust us",
@@ -58,8 +57,8 @@ for (const viewport of viewports) {
       await expect(page.getByRole("contentinfo")).toContainText(
         "A-CureXpress does not provide emergency care. In an emergency call 112.",
       );
-      // Sample data is labelled on screen.
-      await expect(page.getByText(/Sample listings for preview/).first()).toBeVisible();
+      // L1: no sample doctor or clinic listings remain on Home (real listings only).
+      await expect(page.getByText(/Sample listings for preview/)).toHaveCount(0);
     });
 
     test("flags off: no medicine or AI UI", async ({ page }) => {
@@ -114,10 +113,14 @@ test("carousel: buttons and arrow keys change the slide", async ({ page }) => {
   await expect(dot(1)).toHaveAttribute("aria-current", "true");
 });
 
-test("Book while signed out leads to login with a return path", async ({ page }) => {
+test("Home never shows sample doctors or clinics with Book buttons (L1: real listings only)", async ({
+  page,
+}) => {
   await page.goto("/");
-  const book = page.getByRole("link", { name: "Book an appointment with Dr. Asha Example" });
-  await expect(book).toHaveAttribute("href", /\/login\?next=%2Fdoctors%2Fsample-doc-1/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Book an appointment with/ })).toHaveCount(0);
+  await expect(page.getByTestId("doctors-title-section")).toHaveCount(0);
+  await expect(page.getByTestId("clinics-title-section")).toHaveCount(0);
 });
 
 test("Hindi home renders with lang=hi and passes axe", async ({ page }) => {

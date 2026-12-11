@@ -17,7 +17,8 @@ test.afterAll(async () => {
 
 test("signed out, / is the public home", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByTestId("doctors-section")).toBeVisible();
+  // L1: the doctors row shows real listings only, so the public home is recognised by its quick actions.
+  await expect(page.getByTestId("quick-actions")).toBeVisible();
   await expect(page.getByRole("heading", { name: /Good (morning|afternoon|evening)/ })).toHaveCount(
     0,
   );

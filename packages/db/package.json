@@ -13,7 +13,8 @@
     "./session": "./src/session.ts",
     "./storage": "./src/storage.ts",
     "./auth": "./src/auth/index.ts",
-    "./security": "./src/security/index.ts"
+    "./security": "./src/security/index.ts",
+    "./directory": "./src/directory.ts"
   },
   "scripts": {
     "lint": "eslint .",

@@ -70,7 +70,14 @@ export default defineConfig({
       url: baseURL,
       reuseExistingServer: false,
       timeout: 300_000,
-      env: { ...shared, NEXT_PUBLIC_SITE_URL: baseURL, NEXT_DIST_DIR: ".next-auth" },
+      // L1.1: no Google calls from tests (empty key overrides any developer .env): no "nearest" lookups.
+      env: {
+        ...shared,
+        NEXT_PUBLIC_SITE_URL: baseURL,
+        NEXT_DIST_DIR: ".next-auth",
+        GOOGLE_MAPS_SERVER_KEY: "",
+        NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY: "",
+      },
     },
     {
       command: `pnpm next dev --port ${FIXTURE_PORT}`,

@@ -24,9 +24,10 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
   },
   // Security headers on every response; the proxy sets exactly one CSP per page
-  // (docs/specs/partner-t5-screens.md §5). No geolocation: the partner site has no map.
+  // (docs/specs/partner-t5-screens.md §5). L2 (docs/specs/listing-l2-partner-pins.md): geolocation=(self)
+  // so a partner can place their map pin with "Use my current location".
   async headers() {
-    return [{ source: "/(.*)", headers: staticHeaders(process.env) }];
+    return [{ source: "/(.*)", headers: staticHeaders(process.env, { geolocation: true }) }];
   },
 };
 

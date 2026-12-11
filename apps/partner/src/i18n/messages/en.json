@@ -610,8 +610,11 @@
     "issues": {
       "missing": "{field}: required",
       "tooShort": "{field}: add at least {min} characters (you have {have})",
-      "expired": "{field}: this date has passed"
-    }
+      "expired": "{field}: this date has passed",
+      "location": "Place your pin on the map (Map location)."
+    },
+    "mapPin": "Map pin",
+    "mapPinPlaced": "Placed"
   },
   "status": {
     "metaTitle": "Application status",
@@ -1480,6 +1483,11 @@
         "too_many_files": "Too many files are waiting. Try again later.",
         "reference_unavailable": "Something went wrong on our side. Please try again.",
         "saved": "Changes saved."
+      },
+      "directory": {
+        "listed": "Your shop is listed in the A-CureXpress patient directory. HCQ adds its map pin after checking the address.",
+        "listedOnMap": "Your shop is listed in the A-CureXpress patient directory and shown on its map.",
+        "notListed": "Your shop is not in the patient directory yet. It appears once your profile is approved and your drug licence is valid."
       }
     },
     "documents": {
@@ -2012,8 +2020,62 @@
         "licence_rejected": {
           "title": "Licence needs an update",
           "body": "HCQ asked for a renewed {field} for {shop}. Open Documents to see why."
+        },
+        "location_approved": {
+          "title": "Map location updated",
+          "body": "HCQ approved the new map pin for {shop}."
+        },
+        "location_rejected": {
+          "title": "Map location not changed",
+          "body": "HCQ did not approve the new map pin for {shop}. Open your profile to see why."
         }
       }
+    }
+  },
+  "mapLocation": {
+    "title": "Map location",
+    "intro": "Place the pin exactly at your entrance so patients can find you. HCQ checks it against your address before it appears on the map.",
+    "required": "Required before you submit.",
+    "confirmedByHcq": "Confirmed by HCQ",
+    "markerTitle": "Your location",
+    "mapLabel": "Map: drag the pin or click to place it",
+    "loading": "Loading map…",
+    "mapUnavailable": "Map unavailable. Use one of the buttons below to place your pin.",
+    "position": "Pin at {lat}, {lng}.",
+    "noPin": "No pin yet.",
+    "useDevice": "Use my current location",
+    "fromAddress": "Place pin from my address",
+    "deviceUnsupported": "This browser can't share your location.",
+    "deviceDenied": "Location wasn't shared. Place the pin on the map or from your address.",
+    "save": "Save location",
+    "saving": "Saving…",
+    "saved": "Location saved.",
+    "cardTitle": "Your location on the map",
+    "onMap": "Patients see your pin on the A-CureXpress map.",
+    "notOnMap": "Your pin is not on the patient map yet. HCQ adds it after checking your address.",
+    "move": "Move my pin",
+    "reasonLabel": "Why is the location changing?",
+    "sendRequest": "Send to HCQ",
+    "cancel": "Cancel",
+    "requestSent": "Sent. Your current pin stays until HCQ approves the change.",
+    "requestWithdrawn": "Request withdrawn.",
+    "pendingTitle": "Location change waiting for HCQ",
+    "pendingBody": "Sent on {date}. Your current pin stays until it is approved.",
+    "withdraw": "Withdraw request",
+    "lastRejected": "HCQ did not approve your last location change: {reason}",
+    "lastApproved": "Your last location change was approved.",
+    "errors": {
+      "invalid_input": "Please check the pin position.",
+      "not_editable": "This application can't be changed right now.",
+      "not_allowed": "You can't do this right now.",
+      "rate_limited": "Too many tries. Please try again later.",
+      "stale_request": "Your address changed. Refresh the page and place the pin again.",
+      "already_pending": "A location change is already waiting for HCQ.",
+      "not_found": "We couldn't find this location.",
+      "invalid_transition": "This was already changed. Refresh the page.",
+      "geocode_failed": "We couldn't find your address on the map. Place the pin by hand.",
+      "maps_not_configured": "Address lookup isn't available. Place the pin by hand or use your current location.",
+      "unavailable": "Something went wrong on our side. Please try again."
     }
   }
 }

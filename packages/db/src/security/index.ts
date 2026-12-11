@@ -5,6 +5,7 @@
  */
 export {
   CSP_REPORT_PATH,
+  MAPS_CSP,
   buildCsp,
   createNonce,
   reportingEndpointsHeader,

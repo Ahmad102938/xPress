@@ -100,6 +100,16 @@ async function Body() {
           ? t("issues.expired", { field: fieldLabel(issue.field) })
           : t("issues.missing", { field: fieldLabel(issue.field) }),
   }));
+  // L2 §8: shops and clinics need a map pin before submitting (the database checks again).
+  if (
+    (a.partner_type === "shop" || a.partner_type === "clinic") &&
+    (a.location_lat ?? null) === null
+  )
+    issueLinks.push({
+      section: "address",
+      href: `${formPath}#map-location`,
+      message: t("issues.location"),
+    });
   const required = new Set(
     requiredDocTypes(type, a.type_details.applicant_is_owner === false ? false : true),
   );
@@ -137,6 +147,14 @@ async function Body() {
           a.state_code ? tStates(a.state_code as Parameters<typeof tStates>[0]) : t("notProvided"),
         ],
         [tOnb("address.pincode"), v(a.pincode)],
+        ...((a.partner_type === "shop" || a.partner_type === "clinic"
+          ? [
+              [
+                t("mapPin"),
+                (a.location_lat ?? null) !== null ? t("mapPinPlaced") : t("notProvided"),
+              ],
+            ]
+          : []) as Array<[string, string]>),
       ],
     },
     {

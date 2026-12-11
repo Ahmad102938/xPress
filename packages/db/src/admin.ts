@@ -12,6 +12,9 @@ import { getSupabasePublicEnv } from "./env";
  *   5. admin staff sign-in (staffLoginAllowed: the send gate, which anon must not call or it would
  *      reveal staff emails; registerStaffSession: the attestation that a session came from an
  *      admin-site email code, which a user must not be able to make for themselves).
+ *   6. the public directory reads (directory_search, directory_entry, directory_cities), which are
+ *      granted to service_role only so browsers cannot scrape them (docs/specs/listing-l1-public-directory.md
+ *      L-8); reached only through @acurexpress/db/directory, behind a per-visitor limit.
  * Never use it to serve a signed-in user's own data (docs/SUPABASE.md §8 rule 9).
  * Uses 1, 4 and 5 are reached only through @acurexpress/db/auth (src/auth/limiter.ts,
  * src/auth/step-up.ts and src/auth/staff-login.ts, docs/specs/partner-t2-shared-auth.md §7); the

@@ -110,6 +110,15 @@ test("J2-J4, J6, J7: shop applicant from draft to Registered partner", async ({ 
   await expect(page.getByText("Saved: XXXXXX234F")).toBeVisible();
   await shot(page, "2-details");
 
+  // L2 (docs/specs/listing-l2-partner-pins.md): place the map pin. Google is blocked in tests, so the
+  // device position (set by Playwright) is used, then saved.
+  await page.context().grantPermissions(["geolocation"]);
+  await page.context().setGeolocation({ latitude: 23.2599, longitude: 77.4126 });
+  await page.getByRole("button", { name: "Use my current location" }).click();
+  await expect(page.getByText("Pin at 23.259900, 77.412600.")).toBeVisible();
+  await page.getByRole("button", { name: "Save location" }).click();
+  await expect(page.getByText("Location saved.")).toBeVisible();
+
   // J3: documents; a renamed HTML file is refused by the UX check.
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/onboarding\/documents$/);

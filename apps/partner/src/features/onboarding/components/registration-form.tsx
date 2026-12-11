@@ -37,6 +37,10 @@ export interface ApplicationView {
   city: string | null;
   state_code: string | null;
   pincode: string | null;
+  /** L2: the map pin (shops and clinics); optional so older fixtures still type-check. */
+  location_lat?: number | null;
+  location_lng?: number | null;
+  location_confirmed_at?: string | null;
   requested_capabilities: string[];
   type_details: Record<string, unknown>;
 }

@@ -14,10 +14,7 @@ export interface StubPage {
 }
 
 export const STUB_PAGES = [
-  { path: "doctors", key: "doctors" },
-  { path: "clinics", key: "clinics" },
   { path: "consult", key: "consult" },
-  { path: "shops", key: "shops", flag: "shopNetwork" },
   { path: "specialities", key: "specialities" },
   { path: "account/privacy", key: "account-privacy" },
   { path: "cart", key: "cart", flag: "medicineSales" },

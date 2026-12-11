@@ -8,6 +8,7 @@ import { Button, InlineAlert } from "@acurexpress/ui";
 import { openDocument } from "@/features/review/actions";
 import { ConfirmDialog } from "@/features/staff/components/confirm-dialog";
 import { decideLicence, openShopFile } from "../actions";
+import { formatDay } from "../format";
 import type { ShopLicence } from "../schema";
 
 /**
@@ -36,6 +37,8 @@ export function LicenceActions({
   const [pending, start] = useTransition();
   const kind = tKind(licence.kind);
   const fileId = licence.file_id ?? null;
+  // Verified and not sent back for renewal: say so, and offer no second Verify (Reject stays available).
+  const verifiedOn = !licence.needs_update ? formatDay(licence.last_verified_on) : "";
   const documentId = licence.document_id ?? null;
 
   const open = () =>
@@ -70,6 +73,12 @@ export function LicenceActions({
 
   return (
     <div className="mt-3">
+      {verifiedOn && (
+        <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-green-ink">
+          <CircleCheck aria-hidden="true" className="size-4" />
+          {t("verifiedOn", { date: verifiedOn })}
+        </p>
+      )}
       {licence.needs_update && (
         <p className="inline-flex items-start gap-1.5 text-sm font-semibold text-error">
           <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
@@ -95,24 +104,26 @@ export function LicenceActions({
         )}
         {canDecide && licence.has_file && (
           <>
-            <ConfirmDialog
-              trigger={
-                <Button
-                  type="button"
-                  className="min-h-11 gap-2"
-                  aria-label={`${t("verify")}: ${kind}`}
-                >
-                  <CircleCheck aria-hidden="true" className="size-4" />
-                  {t("verify")}
-                </Button>
-              }
-              title={t("verifyTitle", { kind })}
-              body={t("verifyBody")}
-              confirmLabel={t("verify")}
-              pending={pending}
-              error={error}
-              onConfirm={(reason, close) => decide("verify", reason, close)}
-            />
+            {!verifiedOn && (
+              <ConfirmDialog
+                trigger={
+                  <Button
+                    type="button"
+                    className="min-h-11 gap-2"
+                    aria-label={`${t("verify")}: ${kind}`}
+                  >
+                    <CircleCheck aria-hidden="true" className="size-4" />
+                    {t("verify")}
+                  </Button>
+                }
+                title={t("verifyTitle", { kind })}
+                body={t("verifyBody")}
+                confirmLabel={t("verify")}
+                pending={pending}
+                error={error}
+                onConfirm={(reason, close) => decide("verify", reason, close)}
+              />
+            )}
             <ConfirmDialog
               trigger={
                 <Button

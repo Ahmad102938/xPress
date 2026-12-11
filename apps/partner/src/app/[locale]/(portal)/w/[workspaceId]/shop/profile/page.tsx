@@ -3,6 +3,7 @@ import { ModulePlaceholder } from "@/features/portal-shell/module-placeholder";
 import { portalMetadata } from "@/features/portal-shell/metadata";
 import { PortalPage } from "@/features/portal-shell/portal-page";
 import { PageHeader } from "@/features/portal-shell/ui/page-header";
+import { LocationPanel } from "@/features/map-location/location-panel";
 import { maskEmail } from "@acurexpress/core";
 import { partnerGate } from "@/features/gate/gate";
 import { RealShopProfileForm, ShopProfileForm } from "@/features/shop/profile-form";
@@ -32,6 +33,10 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/sh
                 shopId={ws.id}
                 maskedEmail={email ? maskEmail(email) : null}
               />
+              {/* L2: the public map pin and "Move my pin" (request to HCQ). */}
+              <div className="mt-5">
+                <LocationPanel workspaceId={ws.id} />
+              </div>
             </>
           );
         }

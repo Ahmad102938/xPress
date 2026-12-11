@@ -58,6 +58,10 @@ export const PARTNER_APPLICATION_COLUMNS = [
   "city",
   "state_code",
   "pincode",
+  // L2 (docs/specs/listing-l2-partner-pins.md): the partner's map pin and whether staff confirmed it.
+  "location_lat",
+  "location_lng",
+  "location_confirmed_at",
   "requested_capabilities",
   "type_details",
   "submitted_at",
@@ -68,7 +72,7 @@ export const PARTNER_APPLICATION_COLUMNS = [
 ] as const;
 /** The same list as one literal, so supabase-js can type the selected row (a test pins it). */
 export const PARTNER_APPLICATION_SELECT =
-  "id,owner_user_id,partner_type,status,review_round,business_name,description,website,contact_name,contact_designation,business_mobile,business_email,pan_last4,gstin_last4,address_line1,address_line2,landmark,city,state_code,pincode,requested_capabilities,type_details,submitted_at,reviewed_at,decision_reason,created_at,updated_at" as const;
+  "id,owner_user_id,partner_type,status,review_round,business_name,description,website,contact_name,contact_designation,business_mobile,business_email,pan_last4,gstin_last4,address_line1,address_line2,landmark,city,state_code,pincode,location_lat,location_lng,location_confirmed_at,requested_capabilities,type_details,submitted_at,reviewed_at,decision_reason,created_at,updated_at" as const;
 
 /** The 36 state and union territory codes accepted for state_code. */
 export const INDIAN_STATE_CODES = [

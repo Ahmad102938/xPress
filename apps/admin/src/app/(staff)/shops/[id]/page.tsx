@@ -12,6 +12,7 @@ import { ShopDecisionPanel } from "@/features/shops/components/decision-panel";
 import { FilesCard } from "@/features/shops/components/files-card";
 import { HistoryTimeline } from "@/features/shops/components/history-timeline";
 import { ShopCards } from "@/features/shops/components/shop-cards";
+import { DirectoryStatus } from "@/features/listings/components/directory-status";
 import { ShopHeader } from "@/features/shops/components/shop-header";
 import { ShopsTabs } from "@/features/shops/components/shops-tabs";
 import { card, textLink } from "@/lib/ui";
@@ -50,7 +51,7 @@ export default async function ShopPage({ params }: PageProps<"/shops/[id]">) {
         <ShopHeader detail={detail} />
       </div>
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
-        <div className="min-w-0 lg:col-start-2 lg:row-start-1">
+        <div className="min-w-0 space-y-4 lg:col-start-2 lg:row-start-1">
           {canDecide ? (
             <ShopDecisionPanel
               shopId={detail.id}
@@ -65,6 +66,8 @@ export default async function ShopPage({ params }: PageProps<"/shops/[id]">) {
               {note}
             </p>
           )}
+          {/* L1.3: is this shop in the patient directory, and if not, why. */}
+          <DirectoryStatus applicationId={detail.application.id} />
         </div>
         <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-span-3 lg:row-start-1">
           <ChangeRequestsCard

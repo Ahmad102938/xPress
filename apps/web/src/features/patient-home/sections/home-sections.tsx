@@ -1,3 +1,4 @@
+import { NearYouRows } from "@/features/directory/components/near-you-rows";
 import {
   ArrowRight,
   Building2,
@@ -22,11 +23,8 @@ import type { ComponentProps, ReactNode } from "react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { greetingFor, type Flags } from "@acurexpress/core";
 import { Button, cn } from "@acurexpress/ui";
-import { ClinicCard } from "@/components/brand/clinic-card";
-import { DoctorCard } from "@/components/brand/doctor-card";
 import { ModeChip } from "@/components/brand/mode-chip";
 import { AiPromo } from "@/components/home/promo-bands";
-import { SampleDataNote } from "@/components/home/sample-data-note";
 import { ShopMapTeaser } from "@/components/home/shop-map-teaser";
 import { SectionHeader } from "@/components/ui/section-header";
 import { company, isPlaceholder } from "@/config/company";
@@ -499,34 +497,19 @@ export async function ExploreSection({ flags }: { flags: Flags }) {
   );
 }
 
-export async function NearYouSection({ source, ctx }: { source: HomeSource; ctx: HomeContext }) {
-  const near = await source.nearYou(ctx);
+/** L1 (docs/specs/listing-l1-public-directory.md §6.4): real doctors and clinics near the saved place. */
+export async function NearYouSection() {
   const t = await getTranslations("patientHome.nearYou");
   return (
-    <section aria-labelledby="home-near-you" className={homeCard}>
+    <section aria-labelledby="home-near-you">
       <SectionHeader
         id="home-near-you"
         title={t("title")}
-        subtitle={near.place ? t("subtitle", { place: near.place }) : t("subtitleDefault")}
+        subtitle={t("subtitleDefault")}
+        accent="green"
         viewAllHref="/doctors"
       />
-      <ul
-        tabIndex={0}
-        aria-labelledby="home-near-you"
-        className="scroller -mx-4 gap-4 px-4 pb-1 sm:-mx-5 sm:px-5"
-      >
-        {near.doctors.slice(0, 4).map((doctor) => (
-          <li key={doctor.id} className="w-[17.5rem] shrink-0">
-            <DoctorCard doctor={doctor} />
-          </li>
-        ))}
-        {near.clinics.slice(0, 2).map((clinic) => (
-          <li key={clinic.id} className="w-[17.5rem] shrink-0">
-            <ClinicCard clinic={clinic} />
-          </li>
-        ))}
-      </ul>
-      {near.sample ? <SampleDataNote /> : null}
+      <NearYouRows />
     </section>
   );
 }

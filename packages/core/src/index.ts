@@ -103,3 +103,6 @@ export {
   type AuthLogger,
 } from "./log";
 export { showDevDiagnostics } from "./diagnostics";
+
+// L1 directory and pins (docs/specs/listing-l1-public-directory.md §5.1, §16.1)
+export { geocodeIndia, GeocodeError, type GeocodeInput } from "./geocode";

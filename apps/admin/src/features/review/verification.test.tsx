@@ -99,6 +99,14 @@ describe("documents card (P3 §6)", () => {
   });
 });
 
+describe("approved clinics and doctors (L1.1 §16.3)", () => {
+  it("offer Verify but never Reject", () => {
+    card({ canReject: false });
+    expect(screen.getByRole("button", { name: "Verify: Drug licence" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Reject:/ })).not.toBeInTheDocument();
+  });
+});
+
 describe("decision panel gate (P3 §3.3)", () => {
   it("lists what is left instead of confirming an approval", () => {
     renderWithIntl(

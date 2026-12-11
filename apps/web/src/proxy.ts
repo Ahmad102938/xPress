@@ -1,7 +1,9 @@
+import { createHash } from "node:crypto";
 import createMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSessionWithClaims, type SessionHint } from "@acurexpress/db/middleware";
 import { routing } from "@/i18n/routing";
+import { EMERGENCY_BAR_SCRIPT } from "@/components/layout/inline-scripts";
 import { buildCsp, createNonce } from "@/security/csp";
 import {
   applyPrivateHeaders,
@@ -10,9 +12,13 @@ import {
   finalizeResponse,
   isRedirect,
 } from "@/security/rewrite";
-import { routeClass, stripLocalePrefix } from "@/security/route-class";
+import { isDirectoryPath, routeClass, stripLocalePrefix } from "@/security/route-class";
 
 const intl = createMiddleware(routing);
+
+// L1: directory pages carry a nonce CSP, but the shared public layout renders the emergency-bar script
+// without the nonce (it stays prerendered), so that one script is allowed by its hash.
+const EMERGENCY_BAR_HASH = createHash("sha256").update(EMERGENCY_BAR_SCRIPT).digest("base64");
 
 /**
  * The request pipeline (docs/specs/signed-in-home.md, Technical Plan "Request flow"):
@@ -50,7 +56,9 @@ export default async function proxy(request: NextRequest) {
 
   const signedInHome = cls === "home" && hasSessionHint(session);
   const isPrivate = cls === "private" || signedInHome;
-  const nonce = isPrivate ? createNonce() : undefined;
+  // L1: directory pages render per request with a nonce CSP that allows Google Maps.
+  const directory = !isPrivate && isDirectoryPath(pathname, routing.locales);
+  const nonce = isPrivate || directory ? createNonce() : undefined;
   const requestHeaders = buildRequestHeaders(request, {
     requestId: crypto.randomUUID(),
     ...(nonce ? { nonce } : {}),
@@ -66,9 +74,22 @@ export default async function proxy(request: NextRequest) {
 
   return isPrivate
     ? applyPrivateHeaders(response, {
-        csp: buildCsp({ level: "private", ...(nonce ? { nonce } : {}) }),
+        // L2 §4.3: the signed-in Home also shows the shops map.
+        csp: buildCsp({ level: "private", maps: signedInHome, ...(nonce ? { nonce } : {}) }),
       })
-    : applyPublicHeaders(response, { csp: buildCsp({ level: "public" }) });
+    : directory
+      ? applyPublicHeaders(response, {
+          csp: buildCsp({
+            level: "private",
+            maps: true,
+            scriptHashes: [EMERGENCY_BAR_HASH],
+            ...(nonce ? { nonce } : {}),
+          }),
+        })
+      : applyPublicHeaders(response, {
+          // L2 §4.3: the public Home shows the shops map (host allow-list at the public level).
+          csp: buildCsp({ level: "public", maps: cls === "home" }),
+        });
 }
 
 /** A cookie that verified, or one we could not check (outage): let the page decide with getUser(). */

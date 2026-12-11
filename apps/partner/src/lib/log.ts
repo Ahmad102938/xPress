@@ -20,11 +20,24 @@ const PARTNER_EVENTS = [
   "partner.shop_submit",
   "partner.shop_file",
   "partner.notifications_read",
+  // L2 map pin (docs/specs/listing-l2-partner-pins.md §3.1).
+  "partner.location",
 ] as const;
 
 const logger = createLogger({
   events: PARTNER_EVENTS,
-  outcomes: [...PARTNER_ERROR, "invalid_field", "check_failed", "not_allowed", "unavailable"],
+  outcomes: [
+    ...PARTNER_ERROR,
+    "invalid_field",
+    "check_failed",
+    "not_allowed",
+    "unavailable",
+    // L2 map pin outcomes
+    "stale_request",
+    "already_pending",
+    "geocode_failed",
+    "maps_not_configured",
+  ],
 });
 
 export type PartnerEvent = Parameters<typeof logger.log>[0];

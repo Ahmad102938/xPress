@@ -67,6 +67,22 @@ describe("licence actions", () => {
     );
   });
 
+  it("a verified licence says so and offers no second Verify; Reject stays", () => {
+    renderWithIntl(
+      <LicenceActions
+        shopId={shopId}
+        licence={{ ...licence, last_verified_on: "2026-12-10", needs_update: false }}
+        canDecide
+        reasonMinChars={10}
+      />,
+    );
+    expect(screen.getByText("Verified by HCQ on 10 Dec 2026")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Verify: Drug licence" })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Reject licence: Drug licence" }),
+    ).toBeInTheDocument();
+  });
+
   it("offers no decisions to read-only staff", () => {
     renderWithIntl(
       <LicenceActions shopId={shopId} licence={licence} canDecide={false} reasonMinChars={10} />,
