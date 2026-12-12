@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(11);
+select plan(19);
 
 create temporary view called_functions as
 select distinct p.oid, n.nspname, p.proname
@@ -98,8 +98,8 @@ select is(
      and has_function_privilege('service_role', p.oid, 'execute')
      and not has_function_privilege('anon', p.oid, 'execute')
      and not has_function_privilege('authenticated', p.oid, 'execute')),
-  array['directory_cities', 'directory_entry', 'directory_nearest', 'directory_online_doctors', 'directory_search'],
-  'L1/L1.1: the 5 public directory reads are for the web server (service_role) only; directory_row and directory_city_key are internal');
+  array['directory_cities', 'directory_entry', 'directory_logo', 'directory_nearest', 'directory_online_doctors', 'directory_places', 'directory_search'],
+  'L1/L1.1/C2b-3c/C6: the 7 public directory reads are for the web server (service_role) only; directory_row, directory_city_key and directory_public_fee are internal');
 select is(
   (select array_agg(p.proname::text order by p.proname::text) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and (p.proname like 'admin\_listing%' or p.proname like 'admin\_%\_listing%' or p.proname like 'partner\_listing%')
@@ -122,5 +122,86 @@ select is(
   array['admin_confirm_application_location', 'admin_decide_location_request', 'admin_location_request_get',
         'admin_location_requests', 'my_location_requests', 'request_location_change', 'withdraw_location_request'],
   'L2: exactly the 7 pin functions are executable by authenticated; 3 helpers are internal');
+-- C1 owner listing status (docs/specs/clinic-c1-truthful-workspace.md §4).
+select ok(has_function_privilege('authenticated', 'public.my_listing_status(uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.my_listing_status(uuid)', 'execute')
+  and not has_function_privilege('service_role', 'public.my_listing_status(uuid)', 'execute'),
+  'C1: my_listing_status is executable by authenticated only');
+-- C2a clinic team and profile (docs/specs/clinic-c2a-record-and-team.md §6.4); helpers internal.
+select is(
+  (select array_agg(p.proname::text order by p.proname::text) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public'
+     and p.proname in ('my_team_state', 'clinic_team', 'clinic_invite_member', 'clinic_cancel_invite', 'clinic_remove_member',
+       'respond_clinic_invite', 'leave_clinic', 'my_clinic_profile', 'save_clinic_profile', 'partner_create_clinic_record',
+       'clinic_member_access', 'clinic_member_role', 'clinic_team_rate', 'my_confirmed_email', 'partner_members_validate')
+     and has_function_privilege('authenticated', p.oid, 'execute')
+     and not has_function_privilege('anon', p.oid, 'execute')
+     and not has_function_privilege('service_role', p.oid, 'execute')),
+  array['clinic_cancel_invite', 'clinic_invite_member', 'clinic_remove_member', 'clinic_team', 'leave_clinic',
+        'my_clinic_profile', 'my_team_state', 'respond_clinic_invite', 'save_clinic_profile'],
+  'C2a: exactly the 9 team and profile functions are executable by authenticated; 6 helpers are internal');
+-- C2b-1 clinic hours (docs/specs/clinic-c2b1-hours-and-public-profile.md); helpers internal.
+select is(
+  (select array_agg(p.proname::text order by p.proname::text) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public'
+     and p.proname in ('my_clinic_hours', 'save_clinic_hours', 'save_clinic_special_day', 'remove_clinic_special_day',
+       'clinic_write_cap', 'clinic_member_lock')
+     and has_function_privilege('authenticated', p.oid, 'execute')
+     and not has_function_privilege('anon', p.oid, 'execute')
+     and not has_function_privilege('service_role', p.oid, 'execute')),
+  array['my_clinic_hours', 'remove_clinic_special_day', 'save_clinic_hours', 'save_clinic_special_day'],
+  'C2b-1: exactly the 4 clinic hours functions are executable by authenticated; 2 helpers are internal');
+-- C2b-2 clinic changes and staff Clinics area; helpers internal.
+select is(
+  (select array_agg(p.proname::text order by p.proname::text) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public'
+     and p.proname in ('request_clinic_change', 'withdraw_clinic_change', 'admin_clinic_list', 'admin_clinic_get',
+       'admin_decide_clinic_change', 'admin_verify_clinic_licence', 'clinic_change_value', 'clinic_current_value',
+       'clinic_licence_json', 'clinic_staff_record', 'clinic_change_requests_validate')
+     and has_function_privilege('authenticated', p.oid, 'execute')
+     and not has_function_privilege('anon', p.oid, 'execute')
+     and not has_function_privilege('service_role', p.oid, 'execute')),
+  array['admin_clinic_get', 'admin_clinic_list', 'admin_decide_clinic_change', 'admin_verify_clinic_licence',
+        'request_clinic_change', 'withdraw_clinic_change'],
+  'C2b-2: exactly the 6 clinic change and staff functions are executable by authenticated; 5 helpers are internal');
+-- C2b-3b clinic profile review; the checklist helper is internal.
+select is(
+  (select array_agg(p.proname::text order by p.proname::text) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.proname in ('submit_clinic_profile', 'admin_decide_clinic_profile', 'clinic_checklist')
+     and has_function_privilege('authenticated', p.oid, 'execute')
+     and not has_function_privilege('anon', p.oid, 'execute')
+     and not has_function_privilege('service_role', p.oid, 'execute')),
+  array['admin_decide_clinic_profile', 'submit_clinic_profile'],
+  'C2b-3b: submit and decide are executable by authenticated; the checklist is internal');
+-- C2b-3c clinic logo functions.
+select is(
+  (select array_agg(p.proname::text order by p.proname::text) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.proname in ('start_clinic_logo', 'finalize_clinic_logo', 'discard_clinic_logo',
+     'my_clinic_logo_files', 'admin_open_clinic_logo', 'clinic_logo_readable')
+     and has_function_privilege('authenticated', p.oid, 'execute')
+     and not has_function_privilege('anon', p.oid, 'execute')
+     and not has_function_privilege('service_role', p.oid, 'execute')),
+  array['admin_open_clinic_logo', 'clinic_logo_readable', 'discard_clinic_logo', 'finalize_clinic_logo', 'my_clinic_logo_files', 'start_clinic_logo'],
+  'C2b-3c: the 6 clinic logo functions (incl. the storage policy helper) are executable by authenticated only');
+-- C3a doctor record and profile; helpers internal.
+select is(
+  (select array_agg(p.proname::text order by p.proname::text) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.proname in ('my_doctor_profile', 'save_doctor_profile', 'admin_doctor_list', 'admin_doctor_get',
+     'partner_create_doctor_record', 'doctor_owner_record')
+     and has_function_privilege('authenticated', p.oid, 'execute')
+     and not has_function_privilege('anon', p.oid, 'execute')
+     and not has_function_privilege('service_role', p.oid, 'execute')),
+  array['admin_doctor_get', 'admin_doctor_list', 'my_doctor_profile', 'save_doctor_profile'],
+  'C3a: exactly the 4 doctor profile functions are executable by authenticated; 2 helpers are internal');
+-- C3b-1 doctor verification; helpers internal.
+select is(
+  (select array_agg(p.proname::text order by p.proname::text) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.proname in ('admin_verify_doctor', 'admin_revoke_doctor_verification', 'admin_set_doctor_booking',
+     'doctor_missing_checks', 'doctor_document_verified', 'doctor_verification_current', 'doctor_verification_state', 'doctor_staff_record')
+     and has_function_privilege('authenticated', p.oid, 'execute')
+     and not has_function_privilege('anon', p.oid, 'execute')
+     and not has_function_privilege('service_role', p.oid, 'execute')),
+  array['admin_revoke_doctor_verification', 'admin_set_doctor_booking', 'admin_verify_doctor'],
+  'C3b-1: exactly the 3 staff verification functions are executable by authenticated; 5 helpers are internal');
 select * from finish();
 rollback;

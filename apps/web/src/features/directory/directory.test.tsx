@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { directoryPlacesSchema } from "@acurexpress/db/directory";
 import { renderWithIntl } from "@/test/render";
 import { ListingCard } from "./components/listing-card";
 import { distanceKm, formatDistance } from "./distance";
@@ -105,5 +106,91 @@ describe("listing cards invent nothing", () => {
     expect(screen.getByRole("link", { name: "Directions to Test Medicals" })).toHaveTextContent(
       "Directions by address",
     );
+  });
+});
+
+describe("clinic hours and profile in the directory payload (C2b-1)", async () => {
+  const { directoryEntrySchema, directoryRowSchema } = await import("@acurexpress/db/directory");
+  const base = { reference: "CLN-ABC234", type: "clinic", name: "Test Clinic" };
+  it("an old clinic payload (no hours keys) still parses", () => {
+    expect(directoryRowSchema.safeParse(base).success).toBe(true);
+    expect(directoryEntrySchema.safeParse({ ...base, address: {} }).success).toBe(true);
+  });
+  it("a clinic with hours and profile parses", () => {
+    const parsed = directoryEntrySchema.parse({
+      ...base,
+      address: {},
+      open_now: true,
+      has_hours: true,
+      hours: { "1": [["09:00", "13:00"]] },
+      special_days: [],
+      description: "Family clinic.",
+      facilities: ["parking"],
+    });
+    expect(parsed.type === "clinic" && parsed.has_hours).toBe(true);
+  });
+});
+
+describe("doctor verification in the directory payload (C3b-1)", async () => {
+  const { directoryRowSchema } = await import("@acurexpress/db/directory");
+  const doctor = {
+    reference: "DOC-ABC234",
+    type: "doctor",
+    name: "Dr Test",
+    online_only: true,
+    badge: "registered",
+  };
+  it("a doctor without verification parses (Registered)", () => {
+    const row = directoryRowSchema.parse(doctor);
+    expect(row.type === "doctor" && row.verification).toBeFalsy();
+  });
+  it("a verified doctor keeps the legacy badge key and adds verification", () => {
+    const row = directoryRowSchema.parse({
+      ...doctor,
+      verification: {
+        checked: ["registration_certificate", "future_check"],
+        valid_until: "2027-12-01",
+      },
+    });
+    expect(row.type === "doctor" && row.verification?.valid_until).toBe("2027-12-01");
+  });
+});
+
+describe("C6 places payload", () => {
+  it("parses a clinic roster with and without optional fields", () => {
+    const parsed = directoryPlacesSchema.safeParse({
+      type: "clinic",
+      total: 2,
+      doctors: [
+        {
+          reference: "DOC-ABCDEF",
+          name: "Dr Sample One",
+          speciality: "ENT",
+          verified: true,
+          fee_paise: 50000,
+          week: { "1": [["10:00", "12:00"]] },
+          future_key: "ignored",
+        },
+        { reference: "DOC-BCDEFG", name: "Dr Sample Two" },
+      ],
+    });
+    expect(parsed.success).toBe(true);
+  });
+  it("parses a doctor's places with a closure and no online block", () => {
+    const parsed = directoryPlacesSchema.safeParse({
+      type: "doctor",
+      clinics: [
+        { reference: "CLN-ABCDEF", name: "Sample Clinic", closure: { starts_on: "2026-12-12" } },
+      ],
+    });
+    expect(parsed.success).toBe(true);
+  });
+  it("refuses a wrong reference prefix", () => {
+    expect(
+      directoryPlacesSchema.safeParse({
+        type: "clinic",
+        doctors: [{ reference: "CLN-ABCDEF", name: "X" }],
+      }).success,
+    ).toBe(false);
   });
 });

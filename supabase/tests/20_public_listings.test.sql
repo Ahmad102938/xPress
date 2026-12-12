@@ -92,7 +92,7 @@ set local role authenticated;
 select pg_temp.as_user('S1');
 select public.review_partner_application(id, 'approved', null) from apps order by name;
 reset role;
-update public.partners set profile_state = 'approved', state_changed_at = now() where application_id in (select id from apps where ptype = 'shop');
+update public.partners set profile_state = 'approved', state_changed_at = now() where application_id in (select id from apps where ptype in ('shop', 'clinic'));  -- C2b-3b: clinics are listed once their profile is approved
 
 -- ---------------------------------------------------------------------------------------------
 -- Rows on approval (§4.3)

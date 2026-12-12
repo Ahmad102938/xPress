@@ -2,11 +2,10 @@ import { cache } from "react";
 import { getTranslations } from "next-intl/server";
 import { firstName } from "@acurexpress/core";
 import { createClient } from "@acurexpress/db/server";
-import { company, displayValue } from "@/config/company";
+import { company, displayValue, hidesPlaceholders } from "@/config/company";
 import { partnerGate } from "@/features/gate/gate";
 import { Link } from "@/i18n/navigation";
 import { getPartnerData } from "@/portal/data";
-import { isRealShop } from "@/portal/data/composite";
 import { isSampleEnv } from "@/portal/env";
 import { listWorkspaces } from "@/portal/guard";
 import type { Workspace } from "@/portal/types";
@@ -62,11 +61,15 @@ export async function PortalShell({ ws, children }: { ws: Workspace; children: R
   const real = await Promise.all(lists.real.map(toShellWorkspace));
   const samples = await Promise.all(lists.samples.map(toShellWorkspace));
   const support = {
-    email: displayValue(company.partnerSupport.email),
-    phone: displayValue(company.partnerSupport.phone),
+    email: displayValue(company.partnerSupport.email, process.env, {
+      realWorkspace: hidesPlaceholders(ws),
+    }),
+    phone: displayValue(company.partnerSupport.phone, process.env, {
+      realWorkspace: hidesPlaceholders(ws),
+    }),
   };
-  // P1 (§14.1, U2): for a real shop the strip moves into PortalPage, shown only on sample-backed pages.
-  const sampleMode = isSampleEnv() && !isRealShop(ws);
+  // C1: only sample workspaces show sample data, so only they carry the strip.
+  const sampleMode = isSampleEnv() && ws.sample;
   return (
     <NotConnectedProvider>
       <Sidebar

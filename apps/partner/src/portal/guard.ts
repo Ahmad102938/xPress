@@ -13,8 +13,15 @@ import { redirect } from "@/i18n/navigation";
 import { myShopWorkspaces } from "./data/supabase-shop";
 import type { ShopWorkspaceRow as WorkspaceRow } from "@acurexpress/core";
 import { isSampleEnv } from "./env";
-import { applicationReference, workspaceTypeOf, type Workspace, type WorkspaceType } from "./types";
+import {
+  applicationReference,
+  doctorModeFrom,
+  workspaceTypeOf,
+  type Workspace,
+  type WorkspaceType,
+} from "./types";
 import { workspaceHref } from "./nav";
+import { myListingStatus } from "./listing-status";
 
 /**
  * The workspace guard (docs/specs/partner-portal-seed1.md §6.2). Server only. Every layout and page
@@ -73,6 +80,20 @@ async function realWorkspaceFor(id: string): Promise<Workspace | null> {
   if (shop) return shopWorkspace(shop);
   const legacy = shops.find((row) => row.application_id === id);
   if (legacy) return go(workspaceHref(legacy.workspace_id, "shop"));
+  // C2a: a clinic the caller belongs to (owner or clinic admin), from my_team_state.
+  const member = gate.team.memberships.find((m) => m.workspaceId === id.toLowerCase());
+  if (member) {
+    return {
+      id: member.workspaceId,
+      type: "clinic",
+      doctorMode: null,
+      businessName: member.name,
+      reference: member.reference,
+      state: "active",
+      role: member.role,
+      sample: false,
+    };
+  }
   if (!app || app.id !== id) return null;
   if (app.partner_type === "shop") {
     // An approved shop without a record is a deploy sequencing accident: "try again", never samples.
@@ -84,18 +105,22 @@ async function realWorkspaceFor(id: string): Promise<Workspace | null> {
   const type = workspaceTypeOf(app.partner_type);
   if (!type) throw new GateUnavailableError();
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("partner_applications")
-    .select("business_name")
-    .eq("id", app.id)
-    .maybeSingle();
+  const [{ data, error }, listing] = await Promise.all([
+    supabase
+      .from("partner_applications")
+      .select("business_name, type_details")
+      .eq("id", app.id)
+      .maybeSingle(),
+    myListingStatus(app.id),
+  ]);
   if (error) throw new GateUnavailableError();
   return {
     id: app.id,
     type,
-    doctorMode: type === "doctor" ? "online_only" : null,
+    doctorMode: type === "doctor" ? doctorModeFrom(data?.type_details) : null,
     businessName: data?.business_name ?? null,
-    reference: applicationReference(app.id),
+    // C1: the public CLN-/DOC- reference; the short id only while no listing status is readable.
+    reference: listing?.reference ?? applicationReference(app.id),
     state: "active",
     role: "owner",
     sample: false,
@@ -144,7 +169,13 @@ export async function listWorkspaces(): Promise<{ real: Workspace[]; samples: Wo
     app && app.partner_type !== "shop" && app.status === "approved" && !app.withdrawn && hasRole
       ? [await loadWorkspace(app.id)]
       : [];
-  const real = [...shops, ...other];
+  // C2a: clinic memberships (the owner's own clinic appears once).
+  const team = gate.kind === "signed_in" ? gate.team.memberships : [];
+  const seen = new Set([...shops, ...other].map((w) => w.id));
+  const members = await Promise.all(
+    team.filter((m) => !seen.has(m.workspaceId)).map((m) => loadWorkspace(m.workspaceId)),
+  );
+  const real = [...shops, ...other, ...members];
   const samples = sampleEnv ? [...(await import("./data/sample")).SAMPLE_WORKSPACES] : [];
   return { real, samples };
 }

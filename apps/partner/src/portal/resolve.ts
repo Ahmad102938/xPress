@@ -23,6 +23,10 @@ export interface LandingInput {
    * suspended ones already left out. Shop workspaces come only from here, never from applications.
    */
   shopWorkspaces?: readonly ShopWorkspaceInput[];
+  /** C2a: clinic workspaces the user belongs to (owner or clinic admin), by application id. */
+  memberships?: readonly { workspaceId: string }[];
+  /** C2a: open clinic invitations; with no workspace they send the user to the chooser. */
+  invitations?: number;
 }
 
 export interface ShopWorkspaceInput {
@@ -41,6 +45,18 @@ export type LandingDestination =
 const LANDING = "/dashboard";
 
 export function approvedWorkspaces(input: LandingInput): { id: string; type: WorkspaceType }[] {
+  const own = ownWorkspaces(input);
+  // C2a: clinic memberships (no partner role needed); the owner's own clinic appears once.
+  const seen = new Set(own.map((w) => w.id));
+  for (const m of input.memberships ?? []) {
+    if (seen.has(m.workspaceId)) continue;
+    seen.add(m.workspaceId);
+    own.push({ id: m.workspaceId, type: "clinic" });
+  }
+  return own;
+}
+
+function ownWorkspaces(input: LandingInput): { id: string; type: WorkspaceType }[] {
   if (!input.gate.hasPartnerRole) return [];
   const all = [
     ...(input.application ? [input.application] : []),
@@ -70,7 +86,8 @@ export function resolveLanding(input: LandingInput): LandingDestination {
   if (destination !== LANDING) return { kind: "redirect", href: destination };
   // 2-5. The gate says "portal": count the approved workspaces.
   const workspaces = approvedWorkspaces(input);
-  if (workspaces.length === 0) return { kind: "unavailable" };
+  if (workspaces.length === 0)
+    return (input.invitations ?? 0) > 0 ? { kind: "chooser", ids: [] } : { kind: "unavailable" };
   if (workspaces.length === 1) return { kind: "workspace", ...workspaces[0]! };
   return { kind: "chooser", ids: workspaces.map((w) => w.id) };
 }

@@ -3,7 +3,7 @@
 import { Clock, MapPin, Navigation, Phone, Stethoscope, Video } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { DirectoryRow } from "@acurexpress/db/directory";
-import { cn, RegisteredBadge } from "@acurexpress/ui";
+import { cn, RegisteredBadge, VerifiedBadge } from "@acurexpress/ui";
 import { Link } from "@/i18n/navigation";
 import { detailHref, directionsUrl, formatPhone, telHref } from "../links";
 
@@ -51,7 +51,22 @@ export function ListingCard({
       onFocus={onSelect}
     >
       <div className="flex items-start justify-between gap-2">
-        <h3 id={`${row.reference}-name`} className="text-base leading-snug font-semibold">
+        {/* C2b-3c: the clinic's HCQ-approved logo; decorative (the name follows). */}
+        {row.type === "clinic" && row.logo && (
+          // eslint-disable-next-line @next/next/no-img-element -- our own small image route, already sized
+          <img
+            src={`/api/directory/logo/${row.reference}?v=${row.logo}`}
+            alt=""
+            width={40}
+            height={40}
+            loading="lazy"
+            className="size-10 shrink-0 rounded-md border border-line bg-panel object-contain"
+          />
+        )}
+        <h3
+          id={`${row.reference}-name`}
+          className="min-w-0 flex-1 text-base leading-snug font-semibold"
+        >
           <Link
             href={href}
             className="hover:text-brand-blue focus-visible:underline focus-visible:outline-none"
@@ -63,7 +78,12 @@ export function ListingCard({
       </div>
       {row.type === "doctor" ? (
         <>
-          <RegisteredBadge className="self-start" />
+          {/* C3b-1: the badge comes only from `verification` (never from the legacy `badge` key). */}
+          {row.verification ? (
+            <VerifiedBadge className="self-start" />
+          ) : (
+            <RegisteredBadge className="self-start" />
+          )}
           {row.speciality && (
             <p className="flex items-center gap-1 text-sm text-ink">
               <Stethoscope aria-hidden="true" className="size-4 shrink-0 text-muted" />
@@ -97,11 +117,11 @@ export function ListingCard({
               {place}
             </p>
           )}
-          {row.type === "shop" && (
+          {(row.type === "shop" || (row.type === "clinic" && row.has_hours !== undefined)) && (
             <p
               className={cn(
                 "flex items-center gap-1 text-sm font-semibold",
-                row.open_now ? "text-green-ink" : "text-body",
+                row.has_hours && row.open_now ? "text-green-ink" : "text-body",
               )}
             >
               <Clock aria-hidden="true" className="size-4 shrink-0" />

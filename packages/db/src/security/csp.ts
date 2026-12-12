@@ -50,6 +50,7 @@ export function buildCsp({
   turnstile: allowTurnstile = true,
   google = true,
   maps = false,
+  storageImages = false,
   scriptHashes = [],
 }: {
   level: CspLevel;
@@ -61,6 +62,11 @@ export function buildCsp({
   google?: boolean;
   /** true adds the Google Maps hosts (MAPS_CSP); only pages that show a map pass it. */
   maps?: boolean;
+  /**
+   * C2b-3c: true allows images from the Supabase origin (60 s signed links to private files) on the few
+   * private pages that preview an uploaded image. Off everywhere else.
+   */
+  storageImages?: boolean;
   /**
    * Base64 SHA-256 hashes of inline scripts that a nonce page renders without the nonce (a shared
    * prerendered layout cannot read it). Only used with the private (nonce) level.
@@ -92,7 +98,16 @@ export function buildCsp({
     ["style-src", ["'self'", "'unsafe-inline'", ...(maps ? MAPS_CSP.style : [])]],
     ["font-src", ["'self'", ...(maps ? MAPS_CSP.font : [])]],
     // Initials avatars only, so no remote image hosts (map tiles only with `maps`).
-    ["img-src", ["'self'", "data:", "blob:", ...(maps ? MAPS_CSP.img : [])]],
+    [
+      "img-src",
+      [
+        "'self'",
+        "data:",
+        "blob:",
+        ...(maps ? MAPS_CSP.img : []),
+        ...(storageImages && level === "private" && supabase ? [supabase] : []),
+      ],
+    ],
     ["connect-src", connect],
     ["frame-src", turnstile ? [TURNSTILE] : ["'none'"]],
     [

@@ -72,7 +72,12 @@ export default async function proxy(request: NextRequest) {
     // Only grouped paths are gated here; the portal's page guard reads the state itself.
     const result = group ? await proxyRpc<MyPartnerState>(request, "my_partner_state") : null;
     if (result?.ok && group) {
-      const input = toGateInput(result.data);
+      let input = toGateInput(result.data);
+      if (!allowedGroupsFor(input).includes(group)) {
+        // C2a: only when the partner state alone would redirect, ask whether the user is on a clinic team.
+        const team = await proxyRpc<{ has_team?: boolean }>(request, "my_team_state");
+        if (team.ok) input = { ...input, teamMember: team.data?.has_team === true };
+      }
       if (!allowedGroupsFor(input).includes(group)) {
         const target = new URL(localePath(resolvePartnerDestination(input, path)), request.url);
         return applyPrivateHeaders(NextResponse.redirect(target, 307), {
@@ -94,6 +99,7 @@ export default async function proxy(request: NextRequest) {
         csp: buildCsp({
           level: "private",
           maps: isPartnerMapPath(path),
+          storageImages: isClinicProfilePath(path),
           ...(nonce ? { nonce } : {}),
         }),
       })
@@ -104,6 +110,11 @@ export default async function proxy(request: NextRequest) {
  * L2 (docs/specs/listing-l2-partner-pins.md §8): pages that show a Google map: registration (pin step and
  * status page) and a real shop's profile (location change). Path without the locale prefix.
  */
+/** C2b-3c: the clinic profile previews logo uploads through 60 s signed storage links. */
+export function isClinicProfilePath(path: string): boolean {
+  return /^\/w\/[^/]+\/clinic\/profile\/?$/.test(path);
+}
+
 export function isPartnerMapPath(path: string): boolean {
   return (
     path === "/onboarding" ||

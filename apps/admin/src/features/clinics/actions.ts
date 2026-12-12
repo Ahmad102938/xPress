@@ -1,0 +1,96 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@acurexpress/db/server";
+import { PARTNER_DOCUMENTS_BUCKET, createSignedFileUrl } from "@acurexpress/db/storage";
+import { adminLog } from "@/lib/log";
+import { toClinicError, type ClinicErrorKey } from "./data";
+
+/** C2b-2 staff decisions on clinics (docs/specs/clinic-c2b2-reviewed-changes-and-admin.md §3). */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+type Result = { ok: true } | { ok: false; error: ClinicErrorKey };
+
+function fail(error: ClinicErrorKey): Result {
+  adminLog("admin.action", { outcome: error });
+  return { ok: false, error };
+}
+
+export async function decideClinicChange(input: {
+  clinicId: string;
+  requestId: string;
+  decision: string;
+  reason?: string;
+}): Promise<Result> {
+  const requestId = String(input.requestId ?? "");
+  const decision = String(input.decision ?? "");
+  const reason = String(input.reason ?? "").trim();
+  if (!UUID.test(requestId) || !UUID.test(String(input.clinicId ?? "")) || reason.length > 500)
+    return fail("invalid_input");
+  if (decision !== "approve" && decision !== "reject") return fail("invalid_input");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_decide_clinic_change", {
+    p_id: requestId,
+    p_decision: decision,
+    p_reason: reason,
+  });
+  if (error) return fail(toClinicError(error));
+  adminLog("admin.action", { outcome: "ok" });
+  revalidatePath(`/clinics/${input.clinicId}`);
+  return { ok: true };
+}
+
+export async function verifyClinicLicence(input: { clinicId: string }): Promise<Result> {
+  const clinicId = String(input.clinicId ?? "");
+  if (!UUID.test(clinicId)) return fail("invalid_input");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_verify_clinic_licence", { p_partner: clinicId });
+  if (error) return fail(toClinicError(error));
+  adminLog("admin.action", { outcome: "ok" });
+  revalidatePath(`/clinics/${clinicId}`);
+  return { ok: true };
+}
+
+/** C2b-3b: approve a clinic profile in review, or ask for changes with a reason. */
+export async function decideClinicProfile(input: {
+  clinicId: string;
+  decision: string;
+  reason?: string;
+}): Promise<Result> {
+  const clinicId = String(input.clinicId ?? "");
+  const decision = String(input.decision ?? "");
+  const reason = String(input.reason ?? "").trim();
+  if (
+    !UUID.test(clinicId) ||
+    (decision !== "approve" && decision !== "changes") ||
+    reason.length > 500
+  )
+    return fail("invalid_input");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_decide_clinic_profile", {
+    p_partner: clinicId,
+    p_decision: decision,
+    p_reason: reason,
+  });
+  if (error) return fail(toClinicError(error));
+  adminLog("admin.action", { outcome: "ok" });
+  revalidatePath(`/clinics/${clinicId}`);
+  return { ok: true };
+}
+
+/** C2b-3c: an audited open of a clinic logo request's image; a 60-second link for a new tab. */
+export async function openClinicLogo(input: {
+  requestId: string;
+}): Promise<{ ok: true; url: string } | { ok: false; error: ClinicErrorKey }> {
+  const requestId = String(input.requestId ?? "");
+  if (!UUID.test(requestId)) return { ok: false, error: "invalid_input" };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_open_clinic_logo", { p_request: requestId });
+  if (error || typeof data !== "string") {
+    adminLog("admin.action", { outcome: error ? toClinicError(error) : "unavailable" });
+    return { ok: false, error: error ? toClinicError(error) : "unavailable" };
+  }
+  const url = await createSignedFileUrl(supabase, PARTNER_DOCUMENTS_BUCKET, data);
+  if (!url) return { ok: false, error: "unavailable" };
+  adminLog("admin.action", { outcome: "ok" });
+  return { ok: true, url };
+}

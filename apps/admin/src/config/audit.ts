@@ -1,6 +1,7 @@
 /**
  * Actions the audit filter offers (the database allows staff.*, partner_application.*, partner_document.*
- * and, since P1 M8 (D5), shop.*, shop_change.*, shop_file.*; since L1, listing.*).
+ * and, since P1 M8 (D5), shop.*, shop_change.*, shop_file.*; since L1, listing.*; since C2a, clinic_team.* and
+ * clinic_profile.*).
  */
 export const AUDIT_ACTIONS = [
   "staff.invited",
@@ -60,4 +61,58 @@ export const AUDIT_ACTIONS = [
   "listing.location_approved",
   "listing.location_rejected",
   "partner_application.location_confirmed",
+  // C2a clinic team and profile (docs/specs/clinic-c2a-record-and-team.md §6.4).
+  "clinic_team.invited",
+  "clinic_team.cancelled",
+  "clinic_team.accepted",
+  "clinic_team.declined",
+  "clinic_team.removed",
+  "clinic_team.left",
+  "clinic_profile.saved",
+  // C2b-1 clinic hours (docs/specs/clinic-c2b1-hours-and-public-profile.md).
+  "clinic_profile.hours_saved",
+  "clinic_profile.special_day_saved",
+  "clinic_profile.special_day_removed",
+  // C2b-2 reviewed clinic changes (docs/specs/clinic-c2b2-reviewed-changes-and-admin.md).
+  "clinic_profile.change_requested",
+  "clinic_profile.change_withdrawn",
+  "clinic_profile.change_approved",
+  "clinic_profile.change_rejected",
+  "clinic_profile.licence_verified",
+  // C2b-3b clinic profile review.
+  "clinic_profile.submitted",
+  "clinic_profile.profile_approved",
+  "clinic_profile.profile_changes_requested",
+  // C3a doctor profile.
+  "doctor_profile.saved",
+  // C3b-1 doctor verification.
+  "doctor_profile.verified",
+  "doctor_profile.verification_revoked",
+  "doctor_profile.booking_set",
+  // C3b-2 doctor change requests and agreement.
+  "doctor_profile.change_requested",
+  "doctor_profile.change_withdrawn",
+  "doctor_profile.change_approved",
+  "doctor_profile.change_rejected",
+  "doctor_profile.agreement_uploaded",
+  // C4 doctor-clinic links.
+  "clinic_link.requested",
+  "clinic_link.request_failed",
+  "clinic_link.accepted",
+  "clinic_link.declined",
+  "clinic_link.withdrawn",
+  "clinic_link.approved",
+  "clinic_link.rejected",
+  "clinic_link.ended",
+  // C5a doctor timings.
+  "doctor_schedule.online_saved",
+  "doctor_schedule.proposed",
+  "doctor_schedule.withdrawn",
+  "doctor_schedule.accepted",
+  "doctor_schedule.declined",
+  "doctor_schedule.leave_added",
+  "doctor_schedule.leave_removed",
+  // C5b fees and the clinic's visit switch.
+  "doctor_schedule.fee_set",
+  "doctor_schedule.visits_switched",
 ] as const;

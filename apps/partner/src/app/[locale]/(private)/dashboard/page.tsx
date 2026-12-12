@@ -46,6 +46,8 @@ async function Resolve(): Promise<null> {
       reference: row.reference,
     })),
     gate: gateInput(gate),
+    memberships: gate.team.memberships,
+    invitations: gate.team.invitations.length,
     application: app
       ? { id: app.id, partnerType: app.partner_type, status: app.status, withdrawn: app.withdrawn }
       : null,

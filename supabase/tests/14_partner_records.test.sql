@@ -91,7 +91,10 @@ reset role;
 -- ---------------------------------------------------------------------------------------------
 select is((select count(*)::int from public.partners where application_id in (pg_temp.app('A'), pg_temp.app('B'), pg_temp.app('W'))), 3,
   'approving a shop application creates one record each');
-select is((select count(*)::int from public.partners where application_id = pg_temp.app('C')), 0, 'a clinic approval creates no record');
+-- C2a (docs/specs/clinic-c2a-record-and-team.md §6.2): a clinic approval creates a clinic record with the
+-- listing's CLN- reference, never a shop record.
+select is((select partner_type::text || '|' || (reference = (select l.reference from public.partner_listings l where l.application_id = pg_temp.app('C')))::text
+           from public.partners where application_id = pg_temp.app('C')), 'clinic|true', 'a clinic approval creates a clinic record with the listing reference');
 select ok((select reference ~ '^SHP-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$' from public.partners where id = pg_temp.pid('A')), 'reference is SHP- plus 6 unambiguous characters');
 select is((select profile_state::text from public.partners where id = pg_temp.pid('A')), 'draft', 'a new record starts as draft');
 select is((select owner_user_id from public.partners where id = pg_temp.pid('A')), pg_temp.uid('OA'), 'the record belongs to the applicant');
@@ -104,7 +107,8 @@ select is(pg_temp.audits('A', 'shop.created'), 1::bigint, 'shop.created is audit
 select is((select metadata ->> 'via' from public.audit_log where subject_id = pg_temp.pid('A') and action = 'shop.created'), 'approval', 'shop.created records via approval');
 select is(public.partner_create_shop_record(pg_temp.app('A'), 'backfill'), pg_temp.pid('A'), 'creation is idempotent');
 select is(public.partner_backfill_shop_records(), 0, 'the backfill finds nothing left to create');
-select throws_ok(format($$ select public.partner_create_shop_record(%L, 'approval') $$, pg_temp.app('C')), 'P0001', 'invalid_input', 'no record for a clinic application');
+select is((select count(*)::int from public.shop_profiles s join public.partners p on p.id = s.partner_id where p.application_id = pg_temp.app('C')), 0,
+  'no shop profile for a clinic application (C2a: its record is a clinic record)');
 
 -- Backfill of an approved application that has no record (a record created before the trigger existed).
 alter table public.partner_applications disable trigger partner_applications_create_shop;

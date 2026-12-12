@@ -65,6 +65,110 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"clinic_change_requests": {
+                  Row: {
+                    "decided_at": string | null,"decided_by": string | null,"decision_reason": string | null,"id": string,"kind": string,"partner_id": string,"proposed": NonNullable<Json>,"requested_at": string,"requested_by": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "decided_at"?: string | null,"decided_by"?: string | null,"decision_reason"?: string | null,"id"?: string,"kind": string,"partner_id": string,"proposed": NonNullable<Json>,"requested_at"?: string,"requested_by": string,"status"?: string
+                  }
+                  Update: {
+                    "decided_at"?: string | null,"decided_by"?: string | null,"decision_reason"?: string | null,"id"?: string,"kind"?: string,"partner_id"?: string,"proposed"?: NonNullable<Json>,"requested_at"?: string,"requested_by"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "clinic_change_requests_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"clinic_doctor_links": {
+                  Row: {
+                    "clinic_id": string,"decided_at": string | null,"decided_by": string | null,"decision_reason": string | null,"doctor_id": string,"end_reason": string | null,"ended_at": string | null,"ended_by": string | null,"ended_side": string | null,"id": string,"requested_at": string,"requested_by": string,"requested_side": string,"responded_at": string | null,"responded_by": string | null,"state": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "clinic_id": string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_reason"?: string | null,"doctor_id": string,"end_reason"?: string | null,"ended_at"?: string | null,"ended_by"?: string | null,"ended_side"?: string | null,"id"?: string,"requested_at"?: string,"requested_by": string,"requested_side": string,"responded_at"?: string | null,"responded_by"?: string | null,"state"?: string
+                  }
+                  Update: {
+                    "clinic_id"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_reason"?: string | null,"doctor_id"?: string,"end_reason"?: string | null,"ended_at"?: string | null,"ended_by"?: string | null,"ended_side"?: string | null,"id"?: string,"requested_at"?: string,"requested_by"?: string,"requested_side"?: string,"responded_at"?: string | null,"responded_by"?: string | null,"state"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "clinic_doctor_links_clinic_id_fkey"
+      columns: ["clinic_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "clinic_doctor_links_decided_by_fkey"
+      columns: ["decided_by"]
+isOneToOne: false
+      referencedRelation: "staff_members"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "clinic_doctor_links_doctor_id_fkey"
+      columns: ["doctor_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"clinic_link_switches": {
+                  Row: {
+                    "changed_at": string,"changed_by": string,"link_id": string,"visits_off": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "changed_at"?: string,"changed_by": string,"link_id": string,"visits_off": boolean
+                  }
+                  Update: {
+                    "changed_at"?: string,"changed_by"?: string,"link_id"?: string,"visits_off"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "clinic_link_switches_link_id_fkey"
+      columns: ["link_id"]
+isOneToOne: true
+      referencedRelation: "clinic_doctor_links"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"clinic_profiles": {
+                  Row: {
+                    "accessibility": (string)[],"appointment_instructions": string | null,"description": string | null,"display_name": string | null,"email": string | null,"facilities": (string)[],"licence_authority": string | null,"licence_expires_on": string | null,"licence_number": string | null,"licence_verified_at": string | null,"licence_verified_by": string | null,"logo_file_id": string | null,"main_phone": string | null,"partner_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accessibility"?: (string)[],"appointment_instructions"?: string | null,"description"?: string | null,"display_name"?: string | null,"email"?: string | null,"facilities"?: (string)[],"licence_authority"?: string | null,"licence_expires_on"?: string | null,"licence_number"?: string | null,"licence_verified_at"?: string | null,"licence_verified_by"?: string | null,"logo_file_id"?: string | null,"main_phone"?: string | null,"partner_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "accessibility"?: (string)[],"appointment_instructions"?: string | null,"description"?: string | null,"display_name"?: string | null,"email"?: string | null,"facilities"?: (string)[],"licence_authority"?: string | null,"licence_expires_on"?: string | null,"licence_number"?: string | null,"licence_verified_at"?: string | null,"licence_verified_by"?: string | null,"logo_file_id"?: string | null,"main_phone"?: string | null,"partner_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "clinic_profiles_licence_verified_by_fkey"
+      columns: ["licence_verified_by"]
+isOneToOne: false
+      referencedRelation: "staff_members"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "clinic_profiles_logo_file_id_fkey"
+      columns: ["logo_file_id"]
+isOneToOne: false
+      referencedRelation: "shop_files"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "clinic_profiles_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: true
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"consents": {
                   Row: {
                     "consent_type": Database["public"]['Enums']["consent_type"],"created_at": string,"document_version": string,"granted": boolean,"id": string,"source": Database["public"]['Enums']["consent_source"],"user_id": string | null
@@ -78,6 +182,174 @@ export type Database = {
                   }
                   Relationships: [
                     
+                  ]
+                },"doctor_change_requests": {
+                  Row: {
+                    "decided_at": string | null,"decided_by": string | null,"decision_reason": string | null,"file_id": string | null,"id": string,"kind": string,"partner_id": string,"previous": NonNullable<Json>,"proposed": NonNullable<Json>,"requested_at": string,"requested_by": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "decided_at"?: string | null,"decided_by"?: string | null,"decision_reason"?: string | null,"file_id"?: string | null,"id"?: string,"kind": string,"partner_id": string,"previous": NonNullable<Json>,"proposed": NonNullable<Json>,"requested_at"?: string,"requested_by": string,"status"?: string
+                  }
+                  Update: {
+                    "decided_at"?: string | null,"decided_by"?: string | null,"decision_reason"?: string | null,"file_id"?: string | null,"id"?: string,"kind"?: string,"partner_id"?: string,"previous"?: NonNullable<Json>,"proposed"?: NonNullable<Json>,"requested_at"?: string,"requested_by"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "doctor_change_requests_file_id_fkey"
+      columns: ["file_id"]
+isOneToOne: false
+      referencedRelation: "shop_files"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "doctor_change_requests_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"doctor_fees": {
+                  Row: {
+                    "amount_paise": number,"doctor_id": string,"id": string,"link_id": string | null,"set_at": string,"set_by": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_paise": number,"doctor_id": string,"id"?: string,"link_id"?: string | null,"set_at"?: string,"set_by": string
+                  }
+                  Update: {
+                    "amount_paise"?: number,"doctor_id"?: string,"id"?: string,"link_id"?: string | null,"set_at"?: string,"set_by"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "doctor_fees_doctor_id_fkey"
+      columns: ["doctor_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "doctor_fees_link_id_fkey"
+      columns: ["link_id"]
+isOneToOne: false
+      referencedRelation: "clinic_doctor_links"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"doctor_leave": {
+                  Row: {
+                    "created_at": string,"created_by": string,"doctor_id": string,"ends_on": string,"id": string,"removed_at": string | null,"removed_by": string | null,"starts_on": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"doctor_id": string,"ends_on": string,"id"?: string,"removed_at"?: string | null,"removed_by"?: string | null,"starts_on": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"doctor_id"?: string,"ends_on"?: string,"id"?: string,"removed_at"?: string | null,"removed_by"?: string | null,"starts_on"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "doctor_leave_doctor_id_fkey"
+      columns: ["doctor_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"doctor_profiles": {
+                  Row: {
+                    "agreement_file_id": string | null,"agreement_uploaded_at": string | null,"biography": string | null,"booking_enabled": boolean,"booking_set_at": string | null,"booking_set_by": string | null,"languages": (string)[] | null,"partner_id": string,"updated_at": string,"updated_by": string | null,"years_experience": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agreement_file_id"?: string | null,"agreement_uploaded_at"?: string | null,"biography"?: string | null,"booking_enabled"?: boolean,"booking_set_at"?: string | null,"booking_set_by"?: string | null,"languages"?: (string)[] | null,"partner_id": string,"updated_at"?: string,"updated_by"?: string | null,"years_experience"?: number | null
+                  }
+                  Update: {
+                    "agreement_file_id"?: string | null,"agreement_uploaded_at"?: string | null,"biography"?: string | null,"booking_enabled"?: boolean,"booking_set_at"?: string | null,"booking_set_by"?: string | null,"languages"?: (string)[] | null,"partner_id"?: string,"updated_at"?: string,"updated_by"?: string | null,"years_experience"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "doctor_profiles_agreement_file_id_fkey"
+      columns: ["agreement_file_id"]
+isOneToOne: false
+      referencedRelation: "shop_files"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "doctor_profiles_booking_set_by_fkey"
+      columns: ["booking_set_by"]
+isOneToOne: false
+      referencedRelation: "staff_members"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "doctor_profiles_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: true
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"doctor_schedule_versions": {
+                  Row: {
+                    "decided_at": string | null,"decided_by": string | null,"decline_reason": string | null,"doctor_id": string,"effective_from": string,"id": string,"link_id": string | null,"proposed_at": string,"proposed_by": string,"proposed_side": string,"slot_minutes": number,"state": string,"week": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "decided_at"?: string | null,"decided_by"?: string | null,"decline_reason"?: string | null,"doctor_id": string,"effective_from": string,"id"?: string,"link_id"?: string | null,"proposed_at"?: string,"proposed_by": string,"proposed_side": string,"slot_minutes": number,"state": string,"week": NonNullable<Json>
+                  }
+                  Update: {
+                    "decided_at"?: string | null,"decided_by"?: string | null,"decline_reason"?: string | null,"doctor_id"?: string,"effective_from"?: string,"id"?: string,"link_id"?: string | null,"proposed_at"?: string,"proposed_by"?: string,"proposed_side"?: string,"slot_minutes"?: number,"state"?: string,"week"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "doctor_schedule_versions_doctor_id_fkey"
+      columns: ["doctor_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "doctor_schedule_versions_link_id_fkey"
+      columns: ["link_id"]
+isOneToOne: false
+      referencedRelation: "clinic_doctor_links"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"doctor_verifications": {
+                  Row: {
+                    "agreement_file_id": string | null,"agreement_signed_on": string,"agreement_version": string,"checks": NonNullable<Json>,"id": string,"partner_id": string,"revoke_reason": string | null,"revoked_at": string | null,"revoked_by": string | null,"valid_until": string,"verified_at": string,"verified_by": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agreement_file_id"?: string | null,"agreement_signed_on": string,"agreement_version": string,"checks": NonNullable<Json>,"id"?: string,"partner_id": string,"revoke_reason"?: string | null,"revoked_at"?: string | null,"revoked_by"?: string | null,"valid_until": string,"verified_at"?: string,"verified_by": string
+                  }
+                  Update: {
+                    "agreement_file_id"?: string | null,"agreement_signed_on"?: string,"agreement_version"?: string,"checks"?: NonNullable<Json>,"id"?: string,"partner_id"?: string,"revoke_reason"?: string | null,"revoked_at"?: string | null,"revoked_by"?: string | null,"valid_until"?: string,"verified_at"?: string,"verified_by"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "doctor_verifications_agreement_file_id_fkey"
+      columns: ["agreement_file_id"]
+isOneToOne: false
+      referencedRelation: "shop_files"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "doctor_verifications_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "doctor_verifications_revoked_by_fkey"
+      columns: ["revoked_by"]
+isOneToOne: false
+      referencedRelation: "staff_members"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "doctor_verifications_verified_by_fkey"
+      columns: ["verified_by"]
+isOneToOne: false
+      referencedRelation: "staff_members"
+      referencedColumns: ["user_id"]
+    }
                   ]
                 },"legal_versions": {
                   Row: {
@@ -215,6 +487,26 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "staff_members"
       referencedColumns: ["user_id"]
+    }
+                  ]
+                },"partner_members": {
+                  Row: {
+                    "created_at": string,"ended_at": string | null,"ended_by": string | null,"id": string,"invited_at": string | null,"invited_by": string | null,"invited_email": string | null,"partner_id": string,"responded_at": string | null,"role": string,"status": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"ended_at"?: string | null,"ended_by"?: string | null,"id"?: string,"invited_at"?: string | null,"invited_by"?: string | null,"invited_email"?: string | null,"partner_id": string,"responded_at"?: string | null,"role": string,"status": string,"user_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"ended_at"?: string | null,"ended_by"?: string | null,"id"?: string,"invited_at"?: string | null,"invited_by"?: string | null,"invited_email"?: string | null,"partner_id"?: string,"responded_at"?: string | null,"role"?: string,"status"?: string,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "partner_members_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
     }
                   ]
                 },"partner_notifications": {
@@ -778,6 +1070,9 @@ isOneToOne: false
 "active_dependent_count":
 { Args: { "p_account": string }; Returns: number
                            },
+"add_doctor_leave":
+{ Args: { "p_ends_on": string,"p_starts_on": string,"p_workspace": string }; Returns: string
+                           },
 "admin_add_partner_note":
 { Args: { "p_body": string,"p_id": string }; Returns: string
                            },
@@ -794,8 +1089,26 @@ isOneToOne: false
 "admin_change_requests":
 { Args: { "p_after"?: Json,"p_kind"?: Database["public"]['Enums']["shop_change_kind"],"p_limit"?: number,"p_status"?: string }; Returns: Json
                            },
+"admin_clinic_get":
+{ Args: { "p_partner": string }; Returns: Json
+                           },
+"admin_clinic_list":
+{ Args: { "p_q"?: string }; Returns: Json
+                           },
 "admin_confirm_application_location":
 { Args: { "p_application": string,"p_lat": number,"p_lng": number }; Returns: undefined
+                           },
+"admin_decide_clinic_change":
+{ Args: { "p_decision": string,"p_id": string,"p_reason": string }; Returns: undefined
+                           },
+"admin_decide_clinic_doctor_link":
+{ Args: { "p_decision": string,"p_id": string,"p_reason": string }; Returns: undefined
+                           },
+"admin_decide_clinic_profile":
+{ Args: { "p_decision": string,"p_partner": string,"p_reason": string }; Returns: undefined
+                           },
+"admin_decide_doctor_change":
+{ Args: { "p_decision": string,"p_id": string,"p_reason": string }; Returns: undefined
                            },
 "admin_decide_location_request":
 { Args: { "p_decision": string,"p_id": string,"p_reason": string }; Returns: undefined
@@ -806,8 +1119,20 @@ isOneToOne: false
 "admin_decide_shop_profile":
 { Args: { "p_decision": string,"p_partner": string,"p_reason": string }; Returns: undefined
                            },
+"admin_doctor_get":
+{ Args: { "p_partner": string }; Returns: Json
+                           },
+"admin_doctor_list":
+{ Args: { "p_q"?: string }; Returns: Json
+                           },
+"admin_doctor_schedules":
+{ Args: { "p_partner": string }; Returns: Json
+                           },
 "admin_documents_gate_on":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"admin_end_clinic_doctor_link":
+{ Args: { "p_id": string,"p_reason": string }; Returns: undefined
                            },
 "admin_escalate_shop_change":
 { Args: { "p_id": string,"p_reason": string }; Returns: undefined
@@ -817,6 +1142,9 @@ isOneToOne: false
                            },
 "admin_hide_listing":
 { Args: { "p_application": string,"p_reason": string }; Returns: undefined
+                           },
+"admin_link_list":
+{ Args: { "p_partner"?: string,"p_state"?: string }; Returns: Json
                            },
 "admin_listing_counts":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -840,6 +1168,12 @@ isOneToOne: false
                            },
 "admin_location_requests":
 { Args: { "p_after"?: Json,"p_limit"?: number }; Returns: Json
+                           },
+"admin_open_clinic_logo":
+{ Args: { "p_request": string }; Returns: string
+                           },
+"admin_open_doctor_file":
+{ Args: { "p_file": string }; Returns: string
                            },
 "admin_open_partner_document":
 { Args: { "p_id": string }; Returns: {
@@ -886,6 +1220,9 @@ isOneToOne: false
               "gstin": string,"pan": string
             }[]
                            },
+"admin_revoke_doctor_verification":
+{ Args: { "p_partner": string,"p_reason": string }; Returns: undefined
+                           },
 "admin_role_catalog":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -894,6 +1231,9 @@ isOneToOne: false
                            },
 "admin_send_back_shop_profile":
 { Args: { "p_partner": string,"p_reason": string }; Returns: undefined
+                           },
+"admin_set_doctor_booking":
+{ Args: { "p_enabled": boolean,"p_partner": string }; Returns: undefined
                            },
 "admin_set_listing_pin":
 { Args: { "p_address_key": string,"p_application": string,"p_lat": number,"p_lng": number,"p_state": string }; Returns: undefined
@@ -930,6 +1270,12 @@ isOneToOne: false
               "created_at": string,"display_name": string,"last_sign_in_at": string,"login_email": string,"roles": Json,"status": Database["public"]['Enums']["staff_status"],"truncated": boolean,"user_id": string
             }[]
                            },
+"admin_verify_clinic_licence":
+{ Args: { "p_partner": string }; Returns: undefined
+                           },
+"admin_verify_doctor":
+{ Args: { "p_agreement_version": string,"p_partner": string,"p_signed_on": string }; Returns: string
+                           },
 "admin_verify_partner_document":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -947,6 +1293,108 @@ isOneToOne: false
                            },
 "cancel_account_deletion":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"clinic_cancel_invite":
+{ Args: { "p_member": string,"p_workspace": string }; Returns: undefined
+                           },
+"clinic_change_value":
+{ Args: { "p_kind": string,"p_proposed": Json }; Returns: Json
+                           },
+"clinic_checklist":
+{ Args: { "p_partner": string }; Returns: (string)[]
+                           },
+"clinic_current_value":
+{ Args: { "p_kind": string,"p_partner": string }; Returns: Json
+                           },
+"clinic_doctor_link_insert":
+{ Args: { "p_clinic": string,"p_doctor": string,"p_side": string }; Returns: string
+                           },
+"clinic_doctor_link_live":
+{ Args: { "p_clinic": string,"p_doctor": string,"p_state": string }; Returns: boolean
+                           },
+"clinic_doctor_links_expire":
+{ Args: { "p_clinic": string,"p_doctor": string }; Returns: undefined
+                           },
+"clinic_doctor_pair_lock":
+{ Args: { "p_clinic": string,"p_doctor": string }; Returns: undefined
+                           },
+"clinic_invite_member":
+{ Args: { "p_email": string,"p_workspace": string }; Returns: string
+                           },
+"clinic_licence_json":
+{ Args: { "p_partner": string }; Returns: Json
+                           },
+"clinic_logo_readable":
+{ Args: { "p_name": string }; Returns: boolean
+                           },
+"clinic_member_access":
+{ Args: { "p_roles": (string)[],"p_workspace": string }; Returns: {
+              "application_id": string,
+"created_at": string,
+"escalated_at": string | null,
+"escalated_by": string | null,
+"id": string,
+"last_verified_at": string | null,
+"owner_user_id": string,
+"partner_type": Database["public"]['Enums']["partner_type"],
+"profile_state": Database["public"]['Enums']["partner_profile_state"],
+"reference": string,
+"state_before_pause": Database["public"]['Enums']["partner_profile_state"] | null,
+"state_changed_at": string,
+"state_reason": string | null,
+"submitted_at": string | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "partners"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"clinic_member_lock":
+{ Args: { "p_workspace": string }; Returns: string
+                           },
+"clinic_member_role":
+{ Args: { "p_workspace": string }; Returns: string
+                           },
+"clinic_remove_member":
+{ Args: { "p_member": string,"p_workspace": string }; Returns: undefined
+                           },
+"clinic_staff_record":
+{ Args: { "p_action": string,"p_partner": string }; Returns: {
+              "application_id": string,
+"created_at": string,
+"escalated_at": string | null,
+"escalated_by": string | null,
+"id": string,
+"last_verified_at": string | null,
+"owner_user_id": string,
+"partner_type": Database["public"]['Enums']["partner_type"],
+"profile_state": Database["public"]['Enums']["partner_profile_state"],
+"reference": string,
+"state_before_pause": Database["public"]['Enums']["partner_profile_state"] | null,
+"state_changed_at": string,
+"state_reason": string | null,
+"submitted_at": string | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "partners"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"clinic_team":
+{ Args: { "p_workspace": string }; Returns: Json
+                           },
+"clinic_team_rate":
+{ Args: { "p_partner": string }; Returns: undefined
+                           },
+"clinic_visits_off":
+{ Args: { "p_link": string }; Returns: boolean
+                           },
+"clinic_write_cap":
+{ Args: { "p_partner": string }; Returns: undefined
                            },
 "complete_step_up":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -986,11 +1434,20 @@ isOneToOne: false
 "directory_entry":
 { Args: { "p_reference": string }; Returns: Json
                            },
+"directory_logo":
+{ Args: { "p_reference": string }; Returns: Json
+                           },
 "directory_nearest":
 { Args: { "p_lat": number,"p_limit"?: number,"p_lng": number,"p_type": Database["public"]['Enums']["partner_type"] }; Returns: Json
                            },
 "directory_online_doctors":
 { Args: { "p_limit"?: number,"p_query"?: string }; Returns: Json
+                           },
+"directory_places":
+{ Args: { "p_reference": string }; Returns: Json
+                           },
+"directory_public_fee":
+{ Args: { "p_doctor": string,"p_link": string }; Returns: number
                            },
 "directory_row":
 { Args: { "p_application": string,"p_detail": boolean }; Returns: Json
@@ -998,17 +1455,220 @@ isOneToOne: false
 "directory_search":
 { Args: { "p_after"?: Json,"p_city"?: string,"p_limit"?: number,"p_open_now"?: boolean,"p_pincode"?: string,"p_query"?: string,"p_type": Database["public"]['Enums']["partner_type"] }; Returns: Json
                            },
+"discard_clinic_logo":
+{ Args: { "p_file": string,"p_workspace": string }; Returns: undefined
+                           },
+"discard_doctor_file":
+{ Args: { "p_file": string,"p_workspace": string }; Returns: undefined
+                           },
 "discard_partner_document":
 { Args: { "p_id": string,"p_reason"?: string }; Returns: undefined
                            },
 "discard_shop_file":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"doctor_change_current":
+{ Args: { "p_application": string,"p_kind": string }; Returns: Json
+                           },
+"doctor_change_details":
+{ Args: { "p_kind": string,"p_proposed": Json }; Returns: Json
+                           },
+"doctor_change_normalise":
+{ Args: { "p_kind": string,"p_proposed": Json }; Returns: Json
+                           },
+"doctor_credentials_changed_since":
+{ Args: { "p_partner": string,"p_since": string }; Returns: boolean
+                           },
+"doctor_document_verified":
+{ Args: { "p_application": string,"p_doc_type": string }; Returns: boolean
+                           },
+"doctor_fee_current":
+{ Args: { "p_doctor": string,"p_link": string }; Returns: number
+                           },
+"doctor_fee_outside":
+{ Args: { "p_amount": number }; Returns: boolean
+                           },
+"doctor_file_in_use":
+{ Args: { "p_file": string }; Returns: boolean
+                           },
+"doctor_missing_checks":
+{ Args: { "p_application": string }; Returns: (string)[]
+                           },
+"doctor_owner_lock":
+{ Args: { "p_workspace": string }; Returns: {
+              "application_id": string,
+"created_at": string,
+"escalated_at": string | null,
+"escalated_by": string | null,
+"id": string,
+"last_verified_at": string | null,
+"owner_user_id": string,
+"partner_type": Database["public"]['Enums']["partner_type"],
+"profile_state": Database["public"]['Enums']["partner_profile_state"],
+"reference": string,
+"state_before_pause": Database["public"]['Enums']["partner_profile_state"] | null,
+"state_changed_at": string,
+"state_reason": string | null,
+"submitted_at": string | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "partners"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"doctor_owner_record":
+{ Args: { "p_workspace": string }; Returns: {
+              "application_id": string,
+"created_at": string,
+"escalated_at": string | null,
+"escalated_by": string | null,
+"id": string,
+"last_verified_at": string | null,
+"owner_user_id": string,
+"partner_type": Database["public"]['Enums']["partner_type"],
+"profile_state": Database["public"]['Enums']["partner_profile_state"],
+"reference": string,
+"state_before_pause": Database["public"]['Enums']["partner_profile_state"] | null,
+"state_changed_at": string,
+"state_reason": string | null,
+"submitted_at": string | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "partners"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"doctor_place_unavailable":
+{ Args: { "p_doctor": string,"p_link": string }; Returns: string
+                           },
+"doctor_slot_ok":
+{ Args: { "p_doctor": string,"p_link": string,"p_starts_at": string }; Returns: boolean
+                           },
+"doctor_slots":
+{ Args: { "p_days": number,"p_doctor": string,"p_from": string,"p_link": string }; Returns: {
+              "ends_at": string,"slot": unknown,"starts_at": string
+            }[]
+                           },
+"doctor_slots_json":
+{ Args: { "p_days": number,"p_doctor": string,"p_from": string,"p_link": string }; Returns: Json
+                           },
+"doctor_staff_record":
+{ Args: { "p_partner": string }; Returns: {
+              "application_id": string,
+"created_at": string,
+"escalated_at": string | null,
+"escalated_by": string | null,
+"id": string,
+"last_verified_at": string | null,
+"owner_user_id": string,
+"partner_type": Database["public"]['Enums']["partner_type"],
+"profile_state": Database["public"]['Enums']["partner_profile_state"],
+"reference": string,
+"state_before_pause": Database["public"]['Enums']["partner_profile_state"] | null,
+"state_changed_at": string,
+"state_reason": string | null,
+"submitted_at": string | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "partners"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"doctor_verification_current":
+{ Args: { "p_partner": string }; Returns: {
+              "agreement_file_id": string | null,
+"agreement_signed_on": string,
+"agreement_version": string,
+"checks": NonNullable<Json>,
+"id": string,
+"partner_id": string,
+"revoke_reason": string | null,
+"revoked_at": string | null,
+"revoked_by": string | null,
+"valid_until": string,
+"verified_at": string,
+"verified_by": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "doctor_verifications"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"doctor_verification_state":
+{ Args: { "p_partner": string }; Returns: Json
+                           },
+"doctor_write_cap":
+{ Args: { "p_partner": string }; Returns: undefined
+                           },
+"dsched_activate":
+{ Args: { "p_version": string }; Returns: undefined
+                           },
+"dsched_cap":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"dsched_check_input":
+{ Args: { "p_from": string,"p_slot": number,"p_week": Json }; Returns: undefined
+                           },
+"dsched_clip":
+{ Args: { "p_outer": Json,"p_week": Json }; Returns: Json
+                           },
+"dsched_conflict":
+{ Args: { "p_doctor": string,"p_from": string,"p_link": string,"p_week": Json }; Returns: string
+                           },
+"dsched_hhmm":
+{ Args: { "p_minutes": number }; Returns: string
+                           },
+"dsched_json":
+{ Args: { "p_id": string,"p_stale"?: boolean }; Returns: Json
+                           },
+"dsched_leave_json":
+{ Args: { "p_doctor": string }; Returns: Json
+                           },
+"dsched_link_json":
+{ Args: { "p_link": string }; Returns: Json
+                           },
+"dsched_min":
+{ Args: { "p_time": string }; Returns: number
+                           },
+"dsched_mode_ok":
+{ Args: { "p_doctor": string,"p_online": boolean }; Returns: boolean
+                           },
+"dsched_outside":
+{ Args: { "p_outer": Json,"p_week": Json }; Returns: number
+                           },
+"dsched_overlaps":
+{ Args: { "p_a": Json,"p_b": Json }; Returns: boolean
+                           },
+"dsched_place_json":
+{ Args: { "p_doctor": string,"p_link": string }; Returns: Json
+                           },
+"dsched_week_ok":
+{ Args: { "p_slot": number,"p_week": Json }; Returns: boolean
+                           },
+"dsched_week_today":
+{ Args: { "p_doctor": string,"p_link": string }; Returns: Json
+                           },
+"end_clinic_doctor_link":
+{ Args: { "p_id": string,"p_reason": string,"p_workspace": string }; Returns: undefined
+                           },
 "end_shop_closure":
 { Args: { "p_partner": string }; Returns: undefined
                            },
 "ensure_self_profile":
 { Args: { "p_account": string }; Returns: undefined
+                           },
+"finalize_clinic_logo":
+{ Args: { "p_file": string,"p_workspace": string }; Returns: undefined
+                           },
+"finalize_doctor_file":
+{ Args: { "p_file": string,"p_workspace": string }; Returns: undefined
                            },
 "finalize_partner_document":
 { Args: { "p_id": string }; Returns: undefined
@@ -1055,6 +1715,73 @@ isOneToOne: false
 "ist_today":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"leave_clinic":
+{ Args: { "p_workspace": string }; Returns: undefined
+                           },
+"link_count":
+{ Args: { "p_partner": string,"p_side": string }; Returns: number
+                           },
+"link_doctor_ready":
+{ Args: { "p_doctor": string }; Returns: boolean
+                           },
+"link_for_party":
+{ Args: { "p_id": string,"p_workspace": string }; Returns: {
+              "clinic_id": string,
+"decided_at": string | null,
+"decided_by": string | null,
+"decision_reason": string | null,
+"doctor_id": string,
+"end_reason": string | null,
+"ended_at": string | null,
+"ended_by": string | null,
+"ended_side": string | null,
+"id": string,
+"requested_at": string,
+"requested_by": string,
+"requested_side": string,
+"responded_at": string | null,
+"responded_by": string | null,
+"state": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "clinic_doctor_links"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"link_party":
+{ Args: { "p_workspace": string }; Returns: {
+              "partner_id": string,"side": string
+            }[]
+                           },
+"link_staff_lock":
+{ Args: { "p_id": string }; Returns: {
+              "clinic_id": string,
+"decided_at": string | null,
+"decided_by": string | null,
+"decision_reason": string | null,
+"doctor_id": string,
+"end_reason": string | null,
+"ended_at": string | null,
+"ended_by": string | null,
+"ended_side": string | null,
+"id": string,
+"requested_at": string,
+"requested_by": string,
+"requested_side": string,
+"responded_at": string | null,
+"responded_by": string | null,
+"state": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "clinic_doctor_links"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"link_write_cap":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "mark_partner_notifications_read":
 { Args: { "p_ids"?: (string)[],"p_partner": string }; Returns: undefined
                            },
@@ -1063,6 +1790,39 @@ isOneToOne: false
                            },
 "my_auth_state":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_clinic_doctor_links":
+{ Args: { "p_workspace": string }; Returns: Json
+                           },
+"my_clinic_doctor_schedules":
+{ Args: { "p_workspace": string }; Returns: Json
+                           },
+"my_clinic_doctor_slots":
+{ Args: { "p_days": number,"p_from": string,"p_link": string,"p_workspace": string }; Returns: Json
+                           },
+"my_clinic_hours":
+{ Args: { "p_workspace": string }; Returns: Json
+                           },
+"my_clinic_logo_files":
+{ Args: { "p_workspace": string }; Returns: Json
+                           },
+"my_clinic_profile":
+{ Args: { "p_workspace": string }; Returns: Json
+                           },
+"my_confirmed_email":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"my_doctor_profile":
+{ Args: { "p_workspace": string }; Returns: Json
+                           },
+"my_doctor_schedules":
+{ Args: { "p_workspace": string }; Returns: Json
+                           },
+"my_doctor_slots":
+{ Args: { "p_days": number,"p_from": string,"p_link": string,"p_workspace": string }; Returns: Json
+                           },
+"my_listing_status":
+{ Args: { "p_workspace": string }; Returns: Json
                            },
 "my_location_requests":
 { Args: { "p_application": string }; Returns: Json
@@ -1105,6 +1865,9 @@ isOneToOne: false
 "my_staff_state":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"my_team_state":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "normalise_person_name":
 { Args: { "p_name": string }; Returns: string
                            },
@@ -1113,6 +1876,12 @@ isOneToOne: false
                            },
 "partner_backfill_shop_records":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"partner_create_clinic_record":
+{ Args: { "p_application": string }; Returns: string
+                           },
+"partner_create_doctor_record":
+{ Args: { "p_application": string }; Returns: string
                            },
 "partner_create_shop_record":
 { Args: { "p_application": string,"p_via": string }; Returns: string
@@ -1335,6 +2104,9 @@ isOneToOne: false
 "partner_verified_on":
 { Args: { "p_partner": string }; Returns: string
                            },
+"propose_doctor_schedule":
+{ Args: { "p_effective_from"?: string,"p_link": string,"p_slot_minutes": number,"p_week": Json,"p_workspace": string }; Returns: Json
+                           },
 "raise_profile_error":
 { Args: { "p_key": string }; Returns: undefined
                            },
@@ -1359,17 +2131,44 @@ isOneToOne: false
 "register_staff_session":
 { Args: { "p_previous_session_id"?: string,"p_session_id": string,"p_user_id": string }; Returns: string
                            },
+"remove_clinic_special_day":
+{ Args: { "p_id": string,"p_workspace": string }; Returns: undefined
+                           },
+"remove_doctor_leave":
+{ Args: { "p_id": string,"p_workspace": string }; Returns: undefined
+                           },
 "remove_shop_special_day":
 { Args: { "p_id": string,"p_partner": string }; Returns: undefined
                            },
 "request_account_deletion":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"request_clinic_change":
+{ Args: { "p_kind": string,"p_proposed": Json,"p_workspace": string }; Returns: string
+                           },
+"request_clinic_doctor_link":
+{ Args: { "p_doctor_reference": string,"p_registration_number": string,"p_workspace": string }; Returns: Json
+                           },
+"request_doctor_change":
+{ Args: { "p_file"?: string,"p_kind": string,"p_proposed": Json,"p_workspace": string }; Returns: string
+                           },
+"request_doctor_clinic_link":
+{ Args: { "p_clinic_reference": string,"p_workspace": string }; Returns: Json
+                           },
 "request_location_change":
 { Args: { "p_address_key": string,"p_application": string,"p_lat": number,"p_lng": number,"p_reason": string }; Returns: string
                            },
 "request_shop_change":
 { Args: { "p_file": string,"p_kind": Database["public"]['Enums']["shop_change_kind"],"p_partner": string,"p_proposed": Json,"p_reason": string }; Returns: string
+                           },
+"respond_clinic_doctor_link":
+{ Args: { "p_accept": boolean,"p_id": string,"p_workspace": string }; Returns: undefined
+                           },
+"respond_clinic_invite":
+{ Args: { "p_accept": boolean,"p_member": string }; Returns: string
+                           },
+"respond_doctor_schedule":
+{ Args: { "p_accept": boolean,"p_reason"?: string,"p_version": string,"p_workspace": string }; Returns: Json
                            },
 "restore_dependent":
 { Args: { "p_profile_id": string }; Returns: undefined
@@ -1383,6 +2182,21 @@ isOneToOne: false
 "revoke_staff_role":
 { Args: { "p_reason": string,"p_role_key": string,"p_user_id": string }; Returns: undefined
                            },
+"save_clinic_hours":
+{ Args: { "p_closure": Json,"p_week": Json,"p_workspace": string }; Returns: undefined
+                           },
+"save_clinic_profile":
+{ Args: { "p_fields": Json,"p_workspace": string }; Returns: undefined
+                           },
+"save_clinic_special_day":
+{ Args: { "p_closed": boolean,"p_date": string,"p_id": string,"p_intervals": Json,"p_label": string,"p_workspace": string }; Returns: string
+                           },
+"save_doctor_online_schedule":
+{ Args: { "p_effective_from"?: string,"p_slot_minutes": number,"p_week": Json,"p_workspace": string }; Returns: Json
+                           },
+"save_doctor_profile":
+{ Args: { "p_fields": Json,"p_workspace": string }; Returns: undefined
+                           },
 "save_shop_hours":
 { Args: { "p_closure": Json,"p_partner": string,"p_week": Json }; Returns: undefined
                            },
@@ -1395,8 +2209,14 @@ isOneToOne: false
 "session_is_recent":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"set_clinic_doctor_visits":
+{ Args: { "p_link": string,"p_off": boolean,"p_workspace": string }; Returns: Json
+                           },
 "set_default_address":
 { Args: { "p_address_id": string }; Returns: undefined
+                           },
+"set_doctor_fee":
+{ Args: { "p_amount_paise": number,"p_link": string,"p_workspace": string }; Returns: Json
                            },
 "set_shop_closure":
 { Args: { "p_ends_on": string,"p_note": string,"p_partner": string,"p_starts_on": string }; Returns: undefined
@@ -1672,6 +2492,9 @@ isOneToOne: false
 "staff_login_allowed":
 { Args: { "p_email": string }; Returns: boolean
                            },
+"staff_opened_file":
+{ Args: { "p_file": string }; Returns: boolean
+                           },
 "staff_reason_ok":
 { Args: { "p_reason": string }; Returns: boolean
                            },
@@ -1693,6 +2516,12 @@ isOneToOne: false
 "staff_would_remove_last_super_admin":
 { Args: { "p_target": string }; Returns: boolean
                            },
+"start_clinic_logo":
+{ Args: { "p_mime": string,"p_size": number,"p_workspace": string }; Returns: Json
+                           },
+"start_doctor_file":
+{ Args: { "p_mime": string,"p_purpose": string,"p_size": number,"p_workspace": string }; Returns: Json
+                           },
 "start_partner_document":
 { Args: { "p_application": string,"p_doc_type": string,"p_mime": string,"p_size": number }; Returns: Json
                            },
@@ -1701,6 +2530,12 @@ isOneToOne: false
                            },
 "step_up_needed":
 { Args: { "p_cleared": string,"p_last_seen_at": string,"p_session": string }; Returns: boolean
+                           },
+"submit_clinic_profile":
+{ Args: { "p_workspace": string }; Returns: undefined
+                           },
+"submit_doctor_agreement":
+{ Args: { "p_file": string,"p_workspace": string }; Returns: undefined
                            },
 "submit_partner_application":
 { Args: { "p_agreement_version": string,"p_id": string,"p_listing_version": string }; Returns: undefined
@@ -1726,6 +2561,18 @@ isOneToOne: false
 "verified_email":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"withdraw_clinic_change":
+{ Args: { "p_id": string,"p_workspace": string }; Returns: undefined
+                           },
+"withdraw_clinic_doctor_link":
+{ Args: { "p_id": string,"p_workspace": string }; Returns: undefined
+                           },
+"withdraw_doctor_change":
+{ Args: { "p_id": string,"p_workspace": string }; Returns: undefined
+                           },
+"withdraw_doctor_schedule":
+{ Args: { "p_version": string,"p_workspace": string }; Returns: undefined
+                           },
 "withdraw_location_request":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -1740,7 +2587,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "patient"|"clinic_admin"|"clinic_staff"|"doctor"|"pharmacy_staff"|"shop_partner"|"delivery_partner"|"support"|"admin"|"partner"|"partner_reviewer","consent_source": "phone"|"email"|"google"|"profile"|"partner_onboarding","consent_type": "terms_privacy"|"marketing"|"partner_agreement"|"partner_listing","partner_application_status": "draft"|"submitted"|"under_review"|"needs_changes"|"approved"|"rejected"|"suspended","partner_document_state": "pending_check"|"uploaded"|"needs_replacement","partner_effective_state": "draft"|"in_review"|"changes_requested"|"approved"|"paused"|"suspended","partner_notification_kind": "profile_approved"|"profile_changes_requested"|"profile_paused"|"profile_resumed"|"change_approved"|"change_rejected"|"change_escalated"|"profile_escalated"|"licence_verified"|"licence_rejected"|"location_approved"|"location_rejected","partner_profile_state": "draft"|"in_review"|"changes_requested"|"approved"|"paused","partner_review_target": "section"|"document","partner_type": "shop"|"clinic"|"independent_doctor","profile_access_role": "owner","profile_capability": "read"|"manage"|"book"|"view_records","profile_gender": "female"|"male"|"other"|"prefer_not_to_say","profile_relationship": "self"|"child"|"parent"|"spouse"|"sibling"|"grandparent"|"other","shop_change_kind": "display_name"|"primary_phone"|"logo"|"address"|"drug_licence"|"shop_registration","shop_change_status": "pending"|"approved"|"rejected"|"withdrawn","shop_file_purpose": "logo"|"licence"|"address_proof","shop_licence_kind": "drug_licence"|"shop_registration","staff_status": "active"|"deactivated"
+            "app_role": "patient"|"clinic_admin"|"clinic_staff"|"doctor"|"pharmacy_staff"|"shop_partner"|"delivery_partner"|"support"|"admin"|"partner"|"partner_reviewer","consent_source": "phone"|"email"|"google"|"profile"|"partner_onboarding","consent_type": "terms_privacy"|"marketing"|"partner_agreement"|"partner_listing","partner_application_status": "draft"|"submitted"|"under_review"|"needs_changes"|"approved"|"rejected"|"suspended","partner_document_state": "pending_check"|"uploaded"|"needs_replacement","partner_effective_state": "draft"|"in_review"|"changes_requested"|"approved"|"paused"|"suspended","partner_notification_kind": "profile_approved"|"profile_changes_requested"|"profile_paused"|"profile_resumed"|"change_approved"|"change_rejected"|"change_escalated"|"profile_escalated"|"licence_verified"|"licence_rejected"|"location_approved"|"location_rejected","partner_profile_state": "draft"|"in_review"|"changes_requested"|"approved"|"paused","partner_review_target": "section"|"document","partner_type": "shop"|"clinic"|"independent_doctor","profile_access_role": "owner","profile_capability": "read"|"manage"|"book"|"view_records","profile_gender": "female"|"male"|"other"|"prefer_not_to_say","profile_relationship": "self"|"child"|"parent"|"spouse"|"sibling"|"grandparent"|"other","shop_change_kind": "display_name"|"primary_phone"|"logo"|"address"|"drug_licence"|"shop_registration","shop_change_status": "pending"|"approved"|"rejected"|"withdrawn","shop_file_purpose": "logo"|"licence"|"address_proof"|"credential_proof"|"agreement","shop_licence_kind": "drug_licence"|"shop_registration","staff_status": "active"|"deactivated"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1860,7 +2707,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["patient", "clinic_admin", "clinic_staff", "doctor", "pharmacy_staff", "shop_partner", "delivery_partner", "support", "admin", "partner", "partner_reviewer"],"consent_source": ["phone", "email", "google", "profile", "partner_onboarding"],"consent_type": ["terms_privacy", "marketing", "partner_agreement", "partner_listing"],"partner_application_status": ["draft", "submitted", "under_review", "needs_changes", "approved", "rejected", "suspended"],"partner_document_state": ["pending_check", "uploaded", "needs_replacement"],"partner_effective_state": ["draft", "in_review", "changes_requested", "approved", "paused", "suspended"],"partner_notification_kind": ["profile_approved", "profile_changes_requested", "profile_paused", "profile_resumed", "change_approved", "change_rejected", "change_escalated", "profile_escalated", "licence_verified", "licence_rejected", "location_approved", "location_rejected"],"partner_profile_state": ["draft", "in_review", "changes_requested", "approved", "paused"],"partner_review_target": ["section", "document"],"partner_type": ["shop", "clinic", "independent_doctor"],"profile_access_role": ["owner"],"profile_capability": ["read", "manage", "book", "view_records"],"profile_gender": ["female", "male", "other", "prefer_not_to_say"],"profile_relationship": ["self", "child", "parent", "spouse", "sibling", "grandparent", "other"],"shop_change_kind": ["display_name", "primary_phone", "logo", "address", "drug_licence", "shop_registration"],"shop_change_status": ["pending", "approved", "rejected", "withdrawn"],"shop_file_purpose": ["logo", "licence", "address_proof"],"shop_licence_kind": ["drug_licence", "shop_registration"],"staff_status": ["active", "deactivated"]
+            "app_role": ["patient", "clinic_admin", "clinic_staff", "doctor", "pharmacy_staff", "shop_partner", "delivery_partner", "support", "admin", "partner", "partner_reviewer"],"consent_source": ["phone", "email", "google", "profile", "partner_onboarding"],"consent_type": ["terms_privacy", "marketing", "partner_agreement", "partner_listing"],"partner_application_status": ["draft", "submitted", "under_review", "needs_changes", "approved", "rejected", "suspended"],"partner_document_state": ["pending_check", "uploaded", "needs_replacement"],"partner_effective_state": ["draft", "in_review", "changes_requested", "approved", "paused", "suspended"],"partner_notification_kind": ["profile_approved", "profile_changes_requested", "profile_paused", "profile_resumed", "change_approved", "change_rejected", "change_escalated", "profile_escalated", "licence_verified", "licence_rejected", "location_approved", "location_rejected"],"partner_profile_state": ["draft", "in_review", "changes_requested", "approved", "paused"],"partner_review_target": ["section", "document"],"partner_type": ["shop", "clinic", "independent_doctor"],"profile_access_role": ["owner"],"profile_capability": ["read", "manage", "book", "view_records"],"profile_gender": ["female", "male", "other", "prefer_not_to_say"],"profile_relationship": ["self", "child", "parent", "spouse", "sibling", "grandparent", "other"],"shop_change_kind": ["display_name", "primary_phone", "logo", "address", "drug_licence", "shop_registration"],"shop_change_status": ["pending", "approved", "rejected", "withdrawn"],"shop_file_purpose": ["logo", "licence", "address_proof", "credential_proof", "agreement"],"shop_licence_kind": ["drug_licence", "shop_registration"],"staff_status": ["active", "deactivated"]
           }
         }
 } as const

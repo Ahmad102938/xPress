@@ -111,3 +111,33 @@ describe("pageGroupForPath", () => {
     expect(pageGroupForPath("/")).toBeNull();
   });
 });
+
+describe("clinic team members (C2a §6.6)", () => {
+  const member = { ...s({ applicationStatus: null }), teamMember: true };
+  it("a member without an application of their own reaches the portal", () => {
+    expect(allowedGroupsFor(member)).toContain("dashboard");
+    expect(resolvePartnerDestination(member, "/dashboard")).toBe("/dashboard");
+  });
+  it("an invitee may finish sign-up even when onboarding is closed", () => {
+    const fresh = { ...member, hasAccountProfile: false, onboardingOpen: false };
+    expect(allowedGroupsFor(fresh)).toEqual(["signup_finish"]);
+    expect(resolvePartnerDestination(fresh, "/dashboard")).toBe("/signup/finish");
+  });
+  it("team first, while the member's own application pages stay open", () => {
+    const drafting = { ...s({ applicationStatus: "draft" }), teamMember: true };
+    expect(allowedGroupsFor(drafting)).toEqual(["onboarding_edit", "dashboard"]);
+    expect(resolvePartnerDestination(drafting, "/dashboard")).toBe("/dashboard");
+  });
+  it("without the flag nothing changes", () => {
+    expect(allowedGroupsFor(s({ applicationStatus: null }))).not.toContain("dashboard");
+    expect(resolvePartnerDestination(s({ applicationStatus: null }), "/dashboard")).toBe(
+      "/onboarding/start",
+    );
+  });
+  it("step-up and signed-out rules still come first", () => {
+    expect(allowedGroupsFor({ ...member, needsStepUp: true })).toEqual([]);
+    expect(resolvePartnerDestination({ ...member, signedIn: false }, "/dashboard")).toBe(
+      "/login?next=%2Fdashboard",
+    );
+  });
+});

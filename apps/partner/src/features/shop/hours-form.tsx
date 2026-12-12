@@ -2,7 +2,16 @@
 import { useRouter } from "@/i18n/navigation";
 
 import { useState } from "react";
-import { CalendarDays, CalendarOff, Clock, Eye, Lightbulb, Plus, Store } from "lucide-react";
+import {
+  Building2,
+  CalendarDays,
+  CalendarOff,
+  Clock,
+  Eye,
+  Lightbulb,
+  Plus,
+  Store,
+} from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import {
   cn,
@@ -25,6 +34,11 @@ import { WeekdayHoursEditor } from "@/features/portal-shell/ui/weekday-hours-edi
 import { useReturnFocus } from "@/features/portal-shell/ui/return-focus";
 import { ConfirmDialog } from "@/features/portal-shell/ui/confirm-dialog";
 import { seedToWeek } from "@/portal/data/translate-shop";
+import {
+  removeClinicSpecialDay,
+  saveClinicHours,
+  saveClinicSpecialDay,
+} from "@/features/clinic-team/actions";
 import { removeShopSpecialDay, saveShopHours, saveShopSpecialDay } from "./actions";
 import type { ShopActionResult } from "./result";
 
@@ -39,6 +53,7 @@ export function HoursForm({
   formId = "hours",
   below,
   shopId,
+  clinicId,
 }: {
   vm: HoursVM;
   businessName: string;
@@ -55,6 +70,8 @@ export function HoursForm({
    * as a closing time; the two extra hours checks. Absent: Seed 1 behaviour, unchanged.
    */
   shopId?: string;
+  /** C2b-1: a real clinic (its workspace id): the same form saves through the clinic hours actions. */
+  clinicId?: string;
 }) {
   const t = useTranslations("portal.shop.hours");
   const tH = useTranslations("portal.hours");
@@ -64,7 +81,12 @@ export function HoursForm({
   const tErr = useTranslations("portal.shop.errors");
   const router = useRouter();
   const { toast } = useFeedback();
-  const real = shopId !== undefined;
+  const ownerId = shopId ?? clinicId;
+  const real = ownerId !== undefined;
+  const save =
+    clinicId !== undefined
+      ? { hours: saveClinicHours, special: saveClinicSpecialDay, remove: removeClinicSpecialDay }
+      : { hours: saveShopHours, special: saveShopSpecialDay, remove: removeShopSpecialDay };
   const maxIntervals = real ? (vm.limits?.maxIntervalsPerDay ?? 3) : undefined;
   const failed = (result: Extract<ShopActionResult, { ok: false }>) => {
     const key = tErr.has(result.error as never) ? result.error : "unavailable";
@@ -91,8 +113,8 @@ export function HoursForm({
   const form = usePortalForm<HoursVM>(vm, validate, {
     onSave: real
       ? (values) =>
-          saveShopHours({
-            shopId,
+          save.hours({
+            shopId: ownerId,
             week: seedToWeek(values.weekly),
             closure: values.temporarilyClosed.on
               ? {
@@ -111,8 +133,8 @@ export function HoursForm({
   const specialDays = real ? vm.specialDays : v.specialDays;
   const saveSpecial = async (day: SpecialDay): Promise<void> => {
     if (!real) return;
-    const result = await saveShopSpecialDay({
-      shopId,
+    const result = await save.special({
+      shopId: ownerId,
       id: day.id.startsWith("sd-") || day.id === "new" ? null : day.id,
       date: day.date,
       label: day.note.trim(),
@@ -126,7 +148,7 @@ export function HoursForm({
   };
   const removeSpecial = async (id: string): Promise<boolean> => {
     if (!real) return true;
-    const result = await removeShopSpecialDay({ shopId, id });
+    const result = await save.remove({ shopId: ownerId, id });
     if (!result.ok) {
       failed(result);
       return false;
@@ -269,6 +291,7 @@ export function HoursForm({
               onChange={(temporarilyClosed) => form.update({ temporarilyClosed })}
               error={form.errorFor("temp")}
               allowOpenEnded={real}
+              clinic={clinicId !== undefined}
             />
           )}
           {below}
@@ -301,7 +324,11 @@ export function HoursForm({
                 aria-hidden="true"
                 className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-tint-blue text-brand-blue"
               >
-                <Store className="size-5" />
+                {clinicId !== undefined ? (
+                  <Building2 className="size-5" />
+                ) : (
+                  <Store className="size-5" />
+                )}
               </span>
               <div className="min-w-0 flex-1">
                 <p className="font-bold break-words text-ink">{businessName}</p>
@@ -332,12 +359,15 @@ function TemporarilyClosed({
   onChange,
   error,
   allowOpenEnded = false,
+  clinic = false,
 }: {
   value: HoursVM["temporarilyClosed"];
   onChange: (v: HoursVM["temporarilyClosed"]) => void;
   error: string | null;
   /** P1 real shops (U6): "Until I reopen" leaves the end date empty. */
   allowOpenEnded?: boolean;
+  /** C2b-1: clinic wording. */
+  clinic?: boolean;
 }) {
   const untilReopen = allowOpenEnded && value.on && value.to === null;
   const t = useTranslations("portal.shop.hours");
@@ -416,7 +446,7 @@ function TemporarilyClosed({
           value.on && "mt-4",
         )}
       >
-        {allowOpenEnded ? t("tempInfoReal") : t("tempInfo")}
+        {allowOpenEnded ? t(clinic ? "tempInfoClinic" : "tempInfoReal") : t("tempInfo")}
       </p>
     </Card>
   );

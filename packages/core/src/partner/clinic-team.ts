@@ -1,0 +1,274 @@
+import { z } from "zod";
+import { INDIAN_STATE_CODES } from "./config";
+
+/**
+ * C2a clinic team and profile (docs/specs/clinic-c2a-record-and-team.md §6.1, §6.4). Shapes only; access,
+ * roles, caps and value rules are the database's.
+ */
+export const CLINIC_FACILITIES = [
+  "parking",
+  "pharmacy",
+  "laboratory",
+  "xray",
+  "ultrasound",
+  "ecg",
+  "wheelchair_access",
+  "waiting_area",
+  "drinking_water",
+  "toilet",
+  "card_payment",
+  "upi_payment",
+] as const;
+
+export const CLINIC_ACCESSIBILITY = [
+  "step_free_entry",
+  "ramp",
+  "lift",
+  "accessible_toilet",
+  "ground_floor",
+  "sign_language",
+  "hindi_speaking_staff",
+] as const;
+
+const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+export const clinicInviteInput = z.strictObject({
+  workspaceId: uuid,
+  email: z.string().trim().toLowerCase().max(254).regex(EMAIL),
+});
+export const clinicMemberInput = z.strictObject({ workspaceId: uuid, memberId: uuid });
+export const clinicWorkspaceInput = z.strictObject({ workspaceId: uuid });
+export const clinicInviteResponseInput = z.strictObject({
+  invitationId: uuid,
+  accept: z.boolean(),
+});
+
+const optionalText = z
+  .string()
+  .trim()
+  .max(1000)
+  .transform((v) => (v === "" ? null : v));
+
+export const clinicProfileInput = z.strictObject({
+  workspaceId: uuid,
+  description: optionalText,
+  appointmentInstructions: optionalText,
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(254)
+    .refine((v) => v === "" || EMAIL.test(v))
+    .transform((v) => (v === "" ? null : v)),
+  facilities: z.array(z.enum(CLINIC_FACILITIES)).max(CLINIC_FACILITIES.length),
+  accessibility: z.array(z.enum(CLINIC_ACCESSIBILITY)).max(CLINIC_ACCESSIBILITY.length),
+});
+export type ClinicProfileInput = z.input<typeof clinicProfileInput>;
+
+/** C2b-2: a request to change a reviewed clinic field (values are checked again by the database). */
+export const CLINIC_CHANGE_KINDS = ["name", "phone", "licence", "address", "logo"] as const;
+export type ClinicChangeKind = (typeof CLINIC_CHANGE_KINDS)[number];
+export const clinicChangeInput = z.discriminatedUnion("kind", [
+  z.strictObject({
+    workspaceId: uuid,
+    kind: z.literal("name"),
+    name: z.string().trim().min(2).max(120),
+  }),
+  z.strictObject({
+    workspaceId: uuid,
+    kind: z.literal("phone"),
+    phone: z
+      .string()
+      .transform((v) => v.replace(/[\s-]/g, ""))
+      .transform((v) => (/^[6-9]\d{9}$/.test(v) ? `+91${v}` : v))
+      .pipe(z.string().regex(/^\+91[6-9]\d{9}$/)),
+  }),
+  z.strictObject({
+    workspaceId: uuid,
+    kind: z.literal("licence"),
+    number: z.string().trim().min(2).max(60),
+    authority: z.string().trim().min(2).max(120),
+    expiresOn: z
+      .string()
+      .trim()
+      .regex(/^(\d{4}-\d{2}-\d{2})?$/),
+  }),
+  // C2b-3a: a new address with its map pin.
+  z.strictObject({
+    workspaceId: uuid,
+    kind: z.literal("address"),
+    line1: z.string().trim().min(3).max(120),
+    line2: z.string().trim().max(120),
+    landmark: z.string().trim().max(120),
+    city: z.string().trim().min(2).max(60),
+    stateCode: z.enum(INDIAN_STATE_CODES),
+    pincode: z.string().regex(/^[1-9]\d{5}$/),
+    lat: z.number().min(6).max(37.6),
+    lng: z.number().min(68).max(97.5),
+  }),
+  // C2b-3c: an uploaded logo file.
+  z.strictObject({ workspaceId: uuid, kind: z.literal("logo"), fileId: uuid }),
+]);
+export const clinicChangeWithdrawInput = z.strictObject({ workspaceId: uuid, id: uuid });
+
+/** C2b-3c: start a clinic logo upload (JPEG or PNG, up to 2 MB); finalize or discard it. */
+export const CLINIC_LOGO_MAX_BYTES = 2_097_152;
+export const clinicLogoStartInput = z.strictObject({
+  workspaceId: uuid,
+  mime: z.enum(["image/jpeg", "image/png"]),
+  size: z.number().int().min(1).max(CLINIC_LOGO_MAX_BYTES),
+});
+export const clinicLogoFileInput = z.strictObject({
+  workspaceId: uuid,
+  fileId: uuid,
+  mime: z.enum(["image/jpeg", "image/png"]),
+});
+
+/** C3a: the independent doctor's own profile fields (no HCQ review; credentials stay on the application). */
+export const doctorProfileInput = z.strictObject({
+  workspaceId: uuid,
+  biography: z
+    .string()
+    .trim()
+    .max(1500)
+    .refine((v) => !/(verified|a-curexpress)/i.test(v))
+    .transform((v) => (v === "" ? null : v)),
+  languages: z
+    .array(z.string().trim().min(2).max(40))
+    .max(10)
+    .transform((v) => (v.length === 0 ? null : [...new Set(v)])),
+  yearsExperience: z.number().int().min(0).max(70).nullable(),
+});
+
+/** C3b-2: a doctor's proof (PDF/JPEG/PNG) or signed agreement (PDF) upload, up to 5 MB. */
+export const DOCTOR_FILE_MAX_BYTES = 5_242_880;
+const doctorFileMime = z.enum(["application/pdf", "image/jpeg", "image/png"]);
+export const doctorFileStartInput = z
+  .strictObject({
+    workspaceId: uuid,
+    purpose: z.enum(["credential_proof", "agreement"]),
+    mime: doctorFileMime,
+    size: z.number().int().min(1).max(DOCTOR_FILE_MAX_BYTES),
+  })
+  .refine((v) => v.purpose !== "agreement" || v.mime === "application/pdf");
+export const doctorFileInput = z.strictObject({
+  workspaceId: uuid,
+  fileId: uuid,
+  mime: doctorFileMime,
+});
+export const doctorAgreementInput = z.strictObject({ workspaceId: uuid, fileId: uuid });
+
+/** C3b-2: a reviewed change; lengths follow the application validator. */
+const text = (min: number, max: number) => z.string().trim().min(min).max(max);
+export const doctorChangeInput = z.discriminatedUnion("kind", [
+  z.strictObject({
+    workspaceId: uuid,
+    kind: z.literal("name"),
+    fileId: uuid,
+    fullName: text(2, 80),
+  }),
+  z.strictObject({
+    workspaceId: uuid,
+    kind: z.literal("registration"),
+    fileId: uuid,
+    registrationNumber: text(3, 60),
+    stateCouncil: text(2, 120),
+  }),
+  z.strictObject({
+    workspaceId: uuid,
+    kind: z.literal("qualifications"),
+    fileId: uuid,
+    qualifications: text(2, 200),
+    speciality: text(2, 60),
+  }),
+  z.strictObject({
+    workspaceId: uuid,
+    kind: z.literal("consult_mode"),
+    consultMode: z.enum(["online", "at_clinic", "both"]),
+  }),
+]);
+export type DoctorChangeInput = z.infer<typeof doctorChangeInput>;
+export const doctorChangeWithdrawInput = z.strictObject({ workspaceId: uuid, id: uuid });
+
+/** C4: doctor-clinic links (docs/specs/clinic-c4-doctor-links.md §8). */
+export const clinicLinkRequestInput = z.strictObject({
+  workspaceId: uuid,
+  doctorReference: z
+    .string()
+    .trim()
+    .transform((v) => v.toUpperCase())
+    .pipe(z.string().regex(/^DOC-[A-Z0-9]{4,12}$/)),
+  registrationNumber: z
+    .string()
+    .transform((v) => v.replace(/\s/g, ""))
+    .pipe(z.string().min(3).max(60)),
+});
+export const doctorLinkRequestInput = z.strictObject({
+  workspaceId: uuid,
+  clinicReference: z
+    .string()
+    .trim()
+    .transform((v) => v.toUpperCase())
+    .pipe(z.string().regex(/^CLN-[A-Z0-9]{4,12}$/)),
+});
+export const linkRespondInput = z.strictObject({
+  workspaceId: uuid,
+  id: uuid,
+  accept: z.boolean(),
+});
+export const linkIdInput = z.strictObject({ workspaceId: uuid, id: uuid });
+export const linkEndInput = z.strictObject({
+  workspaceId: uuid,
+  id: uuid,
+  reason: z.string().trim().max(500),
+});
+
+/** C5a: doctor timings (docs/specs/clinic-c5a-doctor-timings.md §7). The database checks the week itself. */
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const weekInput = z.record(
+  z.enum(["1", "2", "3", "4", "5", "6", "7"]),
+  z.array(z.tuple([z.string().regex(/^\d{2}:\d{2}$/), z.string().regex(/^\d{2}:\d{2}$/)])).max(4),
+);
+const slotMinutes = z.number().int().min(10).max(60).multipleOf(5);
+export const onlineScheduleInput = z.strictObject({
+  workspaceId: uuid,
+  week: weekInput,
+  slotMinutes,
+  effectiveFrom: isoDate,
+});
+export const proposeScheduleInput = z.strictObject({
+  workspaceId: uuid,
+  linkId: uuid,
+  week: weekInput,
+  slotMinutes,
+  effectiveFrom: isoDate,
+});
+export const respondScheduleInput = z.strictObject({
+  workspaceId: uuid,
+  versionId: uuid,
+  accept: z.boolean(),
+  reason: z.string().trim().max(500),
+});
+export const scheduleVersionInput = z.strictObject({ workspaceId: uuid, versionId: uuid });
+export const leaveInput = z.strictObject({ workspaceId: uuid, startsOn: isoDate, endsOn: isoDate });
+export const leaveRemoveInput = z.strictObject({ workspaceId: uuid, id: uuid });
+
+/** C5b: fees, the clinic's visit switch, slot previews (docs/specs/clinic-c5b-fees-modes-slots.md §6). */
+export const doctorFeeInput = z.strictObject({
+  workspaceId: uuid,
+  linkId: uuid.nullable(),
+  amountRupees: z.number().int().min(1).max(1_000_000),
+});
+export const clinicVisitsInput = z.strictObject({
+  workspaceId: uuid,
+  linkId: uuid,
+  off: z.boolean(),
+});
+export const slotPreviewInput = z.strictObject({
+  workspaceId: uuid,
+  linkId: uuid.nullable(),
+  side: z.enum(["doctor", "clinic"]),
+  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  days: z.number().int().min(1).max(14),
+});

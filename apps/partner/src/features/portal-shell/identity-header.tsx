@@ -42,6 +42,13 @@ export async function IdentityHeader({
         <span className="font-medium text-deep-blue">
           {t("identity.reference", { ref: ws.reference })}
         </span>
+        {/* C2a: a clinic admin sees their role (owners keep the existing line). */}
+        {ws.role === "clinic_admin" && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>{t("teamRoles.clinic_admin")}</span>
+          </>
+        )}
         {verifiedOn ? (
           <span className="inline-flex items-center gap-1 font-semibold text-ink">
             <CalendarCheck aria-hidden="true" className="size-4 text-green-ink" />

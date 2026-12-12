@@ -212,6 +212,21 @@ export const PARTNER_ERROR = [
   "stale_request",
   "file_required",
   "reference_unavailable",
+  // C2a clinic team (docs/specs/clinic-c2a-record-and-team.md §6.4)
+  "not_allowed",
+  "already_invited",
+  "already_member",
+  "team_full",
+  "cannot_remove_owner",
+  // C4 doctor-clinic links (docs/specs/clinic-c4-doctor-links.md §8)
+  "doctor_not_ready",
+  "already_linked",
+  "too_soon",
+  // C5a doctor timings (docs/specs/clinic-c5a-doctor-timings.md §7)
+  "mode_not_offered",
+  "outside_clinic_hours",
+  "schedule_overlap",
+  "leave_overlap",
 ] as const;
 export type PartnerErrorKey = (typeof PARTNER_ERROR)[number];
 

@@ -19,11 +19,21 @@ export function isPlaceholder(value: string | null | undefined): boolean {
   return !value || value.startsWith(PLACEHOLDER_PREFIX);
 }
 
-/** A placeholder value only outside production; null when it must stay hidden. */
+/**
+ * A placeholder value only outside production; null when it must stay hidden. C1: inside a real clinic
+ * or doctor workspace (`realWorkspace`) a placeholder is never shown, in any environment.
+ */
 export function displayValue(
   value: string,
   env: Record<string, string | undefined> = process.env,
+  opts: { realWorkspace?: boolean } = {},
 ): string | null {
   if (!isPlaceholder(value)) return value;
+  if (opts.realWorkspace) return null;
   return env.VERCEL_ENV === "production" ? null : value;
+}
+
+/** C1 (S6): real clinic and doctor workspaces hide support placeholders; shops keep the T5 rule. */
+export function hidesPlaceholders(ws: { sample: boolean; type: string }): boolean {
+  return !ws.sample && ws.type !== "shop";
 }

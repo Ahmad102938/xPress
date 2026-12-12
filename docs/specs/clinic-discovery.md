@@ -1,6 +1,6 @@
 # Clinic partner: discovery, reasoning, phase plan and open questions (C0)
 
-Status: rev 2 (2026-12-11), discovery only. Nothing in code, migrations, UI, dependencies or environments was
+Status: rev 5, approved by the owner (2026-12-11), discovery only. Owner decisions recorded in §6 "Owner decisions". Nothing in code, migrations, UI, dependencies or environments was
 changed. Rev 1 was reviewed by three Goldfish reviewers (not ready: 6 blockers, 24 majors, 21 nits); rev 2
 applies all blockers and majors (review log at the end). Each later phase gets its own spec and review.
 
@@ -317,14 +317,14 @@ staff roles in C10.
 | Phase | Goal | Flag | Can start? |
 |---|---|---|---|
 | C1 | Truthful clinic/doctor workspace | none | **Now** (after committing L1/L2) |
-| C2a | Clinic record: creation + backfill, CLN- adoption, membership (owner), workspace id, editable unreviewed fields | none | After Q-C2.7, Q-C2.8 (owner) |
+| C2a | Clinic record: creation + backfill, CLN- adoption, clinic team (owner + clinic admins by invitation), workspace id, editable unreviewed fields | none | **Owner answers recorded; can start after C1** |
 | C2b | Profile operations: reviewed fields via change requests, hours, licence, review gate, admin Clinics area, notifications, directory reads the clinic profile | none | After Q-C2.1-C2.6 (HCQ) |
 | C3 | Doctor record, Addendum B states, agreement, booking-enabled switch | `doctorVerification` (labels) | After Q-C3.x |
 | C4 | Doctor-clinic links (D6), invites, roster | none | After Q-C4.x |
 | C5 | Schedules, modes, fees, slot engine | none (no public booking yet) | After Q-C5.x |
 | C6 | Public clinic page with roster | none | After C4 |
-| C7 | Offline at-clinic booking and appointments | `clinicBooking` (off) | After C5, Q-C7.x, Q-X1 |
-| C8 | Money: payments, refunds, ledger, settlements | `onlinePayments` (off) | After Q-X1, Q-C8.x |
+| C7 | Offline at-clinic booking and appointments | `clinicBooking` (off) | After C5, Q-C7.x |
+| C8 | Money: collection into HCQ's account, refunds, ledger, weekly amount-owed reports (payout outside the app) | `onlinePayments` (off) | After Q-C8.x |
 | C9 | Online consultations | `onlinePrescribing`/new `onlineConsults` (off) | After C8, Q-C9.x, HCQ launch gate |
 | C10 | Clinic staff, offboarding, pause/close, erasure | none | After Q-C10.x |
 
@@ -340,7 +340,9 @@ staff roles in C10.
 ### C2a Clinic record
 - Scope: `partners` row for clinics on approval (reuse the existing trigger name), idempotent backfill for
   approved/suspended clinics, **adopt the listing `CLN-` reference**, backfill `partner_listings.partner_id`,
-  `partner_members` (owner rows; `is_partner_member`, `partner_location_owner`, `partner_notify` read it),
+  `partner_members` with several people per clinic from the start (roles owner and clinic admin; invite by
+  email or phone, accept, remove; every action audited with the person, not the clinic; each member sees a
+  role-specific view; `is_partner_member`, `partner_location_owner`, `partner_notify` read it),
   `my_partner_workspaces` for clinics, workspace id switch with alias, `clinic_profiles` with fields that
   need no review (description, email, facilities, accessibility, appointment instructions). The directory
   keeps reading the application. Non-scope: reviewed fields, hours, licence, admin area.
@@ -372,19 +374,24 @@ staff roles in C10.
 ### C7 Offline at-clinic booking
 - Scope: holds, booking states (R6), status checks at hold/confirm (hard rule 5, Addendum C), check-in,
   reschedule, cancel, no-show, notifications (Q-C7.6 channels), clinic appointment list scoped by D8 and
-  Q-C7.2, family/child bookings (G8). Pay at clinic or no payment. Depends on C5, Q-C7.1, Q-X1.
+  Q-C7.2, family/child bookings (G8). Pay at clinic or no payment. Depends on C5, Q-C7.1.
 
 ### C8 Money
-- Scope: gateway (Q-C8.4), ledger, payment states, refunds, settlement statements (Q-C8.2), earnings pages,
-  webhook idempotency (PC §16 scenario 10).
+- Scope (Q-X1 decided): all patient payments go to HCQ's single account through the gateway (Q-C8.4);
+  ledger, payment states, refunds, webhook idempotency (PC §16 scenario 10); a **weekly amount-owed report
+  per partner** for HCQ finance (with export) and the matching statement on the partner's earnings page;
+  optionally HCQ marks a week "paid" with its bank reference (Q-C8.5).
+- Non-scope: moving money to partners. HCQ pays by bank transfer outside the app. No split settlement, no
+  partner onboarding with the gateway, no partner bank details in the app (Q-C8.6).
 
 ### C9 Online consultations
 - Scope: video vendor (Q-C9.1), consent, emergency notice, join window, interruption handling, prepaid
   online booking, D4 processor register entry, launch gate (D0). PC §16 scenario 3.
 
-### C10 Clinic staff and lifecycle
-- Scope: staff roles (G6), invites, scoped RLS tests per role, ownership transfer, pause/close, deletion
-  (Q-C10.x). If front-desk booking is needed at launch, a minimal "Clinic Staff" role moves into C7 (Q-C7.5).
+### C10 Clinic lifecycle
+- Scope: further staff roles beyond owner, clinic admin and front desk (Q-C10.1), scoped RLS tests per
+  role, ownership transfer, pause/close, deletion (Q-C10.x). Team basics land earlier: owner and clinic
+  admin in C2a, front desk in C7 (Q-C7.5).
 
 Every phase: all existing suites green (incl. `13_p1_legacy`), a new pgTAP file, journeys for new flows.
 
@@ -413,15 +420,13 @@ Format per question: question · why open · options (consequence) · **recommen
 - **A-2** Owner commits L1/L2 (precondition for C1).
 
 ### Cross-cutting
-- **Q-X1 (C7, C8)** How does HCQ pay partners? · PC §21/G2: HCQ collects, then pays (G2 says "via the gateway
-  (split settlement)"); owner note: manual weekly distribution. · (a) gateway split settlement (automatic;
-  partners onboard with the gateway); (b) HCQ account + manual weekly payouts (simple; **RBI payment-aggregator
-  / nodal-account exposure needs HCQ's legal review**). · **Rec:** decide after HCQ's legal review; build the
-  ledger for both. · HCQ Care (legal). · **PC default G2** (split); changing later = payout process only if the
-  ledger is neutral.
-- **Q-X2 (C8 settlement)** Settlement cycle: owner note "weekly for all"; PC §11 "weekly or 15-20 days as
-  allowed by signed agreements". · **Rec:** per-agreement setting, default weekly. · HCQ Care. · **Proposed
-  default:** weekly, configurable (cheap).
+- **Q-X1 — Decided (owner, 2026-12-11, agreed with HCQ):** HCQ collects every payment into its own account
+  and settles with partners **weekly by bank transfer, outside the app**. This replaces PC default G2 (split
+  settlement). The ledger stays neutral, so moving to split settlement later changes only the payout step.
+  Legal note for HCQ (D0 launch gate): holding partners' money may fall under RBI payment-aggregator rules;
+  HCQ's adviser should confirm before C8 goes live.
+- **Q-X2 — Decided (owner):** weekly for all partner types. Stored as a setting (PC §11 allows other cycles
+  by agreement), default weekly.
 - **Q-X3 (C10, admin)** Target staff roles: owner note (SuperAdmin, medicalAdmin, clinicAdmin, doctorAdmin,
   Admin) vs code (super_admin, ops_admin, shop/clinic/doctor reviewer) vs G18 (verification, finance, support,
   content, super admin). · **Rec:** keep code roles; add finance (C8) and support (C7). · Owner (technical) +
@@ -519,6 +524,13 @@ Format per question: question · why open · options (consequence) · **recommen
   window; HCQ bears fees on doctor-side cancellations. · HCQ Care. · **Proposed default:** as rec.
   **Q-C8.4** Gateway provider? · **Rec:** shortlist in PC §24. · Owner + HCQ. · **Proposed default:** none
   until chosen (blocks C8).
+- **Q-C8.5** What does HCQ finance need from the app for the weekly payout? · **Rec:** a weekly report per
+  partner (bookings, fees, refunds, platform fee, amount owed) with a download, and a "mark as paid" step
+  with date and bank reference so the partner sees "Paid on". · HCQ Care. · **Proposed default:** as rec
+  (dropping "mark as paid" later is cheap).
+- **Q-C8.6** Partner bank account details: kept by HCQ outside the app (with the agreement)? · **Rec:** yes
+  at launch; keeps sensitive bank data out of the database. · HCQ Care. · **Proposed default:** outside the
+  app (adding them later = new encrypted fields + staff reveal audit).
 
 ### C9 Online consultations
 - **Q-C9.1** Video vendor (from the PC §24 shortlist) and its data terms? · HCQ Care + owner. · blocks C9.
@@ -533,6 +545,24 @@ Format per question: question · why open · options (consequence) · **recommen
   bookings; close ends future bookings (G17 pattern). · HCQ Care. · **Proposed default:** as rec.
 - **Q-C10.4** Account deletion by a clinic owner or doctor with booking or money history? · **Rec:** P1 D3
   pattern: delist, keep records for the legal period. · HCQ Care (legal). · **Proposed default:** P1 D3.
+
+### Owner decisions (2026-12-11)
+- All List 1 recommendations accepted: Q-X3 (keep code roles; finance and support later), Q-X4 (rename the
+  staff label to "Clinic Reviewer"), Q-C1.1, Q-C2.2, Q-C2.5, Q-C2.7, Q-C2.8, Q-C3.4, Q-C8.4 (shortlist).
+- **Q-C3.3 reframed by the owner:** the need is a **clinic team**: several people (owner, clinic admin, front
+  desk, the clinic's doctors) signed in at the same time on their own devices, each seeing what is for them.
+  Decision: **one login per person**, never a shared login (sign-in codes reach one device only, the audit
+  log must name the person, removing one person must not affect others, D8 views per role). Sessions are
+  already per device (docs/AUTH.md: "sign out" vs "sign out everywhere"). Delivery: team table with owner and
+  clinic admin in C2a; front desk role in C7 (Q-C7.5); doctors join with their own doctor accounts through
+  links (C4). "Clinic Reviewer" is an HCQ staff role in the admin app, not a clinic member.
+- **Q-C8.5 and Q-C8.6 accepted as proposed** (owner, 2026-12-11): weekly amount-owed report per partner with a
+  download and a "mark as paid" step with the bank reference; partner bank details stay outside the app.
+- **Build order (owner, 2026-12-11):** build the phases in order, one spec and review each. Unanswered HCQ
+  questions use the defaults in §6, built as settings where possible (PC §23), and are listed in each phase
+  report so HCQ answers can still change them.
+- Still open (technical, later): one person who is both a clinic owner and an independent doctor (F3, A11).
+  Default: keep F3 until C3; revisit with the team table.
 
 ### List 1: the owner decides
 Q-X3 (technical part), Q-X4, Q-C1.1, Q-C2.2, Q-C2.5, Q-C2.7, Q-C2.8, Q-C3.3 (technical part and the
@@ -551,14 +581,16 @@ pinned-function exception), Q-C3.4, Q-C8.4 (technical part), A-1, A-2, and the t
 3. One doctor can never be booked in two places or modes at the same time.
 4. Only the treating doctor and the patient see health records.
 5. Fees and commissions are settings HCQ can change, not fixed in the software.
-6. HCQ collects the patient's payment and pays clinics and doctors.
+6. HCQ collects every patient payment into its own account and pays clinics and doctors weekly by bank
+   transfer, outside the app. The app records the payments and shows what each partner is owed.
 7. Video consultations use an outside video service, are never recorded, and patient data stays in India.
 
 **Questions:**
-1. (Q-X1) How should HCQ pay partners: automatically through the payment provider (split payment), or HCQ
-   receives everything and pays partners by bank transfer? Please check this with your legal adviser
-   (payment-aggregator rules). [Split payment through the provider]
-2. (Q-X2) How often are partners paid? [Weekly, or as each signed agreement says]
+1. (Q-C8.5) For the weekly payout, what should the app give your finance team? [A weekly report per partner
+   with a download, and a "mark as paid" step with the bank reference so partners see "Paid on"]
+2. (Q-C8.6) Will you keep partners' bank details outside the app, with their agreements? [Yes] Please also
+   ask your legal adviser to confirm that HCQ may hold partners' money before paying them (payment-aggregator
+   rules).
 3. (Q-X3) Which admin roles do you need besides the current reviewers? [Add Finance and Support later]
 4. (Q-C2.1) Is the clinic registration certificate the clinic's licence, and does it expire? [Yes; expiry date optional]
 5. (Q-C2.3) May we use a starter list for clinic facilities and accessibility for you to review? [Yes]
@@ -589,6 +621,9 @@ pinned-function exception), Q-C3.4, Q-C8.4 (technical part), A-1, A-2, and the t
 30. (Q-C10.2) How should clinic ownership change hands? [Through HCQ support]
 31. (Q-C10.3) What should patients see when a clinic pauses or closes? [Paused: hidden from search; closed: future bookings handled as in 25]
 32. (Q-C10.4) When a clinic owner or doctor deletes their account, how long must records be kept? [Delist; keep records for the legal period]
+33. (C2b-2) Should a clinic with an expired licence be hidden from patients, as a medical shop is? [Yes, hide until renewed]
+34. (C3b-1) Must removing a doctor's Verified badge be approved by two HCQ staff? [No at launch: one reviewer with a written reason, audited]
+35. (C3b-2) How do doctors get the A-CureXpress agreement to sign? [HCQ emails it; a download in the app later]
 
 ---
 
@@ -679,7 +714,7 @@ Patient-site note (not seen by clinics): Home "See clinics, their doctors and vi
 
 | # | Risk | Owning phase | Mitigation |
 |---|---|---|---|
-| 1 | Money custody under payment-aggregator rules (Q-X1) | C8 | HCQ legal review before C8 |
+| 1 | Money custody under payment-aggregator rules (Q-X1 decided: HCQ holds funds) | C8 | HCQ legal confirmation before C8 goes live (List 2, item 2) |
 | 2 | Patient data in clinic views and notifications (booking reasons, symptoms) | C7 | Q-C7.2; no free text in clinic views/notices; RLS tests per role |
 | 3 | Booking accepted for a suspended/unverified doctor or closed clinic | C7 | Server-side status checks at hold, confirm and payment webhook (hard rule 5) |
 | 4 | Doctor impersonation through clinic invites | C4 | Link only to verified doctor records; admin approval (D6) |
@@ -705,4 +740,6 @@ C2b-C10 arrive while C1 and C2a are built.
 | Round | Date | Result |
 |---|---|---|
 | 1 | 2026-12-11 | Three Goldfish reviewers (design, codebase-details, comprehension): not ready, 6 blockers, 24 majors, 21 nits. |
+| — | 2026-12-11 | Rev 4: Q-X1/Q-X2 decided (HCQ collects, weekly bank transfer outside the app); C8 scope narrowed; Q-C8.5/C8.6 added; List 2 items 1-2 replaced. |
+| — | 2026-12-11 | Rev 3: owner decisions recorded; Q-C3.3 reframed as clinic team (one login per person, team in C2a). |
 | — | 2026-12-11 | Rev 2 applies all blockers and majors: baseline recorded; List 2 rewritten (intro, plain words, one question each, settled items removed, missing ones added); online consultations as C9 behind a flag and flags per phase; `verified_on` kept shop-only; L2 card reachability, F3 cost, reference adoption, pin key, C2 split, hold handling, shop-only site table, settled questions moved to "Decided", PC-default labels, Q-X1 reframed, missing decisions (G8, G6, booking switch, channels, G11, ABDM), risks ranked, alternatives, glossary, corrected citations, UI state table. |

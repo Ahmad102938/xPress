@@ -1,6 +1,8 @@
 import { resolveContext } from "@/features/portal-shell/ui/context-switcher";
 import { DoctorDashboard } from "@/features/doctor/dashboard";
 import { DashboardPlaceholder } from "@/features/portal-shell/module-placeholder";
+import { DirectoryStatusCard } from "@/features/portal-shell/directory-status-card";
+import { myListingStatus } from "@/portal/listing-status";
 import { portalMetadata } from "@/features/portal-shell/metadata";
 import { PortalPage } from "@/features/portal-shell/portal-page";
 import { getPartnerData } from "@/portal/data";
@@ -17,7 +19,17 @@ export default function Page({
       {async (ws) => {
         const dash = await (await getPartnerData()).getDashboard(ws);
         if (!dash.available || dash.data.type !== "doctor")
-          return <DashboardPlaceholder ws={ws} illustration="calendar" />;
+          return (
+            <DashboardPlaceholder
+              ws={ws}
+              illustration="calendar"
+              before={
+                ws.sample ? undefined : (
+                  <DirectoryStatusCard status={await myListingStatus(ws.id)} type="doctor" />
+                )
+              }
+            />
+          );
         // ?ctx= is a display filter, validated against the view model (invalid → all).
         const allowed =
           ws.doctorMode === "clinic_linked"

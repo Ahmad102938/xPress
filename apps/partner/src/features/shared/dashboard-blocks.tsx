@@ -11,7 +11,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { company, displayValue } from "@/config/company";
+import { company, displayValue, hidesPlaceholders } from "@/config/company";
 import { Link } from "@/i18n/navigation";
 import type { DocumentRow, EarningsSnapshot, HcqMessage, Kpi } from "@/portal/data";
 import { workspaceHref } from "@/portal/nav";
@@ -177,8 +177,12 @@ export async function HelpCard({ ws }: { ws: Workspace }) {
     getTranslations("portal.ui"),
     getTranslations("portal.shell"),
   ]);
-  const email = displayValue(company.partnerSupport.email);
-  const phone = displayValue(company.partnerSupport.phone);
+  const email = displayValue(company.partnerSupport.email, process.env, {
+    realWorkspace: hidesPlaceholders(ws),
+  });
+  const phone = displayValue(company.partnerSupport.phone, process.env, {
+    realWorkspace: hidesPlaceholders(ws),
+  });
   return (
     <Card title={t("helpTitle")} icon={Headset} className="h-full">
       <div className="rounded-xl bg-tint-blue-soft p-4 ring-1 ring-line">

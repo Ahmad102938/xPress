@@ -11,6 +11,8 @@ import { StatusBadge } from "@/features/portal-shell/ui/status-badge";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { listWorkspaces } from "@/portal/guard";
+import { partnerGate } from "@/features/gate/gate";
+import { Invitations } from "@/features/clinic-team/invitations";
 import { workspaceHref } from "@/portal/nav";
 
 export async function generateMetadata({
@@ -44,12 +46,16 @@ async function Body({ params }: { params: Promise<{ locale: string }> }) {
   setRequestLocale(locale as Locale);
   const t = await getTranslations("portal");
   const lists = await listWorkspaces();
+  // C2a: open clinic invitations (the gate is cached for this request).
+  const gate = await partnerGate();
+  const invitations = gate.kind === "signed_in" ? gate.team.invitations : [];
   const real = await Promise.all(lists.real.map(toShellWorkspace));
   const samples = await Promise.all(lists.samples.map(toShellWorkspace));
   return (
     <>
       <h1 className="text-xl font-bold text-ink sm:text-2xl">{t("chooser.title")}</h1>
       <p className="mt-1 text-sm text-body">{t("chooser.intro")}</p>
+      {invitations.length > 0 && <Invitations invitations={invitations} />}
       <h2 className="mt-8 text-sm font-bold tracking-wide text-body uppercase">
         {t("switcher.yourBusinesses")}
       </h2>

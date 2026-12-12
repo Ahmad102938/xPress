@@ -132,6 +132,28 @@ export function purgeStaff(): void {
     create temporary table doomed on commit drop as select id from auth.users where email like 'admin.e2e.%@example.test';
     delete from public.staff_alert_marks;  -- P2: alert seen marks reference staff members
     delete from public.staff_sessions;
+    -- C2b-2: clinic licence verifications and change decisions reference staff (local purge only).
+    update public.clinic_profiles set licence_verified_at = null, licence_verified_by = null where licence_verified_by is not null;
+    update public.doctor_profiles set booking_set_by = null where booking_set_by is not null;  -- C3b-1
+    alter table public.doctor_fees disable trigger doctor_fees_no_update;  -- C5b
+    delete from public.doctor_fees where link_id in (select id from public.clinic_doctor_links where decided_by is not null or ended_side = 'hcq');
+    alter table public.doctor_fees enable trigger doctor_fees_no_update;
+    alter table public.clinic_link_switches disable trigger clinic_link_switches_no_delete;
+    delete from public.clinic_link_switches where link_id in (select id from public.clinic_doctor_links where decided_by is not null or ended_side = 'hcq');
+    alter table public.clinic_link_switches enable trigger clinic_link_switches_no_delete;
+    alter table public.doctor_schedule_versions disable trigger doctor_schedule_versions_no_delete;  -- C5a
+    delete from public.doctor_schedule_versions where link_id in (select id from public.clinic_doctor_links
+      where decided_by is not null or ended_side = 'hcq');
+    alter table public.doctor_schedule_versions enable trigger doctor_schedule_versions_no_delete;
+    alter table public.clinic_doctor_links disable trigger clinic_doctor_links_no_delete;  -- C4
+    delete from public.clinic_doctor_links where decided_by is not null or ended_side = 'hcq';
+    alter table public.clinic_doctor_links enable trigger clinic_doctor_links_no_delete;
+    alter table public.doctor_change_requests disable trigger doctor_change_requests_no_delete;  -- C3b-2
+    delete from public.doctor_change_requests where decided_by in (select user_id from public.staff_members);
+    alter table public.doctor_change_requests enable trigger doctor_change_requests_no_delete;
+    alter table public.doctor_verifications disable trigger doctor_verifications_no_delete;
+    delete from public.doctor_verifications;
+    alter table public.doctor_verifications enable trigger doctor_verifications_no_delete;
     alter table public.staff_role_assignments disable trigger staff_role_assignments_no_delete;
     delete from public.staff_role_assignments;
     alter table public.staff_role_assignments enable trigger staff_role_assignments_no_delete;
@@ -283,6 +305,40 @@ export async function purgeReviewData(): Promise<void> {
     delete from public.partner_record_events where partner_id in (select id from doomed_shops);
     delete from public.shop_licences where partner_id in (select id from doomed_shops);
     delete from public.shop_profiles where partner_id in (select id from doomed_shops);
+    -- C5b: fees and visit switches reference links, records and users.
+    alter table public.doctor_fees disable trigger doctor_fees_no_update;
+    delete from public.doctor_fees where doctor_id in (select id from doomed_shops) or set_by in (select id from doomed)
+      or link_id in (select id from public.clinic_doctor_links where clinic_id in (select id from doomed_shops));
+    alter table public.doctor_fees enable trigger doctor_fees_no_update;
+    alter table public.clinic_link_switches disable trigger clinic_link_switches_no_delete;
+    delete from public.clinic_link_switches where changed_by in (select id from doomed) or link_id in (select id from public.clinic_doctor_links
+      where clinic_id in (select id from doomed_shops) or doctor_id in (select id from doomed_shops));
+    alter table public.clinic_link_switches enable trigger clinic_link_switches_no_delete;
+    -- C5a: doctor timings and leave reference links, records and users.
+    alter table public.doctor_schedule_versions disable trigger doctor_schedule_versions_no_delete;
+    delete from public.doctor_schedule_versions where doctor_id in (select id from doomed_shops)
+      or link_id in (select id from public.clinic_doctor_links where clinic_id in (select id from doomed_shops))
+      or proposed_by in (select id from doomed) or decided_by in (select id from doomed);
+    alter table public.doctor_schedule_versions enable trigger doctor_schedule_versions_no_delete;
+    alter table public.doctor_leave disable trigger doctor_leave_no_delete;
+    delete from public.doctor_leave where doctor_id in (select id from doomed_shops) or created_by in (select id from doomed)
+      or removed_by in (select id from doomed);
+    alter table public.doctor_leave enable trigger doctor_leave_no_delete;
+    -- C4: doctor-clinic links reference both records and their users.
+    alter table public.clinic_doctor_links disable trigger clinic_doctor_links_no_delete;
+    delete from public.clinic_doctor_links where clinic_id in (select id from doomed_shops) or doctor_id in (select id from doomed_shops)
+      or requested_by in (select id from doomed) or responded_by in (select id from doomed) or ended_by in (select id from doomed);
+    alter table public.clinic_doctor_links enable trigger clinic_doctor_links_no_delete;
+    -- C3b-2: doctor change requests, agreements and verifications reference files, records and users.
+    update public.doctor_profiles set agreement_file_id = null where partner_id in (select id from doomed_shops);
+    alter table public.doctor_change_requests disable trigger doctor_change_requests_no_delete;
+    delete from public.doctor_change_requests where partner_id in (select id from doomed_shops)
+      or requested_by in (select id from doomed) or decided_by in (select id from doomed);
+    alter table public.doctor_change_requests enable trigger doctor_change_requests_no_delete;
+    alter table public.doctor_verifications disable trigger doctor_verifications_no_delete;
+    delete from public.doctor_verifications where partner_id in (select id from doomed_shops) or verified_by in (select id from doomed);
+    alter table public.doctor_verifications enable trigger doctor_verifications_no_delete;
+    update public.clinic_profiles set logo_file_id = null where partner_id in (select id from doomed_shops);  -- C2b-3c
     delete from public.shop_files where partner_id in (select id from doomed_shops);
     -- L1: listing rows reference the application and the shop record (no-delete guard paused here).
     -- L2: location change requests reference the application (no-delete guard paused here).
@@ -292,6 +348,21 @@ export async function purgeReviewData(): Promise<void> {
     alter table public.partner_listings disable trigger partner_listings_no_delete;
     delete from public.partner_listings where application_id in (select id from doomed_apps);
     alter table public.partner_listings enable trigger partner_listings_no_delete;
+    -- C2a: clinic profiles and clinic team rows (no-delete guard paused here).
+    delete from public.clinic_profiles where partner_id in (select id from doomed_shops);
+    alter table public.doctor_verifications disable trigger doctor_verifications_no_delete;  -- C3b-1
+    delete from public.doctor_verifications where partner_id in (select id from doomed_shops) or verified_by in (select id from doomed);
+    alter table public.doctor_verifications enable trigger doctor_verifications_no_delete;
+    delete from public.doctor_profiles where partner_id in (select id from doomed_shops);  -- C3a
+    update public.doctor_profiles set updated_by = null where updated_by in (select id from doomed);
+    update public.clinic_profiles set updated_by = null where updated_by in (select id from doomed);
+    alter table public.partner_members disable trigger partner_members_no_delete;
+    delete from public.partner_members where partner_id in (select id from doomed_shops) or user_id in (select id from doomed)
+      or invited_by in (select id from doomed) or ended_by in (select id from doomed);
+    alter table public.partner_members enable trigger partner_members_no_delete;
+    alter table public.clinic_change_requests disable trigger clinic_change_requests_no_delete;
+    delete from public.clinic_change_requests where partner_id in (select id from doomed_shops);
+    alter table public.clinic_change_requests enable trigger clinic_change_requests_no_delete;
     delete from public.partners where id in (select id from doomed_shops);
     alter table public.partner_notifications enable trigger partner_notifications_no_delete;
     alter table public.shop_change_requests enable trigger shop_change_requests_no_delete;
@@ -356,7 +427,7 @@ export function seedShopRecord(
 /** Uploads bytes and records an uploaded shop file with the stored object's version and size. */
 export async function seedShopFile(
   shopId: string,
-  purpose: "logo" | "licence" | "address_proof",
+  purpose: "logo" | "licence" | "address_proof" | "credential_proof" | "agreement",
   mime: "application/pdf" | "image/png",
   bytes: Uint8Array,
 ): Promise<{ id: string; path: string }> {

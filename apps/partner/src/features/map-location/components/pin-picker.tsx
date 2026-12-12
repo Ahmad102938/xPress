@@ -18,8 +18,11 @@ export function PinPicker({
   onChange,
   nonce,
   disabled = false,
+  suggestFromAddress = true,
 }: {
   applicationId: string;
+  /** C2b-3a: off when the address being placed is not the one on the application (a new address). */
+  suggestFromAddress?: boolean;
   value: LatLng | null;
   onChange: (point: LatLng) => void;
   nonce?: string;
@@ -149,16 +152,18 @@ export function PinPicker({
             <LocateFixed aria-hidden="true" className="size-4" />
             {t("useDevice")}
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11 gap-2"
-            disabled={pending}
-            onClick={fromAddress}
-          >
-            <Wand2 aria-hidden="true" className="size-4" />
-            {t("fromAddress")}
-          </Button>
+          {suggestFromAddress && (
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 gap-2"
+              disabled={pending}
+              onClick={fromAddress}
+            >
+              <Wand2 aria-hidden="true" className="size-4" />
+              {t("fromAddress")}
+            </Button>
+          )}
         </div>
       )}
       {error && <InlineAlert>{error}</InlineAlert>}

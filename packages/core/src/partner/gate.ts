@@ -14,6 +14,11 @@ export interface PartnerGateInput {
   hasPartnerRole: boolean;
   /** Status of the active application, else the latest rejected one, else null. */
   applicationStatus: string | null;
+  /**
+   * C2a (docs/specs/clinic-c2a-record-and-team.md §6.6): an active clinic membership or an open invitation
+   * (my_team_state().has_team). Optional so older callers fail closed (false).
+   */
+  teamMember?: boolean;
 }
 
 /** Page groups. Each private page belongs to exactly one. */
@@ -39,8 +44,14 @@ export function pageGroupForPath(path: string): PartnerPageGroup | null {
 export function allowedGroupsFor(input: PartnerGateInput): PartnerPageGroup[] {
   if (input.unavailable || !input.signedIn || input.needsStepUp) return [];
   if (!input.hasAccountProfile || !input.hasCurrentTerms) {
-    return input.onboardingOpen ? ["signup_finish"] : [];
+    return input.onboardingOpen || input.teamMember === true ? ["signup_finish"] : [];
   }
+  const own = ownGroupsFor(input);
+  // C2a: a clinic team member (or invitee) may also open the portal.
+  return input.teamMember === true && !own.includes("dashboard") ? [...own, "dashboard"] : own;
+}
+
+function ownGroupsFor(input: PartnerGateInput): PartnerPageGroup[] {
   const status = input.applicationStatus;
   if (status === null) return input.onboardingOpen ? ["onboarding_start"] : [];
   if (EDITABLE.has(status)) return ["onboarding_edit"];
@@ -62,9 +73,11 @@ export function resolvePartnerDestination(input: PartnerGateInput, path: string)
   if (!input.signedIn) return pageGroupForPath(path) ? `/login?next=${next}` : path;
   if (input.needsStepUp) return `/login?step=step_up&next=${next}`;
   if (!input.hasAccountProfile || !input.hasCurrentTerms) {
-    return input.onboardingOpen ? "/signup/finish" : "/paused";
+    return input.onboardingOpen || input.teamMember === true ? "/signup/finish" : "/paused";
   }
   const status = input.applicationStatus;
+  // C2a: team first; the user's own application pages stay reachable by URL.
+  if (input.teamMember === true) return "/dashboard";
   if (status === null) return input.onboardingOpen ? "/onboarding/start" : "/paused";
   if (EDITABLE.has(status)) return "/onboarding";
   if (status === "approved" && input.hasPartnerRole) return "/dashboard";

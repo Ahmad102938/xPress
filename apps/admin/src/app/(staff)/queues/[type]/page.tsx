@@ -11,6 +11,8 @@ import { parseSearch, parseView, queuePage, queueSummary } from "@/features/revi
 import { QueueList } from "@/features/review/components/queue-list";
 import { QueueTabs } from "@/features/review/components/queue-tabs";
 import { ShopsTabs, showsShopsTabs } from "@/features/shops/components/shops-tabs";
+import { ClinicsTabs } from "@/features/clinics/components/clinics-tabs";
+import { DoctorsTabs } from "@/features/doctors/components/doctors-tabs";
 import { waitingAge } from "@/lib/age";
 import { card, field, secondaryButton, textLink } from "@/lib/ui";
 
@@ -61,7 +63,21 @@ export default async function QueuePage({ params, searchParams }: PageProps<"/qu
           <ShopsTabs current="applications" />
         </div>
       )}
-      <div className={showsShopsTabs(slug) ? "mt-4" : "mt-6"}>
+      {/* C2b-2: clinic applications and clinic records side by side. */}
+      {slug === "clinic" && (
+        <div className="mt-6">
+          <ClinicsTabs current="applications" />
+        </div>
+      )}
+      {/* C3a: doctor applications and doctor records side by side. */}
+      {slug === "doctor" && (
+        <div className="mt-6">
+          <DoctorsTabs current="applications" />
+        </div>
+      )}
+      <div
+        className={showsShopsTabs(slug) || slug === "clinic" || slug === "doctor" ? "mt-4" : "mt-6"}
+      >
         <QueueTabs slug={slug} view={view} q={search.q} summary={summary} />
       </div>
       <form

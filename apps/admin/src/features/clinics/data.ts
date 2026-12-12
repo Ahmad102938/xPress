@@ -1,0 +1,196 @@
+import { createClient } from "@acurexpress/db/server";
+
+/**
+ * C2b-2 admin Clinics area (docs/specs/clinic-c2b2-reviewed-changes-and-admin.md §3-§4): typed reads of
+ * admin_clinic_list and admin_clinic_get. Permissions are checked in the database.
+ */
+export const CLINIC_ERROR_KEYS = [
+  "not_authenticated",
+  "not_authorised",
+  "not_found",
+  "not_editable",
+  "invalid_input",
+  "reason_required",
+  "already_decided",
+  "own_record",
+  "stale_request",
+  "rate_limited",
+  "invalid_transition",
+  "file_unavailable",
+  "unavailable",
+] as const;
+export type ClinicErrorKey = (typeof CLINIC_ERROR_KEYS)[number];
+
+export function toClinicError(error: { message?: string } | null | undefined): ClinicErrorKey {
+  const key = error?.message ?? "";
+  return (CLINIC_ERROR_KEYS as readonly string[]).includes(key)
+    ? (key as ClinicErrorKey)
+    : "unavailable";
+}
+
+export type LicenceStatus = "valid" | "due_soon" | "expired" | "no_expiry" | "unknown";
+
+export interface ClinicListRow {
+  id: string;
+  workspaceId: string;
+  reference: string;
+  name: string;
+  city: string | null;
+  applicationStatus: string;
+  teamSize: number;
+  pending: number;
+  licenceStatus: LicenceStatus;
+  licenceVerified: boolean;
+  /** C2b-3b */
+  profileState: string;
+}
+
+export interface ClinicLicence {
+  number: string | null;
+  authority: string | null;
+  expiresOn: string | null;
+  verifiedOn: string | null;
+  status: LicenceStatus;
+}
+
+export interface ClinicChange {
+  id: string;
+  kind: "name" | "phone" | "licence" | "address" | "logo";
+  proposed: Record<string, string | null>;
+  current: Record<string, string | null>;
+  status: "pending" | "approved" | "rejected" | "withdrawn";
+  requestedAt: string;
+  requestedBy: string | null;
+  decidedAt: string | null;
+  decidedBy: string | null;
+  decisionReason: string | null;
+}
+
+export interface ClinicDetail {
+  id: string;
+  workspaceId: string;
+  reference: string;
+  name: string;
+  phone: string | null;
+  applicationName: string | null;
+  applicationStatus: string;
+  city: string | null;
+  description: string | null;
+  licence: ClinicLicence;
+  /** C2b-3b */
+  review: { state: string; reason: string | null; missing: string[] };
+  canDecide: boolean;
+  ownerDeletionRequested: boolean;
+  team: { name: string | null; role: "owner" | "clinic_admin"; status: string }[];
+  changes: ClinicChange[];
+}
+
+type Obj = Record<string, unknown>;
+const obj = (v: unknown): Obj => (v && typeof v === "object" ? (v as Obj) : {});
+const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
+const strMap = (v: unknown): Record<string, string | null> =>
+  Object.fromEntries(
+    Object.entries(obj(v)).map(([k, x]) => [k, typeof x === "number" ? String(x) : str(x)]),
+  );
+const STATUSES = new Set(["valid", "due_soon", "expired", "no_expiry", "unknown"]);
+const licenceStatus = (v: unknown): LicenceStatus =>
+  typeof v === "string" && STATUSES.has(v) ? (v as LicenceStatus) : "unknown";
+
+export function parseClinicList(raw: unknown): ClinicListRow[] {
+  return (Array.isArray(raw) ? raw : []).flatMap((x) => {
+    const r = obj(x);
+    if (typeof r.id !== "string" || typeof r.reference !== "string") return [];
+    return [
+      {
+        id: r.id,
+        workspaceId: str(r.workspace_id) ?? "",
+        reference: r.reference,
+        name: str(r.name) ?? r.reference,
+        city: str(r.city),
+        applicationStatus: str(r.application_status) ?? "approved",
+        teamSize: Number(r.team_size ?? 0),
+        pending: Number(r.pending ?? 0),
+        licenceStatus: licenceStatus(r.licence_status),
+        licenceVerified: r.licence_verified === true,
+        profileState: str(r.profile_state) ?? "draft",
+      },
+    ];
+  });
+}
+
+export function parseClinicDetail(raw: unknown): ClinicDetail | null {
+  const r = obj(raw);
+  if (typeof r.id !== "string" || typeof r.reference !== "string") return null;
+  const l = obj(r.licence);
+  const KINDS = new Set(["name", "phone", "licence", "address", "logo"]);
+  const CHANGE = new Set(["pending", "approved", "rejected", "withdrawn"]);
+  return {
+    id: r.id,
+    workspaceId: str(r.workspace_id) ?? "",
+    reference: r.reference,
+    name: str(r.name) ?? r.reference,
+    phone: str(r.phone),
+    applicationName: str(r.application_name),
+    applicationStatus: str(r.application_status) ?? "approved",
+    city: str(r.city),
+    description: str(r.description),
+    licence: {
+      number: str(l.number),
+      authority: str(l.authority),
+      expiresOn: str(l.expires_on),
+      verifiedOn: str(l.verified_on),
+      status: licenceStatus(l.status),
+    },
+    review: {
+      state: str(obj(r.review).state) ?? "draft",
+      reason: str(obj(r.review).reason),
+      missing: (Array.isArray(obj(r.review).missing)
+        ? (obj(r.review).missing as unknown[])
+        : []
+      ).filter((x): x is string => typeof x === "string"),
+    },
+    canDecide: r.can_decide === true,
+    ownerDeletionRequested: r.owner_deletion_requested === true,
+    team: (Array.isArray(r.team) ? r.team : []).flatMap((x) => {
+      const m = obj(x);
+      return m.role === "owner" || m.role === "clinic_admin"
+        ? [{ name: str(m.name), role: m.role, status: str(m.status) ?? "" }]
+        : [];
+    }),
+    changes: (Array.isArray(r.changes) ? r.changes : []).flatMap((x) => {
+      const c = obj(x);
+      if (typeof c.id !== "string" || !KINDS.has(String(c.kind)) || !CHANGE.has(String(c.status)))
+        return [];
+      return [
+        {
+          id: c.id,
+          kind: c.kind as ClinicChange["kind"],
+          proposed: strMap(c.proposed),
+          current: strMap(c.current),
+          status: c.status as ClinicChange["status"],
+          requestedAt: str(c.requested_at) ?? "",
+          requestedBy: str(c.requested_by),
+          decidedAt: str(c.decided_at),
+          decidedBy: str(c.decided_by),
+          decisionReason: str(c.decision_reason),
+        },
+      ];
+    }),
+  };
+}
+
+export async function clinicList(
+  q: string | null,
+): Promise<ClinicListRow[] | { error: ClinicErrorKey }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_clinic_list", q ? { p_q: q } : {});
+  if (error) return { error: toClinicError(error) };
+  return parseClinicList(data);
+}
+
+export async function clinicDetail(id: string): Promise<ClinicDetail | { error: ClinicErrorKey }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_clinic_get", { p_partner: id });
+  if (error) return { error: toClinicError(error) };
+  return parseClinicDetail(data) ?? { error: "unavailable" };
+}

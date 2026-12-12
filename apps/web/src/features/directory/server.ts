@@ -5,6 +5,7 @@ import {
   directoryCities,
   directoryRequestAllowed,
   getDirectoryEntry,
+  getDirectoryPlaces,
   nearestDirectory,
   onlineDoctors,
   searchDirectory,
@@ -29,6 +30,13 @@ export async function cachedEntry(reference: string) {
   "use cache";
   cacheLife(LIFE);
   return getDirectoryEntry(reference);
+}
+
+/** C6: a clinic's doctors or a doctor's places (null when unavailable: the section is then hidden). */
+export async function cachedPlaces(reference: string) {
+  "use cache";
+  cacheLife(LIFE);
+  return getDirectoryPlaces(reference);
 }
 
 export async function cachedCities(type: DirectoryType) {

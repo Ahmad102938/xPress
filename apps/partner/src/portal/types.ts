@@ -15,8 +15,8 @@ export interface Workspace {
   reference: string;
   /** restricted only for the sample-suspended preview (owner decision O3). */
   state: "active" | "restricted";
-  /** Seed 1 has exactly one member role (D3). */
-  role: "owner";
+  /** C2a: clinic workspaces also have clinic admins; every other workspace is owner-only. */
+  role: "owner" | "clinic_admin";
   sample: boolean;
 }
 
@@ -35,4 +35,13 @@ export function workspaceTypeOf(partnerType: string): WorkspaceType | null {
 /** The visible application reference (same rule as the status page). */
 export function applicationReference(id: string): string {
   return id.slice(0, 8).toUpperCase();
+}
+
+/**
+ * C1 (§7): a real doctor's mode label from the application. Only "online" is certain today; at-clinic
+ * and both wait for clinic links (C4), so they (and a missing value) show no mode label.
+ */
+export function doctorModeFrom(typeDetails: unknown): DoctorMode | null {
+  if (!typeDetails || typeof typeDetails !== "object") return null;
+  return (typeDetails as Record<string, unknown>).consult_mode === "online" ? "online_only" : null;
 }

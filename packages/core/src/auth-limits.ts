@@ -36,6 +36,8 @@ export const LIMITS = {
   adminLoginPerEmail: { kind: "admin-email", windowSeconds: 3600, max: 4 },
   // L1 public directory (docs/specs/listing-l1-public-directory.md §6.2, L-8): reads per visitor IP.
   directoryPerIp: { kind: "dir-ip", windowSeconds: 60, max: 120 },
+  // C2b-3c: clinic logo images on directory pages (many per page), per visitor IP.
+  directoryLogoPerIp: { kind: "dir-logo-ip", windowSeconds: 60, max: 600 },
   // L2 partner pin: "place pin from my address" geocodes per partner user (docs/specs/listing-l2-partner-pins.md §8).
   partnerGeocodePerUser: { kind: "geo-user", windowSeconds: 3600, max: 20 },
 } as const;

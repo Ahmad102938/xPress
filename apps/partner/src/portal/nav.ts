@@ -15,6 +15,7 @@ import {
   Store,
   UserRound,
   Video,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 import type en from "@/i18n/messages/en.json";
@@ -76,6 +77,8 @@ export const NAV: Record<WorkspaceType, NavConfig> = {
     items: [
       { key: "dashboard", segment: "clinic", icon: LayoutDashboard },
       { key: "clinicProfile", segment: "clinic/profile", icon: Building2 },
+      // C2a: the clinic team (More sheet on phones).
+      { key: "clinicTeam", segment: "clinic/team", icon: UsersRound },
       {
         key: "clinicDoctors",
         segment: "clinic/doctors",

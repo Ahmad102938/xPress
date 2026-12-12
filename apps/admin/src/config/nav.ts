@@ -77,5 +77,11 @@ export function isCurrentPath(pathname: string, href: string): boolean {
   // Shop profiles and change requests belong to the shop queue (docs/specs/shop-partner-p1.md §13.1, U8).
   if (href === "/queues/shop" && (pathname === "/shops" || pathname.startsWith("/shops/")))
     return true;
+  // C2b-2: the Clinics area belongs to the clinic queue.
+  if (href === "/queues/clinic" && (pathname === "/clinics" || pathname.startsWith("/clinics/")))
+    return true;
+  // C3a: the Doctors area belongs to the doctor queue.
+  if (href === "/queues/doctor" && (pathname === "/doctors" || pathname.startsWith("/doctors/")))
+    return true;
   return pathname === href || pathname.startsWith(`${href}/`);
 }

@@ -30,14 +30,18 @@ export async function ModulePlaceholder({
 export async function DashboardPlaceholder({
   ws,
   illustration,
+  before,
 }: {
   ws: Workspace;
   illustration: Illustration;
+  /** C1: real content shown above the empty state (the directory status card). */
+  before?: React.ReactNode;
 }) {
   const [t, user] = await Promise.all([getTranslations("portal"), currentUser()]);
   return (
     <>
       <IdentityHeader ws={ws} userName={user.name || null} />
+      {before && <div className="mt-6">{before}</div>}
       <div className="panel mt-6">
         <EmptyState illustration={illustration} title={t("empty.title")} body={t("empty.body")} />
       </div>

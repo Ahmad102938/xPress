@@ -3,7 +3,7 @@
 import { ArrowRight, Building2, MapPin, Stethoscope } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { DirectoryRow } from "@acurexpress/db/directory";
-import { cn, RegisteredBadge } from "@acurexpress/ui";
+import { cn, RegisteredBadge, VerifiedBadge } from "@acurexpress/ui";
 import { Link } from "@/i18n/navigation";
 import { detailHref } from "../links";
 
@@ -47,7 +47,11 @@ export function NearbyCard({ row }: { row: DirectoryRow }) {
     >
       <div className="flex min-h-6 items-center justify-between gap-2">
         {doctor ? (
-          <RegisteredBadge className="text-xs leading-4" />
+          row.type === "doctor" && row.verification ? (
+            <VerifiedBadge className="text-xs leading-4" />
+          ) : (
+            <RegisteredBadge className="text-xs leading-4" />
+          )
         ) : (
           <span className="inline-flex items-center rounded-full bg-tint-blue px-2 py-0.5 text-xs font-semibold text-deep-blue">
             {t("clinic")}

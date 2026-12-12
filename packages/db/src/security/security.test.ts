@@ -56,6 +56,15 @@ describe("buildCsp", () => {
     expect(csp).toContain("https://accounts.google.com");
   });
 
+  it("allows storage images only on private pages that ask (C2b-3c)", () => {
+    const img = (csp: string) => csp.split("; ").find((d) => d.startsWith("img-src")) ?? "";
+    expect(img(buildCsp({ level: "private", nonce: "n", env }))).not.toContain("127.0.0.1:54321");
+    expect(img(buildCsp({ level: "private", nonce: "n", env, storageImages: true }))).toContain(
+      "http://127.0.0.1:54321",
+    );
+    expect(img(buildCsp({ level: "public", env, storageImages: true }))).not.toContain("54321");
+  });
+
   it("drops Turnstile and Google when the admin app asks (docs/specs/admin-foundation.md §9.7)", () => {
     const csp = buildCsp({ level: "private", nonce: "n", env, turnstile: false, google: false });
     expect(csp).not.toContain("challenges.cloudflare.com");

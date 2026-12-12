@@ -1,4 +1,8 @@
+import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { loadClinicHours } from "@/features/clinic-team/data";
+import { loadClinicTimings } from "@/features/timings/data";
+import { ClinicTimingsView } from "@/features/timings/clinic-timings";
 import { DoctorScheduleOverview } from "@/features/clinic/schedule-overview";
 import { todayIso, todayWeekday } from "@/features/portal-shell/format";
 import { ModulePlaceholder } from "@/features/portal-shell/module-placeholder";
@@ -14,6 +18,30 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/cl
   return (
     <PortalPage params={params} expectedType="clinic">
       {async (ws) => {
+        if (!ws.sample) {
+          // C2b-1: a real clinic's opening hours (weekly, special days, temporary closure), live on save.
+          const [hours, timings, t] = await Promise.all([
+            loadClinicHours(ws.id),
+            loadClinicTimings(ws.id),
+            getTranslations("portal"),
+          ]);
+          if (!hours) notFound();
+          return (
+            <>
+              <PageHeader title={t("clinicHours.title")} description={t("clinicHours.intro")} />
+              <HoursForm
+                formId="clinic-hours"
+                vm={hours}
+                businessName={ws.businessName ?? t("identity.fallbackName")}
+                today={todayIso()}
+                weekday={todayWeekday()}
+                clinicId={ws.id}
+              />
+              {/* C5a: each linked doctor's timings at this clinic. */}
+              {timings && <ClinicTimingsView workspaceId={ws.id} data={timings} />}
+            </>
+          );
+        }
         const schedule = await (await getPartnerData()).getSchedule(ws);
         if (!schedule.available)
           return <ModulePlaceholder ws={ws} navKey="clinicSchedule" illustration="calendar" />;

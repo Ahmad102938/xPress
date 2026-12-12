@@ -1,6 +1,6 @@
 import { CircleHelp, Headset, Mail, Phone } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { company, displayValue } from "@/config/company";
+import { company, displayValue, hidesPlaceholders } from "@/config/company";
 import { Link } from "@/i18n/navigation";
 import { portalMetadata } from "@/features/portal-shell/metadata";
 import { PortalPage } from "@/features/portal-shell/portal-page";
@@ -14,13 +14,14 @@ export const generateMetadata = portalMetadata("help");
 export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/help">) {
   return (
     <PortalPage params={params} allowRestricted>
-      {async () => {
+      {async (ws) => {
         const [t, tShell] = await Promise.all([
           getTranslations("portal.help"),
           getTranslations("portal.shell"),
         ]);
-        const email = displayValue(company.partnerSupport.email);
-        const phone = displayValue(company.partnerSupport.phone);
+        const opts = { realWorkspace: hidesPlaceholders(ws) };
+        const email = displayValue(company.partnerSupport.email, process.env, opts);
+        const phone = displayValue(company.partnerSupport.phone, process.env, opts);
         return (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
             <PageHeader title={t("title")} description={t("intro")} />

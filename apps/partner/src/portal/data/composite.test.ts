@@ -32,6 +32,11 @@ const real = {
   getNotifications: vi.fn(async () => []),
 };
 
+/** A stand-in sample source: every method answers "sample". */
+const sampleLike = Object.fromEntries(
+  Object.keys(emptyData).map((m) => [m, async () => ({ available: true, data: "sample" })]),
+) as unknown as typeof emptyData;
+
 beforeEach(() => {
   recorded.length = 0;
   vi.clearAllMocks();
@@ -39,7 +44,7 @@ beforeEach(() => {
 
 describe("composite source (§14.1)", () => {
   it("a real shop reads the six P1 methods from the database and records real", async () => {
-    const data = compositeData(emptyData, "empty", real);
+    const data = compositeData(null, emptyData, real);
     const shop = ws({});
     expect((await data.getShellSummary(shop)).unreadNotifications).toBe(2);
     for (const m of [
@@ -54,18 +59,32 @@ describe("composite source (§14.1)", () => {
     }
     expect(new Set(recorded)).toEqual(new Set(["real"]));
   });
-  it("a real shop's other pages keep the Seed 1 source and record it", async () => {
-    const data = compositeData(emptyData, "sample", real);
+  it("a real shop's other pages read the empty source, even where samples exist (C1)", async () => {
+    const data = compositeData(sampleLike, emptyData, real);
     expect(await data.getRequests(ws({}))).toEqual({ available: false });
     expect(await data.getEarnings(ws({}))).toEqual({ available: false });
-    expect(recorded).toEqual(["sample", "sample"]);
+    expect(recorded).toEqual(["empty", "empty"]);
+  });
+  it("a real clinic or doctor never reads samples; a sample workspace does (C1)", async () => {
+    const data = compositeData(sampleLike, emptyData, real);
+    for (const w of [ws({ type: "clinic" }), ws({ type: "doctor" })]) {
+      expect(await data.getDashboard(w)).toEqual({ available: false });
+      expect(await data.getProfile(w)).toEqual({ available: false });
+    }
+    expect(
+      await data.getDashboard(ws({ sample: true, id: "sample-clinic", type: "clinic" })),
+    ).toEqual({
+      available: true,
+      data: "sample",
+    });
+    expect(recorded).toEqual(["empty", "empty", "empty", "empty", "sample"]);
   });
   it.each([
     ["a sample shop", ws({ sample: true, id: "sample-shop" })],
     ["a real clinic", ws({ type: "clinic" })],
     ["a real doctor", ws({ type: "doctor" })],
   ])("%s never touches the database", async (_name, w) => {
-    const data = compositeData(emptyData, "empty", real);
+    const data = compositeData(null, emptyData, real);
     expect(isRealShop(w)).toBe(false);
     await data.getDashboard(w);
     await data.getShellSummary(w);

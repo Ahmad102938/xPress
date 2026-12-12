@@ -39,6 +39,14 @@ const clinicRow = baseRow.extend({
   pincode: text.optional(),
   phone: text.optional(),
   specialities: z.array(text).optional(),
+  // C2b-1: optional so rows from a database without the clinic hours migration still parse.
+  open_now: z.boolean().optional(),
+  has_hours: z.boolean().optional(),
+  // C2b-3c: cache key of the approved logo (served by /api/directory/logo/<reference>).
+  logo: z
+    .string()
+    .regex(/^[0-9a-f]{8}$/)
+    .optional(),
 });
 const doctorRow = baseRow.extend({
   type: z.literal("doctor"),
@@ -49,6 +57,8 @@ const doctorRow = baseRow.extend({
   consult_mode: z.enum(["online", "at_clinic", "both"]).optional(),
   online_only: z.boolean(),
   badge: z.literal("registered"),
+  // C3b-1: present only while the doctor is A-CureXpress Verified. The badge shown is chosen from this alone.
+  verification: z.object({ checked: z.array(z.string()), valid_until: z.string() }).optional(),
 });
 export const directoryRowSchema = z.discriminatedUnion("type", [shopRow, clinicRow, doctorRow]);
 export type DirectoryRow = z.infer<typeof directoryRowSchema>;
@@ -76,10 +86,70 @@ export const directoryEntrySchema = z.discriminatedUnion("type", [
     closure: z.object({ starts_on: z.string(), ends_on: z.string().optional() }).optional(),
     licence_checked_on: z.string().optional(),
   }),
-  clinicRow.extend({ address }),
-  doctorRow,
+  clinicRow.extend({
+    address,
+    // C2b-1: the clinic's hours and its own profile (all optional; absent before the clinic sets them).
+    hours: hours.optional(),
+    special_days: z
+      .array(
+        z.object({
+          on_date: z.string(),
+          label: text,
+          closed: z.boolean(),
+          intervals: z.array(z.tuple([z.string(), z.string()])),
+        }),
+      )
+      .optional(),
+    closure: z.object({ starts_on: z.string(), ends_on: z.string().optional() }).optional(),
+    description: text.optional(),
+    facilities: z.array(text).optional(),
+    accessibility: z.array(text).optional(),
+    appointment_instructions: text.optional(),
+  }),
+  // C3a: the doctor's own biography (optional; older databases send none).
+  doctorRow.extend({ biography: text.optional() }),
 ]);
 export type DirectoryEntry = z.infer<typeof directoryEntrySchema>;
+
+/**
+ * C6 (docs/specs/clinic-c6-public-roster.md §5): the public places of a clinic (its doctors) or of a doctor
+ * (clinics and online). Every field but the reference and name is optional; unknown keys are ignored.
+ */
+const placeWeek = hours.optional();
+export const directoryPlacesSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("clinic"),
+    total: z.number().int().min(0).optional(),
+    doctors: z.array(
+      z.object({
+        reference: z.string().regex(/^DOC-[A-Z2-9]{6}$/),
+        name: text,
+        speciality: text.optional(),
+        verified: z.boolean().optional(),
+        fee_paise: z.number().int().positive().optional(),
+        week: placeWeek,
+      }),
+    ),
+  }),
+  z.object({
+    type: z.literal("doctor"),
+    clinics: z.array(
+      z.object({
+        reference: z.string().regex(/^CLN-[A-Z2-9]{6}$/),
+        name: text,
+        city: text.optional(),
+        fee_paise: z.number().int().positive().optional(),
+        week: placeWeek,
+        closure: z.object({ starts_on: z.string(), ends_on: z.string().optional() }).optional(),
+      }),
+    ),
+    online: z
+      .object({ fee_paise: z.number().int().positive().optional(), week: placeWeek })
+      .nullable()
+      .optional(),
+  }),
+]);
+export type DirectoryPlaces = z.infer<typeof directoryPlacesSchema>;
 
 export const directoryCursorSchema = z.object({
   rank: z.number().int().min(0).max(2),
@@ -109,6 +179,38 @@ export async function directoryRequestAllowed(
 ): Promise<boolean | "error"> {
   const ip = clientIp(headers);
   return within([{ limit: "directoryPerIp", key: limiterKey("directoryPerIp", ip) }]);
+}
+
+/** C2b-3c: one counted logo request for this visitor (its own limit, so images never eat search reads). */
+export async function directoryLogoAllowed(
+  headers: Pick<Headers, "get">,
+): Promise<boolean | "error"> {
+  const ip = clientIp(headers);
+  return within([{ limit: "directoryLogoPerIp", key: limiterKey("directoryLogoPerIp", ip) }]);
+}
+
+export const LOGO_MAX_BYTES = 2_097_152;
+
+/**
+ * C2b-3c: the approved logo of a listed clinic as bytes, or null (unknown, unlisted, no logo, or any
+ * failure). The path comes only from the database (directory_logo); the type is the declared one.
+ */
+export async function directoryLogo(
+  reference: string,
+): Promise<{ bytes: ArrayBuffer; mime: "image/jpeg" | "image/png" } | null> {
+  if (!/^CLN-[A-Z2-9]{6}$/.test(reference)) return null;
+  try {
+    const admin = createAdminClient();
+    const { data, error } = await admin.rpc("directory_logo", { p_reference: reference });
+    if (error || !data || typeof data !== "object") return null;
+    const { path, mime } = data as { path?: unknown; mime?: unknown };
+    if (typeof path !== "string" || (mime !== "image/jpeg" && mime !== "image/png")) return null;
+    const file = await admin.storage.from("partner-documents").download(path);
+    if (file.error || !file.data || file.data.size > LOGO_MAX_BYTES) return null;
+    return { bytes: await file.data.arrayBuffer(), mime };
+  } catch {
+    return null;
+  }
 }
 
 /** A page of listed partners, or null on any failure (the page shows its error state). */
@@ -143,6 +245,24 @@ export async function getDirectoryEntry(
     if (error) return null;
     if (data === null) return "missing";
     const parsed = directoryEntrySchema.safeParse(data);
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** C6: the public places of a listed clinic or doctor; null on any failure or when not listed. */
+export async function getDirectoryPlaces(reference: string): Promise<DirectoryPlaces | null> {
+  if (!/^(CLN|DOC)-[A-Z2-9]{6}$/.test(reference)) return null;
+  try {
+    const { data, error } = await (
+      createAdminClient().rpc as unknown as (
+        fn: string,
+        args: Record<string, unknown>,
+      ) => PromiseLike<{ data: unknown; error: unknown }>
+    )("directory_places", { p_reference: reference });
+    if (error || data === null) return null;
+    const parsed = directoryPlacesSchema.safeParse(data);
     return parsed.success ? parsed.data : null;
   } catch {
     return null;

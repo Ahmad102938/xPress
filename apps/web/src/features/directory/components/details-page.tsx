@@ -1,9 +1,18 @@
 import { Suspense } from "react";
-import { Clock, MapPin, Navigation, Phone, ShieldCheck, Stethoscope, Video } from "lucide-react";
+import {
+  Clock,
+  Info,
+  MapPin,
+  Navigation,
+  Phone,
+  ShieldCheck,
+  Stethoscope,
+  Video,
+} from "lucide-react";
 import { headers } from "next/headers";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { DirectoryEntry, DirectoryType } from "@acurexpress/db/directory";
-import { RegisteredBadge } from "@acurexpress/ui";
+import { RegisteredBadge, VerifiedBadge } from "@acurexpress/ui";
 import { Link } from "@/i18n/navigation";
 import {
   addressText,
@@ -13,7 +22,8 @@ import {
   REFERENCE_PREFIX,
   telHref,
 } from "../links";
-import { cachedEntry, directoryGate } from "../server";
+import { cachedEntry, cachedPlaces, directoryGate } from "../server";
+import { ClinicDoctors, DoctorPlaces } from "./places";
 import { DirectoryMap } from "./directory-map";
 
 const action =
@@ -64,7 +74,14 @@ async function Details({
   const t = await getTranslations("directory");
   const format = await getFormatter();
   const gate = await directoryGate();
-  const entry = gate === "ok" ? await entryFor(type, reference) : null;
+  // C6: the places read runs with the entry, after the one rate-limit count.
+  const [entry, places] =
+    gate === "ok"
+      ? await Promise.all([
+          entryFor(type, reference),
+          type === "shop" ? Promise.resolve(null) : cachedPlaces(reference),
+        ])
+      : [null, null];
   const back = (
     <Link
       href={DIRECTORY_PATHS[type]}
@@ -111,12 +128,31 @@ async function Details({
     <article aria-labelledby="entry-name" className="flex flex-col gap-4">
       {back}
       <header className="rounded-lg border border-line bg-panel p-4">
-        <h1 id="entry-name" className="text-2xl font-bold text-ink">
-          {entry.name}
-        </h1>
+        <div className="flex items-center gap-3">
+          {entry.type === "clinic" && entry.logo && (
+            // eslint-disable-next-line @next/next/no-img-element -- our own small image route, already sized
+            <img
+              src={`/api/directory/logo/${entry.reference}?v=${entry.logo}`}
+              alt={t("logoAlt", { name: entry.name })}
+              width={64}
+              height={64}
+              className="size-16 shrink-0 rounded-lg border border-line bg-panel object-contain"
+            />
+          )}
+          <h1 id="entry-name" className="min-w-0 text-2xl font-bold text-ink">
+            {entry.name}
+          </h1>
+        </div>
         {entry.type === "doctor" ? (
           <div className="mt-2 flex flex-col gap-1.5">
-            <RegisteredBadge className="self-start" />
+            {entry.verification ? (
+              <>
+                <VerifiedBadge className="self-start" />
+                <p className="text-sm text-body">{t("verifiedExplain")}</p>
+              </>
+            ) : (
+              <RegisteredBadge className="self-start" />
+            )}
             {entry.speciality && (
               <p className="flex items-center gap-1.5 text-ink">
                 <Stethoscope aria-hidden="true" className="size-4 text-muted" />
@@ -182,7 +218,7 @@ async function Details({
         )}
       </header>
 
-      {entry.type === "shop" && (
+      {(entry.type === "shop" || (entry.type === "clinic" && entry.has_hours === true)) && (
         <section
           aria-labelledby="hours-title"
           className="rounded-lg border border-line bg-panel p-4"
@@ -211,7 +247,7 @@ async function Details({
           {entry.has_hours && (
             <dl className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
               {DAYS.map((d) => {
-                const intervals = entry.hours[d] ?? [];
+                const intervals = (entry.hours ?? {})[d] ?? [];
                 return (
                   <div key={d} className="flex justify-between gap-3 border-b border-line py-1">
                     <dt className="text-body">{t(`days.${d}`)}</dt>
@@ -225,9 +261,9 @@ async function Details({
               })}
             </dl>
           )}
-          {entry.special_days.length > 0 && (
+          {(entry.special_days ?? []).length > 0 && (
             <ul className="mt-2 text-sm text-body">
-              {entry.special_days.map((s) => (
+              {(entry.special_days ?? []).map((s) => (
                 <li key={s.on_date}>
                   {s.closed
                     ? t("specialClosed", { date: date(s.on_date), label: s.label })
@@ -240,11 +276,28 @@ async function Details({
               ))}
             </ul>
           )}
-          <p className="mt-3 text-sm text-body">{t("stockConfirm")}</p>
+          {entry.type === "shop" && <p className="mt-3 text-sm text-body">{t("stockConfirm")}</p>}
         </section>
       )}
-      {entry.type === "clinic" && <p className="text-sm text-body">{t("clinicTimings")}</p>}
+      {entry.type === "clinic" && entry.has_hours !== true && (
+        <p className="text-sm text-body">{t("clinicTimings")}</p>
+      )}
+      {entry.type === "clinic" && places?.type === "clinic" && <ClinicDoctors places={places} />}
+      {entry.type === "clinic" && <ClinicAbout entry={entry} />}
+      {entry.type === "doctor" && entry.biography && (
+        <section
+          aria-labelledby="doctor-about"
+          className="rounded-lg border border-line bg-panel p-4"
+        >
+          <h2 id="doctor-about" className="flex items-center gap-2 text-lg font-bold">
+            <Info aria-hidden="true" className="size-5 text-brand-blue" />
+            {t("doctorAbout")}
+          </h2>
+          <p className="mt-2 whitespace-pre-line text-ink">{entry.biography}</p>
+        </section>
+      )}
 
+      {entry.type === "doctor" && places?.type === "doctor" && <DoctorPlaces places={places} />}
       {entry.type !== "doctor" && pin && (
         <section aria-labelledby="map-title">
           <h2 id="map-title" className="sr-only">
@@ -258,5 +311,53 @@ async function Details({
         </section>
       )}
     </article>
+  );
+}
+
+/** C2b-1: the clinic's own profile (description, appointment instructions, facilities, accessibility). */
+async function ClinicAbout({ entry }: { entry: Extract<DirectoryEntry, { type: "clinic" }> }) {
+  const t = await getTranslations("directory.clinicAbout");
+  const facilities = (entry.facilities ?? []).filter((k) => t.has(`facilities.${k}` as never));
+  const access = (entry.accessibility ?? []).filter((k) => t.has(`accessibility.${k}` as never));
+  if (!entry.description && !entry.appointment_instructions && !facilities.length && !access.length)
+    return null;
+  return (
+    <section aria-labelledby="about-title" className="rounded-lg border border-line bg-panel p-4">
+      <h2 id="about-title" className="flex items-center gap-2 text-lg font-bold">
+        <Info aria-hidden="true" className="size-5 text-brand-blue" />
+        {t("title")}
+      </h2>
+      {entry.description && <p className="mt-2 text-ink">{entry.description}</p>}
+      {entry.appointment_instructions && (
+        <div className="mt-3">
+          <h3 className="text-sm font-bold text-ink">{t("instructions")}</h3>
+          <p className="mt-1 text-sm text-body">{entry.appointment_instructions}</p>
+        </div>
+      )}
+      {facilities.length > 0 && (
+        <div className="mt-3">
+          <h3 className="text-sm font-bold text-ink">{t("facilitiesTitle")}</h3>
+          <ul className="mt-1 flex flex-wrap gap-2 text-sm">
+            {facilities.map((k) => (
+              <li key={k} className="rounded-md bg-tint-blue px-2 py-1 text-deep-blue">
+                {t(`facilities.${k}` as never)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {access.length > 0 && (
+        <div className="mt-3">
+          <h3 className="text-sm font-bold text-ink">{t("accessibilityTitle")}</h3>
+          <ul className="mt-1 flex flex-wrap gap-2 text-sm">
+            {access.map((k) => (
+              <li key={k} className="rounded-md bg-tint-blue px-2 py-1 text-deep-blue">
+                {t(`accessibility.${k}` as never)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
   );
 }

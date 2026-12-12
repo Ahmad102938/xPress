@@ -85,6 +85,9 @@ describe("isCurrentPath", () => {
     ["/queues/shopping", "/queues/shop", false],
     // P1 (U8): shop profiles and change requests light up the shop queue item.
     ["/shops", "/queues/shop", true],
+    ["/clinics", "/queues/clinic", true],
+    ["/doctors", "/queues/doctor", true],
+    ["/clinics/0b5e4c1e-0000-4000-8000-000000000000", "/queues/clinic", true],
     ["/shops/changes", "/queues/shop", true],
     ["/shops/0b5e4c1e-0000-4000-8000-000000000000", "/queues/shop", true],
     ["/shopsx", "/queues/shop", false],

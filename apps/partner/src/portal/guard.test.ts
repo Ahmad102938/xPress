@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { allowedGroupsFor, resolvePartnerDestination } from "@acurexpress/core";
 import { toGateInput, type MyPartnerState } from "@/features/gate/state";
+import type { TeamState } from "@/features/gate/team";
 
 /**
  * Guard tests (spec §11). The gate, the database client, the locale, redirect() and notFound() are
@@ -9,7 +10,7 @@ import { toGateInput, type MyPartnerState } from "@/features/gate/state";
 type Gate =
   | { kind: "unavailable" }
   | { kind: "signed_out" }
-  | { kind: "signed_in"; user: { id: string }; state: MyPartnerState };
+  | { kind: "signed_in"; user: { id: string }; state: MyPartnerState; team: TeamState };
 
 const h = vi.hoisted(() => ({
   gate: null as unknown,
@@ -17,6 +18,8 @@ const h = vi.hoisted(() => ({
   createClient: vi.fn(),
   shops: [] as unknown[],
   shopsError: false,
+  rpc: { data: null as unknown, error: { message: "not_found" } as unknown },
+  team: { hasTeam: false, memberships: [], invitations: [] } as TeamState,
 }));
 
 class GateUnavailableErrorMock extends Error {
@@ -31,7 +34,7 @@ vi.mock("@/features/gate/gate", () => {
       ? { ...toGateInput(null), signedIn: true, unavailable: true }
       : g.kind === "signed_out"
         ? { ...toGateInput(null), signedIn: false }
-        : toGateInput(g.state);
+        : { ...toGateInput(g.state), teamMember: g.team.hasTeam };
   return {
     GateUnavailableError: GateUnavailableErrorMock,
     partnerGate: vi.fn(async () => h.gate),
@@ -113,10 +116,12 @@ function signedIn(state: Partial<MyPartnerState> = {}): Gate {
       },
       ...state,
     },
+    team: h.team,
   };
 }
 
 beforeEach(() => {
+  h.team = { hasTeam: false, memberships: [], invitations: [] };
   vi.unstubAllEnvs();
   vi.stubEnv("VERCEL_ENV", "production");
   h.gate = signedIn();
@@ -124,8 +129,10 @@ beforeEach(() => {
   h.shops = [shopRow()];
   h.shopsError = false;
   h.createClient.mockReset();
+  h.rpc = { data: null, error: { message: "not_found" } };
   h.createClient.mockImplementation(async () => ({
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => h.query }) }) }),
+    rpc: async () => h.rpc,
   }));
 });
 
@@ -143,7 +150,7 @@ describe("getAuthorizedWorkspace (spec §6.2)", () => {
     expect(h.createClient).not.toHaveBeenCalled();
   });
 
-  it("returns the caller's own approved clinic workspace (application id, unchanged)", async () => {
+  it("returns the caller's own approved clinic workspace (short reference while no status is readable)", async () => {
     h.gate = asClinic();
     h.query = { data: { business_name: "My Real Clinic" }, error: null };
     expect(await getAuthorizedWorkspace(OWN, "clinic")).toMatchObject({
@@ -189,7 +196,12 @@ describe("getAuthorizedWorkspace (spec §6.2)", () => {
     );
   });
 
-  it("maps independent_doctor to an online-only doctor workspace", async () => {
+  it.each([
+    ["online", "online_only"],
+    ["at_clinic", null],
+    ["both", null],
+    [undefined, null],
+  ])("a doctor registered as %s gets mode label %s (C1)", async (mode, label) => {
     h.shops = [];
     h.gate = signedIn({
       application: {
@@ -197,10 +209,57 @@ describe("getAuthorizedWorkspace (spec §6.2)", () => {
         partner_type: "independent_doctor",
       },
     });
+    h.query = {
+      data: { business_name: "Dr Real", type_details: mode ? { consult_mode: mode } : {} },
+      error: null,
+    };
     expect(await getAuthorizedWorkspace(OWN, "doctor")).toMatchObject({
       type: "doctor",
-      doctorMode: "online_only",
+      doctorMode: label,
     });
+  });
+
+  it("a clinic admin opens the clinic through the membership alone (C2a)", async () => {
+    h.shops = [];
+    h.team = {
+      hasTeam: true,
+      memberships: [
+        { workspaceId: OWN, reference: "CLN-ABC234", name: "Team Clinic", role: "clinic_admin" },
+      ],
+      invitations: [],
+    };
+    h.gate = signedIn({ application: null, has_partner_role: false });
+    expect(await getAuthorizedWorkspace(OWN, "clinic")).toMatchObject({
+      id: OWN,
+      type: "clinic",
+      role: "clinic_admin",
+      reference: "CLN-ABC234",
+      businessName: "Team Clinic",
+    });
+  });
+
+  it("a membership never opens another id (C2a)", async () => {
+    h.shops = [];
+    h.team = {
+      hasTeam: true,
+      memberships: [
+        { workspaceId: OWN, reference: "CLN-ABC234", name: "Team Clinic", role: "clinic_admin" },
+      ],
+      invitations: [],
+    };
+    h.gate = signedIn({ application: null, has_partner_role: false });
+    await expect(
+      getAuthorizedWorkspace("22222222-2222-4222-8222-222222222222", "clinic"),
+    ).rejects.toThrow("NOT_FOUND");
+  });
+
+  it("a real clinic shows its public CLN- reference when the status read answers (C1)", async () => {
+    h.gate = asClinic();
+    h.rpc = {
+      data: { reference: "CLN-ABC234", type: "clinic", listed: true, reasons: [], on_map: true },
+      error: null,
+    };
+    expect(await getAuthorizedWorkspace(OWN, "clinic")).toMatchObject({ reference: "CLN-ABC234" });
   });
 
   it("signed out → login with next=/dashboard (never the same /w path)", async () => {

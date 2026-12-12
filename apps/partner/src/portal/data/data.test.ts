@@ -42,13 +42,15 @@ describe("data seam (spec §9)", () => {
     }
   });
 
-  it("preview and development answer from sample data", async () => {
+  it("preview and development answer from sample data for sample workspaces only", async () => {
     for (const env of [{ VERCEL_ENV: "preview" }, { NODE_ENV: "development" }]) {
       const data = await getPartnerData(env);
       expect(await data.getDashboard(sampleClinic)).toEqual(
         await sampleData.getDashboard(sampleClinic),
       );
-      expect(await data.getRequests(realShop)).toEqual(await sampleData.getRequests(realShop));
+      // C1: real workspaces never read samples.
+      expect(await data.getRequests(realShop)).toEqual(await emptyData.getRequests(realShop));
+      expect(await data.getDashboard(realClinic)).toEqual(await emptyData.getDashboard(realClinic));
     }
   });
 

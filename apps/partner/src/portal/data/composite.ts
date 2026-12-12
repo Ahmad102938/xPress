@@ -1,11 +1,11 @@
 import type { Workspace } from "../types";
-import { recordSource, type DataSource } from "./source-marker";
+import { recordSource } from "./source-marker";
 import type { PartnerPortalData, Section } from "./types";
 
 /**
  * The composite portal source (docs/specs/shop-partner-p1.md §14.1). For a real shop workspace the six
- * P1 methods read the database; every other method, and every sample, clinic and doctor workspace, keeps
- * the Seed 1 source for the environment (sample outside production, empty in production). Each answer
+ * P1 methods read the database; sample workspaces read sample data (outside production only) and every
+ * other method of a real workspace reads the empty source (C1). Each answer
  * records where it came from, so PortalPage can show the sample strip only where sample data is used.
  */
 export interface RealShopSource {
@@ -34,21 +34,28 @@ function available<T>(data: T): Section<T> {
   return { available: true, data };
 }
 
+/**
+ * C1 (docs/specs/clinic-c1-truthful-workspace.md §7): the source is chosen per workspace. A sample
+ * workspace reads `sampleBase` (non-null only when isSampleEnv()); a real shop's six P1 methods read the
+ * database; every other method of a real workspace reads the empty source. Real workspaces never see
+ * sample data, in any environment.
+ */
 export function compositeData(
-  base: PartnerPortalData,
-  baseSource: Exclude<DataSource, "real">,
+  sampleBase: PartnerPortalData | null,
+  empty: PartnerPortalData,
   real: RealShopSource,
 ): PartnerPortalData {
   const fromBase = <K extends keyof PartnerPortalData>(method: K): PartnerPortalData[K] =>
-    ((...args: unknown[]) => {
-      recordSource(baseSource);
-      return (base[method] as (...a: unknown[]) => unknown)(...args);
+    ((ws: Workspace, ...rest: unknown[]) => {
+      const useSample = ws.sample && sampleBase !== null;
+      recordSource(useSample ? "sample" : "empty");
+      const base = useSample ? sampleBase : empty;
+      return (base[method] as (...a: unknown[]) => unknown)(ws, ...rest);
     }) as PartnerPortalData[K];
 
   const composite = Object.fromEntries(
-    (Object.keys(base) as (keyof PartnerPortalData)[]).map((m) => [m, fromBase(m)]),
+    (Object.keys(empty) as (keyof PartnerPortalData)[]).map((m) => [m, fromBase(m)]),
   ) as unknown as PartnerPortalData;
-
   return {
     ...composite,
     async getShellSummary(ws) {

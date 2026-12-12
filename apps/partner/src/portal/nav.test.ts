@@ -80,6 +80,7 @@ describe("portal nav config (spec §8)", () => {
     expect(NAV.clinic.items.map((i) => i.key)).toEqual([
       "dashboard",
       "clinicProfile",
+      "clinicTeam",
       "clinicDoctors",
       "clinicSchedule",
       "clinicAppointments",

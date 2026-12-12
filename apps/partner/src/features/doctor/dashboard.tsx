@@ -100,14 +100,16 @@ export async function DoctorDashboard({
           </h2>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Status kind="doctorStatus" value={vm.status} size="md" />
-            <span className="inline-flex items-center gap-1 rounded-full bg-tint-blue px-2.5 py-1 text-sm font-semibold text-deep-blue">
-              {linked ? (
-                <Building2 aria-hidden="true" className="size-4" />
-              ) : (
-                <Video aria-hidden="true" className="size-4" />
-              )}
-              {t(`doctorMode.${ws.doctorMode ?? "online_only"}`)}
-            </span>
+            {ws.doctorMode && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-tint-blue px-2.5 py-1 text-sm font-semibold text-deep-blue">
+                {linked ? (
+                  <Building2 aria-hidden="true" className="size-4" />
+                ) : (
+                  <Video aria-hidden="true" className="size-4" />
+                )}
+                {t(`doctorMode.${ws.doctorMode}`)}
+              </span>
+            )}
           </div>
           <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-ink">
             <ClipboardCheck aria-hidden="true" className="size-4 text-brand-blue" />

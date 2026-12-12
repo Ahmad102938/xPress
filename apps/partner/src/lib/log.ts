@@ -22,6 +22,15 @@ const PARTNER_EVENTS = [
   "partner.notifications_read",
   // L2 map pin (docs/specs/listing-l2-partner-pins.md §3.1).
   "partner.location",
+  // C2a clinic team and profile (docs/specs/clinic-c2a-record-and-team.md §6.7).
+  "partner.team",
+  "partner.clinic_profile",
+  // C3a doctor profile (docs/specs/doctor-c3a-record-and-profile.md).
+  "partner.doctor_profile",
+  // C4 doctor-clinic links (docs/specs/clinic-c4-doctor-links.md §8).
+  "partner.links",
+  // C5a doctor timings (docs/specs/clinic-c5a-doctor-timings.md §7).
+  "partner.timings",
 ] as const;
 
 const logger = createLogger({

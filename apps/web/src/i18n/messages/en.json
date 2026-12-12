@@ -839,7 +839,7 @@
       "title": "Explore",
       "clinics": {
         "title": "Find a clinic near you",
-        "body": "See clinics, their doctors and visiting hours.",
+        "body": "Find clinics near you and call them for timings.",
         "cta": "Browse clinics"
       },
       "specialities": {
@@ -993,6 +993,50 @@
       "shops": "Nearest listed medical shops to {pin}",
       "clinics": "Nearest listed clinics to {pin}",
       "doctors": "Nearest listed doctors to {pin}"
+    },
+    "clinicAbout": {
+      "title": "About this clinic",
+      "instructions": "Before your visit",
+      "facilitiesTitle": "Facilities",
+      "accessibilityTitle": "Accessibility",
+      "facilities": {
+        "parking": "Parking",
+        "pharmacy": "Pharmacy on site",
+        "laboratory": "Laboratory",
+        "xray": "X-ray",
+        "ultrasound": "Ultrasound",
+        "ecg": "ECG",
+        "wheelchair_access": "Wheelchair access",
+        "waiting_area": "Waiting area",
+        "drinking_water": "Drinking water",
+        "toilet": "Toilet",
+        "card_payment": "Card payment",
+        "upi_payment": "UPI payment"
+      },
+      "accessibility": {
+        "step_free_entry": "Step-free entry",
+        "ramp": "Ramp",
+        "lift": "Lift",
+        "accessible_toilet": "Accessible toilet",
+        "ground_floor": "Ground floor",
+        "sign_language": "Sign language",
+        "hindi_speaking_staff": "Hindi-speaking staff"
+      }
+    },
+    "logoAlt": "{name} logo",
+    "doctorAbout": "About the doctor",
+    "verifiedExplain": "HCQ checked this doctor's registration, qualifications and identity, and the doctor signed the A-CureXpress agreement. This is not a guarantee of clinical outcomes.",
+    "places": {
+      "doctorsTitle": "Doctors at this clinic",
+      "noDoctors": "Doctors will be listed here once they join this clinic.",
+      "timesNote": "Weekly timings in IST. Online booking opens soon.",
+      "more": "and {count} more",
+      "fee": "Fee {amount}",
+      "noTimings": "Timings not listed yet.",
+      "whereTitle": "Where to consult",
+      "online": "Online consultation",
+      "closedUntil": "This clinic is temporarily closed from {from} to {to}.",
+      "closedFrom": "This clinic is temporarily closed from {from}."
     }
   }
 }

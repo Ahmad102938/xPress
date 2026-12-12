@@ -79,8 +79,9 @@ select is(md5((select prosrc from pg_proc where oid = 'public.admin_queue_counts
   '8be1eeab52b90bd218b3ae6ffa36b1d2', 'admin_queue_counts body unchanged');
 select is(md5((select prosrc from pg_proc where oid = 'public.my_partner_state()'::regprocedure)),
   '9b634f7540314f823390e4f14d311727', 'my_partner_state body unchanged');
+-- C4 (docs/specs/clinic-c4-doctor-links.md §8) adds 'side' to the allow-list on purpose.
 select is(md5((select prosrc from pg_proc where oid = 'public.audit_metadata_visible(jsonb)'::regprocedure)),
-  'c88cea37cfdcfa970df9c8eeee1a1152', 'audit_metadata_visible body unchanged');
+  '4dec9841d45011c90a98dadf2fd61336', 'audit_metadata_visible body unchanged');
 select is(md5((select prosrc from pg_proc where oid = 'public.partner_allowed_transitions(public.partner_application_status)'::regprocedure)),
   'dfdc3866c634873f5fa100b5a24845b5', 'partner_allowed_transitions body unchanged');
 select is(md5((select prosrc from pg_proc where oid = 'public.write_audit(uuid, text, text, uuid, jsonb)'::regprocedure)),
