@@ -118,3 +118,62 @@ export async function readFileHead(
     return null;
   }
 }
+
+/** S-UI1c: the largest logo any image route serves (shop logos may be up to 5 MB on upload). */
+export const LOGO_IMAGE_MAX_BYTES = 5_242_880;
+
+export interface LogoImage {
+  bytes: ArrayBuffer;
+  mime: "image/png" | "image/jpeg";
+}
+
+interface DownloadClientLike {
+  storage: {
+    from(bucket: string): {
+      download(path: string): Promise<{ data: Blob | null; error: unknown }>;
+    };
+  };
+}
+
+/**
+ * S-UI1c (docs/specs/shop-logo-everywhere.md §3.3, §3.4): downloads a logo from the partner documents bucket
+ * with the caller's own client (storage policies decide) and accepts it only when it is a real PNG or JPEG
+ * (magic bytes, not the declared type) within the cap. Null on anything else.
+ */
+export async function downloadLogoImage(
+  client: DownloadClientLike,
+  path: string,
+): Promise<LogoImage | null> {
+  if (!PRIVATE_PATH.test(path)) return null;
+  try {
+    const { data, error } = await client.storage.from(PARTNER_DOCUMENTS_BUCKET).download(path);
+    if (error || !data || data.size < 4 || data.size > LOGO_IMAGE_MAX_BYTES) return null;
+    const bytes = await data.arrayBuffer();
+    const b = new Uint8Array(bytes, 0, 4);
+    if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47)
+      return { bytes, mime: "image/png" };
+    if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return { bytes, mime: "image/jpeg" };
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** S-UI1c: the image response every logo route sends (inline, sandboxed, never sniffed). */
+export function logoImageResponse(logo: LogoImage, cacheControl: string): Response {
+  return new Response(logo.bytes, {
+    status: 200,
+    headers: {
+      "Content-Type": logo.mime,
+      "Content-Disposition": "inline",
+      "Content-Security-Policy": "default-src 'none'; sandbox",
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": cacheControl,
+    },
+  });
+}
+
+/** S-UI1c: a bare 404 that is never cached. */
+export function logoNotFound(): Response {
+  return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+}

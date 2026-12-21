@@ -57,7 +57,7 @@ describe("FinishSignupStep", () => {
     fireEvent.click(screen.getByRole("button", { name: "Finish sign-up" }));
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getAllByRole("alert")[0]).toHaveTextContent(
-      "Enter your name using 2 to 80 letters.",
+      'Enter your name using letters only (2 to 80), for example "Asha Devi". Spaces, full stops, apostrophes and hyphens are fine; digits and symbols such as _ are not.',
     );
   });
 

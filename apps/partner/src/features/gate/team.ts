@@ -2,7 +2,7 @@
  * C2a (docs/specs/clinic-c2a-record-and-team.md §6.4, §6.6): the caller's clinic memberships and open
  * invitations from my_team_state(). Parsed strictly; anything malformed is dropped (fails closed).
  */
-export type TeamRole = "owner" | "clinic_admin";
+export type TeamRole = "owner" | "clinic_admin" | "clinic_staff";
 
 export interface TeamMembership {
   workspaceId: string;
@@ -31,7 +31,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REF = /^CLN-[A-Z0-9]{6}$/;
 
 function role(v: unknown): TeamRole | null {
-  return v === "owner" || v === "clinic_admin" ? v : null;
+  return v === "owner" || v === "clinic_admin" || v === "clinic_staff" ? v : null;
 }
 
 function rows(v: unknown): Record<string, unknown>[] {

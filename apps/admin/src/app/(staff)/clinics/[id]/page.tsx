@@ -9,6 +9,8 @@ import { StaffShell } from "@/components/staff-shell";
 import { requireStaff } from "@/features/gate/require-staff";
 import { PartnerLinks } from "@/features/links/components/partner-links";
 import { ClinicChanges, VerifyLicenceButton } from "@/features/clinics/components/clinic-changes";
+import { ClinicLifecycle } from "@/features/clinics/components/clinic-lifecycle";
+import { ClinicOwnership } from "@/features/clinics/components/clinic-ownership";
 import { ClinicReview } from "@/features/clinics/components/clinic-review";
 import { ClinicsTabs } from "@/features/clinics/components/clinics-tabs";
 import { clinicDetail } from "@/features/clinics/data";
@@ -61,6 +63,19 @@ export default async function ClinicPage({ params }: PageProps<"/clinics/[id]">)
       )}
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-6">
+          <ClinicLifecycle
+            clinicId={detail.id}
+            lifecycle={detail.lifecycle}
+            canDecide={detail.canDecide}
+            reasonMinChars={staff.reasonMinChars}
+          />
+          <ClinicOwnership
+            clinicId={detail.id}
+            transfer={detail.ownerTransfer}
+            candidates={detail.transferCandidates}
+            canDecide={detail.canDecide && detail.lifecycle.state !== "closed"}
+            reasonMinChars={staff.reasonMinChars}
+          />
           <ClinicReview
             clinicId={detail.id}
             review={detail.review}
@@ -123,7 +138,13 @@ export default async function ClinicPage({ params }: PageProps<"/clinics/[id]">)
                 <li key={i} className="flex justify-between gap-3 py-2">
                   <span className="text-ink">{m.name ?? t("invited")}</span>
                   <span className="text-body">
-                    {t(m.role === "clinic_admin" ? "roles.clinic_admin" : "roles.registered")}
+                    {t(
+                      m.role === "clinic_admin"
+                        ? "roles.clinic_admin"
+                        : m.role === "clinic_staff"
+                          ? "roles.clinic_staff"
+                          : "roles.registered",
+                    )}
                   </span>
                 </li>
               ))}

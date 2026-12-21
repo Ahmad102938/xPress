@@ -19,6 +19,8 @@ import { EmptyState } from "@/features/portal-shell/ui/empty-state";
 import { PageHeader } from "@/features/portal-shell/ui/page-header";
 import { MarkAllRead } from "@/features/shared/mark-all-read";
 import { getPartnerData } from "@/portal/data";
+import { loadWorkspaceNotices } from "@/features/appointments/data";
+import { WorkspaceNotices } from "@/features/appointments/notices";
 import { isRealShop } from "@/portal/data/composite";
 
 export const generateMetadata = portalMetadata("notifications");
@@ -37,8 +39,21 @@ const ICONS = {
 
 export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/notifications">) {
   return (
-    <PortalPage params={params}>
+    <PortalPage frontDeskAllowed params={params}>
       {async (ws) => {
+        // C7b-2: real clinic and doctor workspaces show their booking notices.
+        if (!ws.sample && (ws.type === "clinic" || ws.type === "doctor")) {
+          const [items, tn] = await Promise.all([
+            loadWorkspaceNotices(ws.id),
+            getTranslations("portal.notificationsPage"),
+          ]);
+          return (
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
+              <PageHeader title={tn("title")} description={tn("intro")} />
+              <WorkspaceNotices workspaceId={ws.id} items={items ?? []} />
+            </div>
+          );
+        }
         const res = await (await getPartnerData()).getNotifications(ws);
         if (!res.available)
           return <ModulePlaceholder ws={ws} navKey="notifications" illustration="mailbox" />;

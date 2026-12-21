@@ -3,6 +3,10 @@ import { Suspense } from "react";
 import { CalendarCheck } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Button, cn } from "@acurexpress/ui";
+import { createClient } from "@acurexpress/db/server";
+import { AppointmentList } from "@/features/appointments/appointment-list";
+import { loadAppointments, loadPatientNotices } from "@/features/appointments/data";
+import { PatientNotices } from "@/features/appointments/notices";
 import { requirePatient } from "@/features/auth/server/require-patient";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -32,7 +36,7 @@ const EMPTY_KEY = {
   cancelled: "emptyCancelled",
 } as const;
 
-/** No booking tables yet: each tab shows its honest empty state (hard rule 7). */
+/** C7a: real appointments per tab (always shown, whatever the booking flag); an honest empty state otherwise. */
 async function AppointmentsContent({
   searchParams,
 }: {
@@ -41,8 +45,14 @@ async function AppointmentsContent({
   await requirePatient("/appointments");
   const t = await getTranslations("appointments");
   const tab = parseTab((await searchParams).tab);
+  const supabase = await createClient();
+  const [items, notices] = await Promise.all([
+    loadAppointments(supabase, tab),
+    loadPatientNotices(supabase),
+  ]);
   return (
     <>
+      <PatientNotices items={notices} />
       <nav aria-label={t("tabsLabel")}>
         <ul className="flex gap-2 border-b border-line">
           {APPOINTMENT_TABS.map((value) => (
@@ -63,18 +73,26 @@ async function AppointmentsContent({
           ))}
         </ul>
       </nav>
-      <div className="panel flex flex-col items-center gap-3 border border-line p-8 text-center">
-        <span
-          aria-hidden="true"
-          className="flex size-16 items-center justify-center rounded-2xl bg-tint-blue text-brand-blue"
-        >
-          <CalendarCheck className="size-8" />
-        </span>
-        <p className="text-body">{t(EMPTY_KEY[tab])}</p>
-        <Button asChild>
-          <Link href="/doctors">{t("findDoctor")}</Link>
-        </Button>
-      </div>
+      {items === null && (
+        <p role="alert" className="panel border border-line p-4 text-body">
+          {t("loadError")}
+        </p>
+      )}
+      {items && items.length > 0 && <AppointmentList items={items} />}
+      {items && items.length === 0 && (
+        <div className="panel flex flex-col items-center gap-3 border border-line p-8 text-center">
+          <span
+            aria-hidden="true"
+            className="flex size-16 items-center justify-center rounded-2xl bg-tint-blue text-brand-blue"
+          >
+            <CalendarCheck className="size-8" />
+          </span>
+          <p className="text-body">{t(EMPTY_KEY[tab])}</p>
+          <Button asChild>
+            <Link href="/doctors">{t("findDoctor")}</Link>
+          </Button>
+        </div>
+      )}
     </>
   );
 }

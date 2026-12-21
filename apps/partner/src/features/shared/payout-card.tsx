@@ -11,6 +11,8 @@ import {
   DialogTrigger,
 } from "@acurexpress/ui";
 import { useNotConnected } from "@/features/portal-shell/not-connected";
+import { ExamplePill } from "@/features/portal-shell/ui/example-section";
+import { SoonPill } from "@/features/portal-shell/ui/soon";
 import { Card, buttonClass } from "@/features/portal-shell/ui/card";
 import { Field, inputClass } from "@/features/portal-shell/ui/fields";
 
@@ -18,7 +20,17 @@ import { Field, inputClass } from "@/features/portal-shell/ui/fields";
  * Payout account: masked ending digits only. The update dialog is write-only (never prefilled, never
  * shows a stored number) and submits through notConnected(). No bank names.
  */
-export function PayoutCard({ maskedEnding }: { maskedEnding: string | null }) {
+/**
+ * S-UI1 §6.6 `example`: a shop's payout account before payouts exist. "Example Bank", the Example pill,
+ * and no bank-details form (nothing would store what a partner typed).
+ */
+export function PayoutCard({
+  maskedEnding,
+  example = false,
+}: {
+  maskedEnding: string | null;
+  example?: boolean;
+}) {
   const t = useTranslations("portal.earnings");
   const tUi = useTranslations("portal.ui");
   const notConnected = useNotConnected();
@@ -29,6 +41,31 @@ export function PayoutCard({ maskedEnding }: { maskedEnding: string | null }) {
   const req = (s: string) => (tried && !s.trim() ? t("fieldRequired") : null);
   const mismatch =
     tried && v.account && v.confirm && v.account !== v.confirm ? t("accountMismatch") : null;
+  if (example)
+    return (
+      <Card
+        id="payout"
+        title={t("payoutTitle")}
+        icon={Landmark}
+        className="h-full"
+        action={<ExamplePill />}
+      >
+        <div className="rounded-xl bg-tint-blue-soft p-4 ring-1 ring-line">
+          <p className="font-semibold text-ink">{t("exampleBank")}</p>
+          <p className="text-sm text-body tabular-nums">
+            {t("payoutMasked", { digits: maskedEnding ?? "0000" })}
+          </p>
+        </div>
+        <p className="mt-3 flex items-start gap-2 text-sm text-body">
+          <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          {t("payoutNote")}
+        </p>
+        <p className="mt-4 flex min-h-11 items-center justify-between gap-2 rounded-xl bg-page px-3 text-sm font-semibold text-body">
+          {t("updatePayout")}
+          <SoonPill />
+        </p>
+      </Card>
+    );
   return (
     <Card id="payout" title={t("payoutTitle")} icon={Landmark} className="h-full">
       <div className="rounded-xl bg-tint-blue-soft p-4 ring-1 ring-line">

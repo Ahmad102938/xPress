@@ -64,7 +64,9 @@ test("a new account sees greeting, Booking for, Up next 'Book a visit', Near you
   await expect(main.getByRole("link", { name: "My appointments" })).toBeVisible();
   await expect(main.getByRole("button", { name: /^Booking for You \(Fresh\)/ })).toBeVisible();
   await expect(main.getByRole("heading", { name: "Quick actions" })).toHaveCount(0);
-  await expect(main.getByRole("heading", { name: "Near you", exact: true })).toBeVisible();
+  await expect(
+    main.getByRole("heading", { name: "Doctors and clinics near you", exact: true }),
+  ).toBeVisible();
   await expect(main.getByRole("heading", { name: "Complete your profile" })).toBeVisible();
   // Hidden when empty; visitor-only blocks are gone.
   await expect(main.getByRole("heading", { name: "Needs your attention" })).toHaveCount(0);
@@ -121,7 +123,9 @@ test("layout shift stays below 0.1 while the home loads", async ({ page }) => {
   });
   await page.goto("/");
   await expect(
-    page.getByRole("main").getByRole("heading", { name: "Near you", exact: true }),
+    page
+      .getByRole("main")
+      .getByRole("heading", { name: "Doctors and clinics near you", exact: true }),
   ).toBeVisible();
   await page.waitForTimeout(1000);
   const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);

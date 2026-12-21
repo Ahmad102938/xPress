@@ -7,7 +7,9 @@ import { portalMetadata } from "@/features/portal-shell/metadata";
 import { PortalPage } from "@/features/portal-shell/portal-page";
 import { PageHeader } from "@/features/portal-shell/ui/page-header";
 import { RequestsView } from "@/features/shop/requests-view";
+import { exampleRequests } from "@/features/shop/examples";
 import { getPartnerData } from "@/portal/data";
+import { isRealShop } from "@/portal/data/composite";
 
 export const generateMetadata = portalMetadata("shopRequests");
 
@@ -18,6 +20,31 @@ export default function Page({
   return (
     <PortalPage params={params} expectedType="shop">
       {async (ws) => {
+        // S-UI1 §6.5: requests are not built for real shops yet; they see labelled example rows.
+        if (isRealShop(ws)) {
+          const [{ id }, t] = await Promise.all([
+            searchParams,
+            getTranslations("portal.shop.requests"),
+          ]);
+          const rows = exampleRequests(new Date(nowMs()));
+          return (
+            <>
+              <PageHeader
+                eyebrow={t("eyebrow")}
+                eyebrowIcon={ClipboardList}
+                title={t("title")}
+                description={t("intro")}
+              />
+              <RequestsView
+                rows={rows}
+                initialId={typeof id === "string" ? id : null}
+                today={todayIso()}
+                now={nowMs()}
+                example
+              />
+            </>
+          );
+        }
         const data = await getPartnerData();
         const list = await data.getRequests(ws);
         if (!list.available)

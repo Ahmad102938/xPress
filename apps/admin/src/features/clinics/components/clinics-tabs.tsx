@@ -3,7 +3,11 @@ import { getTranslations } from "next-intl/server";
 import { cn } from "@acurexpress/ui";
 
 /** C2b-2: Applications | Clinics on the clinic queue and the Clinics pages (same pattern as ShopsTabs). */
-export async function ClinicsTabs({ current }: { current: "applications" | "clinics" | "links" }) {
+export async function ClinicsTabs({
+  current,
+}: {
+  current: "applications" | "clinics" | "links" | "appointments";
+}) {
   const t = await getTranslations("clinics.tabs");
   const tabs = [
     ["applications", "/queues/clinic"],

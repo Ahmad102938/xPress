@@ -23,7 +23,7 @@ export function StickySaveBar({
   const t = useTranslations("portal.ui");
   if (!dirty) return null;
   return (
-    <div className="fixed inset-x-0 bottom-16 z-30 border-t border-line bg-panel/95 px-4 py-3 shadow-[0_-4px_16px_rgb(15_27_51/0.08)] backdrop-blur md:bottom-0 md:left-[72px] md:px-6 xl:left-[248px] xl:px-8">
+    <div className="sb-open:md:left-[248px] fixed inset-x-0 bottom-16 z-30 border-t border-line bg-panel/95 px-4 py-3 shadow-[0_-4px_16px_rgb(15_27_51/0.08)] backdrop-blur md:bottom-0 md:left-[72px] md:px-6 xl:px-8">
       <div className="mx-auto flex max-w-[1280px] items-center gap-3">
         <p className="hidden min-w-0 flex-1 items-center gap-2 text-sm font-semibold text-ink sm:flex">
           <span aria-hidden="true" className="size-2.5 rounded-full bg-warning" />

@@ -16,7 +16,7 @@ export interface Workspace {
   /** restricted only for the sample-suspended preview (owner decision O3). */
   state: "active" | "restricted";
   /** C2a: clinic workspaces also have clinic admins; every other workspace is owner-only. */
-  role: "owner" | "clinic_admin";
+  role: "owner" | "clinic_admin" | "clinic_staff";
   sample: boolean;
 }
 

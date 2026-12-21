@@ -12,6 +12,7 @@ import { ConfirmDialog } from "@/features/portal-shell/ui/confirm-dialog";
 import { DataTable, type Column } from "@/features/portal-shell/ui/data-table";
 import { EmptyState } from "@/features/portal-shell/ui/empty-state";
 import { inputClass } from "@/features/portal-shell/ui/fields";
+import { ExamplePill, ExampleSection } from "@/features/portal-shell/ui/example-section";
 import { DetailRow, SidePanel } from "@/features/portal-shell/ui/side-panel";
 import { Status } from "@/features/portal-shell/ui/status";
 import { TabPanel, Tabs } from "@/features/portal-shell/ui/tabs";
@@ -27,11 +28,14 @@ export function RequestsView({
   initialId,
   today,
   now,
+  example = false,
 }: {
   rows: RequestDetail[];
   initialId: string | null;
   today: string;
   now: number;
+  /** S-UI1 §6.5: example rows for a real shop; labelled, no customer details. */
+  example?: boolean;
 }) {
   const t = useTranslations("portal.shop.requests");
   const tUi = useTranslations("portal.ui");
@@ -109,130 +113,133 @@ export function RequestsView({
   ];
 
   return (
-    <div className="mt-5 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
-      <div className="panel grid gap-3 bg-panel p-4 sm:p-5">
-        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto]">
-          <label className="relative block">
-            <span className="sr-only">{t("search")}</span>
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-body"
-            />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("search")}
-              className={cn(inputClass, "pl-11")}
-            />
-          </label>
-          <label className="block">
-            <span className="sr-only">{t("type")}</span>
-            <select
-              value={type}
-              onChange={(e) => setType(e.target.value as RequestType | "all")}
-              className={cn(inputClass, "md:w-56")}
-            >
-              <option value="all">{t("allTypes")}</option>
-              {TYPES.map((ty) => (
-                <option key={ty} value={ty}>
-                  {t(`types.${ty}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="sr-only">{t("date")}</span>
-            <select
-              value={dateFilter}
-              onChange={(e) => setDateFilter(e.target.value as DateFilter)}
-              className={cn(inputClass, "md:w-44")}
-            >
-              {(["all", "today", "7", "30"] as const).map((d) => (
-                <option key={d} value={d}>
-                  {t(`dates.${d}`)}
-                </option>
-              ))}
-            </select>
-          </label>
+    <MaybeExample example={example}>
+      <div className="mt-5 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
+        <div className="panel grid gap-3 bg-panel p-4 sm:p-5">
+          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto]">
+            <label className="relative block">
+              <span className="sr-only">{t("search")}</span>
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-body"
+              />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t("search")}
+                className={cn(inputClass, "pl-11")}
+              />
+            </label>
+            <label className="block">
+              <span className="sr-only">{t("type")}</span>
+              <select
+                value={type}
+                onChange={(e) => setType(e.target.value as RequestType | "all")}
+                className={cn(inputClass, "md:w-56")}
+              >
+                <option value="all">{t("allTypes")}</option>
+                {TYPES.map((ty) => (
+                  <option key={ty} value={ty}>
+                    {t(`types.${ty}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="sr-only">{t("date")}</span>
+              <select
+                value={dateFilter}
+                onChange={(e) => setDateFilter(e.target.value as DateFilter)}
+                className={cn(inputClass, "md:w-44")}
+              >
+                {(["all", "today", "7", "30"] as const).map((d) => (
+                  <option key={d} value={d}>
+                    {t(`dates.${d}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <Tabs
+            idBase="req"
+            label={t("tabs")}
+            value={tab}
+            onChange={setTab}
+            tabs={[
+              { value: "all" as const, label: tUi("all"), count: base.length },
+              ...STATUSES.map((s) => ({
+                value: s,
+                label: tStatus(s),
+                count: base.filter((r) => r.status === s).length,
+              })),
+            ]}
+          />
         </div>
-        <Tabs
-          idBase="req"
-          label={t("tabs")}
-          value={tab}
-          onChange={setTab}
-          tabs={[
-            { value: "all" as const, label: tUi("all"), count: base.length },
-            ...STATUSES.map((s) => ({
-              value: s,
-              label: tStatus(s),
-              count: base.filter((r) => r.status === s).length,
-            })),
-          ]}
-        />
+
+        <TabPanel idBase="req" value={tab}>
+          {rows.length === 0 ? (
+            <div className="panel bg-panel">
+              <EmptyState illustration="mailbox" title={t("emptyTitle")} body={t("emptyBody")} />
+            </div>
+          ) : visible.length === 0 ? (
+            <div className="panel bg-panel">
+              <EmptyState
+                compact
+                illustration="mailbox"
+                title={tUi("noResults")}
+                action={
+                  filtered ? (
+                    <button
+                      type="button"
+                      className={buttonClass.secondary}
+                      onClick={() => {
+                        setQuery("");
+                        setType("all");
+                        setDateFilter("all");
+                      }}
+                    >
+                      {tUi("clearFilters")}
+                    </button>
+                  ) : undefined
+                }
+              />
+            </div>
+          ) : (
+            <div className="panel overflow-hidden bg-panel p-0 md:p-0">
+              <DataTable
+                caption={t("title")}
+                columns={columns}
+                rows={visible}
+                rowKey={(r) => r.id}
+                selectedKey={openId}
+                className="p-3 md:p-0"
+              />
+              <p aria-live="polite" className="border-t border-line px-4 py-3 text-sm text-body">
+                {tUi("showing", { shown: visible.length, total: rows.length })}
+              </p>
+            </div>
+          )}
+        </TabPanel>
+
+        <SidePanel
+          open={!!open}
+          onOpenChange={(o) => !o && setOpenId(null)}
+          title={
+            open && (
+              <>
+                <span className="tabular-nums">{open.id}</span>
+                <Status kind="request" value={open.status} />
+                {example && <ExamplePill />}
+              </>
+            )
+          }
+          footer={open && <PanelActions r={open} />}
+        >
+          {open && <PanelBody r={open} today={today} now={now} example={example} />}
+        </SidePanel>
       </div>
-
-      <TabPanel idBase="req" value={tab}>
-        {rows.length === 0 ? (
-          <div className="panel bg-panel">
-            <EmptyState illustration="mailbox" title={t("emptyTitle")} body={t("emptyBody")} />
-          </div>
-        ) : visible.length === 0 ? (
-          <div className="panel bg-panel">
-            <EmptyState
-              compact
-              illustration="mailbox"
-              title={tUi("noResults")}
-              action={
-                filtered ? (
-                  <button
-                    type="button"
-                    className={buttonClass.secondary}
-                    onClick={() => {
-                      setQuery("");
-                      setType("all");
-                      setDateFilter("all");
-                    }}
-                  >
-                    {tUi("clearFilters")}
-                  </button>
-                ) : undefined
-              }
-            />
-          </div>
-        ) : (
-          <div className="panel overflow-hidden bg-panel p-0 md:p-0">
-            <DataTable
-              caption={t("title")}
-              columns={columns}
-              rows={visible}
-              rowKey={(r) => r.id}
-              selectedKey={openId}
-              className="p-3 md:p-0"
-            />
-            <p aria-live="polite" className="border-t border-line px-4 py-3 text-sm text-body">
-              {tUi("showing", { shown: visible.length, total: rows.length })}
-            </p>
-          </div>
-        )}
-      </TabPanel>
-
-      <SidePanel
-        open={!!open}
-        onOpenChange={(o) => !o && setOpenId(null)}
-        title={
-          open && (
-            <>
-              <span className="tabular-nums">{open.id}</span>
-              <Status kind="request" value={open.status} />
-            </>
-          )
-        }
-        footer={open && <PanelActions r={open} />}
-      >
-        {open && <PanelBody r={open} today={today} now={now} />}
-      </SidePanel>
-    </div>
+    </MaybeExample>
   );
 }
 
@@ -253,7 +260,21 @@ function Preferred({ r, today }: { r: RequestDetail; today: string }) {
   );
 }
 
-function PanelBody({ r, today, now }: { r: RequestDetail; today: string; now: number }) {
+function MaybeExample({ example, children }: { example: boolean; children: React.ReactNode }) {
+  return example ? <ExampleSection note>{children}</ExampleSection> : <>{children}</>;
+}
+
+function PanelBody({
+  r,
+  today,
+  now,
+  example,
+}: {
+  r: RequestDetail;
+  today: string;
+  now: number;
+  example: boolean;
+}) {
   const t = useTranslations("portal.shop.requests");
   const format = useFormatter();
   const notConnected = useNotConnected();
@@ -269,29 +290,33 @@ function PanelBody({ r, today, now }: { r: RequestDetail; today: string; now: nu
         {f.ago(format, r.receivedAt, now)} ({f.dateTime(format, r.receivedAt)})
       </DetailRow>
       <DetailRow label={t("panel.customer")}>
-        <div className="mt-1 rounded-xl bg-tint-blue-soft p-3 ring-1 ring-line">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="font-bold text-ink">{r.customer.firstNameInitial}</p>
-              <p className="text-body tabular-nums">{r.customer.maskedPhone}</p>
+        {example ? (
+          <p className="mt-1 rounded-xl bg-page p-3 text-body">{t("panel.customerLater")}</p>
+        ) : (
+          <div className="mt-1 rounded-xl bg-tint-blue-soft p-3 ring-1 ring-line">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="font-bold text-ink">{r.customer.firstNameInitial}</p>
+                <p className="text-body tabular-nums">{r.customer.maskedPhone}</p>
+              </div>
+              <button
+                type="button"
+                disabled={!canCall}
+                onClick={notConnected}
+                className={cn(buttonClass.outline, "px-3")}
+              >
+                <Phone aria-hidden="true" className="size-4" />
+                {t("panel.call")}
+              </button>
             </div>
-            <button
-              type="button"
-              disabled={!canCall}
-              onClick={notConnected}
-              className={cn(buttonClass.outline, "px-3")}
-            >
-              <Phone aria-hidden="true" className="size-4" />
-              {t("panel.call")}
-            </button>
+            {!canCall && (
+              <p className="mt-2 flex items-center gap-1.5 text-sm text-body">
+                <Lock aria-hidden="true" className="size-4" />
+                {t("panel.callAfterAccept")}
+              </p>
+            )}
           </div>
-          {!canCall && (
-            <p className="mt-2 flex items-center gap-1.5 text-sm text-body">
-              <Lock aria-hidden="true" className="size-4" />
-              {t("panel.callAfterAccept")}
-            </p>
-          )}
-        </div>
+        )}
       </DetailRow>
       <DetailRow label={t("panel.preferred")}>
         <span className="inline-flex items-center gap-1.5">

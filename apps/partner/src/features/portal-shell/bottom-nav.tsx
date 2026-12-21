@@ -37,7 +37,7 @@ export function BottomNav({
   const active = useActiveKey(ws);
   const signOut = useSignOut();
   const [open, setOpen] = useState(false);
-  if (ws.restricted) return null;
+  if (ws.restricted || ws.frontDesk) return null;
   const more = moreItems(ws.type);
   const moreActive = more.some((i) => i.key === active);
   return (

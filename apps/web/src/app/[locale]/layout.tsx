@@ -51,6 +51,9 @@ const CLIENT_NAMESPACES = [
   // L1 public directory (docs/specs/listing-l1-public-directory.md §6): results, map, Registered label
   "directory",
   "badges",
+  // C7a booking (docs/specs/clinic-c7a-at-clinic-booking.md): the booking form and the appointment list
+  "booking",
+  "appointments",
 ] as const;
 
 export function generateStaticParams() {

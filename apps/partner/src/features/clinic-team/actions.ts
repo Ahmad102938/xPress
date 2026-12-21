@@ -9,6 +9,8 @@ import {
   clinicMemberInput,
   clinicProfileInput,
   clinicWorkspaceInput,
+  clinicPauseInput,
+  ownerTransferResponseInput,
   shopHoursInput,
   shopRemoveSpecialDayInput,
   shopSpecialDayInput,
@@ -58,9 +60,10 @@ function invalid(event: PartnerEvent): ShopActionResult<never> {
 export async function inviteClinicMember(input: unknown): Promise<ShopActionResult> {
   const parsed = clinicInviteInput.safeParse(input);
   if (!parsed.success) return invalid("partner.team");
-  return call("partner.team", "clinic_invite_member", {
+  return call("partner.team", "clinic_invite_staff", {
     p_workspace: parsed.data.workspaceId,
     p_email: parsed.data.email,
+    p_role: parsed.data.role,
   });
 }
 
@@ -202,6 +205,29 @@ export async function withdrawClinicChange(input: unknown): Promise<ShopActionRe
 }
 
 /** C2b-3b: submit the complete clinic profile for HCQ review. */
+/** C10b: accept or decline an ownership transfer (rules and re-checks in respond_clinic_owner_transfer). */
+export async function respondOwnerTransfer(input: unknown): Promise<ShopActionResult> {
+  const parsed = ownerTransferResponseInput.safeParse(input);
+  if (!parsed.success) return invalid("partner.clinic_profile");
+  return call("partner.clinic_profile", "respond_clinic_owner_transfer", {
+    p_workspace: parsed.data.workspaceId,
+    p_id: parsed.data.transferId,
+    p_accept: parsed.data.accept,
+    p_agreement_version: parsed.data.agreementVersion,
+    p_listing_version: parsed.data.listingVersion,
+  });
+}
+
+/** C10a: pause or resume the clinic (owner, clinic admin; rules in clinic_set_paused). */
+export async function setClinicPaused(input: unknown): Promise<ShopActionResult> {
+  const parsed = clinicPauseInput.safeParse(input);
+  if (!parsed.success) return invalid("partner.clinic_profile");
+  return call("partner.clinic_profile", "clinic_set_paused", {
+    p_workspace: parsed.data.workspaceId,
+    p_paused: parsed.data.paused,
+  });
+}
+
 export async function submitClinicProfile(input: unknown): Promise<ShopActionResult> {
   const parsed = clinicWorkspaceInput.safeParse(input);
   if (!parsed.success) return invalid("partner.clinic_profile");

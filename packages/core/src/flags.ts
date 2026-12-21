@@ -18,6 +18,9 @@ export const flagDefinitions = {
   aiConsultant: { env: "FLAG_AI_CONSULTANT", default: false },
   nativeAppFeatures: { env: "FLAG_NATIVE_APP_FEATURES", default: false },
   shopNetwork: { env: "FLAG_SHOP_NETWORK", default: true },
+  // C7a (docs/specs/clinic-c7a-at-clinic-booking.md): Book buttons and /book pages. Off until HCQ opens booking
+  // (the database setting clinic_booking_open must also be on).
+  clinicBooking: { env: "FLAG_CLINIC_BOOKING", default: false },
 } as const satisfies Record<string, { env: string; default: boolean }>;
 
 export type FlagName = keyof typeof flagDefinitions;

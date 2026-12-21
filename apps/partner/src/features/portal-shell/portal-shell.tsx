@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { cache } from "react";
 import { getTranslations } from "next-intl/server";
 import { firstName } from "@acurexpress/core";
@@ -12,8 +13,11 @@ import type { Workspace } from "@/portal/types";
 import { BottomNav } from "./bottom-nav";
 import { NotConnectedProvider } from "./not-connected";
 import { Sidebar } from "./sidebar";
+import { parseSidebarPref, SIDEBAR_COOKIE } from "./sidebar-pref";
+import { SidebarRoot } from "./sidebar-state";
 import { TopBar } from "./top-bar";
 import { initialsOf, type ShellWorkspace } from "./types";
+import { loadWorkspaceLogoUrl } from "@/features/shop/logo";
 import { SampleDataStrip } from "./ui/sample-strip";
 
 /**
@@ -22,6 +26,14 @@ import { SampleDataStrip } from "./ui/sample-strip";
  */
 export async function toShellWorkspace(ws: Workspace): Promise<ShellWorkspace> {
   const t = await getTranslations("portal.identity");
+  // S-UI1c D-4: who may read the logo (shop owner; clinic owner or clinic admin); samples keep initials.
+  const readsLogo =
+    !ws.sample &&
+    ((ws.type === "shop" && ws.role === "owner") ||
+      (ws.type === "clinic" && (ws.role === "owner" || ws.role === "clinic_admin")));
+  const logoUrl = readsLogo
+    ? await loadWorkspaceLogoUrl(ws.type === "shop" ? "shop" : "clinic", ws.id)
+    : null;
   return {
     id: ws.id,
     type: ws.type,
@@ -30,6 +42,8 @@ export async function toShellWorkspace(ws: Workspace): Promise<ShellWorkspace> {
     reference: ws.reference,
     restricted: ws.state === "restricted",
     sample: ws.sample,
+    frontDesk: ws.role === "clinic_staff",
+    logoUrl,
   };
 }
 
@@ -50,12 +64,14 @@ export const currentUser = cache(
 );
 
 export async function PortalShell({ ws, children }: { ws: Workspace; children: React.ReactNode }) {
-  const [data, lists, user, tFooter] = await Promise.all([
+  const [data, lists, user, tFooter, jar] = await Promise.all([
     getPartnerData(),
     listWorkspaces(),
     currentUser(),
     getTranslations("footer"),
+    cookies(),
   ]);
+  const sidebarPref = parseSidebarPref(jar.get(SIDEBAR_COOKIE)?.value);
   const summary = await data.getShellSummary(ws);
   const current = await toShellWorkspace(ws);
   const real = await Promise.all(lists.real.map(toShellWorkspace));
@@ -72,43 +88,45 @@ export async function PortalShell({ ws, children }: { ws: Workspace; children: R
   const sampleMode = isSampleEnv() && ws.sample;
   return (
     <NotConnectedProvider>
-      <Sidebar
-        ws={current}
-        real={real}
-        samples={samples}
-        counts={summary.counts}
-        support={support}
-      />
-      <div className="flex min-h-dvh flex-col md:pl-[72px] xl:pl-[248px]">
-        <TopBar ws={current} unread={summary.unreadNotifications} user={user} />
-        {sampleMode && <SampleDataStrip />}
-        <main
-          id="main"
-          tabIndex={-1}
-          className="flex-1 px-4 pt-4 pb-24 text-sm outline-none md:px-6 md:pt-6 md:pb-8 xl:px-8"
-        >
-          <div className="mx-auto w-full max-w-[1280px] min-w-0">{children}</div>
-        </main>
-        <footer className="mb-16 border-t border-line px-4 py-4 text-[13px] text-body md:mb-0 md:px-6 xl:px-8">
-          <div className="mx-auto flex max-w-[1280px] flex-col items-center gap-2 md:flex-row md:justify-between">
-            <p>{tFooter("copyright", { company: company.legalName })}</p>
-            <nav aria-label={tFooter("legal")}>
-              <ul className="flex flex-wrap justify-center gap-x-5">
-                {(["terms", "privacy", "partnerAgreement"] as const).map((slug) => (
-                  <li key={slug}>
-                    <Link
-                      href={`/legal/${slug}`}
-                      className="inline-flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline"
-                    >
-                      {tFooter(slug)}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          </div>
-        </footer>
-      </div>
+      <SidebarRoot initial={sidebarPref}>
+        <Sidebar
+          ws={current}
+          real={real}
+          samples={samples}
+          counts={summary.counts}
+          support={support}
+        />
+        <div className="sb-open:md:pl-[248px] flex min-h-dvh flex-col md:pl-[72px]">
+          <TopBar ws={current} unread={summary.unreadNotifications} user={user} />
+          {sampleMode && <SampleDataStrip />}
+          <main
+            id="main"
+            tabIndex={-1}
+            className="flex-1 px-4 pt-4 pb-24 text-sm outline-none md:px-6 md:pt-6 md:pb-8 xl:px-8"
+          >
+            <div className="mx-auto w-full max-w-[1280px] min-w-0">{children}</div>
+          </main>
+          <footer className="mb-16 border-t border-line px-4 py-4 text-[13px] text-body md:mb-0 md:px-6 xl:px-8">
+            <div className="mx-auto flex max-w-[1280px] flex-col items-center gap-2 md:flex-row md:justify-between">
+              <p>{tFooter("copyright", { company: company.legalName })}</p>
+              <nav aria-label={tFooter("legal")}>
+                <ul className="flex flex-wrap justify-center gap-x-5">
+                  {(["terms", "privacy", "partnerAgreement"] as const).map((slug) => (
+                    <li key={slug}>
+                      <Link
+                        href={`/legal/${slug}`}
+                        className="inline-flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline"
+                      >
+                        {tFooter(slug)}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </div>
+          </footer>
+        </div>
+      </SidebarRoot>
       <BottomNav ws={current} counts={summary.counts} company={company.legalName} />
     </NotConnectedProvider>
   );

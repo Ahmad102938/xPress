@@ -624,6 +624,7 @@ pinned-function exception), Q-C3.4, Q-C8.4 (technical part), A-1, A-2, and the t
 33. (C2b-2) Should a clinic with an expired licence be hidden from patients, as a medical shop is? [Yes, hide until renewed]
 34. (C3b-1) Must removing a doctor's Verified badge be approved by two HCQ staff? [No at launch: one reviewer with a written reason, audited]
 35. (C3b-2) How do doctors get the A-CureXpress agreement to sign? [HCQ emails it; a download in the app later]
+36. (C8a) For visits paid at the clinic: is the platform fee owed to HCQ by the clinic, and should visits the clinic never marks completed or no-show count towards it? [The clinic owes the fee; unmarked visits are shown but not counted]
 
 ---
 

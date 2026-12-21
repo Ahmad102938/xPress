@@ -7,12 +7,25 @@ import { LocationRequestCard, type LocationState } from "./components/location-r
  * workspace id: the application for clinics, the shop record for shops). Renders nothing when not
  * available (sample workspaces, not yet listed, doctors).
  */
-export async function LocationPanel({ workspaceId }: { workspaceId: string }) {
+export async function LocationPanel({
+  workspaceId,
+  embedded = false,
+}: {
+  workspaceId: string;
+  /** S-UI1: inside the profile's Address section (no card frame, h3 heading, read-only map). */
+  embedded?: boolean;
+}) {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("my_location_requests", {
     p_application: workspaceId,
   });
   if (error || !data || typeof data !== "object") return null;
   const nonce = (await headers()).get("x-nonce") ?? undefined;
-  return <LocationRequestCard state={data as unknown as LocationState} nonce={nonce} />;
+  return (
+    <LocationRequestCard
+      state={data as unknown as LocationState}
+      nonce={nonce}
+      embedded={embedded}
+    />
+  );
 }

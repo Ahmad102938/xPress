@@ -75,6 +75,8 @@ export default defineConfig({
         ...shared,
         NEXT_PUBLIC_SITE_URL: baseURL,
         NEXT_DIST_DIR: ".next-auth",
+        // C7a: booking pages are tested here (the database setting clinic_booking_open is set per test).
+        FLAG_CLINIC_BOOKING: "true",
         GOOGLE_MAPS_SERVER_KEY: "",
         NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY: "",
       },

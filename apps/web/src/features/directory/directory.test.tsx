@@ -109,6 +109,33 @@ describe("listing cards invent nothing", () => {
   });
 });
 
+describe("shop logos on the patient site (S-UI1c)", async () => {
+  const { directoryRowSchema } = await import("@acurexpress/db/directory");
+  const shop = {
+    reference: "SHP-ABC234",
+    type: "shop" as const,
+    name: "Test Medicals",
+    open_now: true,
+    has_hours: true,
+  };
+  it("a shop row with a logo key parses; a bad key does not", () => {
+    expect(directoryRowSchema.safeParse({ ...shop, logo: "0a1b2c3d" }).success).toBe(true);
+    expect(directoryRowSchema.safeParse({ ...shop, logo: "../etc" }).success).toBe(false);
+    expect(directoryRowSchema.safeParse(shop).success).toBe(true);
+  });
+  it("the shop card shows its approved logo from our own route", () => {
+    const { container } = renderWithIntl(<ListingCard row={{ ...shop, logo: "0a1b2c3d" }} />);
+    expect(container.querySelector("img")).toHaveAttribute(
+      "src",
+      "/api/directory/logo/SHP-ABC234?v=0a1b2c3d",
+    );
+  });
+  it("no logo key: no image", () => {
+    const { container } = renderWithIntl(<ListingCard row={shop} />);
+    expect(container.querySelector("img")).toBeNull();
+  });
+});
+
 describe("clinic hours and profile in the directory payload (C2b-1)", async () => {
   const { directoryEntrySchema, directoryRowSchema } = await import("@acurexpress/db/directory");
   const base = { reference: "CLN-ABC234", type: "clinic", name: "Test Clinic" };

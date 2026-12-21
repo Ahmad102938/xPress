@@ -19,6 +19,7 @@ import type { Workspace } from "@/portal/types";
 import * as f from "@/features/portal-shell/format";
 import { Card } from "@/features/portal-shell/ui/card";
 import { BarChart } from "@/features/portal-shell/ui/charts";
+import { EmptyState } from "@/features/portal-shell/ui/empty-state";
 import { KpiCard } from "@/features/portal-shell/ui/kpi-card";
 import { IllustrativeCaption } from "@/features/portal-shell/ui/sample-strip";
 import { Status } from "@/features/portal-shell/ui/status";
@@ -34,6 +35,32 @@ export async function KpiRow({
   icons: Record<string, React.ComponentType<{ className?: string }>>;
   illustrative: boolean;
 }) {
+  const t = await getTranslations("portal.dash");
+  return (
+    <section aria-labelledby="kpi-title">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="kpi-title" className="text-xs font-semibold tracking-wider text-body uppercase">
+          {t("kpiLabel")}
+        </h2>
+        {illustrative && <IllustrativeCaption />}
+      </div>
+      <KpiTiles kpis={kpis} icons={icons} className="mt-2.5" />
+    </section>
+  );
+}
+
+/** The KPI tiles alone: two per row on phones and tablets, `columns` per row from 1024px. */
+export async function KpiTiles({
+  kpis,
+  icons,
+  className,
+  columns = 4,
+}: {
+  kpis: Kpi[];
+  icons: Record<string, React.ComponentType<{ className?: string }>>;
+  className?: string;
+  columns?: 1 | 3 | 4;
+}) {
   const [tp, format] = await Promise.all([getTranslations("portal"), getFormatter()]);
   const t = f.loose(tp);
   const value = (k: Kpi) =>
@@ -46,42 +73,42 @@ export async function KpiRow({
           : k.format === "date"
             ? f.date(format, k.date ?? null)
             : format.number(k.value ?? 0);
+  const cols = { 1: "lg:grid-cols-1", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" }[columns];
   return (
-    <section aria-labelledby="kpi-title">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="kpi-title" className="text-xs font-semibold tracking-wider text-body uppercase">
-          {t("dash.kpiLabel")}
-        </h2>
-        {illustrative && <IllustrativeCaption />}
-      </div>
-      <ul className="mt-2.5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        {kpis.map((k) => (
-          <li key={k.key} className="min-w-0">
-            <KpiCard
-              label={t(`kpi.${k.key}`)}
-              value={value(k)}
-              icon={icons[k.key] as never}
-              caption={
-                k.caption
-                  ? t(`kpi.captions.${k.caption.key}`, { count: k.caption.count ?? 0 })
-                  : undefined
-              }
-              delta={
-                k.delta
-                  ? {
-                      tone: k.delta.tone,
-                      label: t(`kpi.deltas.${k.delta.key}`, {
-                        value: `${k.delta.value > 0 ? "+" : ""}${k.delta.value}${k.delta.format === "percent" ? "%" : ""}`,
-                      }),
-                    }
-                  : undefined
-              }
-              progress={k.progress}
-            />
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ul
+      className={`grid ${columns === 1 ? "grid-cols-1" : "grid-cols-2"} gap-3 sm:gap-4 ${cols} ${className ?? ""}`}
+    >
+      {kpis.map((k) => (
+        <li
+          key={k.key}
+          className={
+            columns === 1 ? "min-w-0" : "min-w-0 last:odd:col-span-2 lg:last:odd:col-span-1"
+          }
+        >
+          <KpiCard
+            label={t(`kpi.${k.key}`)}
+            value={value(k)}
+            icon={icons[k.key] as never}
+            caption={
+              k.caption
+                ? t(`kpi.captions.${k.caption.key}`, { count: k.caption.count ?? 0 })
+                : undefined
+            }
+            delta={
+              k.delta
+                ? {
+                    tone: k.delta.tone,
+                    label: t(`kpi.deltas.${k.delta.key}`, {
+                      value: `${k.delta.value > 0 ? "+" : ""}${k.delta.value}${k.delta.format === "percent" ? "%" : ""}`,
+                    }),
+                  }
+                : undefined
+            }
+            progress={k.progress}
+          />
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -90,7 +117,7 @@ export async function MessagesCard({ messages, ws }: { messages: HcqMessage[]; w
   return (
     <Card title={t("messagesTitle")} icon={Megaphone} className="h-full">
       {messages.length === 0 ? (
-        <p className="text-body">{t("noMessages")}</p>
+        <EmptyState illustration="mailbox" title={t("noMessages")} compact />
       ) : (
         <ul className="grid gap-3">
           {messages.map((m) => (

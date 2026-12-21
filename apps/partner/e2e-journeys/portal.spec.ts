@@ -212,8 +212,9 @@ test("C1: a real clinic sees its own directory status and map card, never sample
   await page.goto(`/w/${id}/clinic/doctors`);
   await expect(page.getByText(/No doctors linked yet/)).toBeVisible();
   await expect(page.getByText(/Sample data/)).toHaveCount(0);
+  // C7a: the Appointments page is real too (no bookings yet).
   await page.goto(`/w/${id}/clinic/appointments`);
-  await expect(page.getByText("This section will be available soon.")).toBeVisible();
+  await expect(page.getByText("No appointments in the next 7 days.")).toBeVisible();
   await expect(page.getByText(/Sample data/)).toHaveCount(0);
   await page.goto(`/w/${id}/help`);
   await expect(page.getByText(/TODO_HCQ/)).toHaveCount(0);
@@ -735,4 +736,201 @@ test("C5b: doctor fees and slot preview; the clinic switches visits off", async 
   expect(await axe(clinic)).toEqual([]);
   await clinicCtx.close();
   await doctorCtx.close();
+});
+
+/** C7a (docs/specs/clinic-c7a-at-clinic-booking.md §6): the clinic marks a booked patient arrived, then completed. */
+test("C7a: a clinic marks a patient arrived and the visit completed", async ({ page }) => {
+  const clinicEmail = await signUp(page, "c7a-clinic");
+  const clinicApp = approve(clinicEmail, "clinic");
+  clinicRecord(clinicApp);
+  const clinicUid = userIdByEmail(clinicEmail);
+  const doctorEmail = uniqueEmail("c7a-doctor");
+  const patientEmail = uniqueEmail("c7a-patient");
+  localSql(`insert into auth.users (id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
+    select gen_random_uuid(), 'authenticated', 'authenticated', e, now(), '{}', now(), now()
+    from unnest(array['${doctorEmail}', '${patientEmail}']) e;`);
+  const doctorApp = approve(doctorEmail, "independent_doctor");
+  const doctorUid = userIdByEmail(doctorEmail);
+  const patientUid = userIdByEmail(patientEmail);
+  localSql(`update public.partner_applications set type_details = '{"full_name":"Dr E2E Visits","speciality":"General physician","consult_mode":"both","medical_registration_number":"MP 2211"}' where id = '${doctorApp}';
+    select public.partner_listing_ensure('${doctorApp}');
+    select public.partner_create_doctor_record('${doctorApp}');
+    insert into public.clinic_doctor_links (clinic_id, doctor_id, state, requested_side, requested_by, responded_by, responded_at)
+    select c.id, d.id, 'pending_hcq', 'clinic', '${clinicUid}', '${doctorUid}', now()
+    from public.partners c, public.partners d where c.application_id = '${clinicApp}' and d.application_id = '${doctorApp}';
+    update public.clinic_doctor_links set state = 'active', decided_at = now()
+    where doctor_id = (select id from public.partners where application_id = '${doctorApp}');
+    insert into public.doctor_fees (doctor_id, link_id, amount_paise, set_by)
+    select l.doctor_id, l.id, 50000, '${doctorUid}' from public.clinic_doctor_links l
+    join public.partners d on d.id = l.doctor_id where d.application_id = '${doctorApp}';
+    with p as (insert into public.patient_profiles (full_name) values ('E2E Visit Patient') returning id)
+    insert into public.profile_access (account_id, patient_profile_id, relationship) select '${patientUid}', id, 'self' from p;
+    insert into public.appointments (reference, patient_profile_id, booked_by, patient_name, patient_phone, doctor_id, clinic_id, link_id,
+      starts_at, ends_at, fee_paise, fee_id)
+    select 'APT-E2EVISIT', pa.patient_profile_id, '${patientUid}', 'E2E Visit Patient', '+919000000088', l.doctor_id, l.clinic_id, l.id,
+      now() - interval '5 minutes', now() + interval '25 minutes', 50000, f.id
+    from public.clinic_doctor_links l join public.partners d on d.id = l.doctor_id
+    join public.doctor_fees f on f.link_id = l.id
+    join public.profile_access pa on pa.account_id = '${patientUid}'
+    where d.application_id = '${doctorApp}';`);
+
+  await page.goto(`/w/${clinicApp}/clinic/appointments`);
+  await expect(page.getByRole("heading", { level: 1, name: "Appointments" })).toBeVisible();
+  await expect(page.getByText("E2E Visit Patient", { exact: true })).toBeVisible();
+  await expect(page.getByText(/\+919000000088/)).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await page.getByRole("button", { name: /^Arrived/ }).click();
+  await expect(page.getByText("Arrived", { exact: true }).first()).toBeVisible();
+  await page.getByRole("button", { name: /^Completed/ }).click();
+  await expect(page.getByText("Completed", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Completed/ })).toHaveCount(0);
+});
+
+/** C7b-1 (docs/specs/clinic-c7b1-front-desk-and-reschedule.md §6): front-desk staff reach appointments only. */
+test("C7b-1: a clinic owner invites front-desk staff who see only appointments", async ({
+  browser,
+}) => {
+  const ownerCtx = await browser.newContext();
+  const staffCtx = await browser.newContext();
+  const owner = await ownerCtx.newPage();
+  const staff = await staffCtx.newPage();
+  const ownerEmail = await signUp(owner, "c7b1-owner");
+  const id = approve(ownerEmail, "clinic");
+  clinicRecord(id);
+  const staffEmail = await signUp(staff, "c7b1-staff");
+
+  await owner.goto(`/w/${id}/clinic/team`);
+  await owner.getByLabel("Email address").fill(staffEmail);
+  await owner.getByLabel(/^Clinic staff \(front desk\)/).check();
+  await owner.getByRole("button", { name: "Send invitation" }).click();
+  await expect(owner.getByText(staffEmail)).toBeVisible();
+  await expect(owner.getByText("Clinic staff (front desk)").first()).toBeVisible();
+
+  await staff.goto("/dashboard");
+  await staff.waitForURL("**/workspaces");
+  await staff.getByRole("button", { name: "Accept" }).click();
+  await staff.waitForURL(`**/w/${id}/clinic/appointments`);
+  await expect(staff.getByRole("heading", { level: 1, name: "Appointments" })).toBeVisible();
+  await expect(staff.getByText("No appointments in the next 7 days.")).toBeVisible();
+  // Every other clinic page sends front-desk staff back to Appointments.
+  for (const path of ["clinic/profile", "clinic/team", "clinic/doctors", "clinic/schedule"]) {
+    await staff.goto(`/w/${id}/${path}`);
+    await staff.waitForURL(`**/w/${id}/clinic/appointments`);
+  }
+  await expect(staff.getByRole("navigation").getByRole("link", { name: "Team" })).toHaveCount(0);
+  expect(await axe(staff)).toEqual([]);
+  await ownerCtx.close();
+  await staffCtx.close();
+});
+
+/** C8a (docs/specs/clinic-c8a-weekly-statements.md §6): a clinic sees its settled weekly statement. */
+test("C8a: a clinic sees its weekly statement settled by HCQ", async ({ page }) => {
+  const clinicEmail = await signUp(page, "c8a-clinic");
+  const clinicApp = approve(clinicEmail, "clinic");
+  clinicRecord(clinicApp);
+  const clinicUid = userIdByEmail(clinicEmail);
+  const doctorEmail = uniqueEmail("c8a-doctor");
+  const patientEmail = uniqueEmail("c8a-patient");
+  localSql(`insert into auth.users (id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
+    select gen_random_uuid(), 'authenticated', 'authenticated', e, now(), '{}', now(), now()
+    from unnest(array['${doctorEmail}', '${patientEmail}']) e;`);
+  const doctorApp = approve(doctorEmail, "independent_doctor");
+  const doctorUid = userIdByEmail(doctorEmail);
+  const patientUid = userIdByEmail(patientEmail);
+  asStaff("select 1");
+  const staffUid = localSql(`select id from auth.users where email = 'e2e-reviewer@example.test'`);
+  localSql(`update public.partner_applications set type_details = '{"full_name":"Dr E2E Weekly","speciality":"General physician","consult_mode":"both","medical_registration_number":"MP 4411"}' where id = '${doctorApp}';
+    select public.partner_listing_ensure('${doctorApp}');
+    select public.partner_create_doctor_record('${doctorApp}');
+    insert into public.clinic_doctor_links (clinic_id, doctor_id, state, requested_side, requested_by, responded_by, responded_at, decided_at)
+    select c.id, d.id, 'active', 'clinic', '${clinicUid}', '${doctorUid}', now(), now()
+    from public.partners c, public.partners d where c.application_id = '${clinicApp}' and d.application_id = '${doctorApp}';
+    insert into public.doctor_fees (doctor_id, link_id, amount_paise, set_by)
+    select l.doctor_id, l.id, 60000, '${doctorUid}' from public.clinic_doctor_links l
+    join public.partners d on d.id = l.doctor_id where d.application_id = '${doctorApp}';
+    with p as (insert into public.patient_profiles (full_name) values ('E2E Weekly Patient') returning id)
+    insert into public.profile_access (account_id, patient_profile_id, relationship) select '${patientUid}', id, 'self' from p;
+    insert into public.appointments (reference, patient_profile_id, booked_by, patient_name, doctor_id, clinic_id, link_id,
+      starts_at, ends_at, fee_paise, fee_id, status)
+    select 'APT-E2EWEEKL', pa.patient_profile_id, '${patientUid}', 'E2E Weekly Patient', l.doctor_id, l.clinic_id, l.id,
+      now() - interval '20 days', now() - interval '20 days' + interval '30 minutes', 60000, f.id, 'completed'
+    from public.clinic_doctor_links l join public.partners d on d.id = l.doctor_id
+    join public.doctor_fees f on f.link_id = l.id join public.profile_access pa on pa.account_id = '${patientUid}'
+    where d.application_id = '${doctorApp}';
+    with s as (
+      insert into public.settlement_statements (partner_id, week_start, visits, unmarked, no_shows, fees_paise, fee_bps,
+        platform_fee_paise, amount_due_paise, due_to, issued_by)
+      select clinic_id, (date_trunc('week', starts_at at time zone 'Asia/Kolkata'))::date, 1, 0, 0, 60000, 1000, 6000, 6000, 'hcq', '${staffUid}'
+      from public.appointments where reference = 'APT-E2EWEEKL' returning id)
+    insert into public.settlement_items (statement_id, appointment_id, fee_paise)
+    select s.id, a.id, 60000 from s, public.appointments a where a.reference = 'APT-E2EWEEKL';
+    update public.settlement_statements set status = 'settled', settled_by = '${staffUid}', settled_at = now(),
+      settled_on = public.ist_today(), bank_reference = 'UTR E2E 7788'
+    where partner_id = (select id from public.partners where application_id = '${clinicApp}');`);
+
+  await page.goto(`/w/${clinicApp}/earnings`);
+  await expect(page.getByRole("heading", { level: 1, name: "Earnings" })).toBeVisible();
+  await expect(page.getByText("Weekly statements")).toBeVisible();
+  await expect(page.getByText(/Due to HCQ: ₹60(\.00)?/)).toBeVisible();
+  await expect(page.getByText(/Settled on/)).toBeVisible();
+  await expect(page.getByText("E2E Weekly Patient")).toHaveCount(0);
+  expect(await axe(page)).toEqual([]);
+});
+
+/** C10a (docs/specs/clinic-c10a-pause-close-offboarding.md §6): a clinic pauses and resumes its bookings. */
+test("C10a: a clinic pauses and resumes bookings", async ({ page }) => {
+  const clinicEmail = await signUp(page, "c10a-clinic");
+  const clinicApp = approve(clinicEmail, "clinic");
+  clinicRecord(clinicApp);
+  await page.goto(`/w/${clinicApp}/clinic/profile`);
+  const card = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { level: 2, name: "Bookings", exact: true }) });
+  await expect(card.getByText("Open", { exact: true })).toBeVisible();
+  await card.getByRole("button", { name: "Pause bookings" }).click();
+  await expect(card.getByText("Paused", { exact: true })).toBeVisible();
+  await expect(card.getByText(/Bookings are paused/)).toBeVisible();
+  expect(
+    localSql(`select paused_side from public.partners where application_id = '${clinicApp}'`),
+  ).toBe("clinic");
+  expect(await axe(page)).toEqual([]);
+  await card.getByRole("button", { name: "Resume bookings" }).click();
+  await expect(card.getByText("Open", { exact: true })).toBeVisible();
+});
+
+/** C10b (docs/specs/clinic-c10b-ownership-transfer.md §8): a clinic admin accepts HCQ's ownership proposal. */
+test("C10b: a clinic admin accepts an ownership transfer and becomes owner", async ({ page }) => {
+  const adminEmail = await signUp(page, "c10b-admin");
+  const adminUid = userIdByEmail(adminEmail);
+  const ownerEmail = uniqueEmail("c10b-owner");
+  localSql(`insert into auth.users (id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
+    values (gen_random_uuid(), 'authenticated', 'authenticated', '${ownerEmail}', now(), '{}', now(), now());`);
+  const clinicApp = approve(ownerEmail, "clinic");
+  clinicRecord(clinicApp);
+  const ownerUid = userIdByEmail(ownerEmail);
+  asStaff("select 1");
+  const staffUid = localSql(`select id from auth.users where email = 'e2e-reviewer@example.test'`);
+  localSql(`insert into public.partner_members (partner_id, user_id, invited_email, role, status, invited_by, invited_at, responded_at)
+    select id, '${adminUid}', '${adminEmail}', 'clinic_admin', 'active', '${ownerUid}', now(), now()
+    from public.partners where application_id = '${clinicApp}';
+    insert into public.clinic_owner_transfers (partner_id, from_user_id, to_user_id, old_owner_stays, reason, proposed_by, expires_at)
+    select id, '${ownerUid}', '${adminUid}', true, 'The clinic was sold', '${staffUid}', now() + interval '7 days'
+    from public.partners where application_id = '${clinicApp}';`);
+
+  await page.goto(`/w/${clinicApp}/clinic/team`);
+  await expect(page.getByRole("heading", { level: 2, name: "Ownership transfer" })).toBeVisible();
+  const accept = page.getByRole("button", { name: "Accept and become owner" });
+  await expect(accept).toBeDisabled();
+  await page.getByLabel(/I have read and accept the partner agreement/).check();
+  await page.getByLabel(/List my business on A-CureXpress/).check();
+  expect(await axe(page)).toEqual([]);
+  await accept.click();
+  await expect(page.getByRole("heading", { level: 2, name: "Ownership transfer" })).toHaveCount(0);
+  expect(
+    localSql(`select owner_user_id from public.partners where application_id = '${clinicApp}'`),
+  ).toBe(adminUid);
+  expect(
+    localSql(`select string_agg(role || ':' || status, ',' order by created_at) from public.partner_members
+      where user_id = '${ownerUid}'`),
+  ).toBe("owner:transferred,clinic_admin:active");
 });

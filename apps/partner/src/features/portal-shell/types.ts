@@ -10,6 +10,10 @@ export interface ShellWorkspace {
   reference: string;
   restricted: boolean;
   sample: boolean;
+  /** C7b-1: a Clinic Staff member sees Appointments and Help only. */
+  frontDesk?: boolean;
+  /** S-UI1c: the same-origin logo URL of a real shop or clinic the caller may read, else null. */
+  logoUrl?: string | null;
 }
 
 export interface ShellCounts {

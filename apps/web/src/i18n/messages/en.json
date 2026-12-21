@@ -439,7 +439,7 @@
       "title": "Finish sign-up",
       "subtitle": "One last step before you continue.",
       "nameLabel": "Full name",
-      "nameHint": "As it should appear on bookings.",
+      "nameHint": "As it should appear on bookings. Letters only, for example Asha Devi.",
       "terms": "I am 18 or older and I agree to the <terms>Terms of use</terms> and <privacy>Privacy policy</privacy>.",
       "newTab": "(opens in a new tab)",
       "marketing": "Send me health tips and offers. I can change this later in my profile.",
@@ -467,7 +467,7 @@
       "invalid_phone": "Enter a 10-digit Indian mobile number.",
       "invalid_email": "Enter a valid email address.",
       "invalid_code": "Enter the 6-digit code.",
-      "invalid_name": "Enter your name using 2 to 80 letters.",
+      "invalid_name": "Enter your name using letters only (2 to 80), for example \"Asha Devi\". Spaces, full stops, apostrophes and hyphens are fine; digits and symbols such as _ are not.",
       "terms_required": "Tick the box to continue.",
       "in_use_phone": "This number is already in use.",
       "in_use_email": "This email is already in use. Log in with it, or use a different email.",
@@ -540,7 +540,46 @@
     "emptyCancelled": "No cancelled appointments.",
     "notFoundTitle": "Appointment not found",
     "notFoundBody": "This appointment does not exist or is not linked to your account.",
-    "back": "Back to my appointments"
+    "back": "Back to my appointments",
+    "loadError": "We couldn't load your appointments. Try again.",
+    "for": "For {name}",
+    "feePayAtClinic": "{fee}, pay at the clinic",
+    "ref": "Ref {reference}",
+    "cancel": "Cancel visit",
+    "cancelTitle": "Cancel this visit?",
+    "cancelBody": "The clinic is told and the time is freed for others.",
+    "keep": "Keep visit",
+    "cancelConfirm": "Cancel visit",
+    "status": {
+      "confirmed": "Booked",
+      "checked_in": "Arrived",
+      "completed": "Completed",
+      "no_show": "Missed",
+      "cancelled": "Cancelled"
+    },
+    "errors": {
+      "too_late": "It is too close to the visit to cancel online. Call the clinic.",
+      "already_decided": "This visit can no longer be cancelled.",
+      "not_found": "This visit is not linked to your account.",
+      "unavailable": "Something went wrong. Try again.",
+      "no_change": "That is the same time."
+    },
+    "changeTime": "Change time",
+    "movedStatus": "Moved to another time",
+    "updates": {
+      "title": "Updates",
+      "markRead": "Mark as read",
+      "kinds": {
+        "cancelled_by_clinic": "{clinic} cancelled your visit with {doctor} on {when}.",
+        "cancelled_by_doctor": "{doctor} cancelled your visit at {clinic} on {when}.",
+        "needs_attention": "Your visit with {doctor} at {clinic} on {when} may not go ahead."
+      },
+      "next": {
+        "cancelled_by_clinic": "You can book another time.",
+        "cancelled_by_doctor": "You can book another time or another doctor.",
+        "needs_attention": "The clinic will contact you. You can also cancel it or book another time."
+      }
+    }
   },
   "location": {
     "title": "Deliver to",
@@ -598,7 +637,7 @@
       "unavailable": "Something went wrong on our side. Please try again."
     },
     "issues": {
-      "invalid_name": "Enter a name using 2 to 80 letters.",
+      "invalid_name": "Enter a name using letters only (2 to 80), for example \"Asha Devi\". Spaces, full stops, apostrophes and hyphens are fine; digits and symbols such as _ are not.",
       "invalid_date": "Enter a valid date.",
       "date_too_old": "Enter a date from 1900 onwards.",
       "date_in_future": "The date of birth cannot be in the future.",
@@ -893,7 +932,8 @@
     },
     "doctors": {
       "title": "Doctors",
-      "intro": "Registered doctors on A-CureXpress. Booking opens soon."
+      "intro": "Registered doctors on A-CureXpress. Booking opens soon.",
+      "introBooking": "Registered doctors on A-CureXpress. Book a visit at a clinic from the doctor's page."
     },
     "search": {
       "label": "Search the directory",
@@ -941,6 +981,7 @@
     "addressLabel": "Address",
     "licenceChecked": "Drug licence checked by HCQ on {date}",
     "bookingSoon": "Booking opens soon. For now, find the doctor's details here.",
+    "bookingAtClinic": "Book a visit from one of the clinics under \"Where to consult\".",
     "hoursTitle": "Opening hours",
     "closedDay": "Closed",
     "closure": "Temporarily closed from {from}",
@@ -1036,7 +1077,53 @@
       "whereTitle": "Where to consult",
       "online": "Online consultation",
       "closedUntil": "This clinic is temporarily closed from {from} to {to}.",
-      "closedFrom": "This clinic is temporarily closed from {from}."
+      "closedFrom": "This clinic is temporarily closed from {from}.",
+      "book": "Book a visit"
     }
+  },
+  "booking": {
+    "title": "Book a visit",
+    "intro": "Choose who the visit is for and a time. You pay at the clinic.",
+    "unavailable": "Booking is not available right now. Try again later.",
+    "notBookable": "This doctor is not taking bookings at this clinic right now.",
+    "noTimes": "No free times in the next 7 days.",
+    "who": "Who is the visit for?",
+    "myself": "{name} (you)",
+    "when": "Choose a day and time",
+    "days": "Days",
+    "ist": "Times are in IST.",
+    "review": "Your visit",
+    "doctor": "Doctor",
+    "clinic": "Clinic",
+    "time": "Time",
+    "notChosen": "Choose a time",
+    "fee": "Fee",
+    "payAtClinic": "Pay at the clinic. Nothing is charged now.",
+    "cancelRule": "You can cancel up to {hours} hours before the visit.",
+    "confirm": "Confirm booking",
+    "booking": "Booking…",
+    "booked": "Your visit is booked",
+    "bookedBody": "Booking reference {reference}. Show it at the clinic.",
+    "seeAppointments": "See my appointments",
+    "errors": {
+      "choose": "Choose who the visit is for and a time.",
+      "booking_closed": "Booking is not open yet.",
+      "not_found": "This booking option is no longer available.",
+      "not_bookable": "This doctor is not taking bookings right now.",
+      "fee_changed": "The fee has changed. Reload the page to see the new fee.",
+      "slot_taken": "That time was just taken. Choose another time.",
+      "already_booked": "This person already has a visit with this doctor that day.",
+      "overlaps_own": "This person already has a visit at that time.",
+      "limit_reached": "You have reached the number of upcoming visits allowed.",
+      "rate_limited": "Too many bookings in a short time. Try again later.",
+      "invalid_input": "Please check your choice and try again.",
+      "unavailable": "Something went wrong. Try again.",
+      "no_change": "That is the same time.",
+      "already_decided": "This visit can no longer be changed. Refresh My appointments.",
+      "too_late": "It is too close to the visit to change it online. Call the clinic."
+    },
+    "changeFor": "Changing the time of the visit for {name}.",
+    "confirmChange": "Move my visit",
+    "moved": "Your visit has been moved"
   }
 }

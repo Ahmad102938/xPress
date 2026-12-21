@@ -9,7 +9,8 @@ export type NavKey =
   | "listings"
   | "staff"
   | "roles"
-  | "audit";
+  | "audit"
+  | "settlements";
 export type NavGroup = "overview" | "partners" | "administration";
 
 export const NAV_GROUPS: readonly NavGroup[] = ["overview", "partners", "administration"];
@@ -46,6 +47,13 @@ export const NAV_ITEMS: ReadonlyArray<{
   { key: "staff", href: "/staff", permission: "staff.read", group: "administration" },
   { key: "roles", href: "/staff/roles", permission: "staff.read", group: "administration" },
   { key: "audit", href: "/audit", permission: "audit.read", group: "administration" },
+  // C8a: weekly clinic statements (Super Admin until a Finance role exists).
+  {
+    key: "settlements",
+    href: "/settlements",
+    permission: "settings.manage",
+    group: "administration",
+  },
 ];
 
 /** Only the items the caller has the permission for (S3/S4: union over active roles). */

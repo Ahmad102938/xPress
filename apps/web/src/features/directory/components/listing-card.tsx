@@ -51,8 +51,8 @@ export function ListingCard({
       onFocus={onSelect}
     >
       <div className="flex items-start justify-between gap-2">
-        {/* C2b-3c: the clinic's HCQ-approved logo; decorative (the name follows). */}
-        {row.type === "clinic" && row.logo && (
+        {/* C2b-3c, S-UI1c: the clinic's or shop's HCQ-approved logo; decorative (the name follows). */}
+        {row.type !== "doctor" && row.logo && (
           // eslint-disable-next-line @next/next/no-img-element -- our own small image route, already sized
           <img
             src={`/api/directory/logo/${row.reference}?v=${row.logo}`}

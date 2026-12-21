@@ -1,4 +1,7 @@
+import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { loadPartnerAppointments } from "@/features/appointments/data";
+import { AppointmentsList } from "@/features/appointments/appointments-list";
 import { AppointmentsView } from "@/features/clinic/appointments-view";
 import { todayIso } from "@/features/portal-shell/format";
 import { ModulePlaceholder } from "@/features/portal-shell/module-placeholder";
@@ -13,8 +16,22 @@ export default function Page({
   params,
 }: PageProps<"/[locale]/w/[workspaceId]/clinic/appointments">) {
   return (
-    <PortalPage params={params} expectedType="clinic">
+    <PortalPage frontDeskAllowed params={params} expectedType="clinic">
       {async (ws) => {
+        if (!ws.sample) {
+          // C7a (docs/specs/clinic-c7a-at-clinic-booking.md): real appointments, today and the next 6 days.
+          const [items, ta] = await Promise.all([
+            loadPartnerAppointments("clinic", ws.id, todayIso(), 7),
+            getTranslations("portal.appointments"),
+          ]);
+          if (!items) notFound();
+          return (
+            <>
+              <PageHeader title={ta("pageTitle.clinic")} description={ta("pageIntro")} />
+              <AppointmentsList workspaceId={ws.id} side="clinic" items={items} />
+            </>
+          );
+        }
         const data = await getPartnerData();
         const [list, services] = await Promise.all([
           data.getAppointments(ws),

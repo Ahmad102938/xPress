@@ -5,8 +5,10 @@ import {
   Eye,
   FilePen,
   Headset,
+  Info,
   PauseCircle,
   PenLine,
+  Store,
   type LucideIcon,
 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -33,12 +35,18 @@ export function ProfileStateBanner({
   profile,
   continueHref,
   helpHref,
+  progress,
 }: {
   profile: ShopProfileState;
   continueHref: string;
   helpHref: string;
+  /** S-UI1: required checklist steps done / total, shown as a line and a bar. */
+  progress?: { done: number; total: number };
 }) {
   const t = useTranslations("portal.profileState");
+  const tDir = useTranslations("portal.shop.directory");
+  const percent = progress?.total ? Math.round((progress.done / progress.total) * 100) : 100;
+  const dir = profile.directory;
   const format = useFormatter();
   const { icon: Icon, tone, box } = STATE[profile.state];
   const showReason =
@@ -74,6 +82,35 @@ export function ProfileStateBanner({
           <p className="mt-0.5 text-[13px] text-ink/80">{t(`${profile.state}.body`)}</p>
           {profile.state === "in_review" && profile.escalated && (
             <p className="mt-1 text-[13px] font-semibold text-ink">{t("escalated")}</p>
+          )}
+          {progress && progress.done < progress.total && (
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-xs font-semibold text-ink tabular-nums">
+                {t("steps", { done: progress.done, total: progress.total })}
+              </span>
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-32 overflow-hidden rounded-full bg-panel ring-1 ring-line"
+              >
+                <span className="block h-full bg-brand-blue" style={{ width: `${percent}%` }} />
+              </span>
+            </div>
+          )}
+          {dir && (
+            <p className="mt-2 flex items-start gap-1.5 text-[13px] text-ink">
+              {dir.listed ? (
+                <Store aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-green-ink" />
+              ) : (
+                <Info aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-body" />
+              )}
+              <span>
+                {dir.listed
+                  ? dir.onMap
+                    ? tDir("listedOnMap")
+                    : tDir("listed")
+                  : tDir("notListed")}
+              </span>
+            </p>
           )}
           {showReason && (
             <p className="mt-1 text-[13px] font-semibold break-words whitespace-pre-line text-ink">

@@ -17,6 +17,10 @@ export const CLINIC_ERROR_KEYS = [
   "rate_limited",
   "invalid_transition",
   "file_unavailable",
+  // C10b ownership transfer
+  "already_open",
+  "has_own_application",
+  "deletion_requested",
   "unavailable",
 ] as const;
 export type ClinicErrorKey = (typeof CLINIC_ERROR_KEYS)[number];
@@ -43,6 +47,8 @@ export interface ClinicListRow {
   licenceVerified: boolean;
   /** C2b-3b */
   profileState: string;
+  /** C10a */
+  lifecycle: "open" | "paused" | "closed";
 }
 
 export interface ClinicLicence {
@@ -80,14 +86,43 @@ export interface ClinicDetail {
   /** C2b-3b */
   review: { state: string; reason: string | null; missing: string[] };
   canDecide: boolean;
+  /** C10b: the open ownership proposal and the active clinic admins who could become owner. */
+  ownerTransfer: {
+    id: string;
+    toName: string | null;
+    oldOwnerStays: boolean;
+    reason: string;
+    expiresAt: string;
+  } | null;
+  transferCandidates: { userId: string; name: string | null }[];
+  /** C10a */
+  lifecycle: {
+    state: "open" | "paused" | "closed";
+    pausedSide: "clinic" | "hcq" | null;
+    pauseReason: string | null;
+    closeReason: string | null;
+  };
   ownerDeletionRequested: boolean;
-  team: { name: string | null; role: "owner" | "clinic_admin"; status: string }[];
+  team: { name: string | null; role: "owner" | "clinic_admin" | "clinic_staff"; status: string }[];
   changes: ClinicChange[];
 }
 
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" ? (v as Obj) : {});
 const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
+function parseOwnerTransfer(v: unknown): ClinicDetail["ownerTransfer"] {
+  const t = obj(v);
+  if (typeof t.id !== "string") return null;
+  return {
+    id: t.id,
+    toName: str(obj(t.to).name),
+    oldOwnerStays: t.old_owner_stays === true,
+    reason: str(t.reason) ?? "",
+    expiresAt: str(t.expires_at) ?? "",
+  };
+}
+const lifecycleState = (v: unknown): "open" | "paused" | "closed" =>
+  v === "paused" || v === "closed" ? v : "open";
 const strMap = (v: unknown): Record<string, string | null> =>
   Object.fromEntries(
     Object.entries(obj(v)).map(([k, x]) => [k, typeof x === "number" ? String(x) : str(x)]),
@@ -113,6 +148,7 @@ export function parseClinicList(raw: unknown): ClinicListRow[] {
         licenceStatus: licenceStatus(r.licence_status),
         licenceVerified: r.licence_verified === true,
         profileState: str(r.profile_state) ?? "draft",
+        lifecycle: lifecycleState(r.lifecycle),
       },
     ];
   });
@@ -150,10 +186,26 @@ export function parseClinicDetail(raw: unknown): ClinicDetail | null {
       ).filter((x): x is string => typeof x === "string"),
     },
     canDecide: r.can_decide === true,
+    ownerTransfer: parseOwnerTransfer(r.owner_transfer),
+    transferCandidates: (Array.isArray(r.transfer_candidates) ? r.transfer_candidates : []).flatMap(
+      (x) => {
+        const c = obj(x);
+        return typeof c.user_id === "string" ? [{ userId: c.user_id, name: str(c.name) }] : [];
+      },
+    ),
+    lifecycle: {
+      state: lifecycleState(obj(r.lifecycle).state),
+      pausedSide:
+        obj(r.lifecycle).paused_side === "clinic" || obj(r.lifecycle).paused_side === "hcq"
+          ? (obj(r.lifecycle).paused_side as "clinic" | "hcq")
+          : null,
+      pauseReason: str(obj(r.lifecycle).pause_reason),
+      closeReason: str(obj(r.lifecycle).close_reason),
+    },
     ownerDeletionRequested: r.owner_deletion_requested === true,
     team: (Array.isArray(r.team) ? r.team : []).flatMap((x) => {
       const m = obj(x);
-      return m.role === "owner" || m.role === "clinic_admin"
+      return m.role === "owner" || m.role === "clinic_admin" || m.role === "clinic_staff"
         ? [{ name: str(m.name), role: m.role, status: str(m.status) ?? "" }]
         : [];
     }),

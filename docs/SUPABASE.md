@@ -210,7 +210,7 @@ How we enforce it:
 - Public buckets only for public marketing images (clinic photos, product images, banners).
 - Path convention for private files: `<bucket>/<owner_id>/<uuid>.<ext>` so policies can check ownership from the path.
 - Access with short-lived signed URLs. Storage policies are written and tested like table policies.
-- Enforce file type and size limits at upload. Uploaded files are meant to go through virus scanning before staff can open them; until that scanner (F7) exists, staff may download partner documents under decision D25 (download only, type-checked on every open, labelled "Not virus-scanned", every open audited; docs/specs/admin-a2-review-queues.md §5.2).
+- Enforce file type and size limits at upload. Uploaded files are meant to go through virus scanning before staff can open them; until that scanner (F7) exists, staff may download partner documents under decision D25 (download only, type-checked on every open, labelled "Not virus-scanned", every open audited; docs/specs/admin-a2-review-queues.md §5.2). Exception (owner-approved 2026-12-15, docs/specs/shop-logo-everywhere.md D-3): a shop's **current, HCQ-approved logo** is public listing material, so staff with `partner.shop.read` see it inline without an audit row (storage policy `shop_logo_read_staff`); it is served only as real PNG/JPEG bytes (magic bytes checked on every serve, 5 MB cap, sandboxed, `nosniff`, `no-store`). Pending logos and every other file stay under D25.
 - Deleting a user's file follows the retention rules (see the context file, section 14), not an ad-hoc delete.
 
 ---

@@ -41,6 +41,28 @@ export async function createClient() {
 }
 
 /**
+ * S-UI1c (docs/specs/shop-logo-everywhere.md §3.3): the signed-in user's client for image routes. Reads the
+ * session cookies but never writes them, so many images loading at once can never rotate the refresh token in
+ * parallel; an expired session simply fails (the page proxy refreshes it on the next page load).
+ */
+export async function createReadOnlyClient() {
+  const { url, anonKey } = getSupabasePublicEnv();
+  const cookieStore = await cookies();
+  return createServerClient<Database>(url, anonKey, {
+    cookieOptions: authCookieOptions(),
+    auth: { autoRefreshToken: false },
+    cookies: {
+      getAll() {
+        return cookieStore.getAll();
+      },
+      setAll() {
+        // Read-only on purpose (see above).
+      },
+    },
+  });
+}
+
+/**
  * Cookie-less client used ONLY to send one-time codes (sendPhoneOtp, sendEmailOtp,
  * sendStepUpEmailOtp). It never stores a session or a PKCE verifier, so a code send can never
  * overwrite the Google sign-in verifier cookie (R2-M1).

@@ -18,6 +18,8 @@ import {
 import { useFormatter, useTranslations } from "next-intl";
 import { cn } from "@acurexpress/ui";
 import { Link } from "@/i18n/navigation";
+import { buttonClass } from "@/features/portal-shell/ui/card";
+import { LogoImage } from "./logo-image";
 import type { ShopProfileVM } from "@/portal/data";
 import { useNotConnected } from "@/features/portal-shell/not-connected";
 import * as f from "@/features/portal-shell/format";
@@ -546,10 +548,22 @@ export function RealShopProfileForm({
   vm,
   shopId,
   maskedEmail,
+  aside,
+  servicesHref,
+  locationSlot,
+  logo,
 }: {
   vm: ShopProfileVM;
   shopId: string;
   maskedEmail: string | null;
+  /** S-UI1 §6.2: the patient preview and completeness cards, built by the page. */
+  aside?: React.ReactNode;
+  /** S-UI1 §6.2: the Services page, linked from a card (no second copy of the switches). */
+  servicesHref?: string;
+  /** S-UI1: the map pin panel, shown inside C. Address and location. */
+  locationSlot?: React.ReactNode;
+  /** S-UI1b: 60 s preview links of the current and pending logo (null until the function ships). */
+  logo?: { current: string | null; pending: string | null };
 }) {
   const t = useTranslations("portal.shop.profile");
   const tState = useTranslations("portal.profileState");
@@ -592,8 +606,8 @@ export function RealShopProfileForm({
     : tState("registered");
   return (
     <PortalForm id="shop-profile" form={form}>
-      <div className="mt-5 grid gap-5 lg:grid-cols-12">
-        <div className="grid content-start gap-5 lg:col-span-8">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-12">
+        <div className="grid min-w-0 content-start gap-5 lg:col-span-8">
           <ProfileSection
             id="basic"
             letter="A"
@@ -623,17 +637,41 @@ export function RealShopProfileForm({
               />
             </div>
             <div className="grid gap-2">
-              <LockedField
-                label={t("photo")}
-                value={vm.hasPhoto ? t("photoOnFile") : t("photoNone")}
-              />
-              <ChangeControl
-                kind="logo"
-                label={tLic("photoChange")}
-                shopId={shopId}
-                current={current}
-                maskedEmail={maskedEmail}
-              />
+              <p className="text-sm font-semibold text-ink">{t("photo")}</p>
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-xl border border-line p-3 sm:grid-cols-[11rem_minmax(0,1fr)]">
+                <ShopPhotoTile
+                  url={logo?.current ?? null}
+                  name={vm.name}
+                  caption={
+                    logo?.current
+                      ? t("photoCurrent")
+                      : vm.hasPhoto
+                        ? t("photoOnFile")
+                        : t("photoNone")
+                  }
+                />
+                <div className="flex min-w-0 flex-col justify-center gap-2 rounded-lg border border-dashed border-line bg-page p-4 text-center">
+                  <p className="font-semibold text-ink">{t("photoUploadTitle")}</p>
+                  <p className="text-sm text-body">{t("photoUploadHint")}</p>
+                  {logo?.pending && (
+                    <div className="mx-auto flex items-center gap-2 text-sm text-body">
+                      <span className="flex size-10 items-center justify-center overflow-hidden rounded-md bg-tint-blue ring-1 ring-line">
+                        <LogoImage url={logo.pending} name={vm.name} className="size-full" />
+                      </span>
+                      {t("photoPending")}
+                    </div>
+                  )}
+                  <div className="flex justify-center">
+                    <ChangeControl
+                      kind="logo"
+                      label={tLic("photoChange")}
+                      shopId={shopId}
+                      current={current}
+                      maskedEmail={maskedEmail}
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
             <Field
               label={t("description")}
@@ -663,7 +701,7 @@ export function RealShopProfileForm({
             letter="B"
             title={t("sections.contact")}
             icon={Phone}
-            defaultOpen={false}
+            defaultOpen
           >
             <div className="grid gap-2">
               <div className="flex flex-wrap items-end gap-2">
@@ -731,7 +769,7 @@ export function RealShopProfileForm({
             title={t("sections.address")}
             icon={MapPin}
             badge={<Lock aria-label={tUi("locked")} className="size-4 text-body" />}
-            defaultOpen={false}
+            defaultOpen
           >
             <LockedField label={t("street")} value={vm.address.street} />
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -740,6 +778,7 @@ export function RealShopProfileForm({
               <LockedField label={t("state")} value={vm.address.state} />
               <LockedField label={t("pincode")} value={vm.address.pincode} />
             </div>
+            {locationSlot}
             <ChangeControl
               kind="address"
               label={t("requestAddressChange")}
@@ -749,12 +788,38 @@ export function RealShopProfileForm({
             />
           </ProfileSection>
 
+          {servicesHref && (
+            <section
+              aria-labelledby="services-card-title"
+              className="panel flex flex-wrap items-center justify-between gap-3 bg-panel p-4 sm:p-5"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-tint-blue text-brand-blue"
+                >
+                  <BriefcaseMedical className="size-5" />
+                </span>
+                <div className="min-w-0">
+                  <h2 id="services-card-title" className="text-base font-semibold text-ink">
+                    <span className="mr-1 hidden text-body sm:inline">D.</span>
+                    {t("servicesCardTitle")}
+                  </h2>
+                  <p className="text-sm text-body">{t("servicesCardBody")}</p>
+                </div>
+              </div>
+              <Link href={servicesHref} className={buttonClass.secondary}>
+                {t("servicesCardLink")}
+              </Link>
+            </section>
+          )}
+
           <ProfileSection
             id="licence"
-            letter="D"
+            letter={servicesHref ? "E" : "D"}
             title={t("sections.licence")}
             icon={FileBadge}
-            defaultOpen={false}
+            defaultOpen
           >
             <p className="text-sm text-body">{tLic("renewHint")}</p>
             <ul className="grid gap-3 md:grid-cols-3">
@@ -798,24 +863,61 @@ export function RealShopProfileForm({
           </ProfileSection>
         </div>
 
-        <aside className="grid content-start gap-5 lg:sticky lg:top-20 lg:col-span-4 lg:self-start">
-          <section
-            aria-labelledby="completeness-title"
-            className="panel flex items-center gap-4 bg-panel p-5"
-          >
-            <ProgressRing
-              value={vm.completeness}
-              label={`${t("completeness")}: ${vm.completeness}%`}
-            />
-            <div>
-              <h2 id="completeness-title" className="font-bold text-ink">
-                {t("completeness")}
-              </h2>
-              <p className="text-sm text-body">{t("completenessBody")}</p>
-            </div>
-          </section>
+        <aside className="grid min-w-0 content-start gap-5 lg:col-span-4 xl:sticky xl:top-20 xl:self-start">
+          {aside ?? (
+            <section
+              aria-labelledby="completeness-title"
+              className="panel flex items-center gap-4 bg-panel p-5"
+            >
+              <ProgressRing
+                value={vm.completeness}
+                label={`${t("completeness")}: ${vm.completeness}%`}
+              />
+              <div>
+                <h2 id="completeness-title" className="font-bold text-ink">
+                  {t("completeness")}
+                </h2>
+                <p className="text-sm text-body">{t("completenessBody")}</p>
+              </div>
+            </section>
+          )}
         </aside>
       </div>
     </PortalForm>
+  );
+}
+
+/**
+ * S-UI1: the shop photo as patients would see it, or the shop's initial when there is no preview link
+ * (no photo yet, or the preview function is not available).
+ */
+export function ShopPhotoTile({
+  url,
+  name,
+  caption,
+  className,
+}: {
+  url: string | null;
+  name: string;
+  caption: string;
+  className?: string;
+}) {
+  return (
+    <figure
+      className={cn(
+        "relative flex aspect-[4/3] min-w-0 items-center justify-center overflow-hidden rounded-lg bg-tint-blue",
+        className,
+      )}
+    >
+      <LogoImage
+        url={url}
+        name={name}
+        className="absolute inset-0 size-full"
+        initialClassName="text-4xl"
+      />
+      <figcaption className="absolute bottom-2 left-2 rounded-md bg-ink/75 px-2 py-0.5 text-xs font-medium text-white">
+        {caption}
+      </figcaption>
+    </figure>
   );
 }

@@ -35,7 +35,8 @@
       "partners": "Partners",
       "administration": "Administration"
     },
-    "listings": "Listings"
+    "listings": "Listings",
+    "settlements": "Settlements"
   },
   "login": {
     "metaTitle": "Staff sign in",
@@ -1206,7 +1207,8 @@
       "label": "Clinic sections",
       "applications": "Applications",
       "clinics": "Clinics",
-      "links": "Doctor links"
+      "links": "Doctor links",
+      "appointments": "Appointments"
     },
     "list": {
       "metaTitle": "Clinics",
@@ -1281,7 +1283,8 @@
       "invited": "Invitation not accepted yet",
       "roles": {
         "registered": "Registered partner",
-        "clinic_admin": "Clinic admin"
+        "clinic_admin": "Clinic admin",
+        "clinic_staff": "Clinic staff (front desk, sees appointments)"
       },
       "openPin": "Open the requested pin in Google Maps ({lat}, {lng})",
       "approveAddressBody": "The new address and its pin are shown to patients straight away. Approving also confirms the pin, so check it against the address first.",
@@ -1300,7 +1303,10 @@
       "rate_limited": "Too many decisions in the last hour. Try again later.",
       "unavailable": "Something went wrong. Try again.",
       "invalid_transition": "This profile is not waiting for review any more.",
-      "file_unavailable": "The image is no longer available. Reject the request."
+      "file_unavailable": "The image is no longer available. Reject the request.",
+      "already_open": "A transfer is already proposed for this clinic.",
+      "has_own_application": "This person has their own partner application, so they can't take over the clinic.",
+      "deletion_requested": "This person asked to delete their account."
     },
     "profileStates": {
       "draft": "Not submitted",
@@ -1326,6 +1332,50 @@
         "location": "Confirmed map pin",
         "licence": "Licence details"
       }
+    },
+    "lifecycle": {
+      "title": "Bookings and closure",
+      "states": {
+        "open": "Open",
+        "paused": "Paused",
+        "closed": "Closed"
+      },
+      "open": "Patients can find and book this clinic.",
+      "pausedClinic": "The clinic paused its own bookings. Booked visits stay.",
+      "pausedHcq": "Paused by HCQ: {reason}",
+      "closed": "Closed by HCQ: {reason}. Future visits were flagged under Needs attention.",
+      "pause": "Pause",
+      "pauseTitle": "Pause bookings at this clinic?",
+      "pauseBody": "The clinic leaves search and can't be booked. Booked visits stay. The clinic team is told, with your reason.",
+      "resume": "Resume",
+      "resumeTitle": "Resume bookings at this clinic?",
+      "resumeBody": "The clinic shows in search again once its profile and doctors allow it.",
+      "close": "Close clinic",
+      "closeTitle": "Close this clinic?",
+      "closeBody": "The clinic leaves search, can't be booked or edited, and every future visit is flagged so the patient and the doctor are told. Nothing is cancelled.",
+      "reopen": "Reopen",
+      "reopenTitle": "Reopen this clinic?",
+      "reopenBody": "The clinic can edit its profile and take bookings again. Flagged visits stay flagged.",
+      "errors": {
+        "invalid_transition": "This clinic changed while you were looking at it. Refresh the page.",
+        "not_editable": "This clinic is suspended."
+      }
+    },
+    "ownership": {
+      "title": "Ownership",
+      "intro": "When a clinic changes hands, propose one of its active clinic admins. They accept in the partner app with their own consents; HCQ then re-checks the licence.",
+      "noCandidates": "No active clinic admin to propose. The clinic must first add the new person as a clinic admin.",
+      "person": "Takes over the clinic",
+      "stays": "The current holder stays on the team as a clinic admin",
+      "propose": "Propose transfer",
+      "proposeTitle": "Propose this ownership transfer?",
+      "proposeBody": "The chosen clinic admin can accept within 7 days. Both people are told.",
+      "open": "Proposed to {name} until {date}. {stays}",
+      "staysYes": "The current holder stays as clinic admin.",
+      "staysNo": "The current holder leaves the team.",
+      "withdraw": "Withdraw",
+      "withdrawTitle": "Withdraw this proposal?",
+      "withdrawBody": "The proposed person can no longer accept it."
     }
   },
   "doctors": {
@@ -1546,6 +1596,74 @@
       "not_editable": "The clinic or the doctor is suspended.",
       "stale_request": "The doctor's registration certificate is no longer verified.",
       "reason_required": "Add a reason of at least 10 characters.",
+      "unavailable": "Something went wrong. Try again."
+    }
+  },
+  "appointments": {
+    "metaTitle": "Appointments",
+    "title": "Appointments",
+    "subtitle": "Visits booked at clinics. Patient details are never shown here.",
+    "loadError": "We couldn't load the appointments. Try again.",
+    "empty": "No appointments yet.",
+    "when": "When (IST)",
+    "doctor": "Doctor",
+    "clinic": "Clinic",
+    "statusLabel": "Status",
+    "status": {
+      "confirmed": "Booked",
+      "checked_in": "Arrived",
+      "completed": "Completed",
+      "no_show": "No-show",
+      "cancelled": "Cancelled"
+    },
+    "needsAttention": "Time no longer offered",
+    "switchTitle": "Clinic booking",
+    "switchOn": "Patients can book visits at clinics.",
+    "switchOff": "Booking is closed: patients cannot book.",
+    "switchHint": "The patient site also needs FLAG_CLINIC_BOOKING switched on. Existing visits stay visible either way.",
+    "open": "Open booking",
+    "close": "Close booking",
+    "openTitle": "Open clinic booking?",
+    "openBody": "Patients can book visits with doctors whose bookings are switched on.",
+    "closeTitle": "Close clinic booking?",
+    "closeBody": "No new visits can be booked. Existing visits stay and can still be cancelled.",
+    "error": "Something went wrong. Try again.",
+    "filterLabel": "Filter appointments",
+    "all": "All",
+    "attentionFilter": "Needs attention"
+  },
+  "settlements": {
+    "title": "Settlements",
+    "subtitle": "Weekly statements per clinic for visits paid at the clinic. Clinics owe HCQ the platform fee; settle by bank transfer outside the app.",
+    "weeksLabel": "Finished weeks",
+    "weekOf": "Week of {date}",
+    "loadError": "We couldn't load this week. Try again.",
+    "rate": "Platform fee rate: {rate} %",
+    "issue": "Issue statements",
+    "issueTitle": "Issue this week's statements?",
+    "issueBody": "One statement per clinic at {rate} %. Numbers are frozen once issued.",
+    "tooSoon": "Statements can be issued once the completion window for this week has closed.",
+    "download": "Download CSV",
+    "empty": "No visits at clinics this week.",
+    "clinic": "Clinic",
+    "visits": "Completed visits",
+    "unmarkedNoShow": "{unmarked} not marked, {noShows} no-shows",
+    "fees": "Fees collected",
+    "due": "Due to HCQ",
+    "status": "Status",
+    "notIssued": "Not issued",
+    "settledOn": "Settled on {date} ({reference})",
+    "reference": "Bank reference",
+    "markSettled": "Mark settled",
+    "errors": {
+      "too_soon": "Too early: the completion window has not closed.",
+      "fee_changed": "The platform fee rate changed. Reload the page.",
+      "already_decided": "Already settled.",
+      "not_found": "Statement not found.",
+      "settled_on": "Choose a date between the issue date and today.",
+      "reference": "Use 2 to 40 letters, digits, spaces, / or -.",
+      "week_start": "Choose a finished week.",
+      "invalid": "Please check what you entered.",
       "unavailable": "Something went wrong. Try again."
     }
   }

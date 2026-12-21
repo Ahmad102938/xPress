@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { headers } from "next/headers";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { getFlags } from "@acurexpress/core";
 import type { DirectoryEntry, DirectoryType } from "@acurexpress/db/directory";
 import { RegisteredBadge, VerifiedBadge } from "@acurexpress/ui";
 import { Link } from "@/i18n/navigation";
@@ -129,7 +130,7 @@ async function Details({
       {back}
       <header className="rounded-lg border border-line bg-panel p-4">
         <div className="flex items-center gap-3">
-          {entry.type === "clinic" && entry.logo && (
+          {entry.type !== "doctor" && entry.logo && (
             // eslint-disable-next-line @next/next/no-img-element -- our own small image route, already sized
             <img
               src={`/api/directory/logo/${entry.reference}?v=${entry.logo}`}
@@ -179,7 +180,7 @@ async function Details({
                   : entry.city}
             </p>
             <p className="mt-2 rounded-md bg-tint-blue-soft p-3 text-sm text-ink">
-              {t("bookingSoon")}
+              {getFlags().clinicBooking ? t("bookingAtClinic") : t("bookingSoon")}
             </p>
           </div>
         ) : (
@@ -282,7 +283,13 @@ async function Details({
       {entry.type === "clinic" && entry.has_hours !== true && (
         <p className="text-sm text-body">{t("clinicTimings")}</p>
       )}
-      {entry.type === "clinic" && places?.type === "clinic" && <ClinicDoctors places={places} />}
+      {entry.type === "clinic" && places?.type === "clinic" && (
+        <ClinicDoctors
+          places={places}
+          clinicReference={entry.reference}
+          booking={getFlags().clinicBooking}
+        />
+      )}
       {entry.type === "clinic" && <ClinicAbout entry={entry} />}
       {entry.type === "doctor" && entry.biography && (
         <section
@@ -297,7 +304,13 @@ async function Details({
         </section>
       )}
 
-      {entry.type === "doctor" && places?.type === "doctor" && <DoctorPlaces places={places} />}
+      {entry.type === "doctor" && places?.type === "doctor" && (
+        <DoctorPlaces
+          places={places}
+          doctorReference={entry.reference}
+          booking={getFlags().clinicBooking}
+        />
+      )}
       {entry.type !== "doctor" && pin && (
         <section aria-labelledby="map-title">
           <h2 id="map-title" className="sr-only">

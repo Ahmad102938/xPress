@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { BadgeCheck, CalendarCheck, Hash, MapPin, Pill, TriangleAlert } from "lucide-react";
+import { BadgeCheck, CalendarCheck, Hash, MapPin, TriangleAlert } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { cn } from "@acurexpress/ui";
 import { card, textLink } from "@/lib/ui";
 import { formatDay } from "../format";
 import type { LicenceStatus, ShopDetail } from "../schema";
+import { ShopLogo } from "./shop-logo";
 import { EscalatedLabel, LicenceLabel, ShopStateLabel } from "./shop-status";
 
 /** The worst licence status of the shop: expired, then due soon, then valid. */
@@ -27,12 +28,7 @@ export async function ShopHeader({ detail }: { detail: ShopDetail }) {
   return (
     <header className={cn(card, "overflow-hidden")}>
       <div className="flex flex-wrap items-start gap-4 border-b border-line bg-gradient-to-r from-tint-blue-soft to-panel p-5 sm:p-6">
-        <span
-          aria-hidden="true"
-          className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-blue text-white shadow-sm"
-        >
-          <Pill className="size-6" />
-        </span>
+        <ShopLogo shopId={detail.id} logo={detail.logo} />
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold tracking-wide text-body uppercase">
             {tTypes("shop")}

@@ -134,3 +134,50 @@ describe("readFileHead", () => {
     ).resolves.toBeNull();
   });
 });
+
+describe("logo image bytes (S-UI1c)", async () => {
+  const { downloadLogoImage, logoImageResponse, logoNotFound, LOGO_IMAGE_MAX_BYTES } =
+    await import("./storage");
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2]);
+  const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2]);
+  const logoPath = "3f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.png";
+  const client = (data: Blob | null, error: unknown = null) => {
+    const download = vi.fn(async () => ({ data, error }));
+    return { storage: { from: vi.fn(() => ({ download })) }, download };
+  };
+  it("returns PNG and JPEG bytes with the type read from the bytes", async () => {
+    expect(await downloadLogoImage(client(new Blob([png])), logoPath)).toMatchObject({
+      mime: "image/png",
+    });
+    expect(await downloadLogoImage(client(new Blob([jpg])), logoPath)).toMatchObject({
+      mime: "image/jpeg",
+    });
+  });
+  it("refuses anything that is not a PNG or JPEG, whatever it claims", async () => {
+    const html = new Blob(["<svg onload=alert(1)>"], { type: "image/png" });
+    expect(await downloadLogoImage(client(html), logoPath)).toBeNull();
+  });
+  it("refuses a file over the cap, a storage error and a malformed path", async () => {
+    const big = new Uint8Array(LOGO_IMAGE_MAX_BYTES + 1);
+    big.set(png);
+    expect(await downloadLogoImage(client(new Blob([big])), logoPath)).toBeNull();
+    expect(await downloadLogoImage(client(null, { message: "denied" }), logoPath)).toBeNull();
+    const c = client(new Blob([png]));
+    expect(await downloadLogoImage(c, "../etc/passwd")).toBeNull();
+    expect(c.download).not.toHaveBeenCalled();
+  });
+  it("serves with safe headers, and a bare no-store 404 otherwise", async () => {
+    const res = logoImageResponse({ bytes: png.buffer, mime: "image/png" }, "private, no-store");
+    expect(res.status).toBe(200);
+    expect(Object.fromEntries(res.headers)).toMatchObject({
+      "content-type": "image/png",
+      "content-disposition": "inline",
+      "content-security-policy": "default-src 'none'; sandbox",
+      "x-content-type-options": "nosniff",
+      "cache-control": "private, no-store",
+    });
+    const nf = logoNotFound();
+    expect(nf.status).toBe(404);
+    expect(nf.headers.get("cache-control")).toBe("no-store");
+  });
+});

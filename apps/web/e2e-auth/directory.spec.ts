@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { deleteTestUsers, resetLimits, signUpWithEmail, uniqueEmail } from "./helpers";
 import { localSql } from "./local-db";
 
 /**
@@ -25,14 +26,41 @@ function cleanup(): void {
     alter table public.shop_hours_versions disable trigger shop_hours_versions_append_only;
     alter table public.shop_licences disable trigger shop_licences_no_delete;
     alter table public.shop_profiles disable trigger shop_profiles_no_delete;
+    alter table public.shop_files disable trigger shop_files_no_delete;
     alter table public.partners disable trigger partners_no_delete;
     alter table public.partner_listings disable trigger partner_listings_no_delete;
     delete from public.shop_hours_versions where partner_id in (select id from doomed_shops);
     delete from public.shop_licences where partner_id in (select id from doomed_shops);
     delete from public.shop_profiles where partner_id in (select id from doomed_shops);
+    delete from public.shop_files where partner_id in (select id from doomed_shops);  -- S-UI1c logo test
     delete from public.partner_listings where application_id in (select id from doomed_apps);
     -- C2a: clinic profiles and clinic team rows (no-delete guard paused here).
     delete from public.clinic_profiles where partner_id in (select id from doomed_shops);
+    -- C7b-2: notices reference appointments, records and users (no-delete guards paused here).
+    alter table public.patient_notifications disable trigger patient_notifications_no_delete;
+    delete from public.patient_notifications where account_id in (select id from doomed)
+      or appointment_id in (select id from public.appointments where clinic_id in (select id from doomed_shops)
+                            or doctor_id in (select id from doomed_shops) or booked_by in (select id from doomed));
+    alter table public.patient_notifications enable trigger patient_notifications_no_delete;
+    alter table public.partner_notifications disable trigger partner_notifications_no_delete;
+    delete from public.partner_notifications where partner_id in (select id from doomed_shops) or user_id in (select id from doomed);
+    alter table public.partner_notifications enable trigger partner_notifications_no_delete;
+    -- C7a: appointments reference links, records, fees and users.
+    -- C8a: statements reference visits, clinics and staff (local test data only; guards paused here).
+    -- C10b: ownership proposals reference clinics, people and staff (local test data only).
+    alter table public.clinic_owner_transfers disable trigger clinic_owner_transfers_no_delete;
+    delete from public.clinic_owner_transfers;
+    alter table public.clinic_owner_transfers enable trigger clinic_owner_transfers_no_delete;
+    alter table public.settlement_items disable trigger settlement_items_no_change;
+    alter table public.settlement_statements disable trigger settlement_statements_no_delete;
+    delete from public.settlement_items;
+    delete from public.settlement_statements;
+    alter table public.settlement_items enable trigger settlement_items_no_change;
+    alter table public.settlement_statements enable trigger settlement_statements_no_delete;
+    alter table public.appointments disable trigger appointments_no_delete;
+    delete from public.appointments where clinic_id in (select id from doomed_shops) or doctor_id in (select id from doomed_shops)
+      or booked_by in (select id from doomed);
+    alter table public.appointments enable trigger appointments_no_delete;
     -- C5b: fees and visit switches reference links, records and users.
     alter table public.doctor_fees disable trigger doctor_fees_no_update;
     delete from public.doctor_fees where doctor_id in (select id from doomed_shops) or set_by in (select id from doomed)
@@ -83,6 +111,7 @@ function cleanup(): void {
     alter table public.shop_hours_versions enable trigger shop_hours_versions_append_only;
     alter table public.shop_licences enable trigger shop_licences_no_delete;
     alter table public.shop_profiles enable trigger shop_profiles_no_delete;
+    alter table public.shop_files enable trigger shop_files_no_delete;
     alter table public.partners enable trigger partners_no_delete;
     alter table public.partner_listings enable trigger partner_listings_no_delete;
     delete from public.partner_documents where application_id in (select id from doomed_apps);
@@ -183,11 +212,67 @@ async function blockMaps(page: Page): Promise<void> {
   await page.route("https://maps.googleapis.com/**", (route) => route.abort());
 }
 
-test.beforeAll(() => {
+test.beforeAll(async () => {
   cleanup();
   seed();
+  // The suite counts against the per-visitor directory limit; earlier spec files may have used it up.
+  await resetLimits();
 });
 test.afterAll(() => cleanup());
+
+// First in the file: directory data is cached 60 s, so this runs before any page caches the shop without a logo.
+test("a listed shop shows its HCQ-approved logo on its card and page (S-UI1c)", async ({
+  page,
+}) => {
+  // Stands in for an approved logo change: a real 1x1 PNG stored for the shop and set as its logo.
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
+  if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(url) || !key)
+    throw new Error("Run scripts/auth-e2e-env.sh first (local stack only).");
+  const shopId =
+    localSql(`select p.id from public.partners p join public.partner_applications a on a.id = p.application_id
+    where a.business_name = 'Directory Test Medicals' and p.partner_type = 'shop' limit 1`)
+      .split("\n")[0]!
+      .trim();
+  const owner = localSql(`select owner_user_id from public.partners where id = '${shopId}'`).trim();
+  const fileId = localSql("select gen_random_uuid()").trim();
+  const path = `${owner}/${fileId}.png`;
+  const pixel = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  const upload = await fetch(`${url}/storage/v1/object/partner-documents/${path}`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${key}`,
+      apikey: key,
+      "content-type": "image/png",
+      "x-upsert": "true",
+    },
+    body: pixel,
+  });
+  expect(upload.ok).toBe(true);
+  localSql(`insert into public.shop_files (id, partner_id, owner_user_id, purpose, storage_path, declared_mime, declared_size,
+      size_bytes, object_version, state, pending_expires_at, uploaded_at)
+    select '${fileId}', '${shopId}', '${owner}', 'logo', '${path}', 'image/png', ${pixel.length}, ${pixel.length}, o.version,
+      'uploaded', now(), now()
+    from storage.objects o where o.bucket_id = 'partner-documents' and o.name = '${path}';
+    update public.shop_profiles set logo_file_id = '${fileId}' where partner_id = '${shopId}';`);
+  const loaded = async (selector: string) => {
+    const img = page.locator(selector).first();
+    await expect(img).toBeVisible();
+    await expect
+      .poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0);
+  };
+  await blockMaps(page);
+  await page.goto(`/shops?pin=${PIN}`);
+  await loaded(`img[src^="/api/directory/logo/SHP-"][src*="v=${fileId.slice(0, 8)}"]`);
+  await page.getByRole("link", { name: "Directory Test Medicals", exact: true }).click();
+  await loaded('img[alt="Directory Test Medicals logo"]');
+  localSql(`update public.shop_profiles set logo_file_id = null where partner_id = '${shopId}';
+    update public.shop_files set deleted_at = now() where id = '${fileId}';`);
+});
 
 test("shops near a PIN: the listed shop with open state, call, directions; the unlisted one is absent", async ({
   page,
@@ -237,9 +322,13 @@ test("doctors: an online-only doctor appears under online consultation, Register
   await page.goto(`/doctors?pin=${PIN}`);
   // L1.1 §16.2: nobody in person near the PIN; online doctors from anywhere follow.
   await expect(page.locator("main").getByText(/No doctors listed near/)).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Available for online consultation" }),
-  ).toBeVisible();
+  // The online list is cached for 60 s; an earlier spec file may have cached it before this suite's seed.
+  await expect(async () => {
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: "Available for online consultation" }),
+    ).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 75_000, intervals: [5_000] });
   const card = page.getByRole("article", { name: "Dr Directory Test" });
   await expect(card).toBeVisible();
   await expect(card.getByText("Online consultation")).toBeVisible();
@@ -314,7 +403,7 @@ test("a clinic page lists its doctors; the doctor page shows where to consult (C
   await page.goto("/clinics?city=motihari");
   await page.getByRole("link", { name: "Directory Test Clinic", exact: true }).click();
   const doctors = page.getByRole("region", { name: "Doctors at this clinic" });
-  await expect(doctors.getByRole("link", { name: "Dr Roster Test" })).toBeVisible();
+  await expect(doctors.getByRole("link", { name: "Dr Roster Test", exact: true })).toBeVisible();
   await expect(doctors.getByText("Fee ₹600")).toBeVisible();
   await expect(doctors.getByText("Registered Doctor", { exact: true })).toBeVisible();
   await expect(doctors.getByText("10:00-12:00").first()).toBeVisible();
@@ -323,10 +412,74 @@ test("a clinic page lists its doctors; the doctor page shows where to consult (C
       (v) => v.impact === "critical" || v.impact === "serious",
     ),
   ).toEqual([]);
-  await doctors.getByRole("link", { name: "Dr Roster Test" }).click();
+  await doctors.getByRole("link", { name: "Dr Roster Test", exact: true }).click();
   const where = page.getByRole("region", { name: "Where to consult" });
-  await expect(where.getByRole("link", { name: "Directory Test Clinic" })).toBeVisible();
+  await expect(
+    where.getByRole("link", { name: "Directory Test Clinic", exact: true }),
+  ).toBeVisible();
   await expect(where.getByText("Fee ₹600")).toBeVisible();
+  await expect(
+    where.getByRole("link", { name: /^Book a visit\s*: Directory Test Clinic/ }),
+  ).toHaveAttribute("href", /\/book\/CLN-[A-Z0-9]+\/DOC-[A-Z0-9]+$/);
+});
+
+test("a patient books a visit, moves it, and sees the clinic cancel it (C7a, C7b-1, C7b-2)", async ({
+  page,
+}) => {
+  await blockMaps(page);
+  await resetLimits();
+  localSql(`update public.app_settings set int_value = 1 where key = 'clinic_booking_open';
+    update public.doctor_profiles d set booking_enabled = true, booking_set_at = now()
+    from public.partners p join public.partner_applications a on a.id = p.application_id join auth.users u on u.id = a.owner_user_id
+    where d.partner_id = p.id and u.email = '${email("rosterdoc")}';`);
+  try {
+    await signUpWithEmail(page, uniqueEmail("c7a-book"), "Booking Patient");
+    await page.goto("/clinics?city=motihari");
+    await page.getByRole("link", { name: "Directory Test Clinic", exact: true }).click();
+    await page.getByRole("link", { name: /^Book a visit\s*: Dr Roster Test/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Book a visit" })).toBeVisible();
+    await expect(page.getByText("Pay at the clinic. Nothing is charged now.")).toBeVisible();
+    await page.locator('input[name="time"]').first().check({ force: true });
+    expect(
+      (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations.filter(
+        (v) => v.impact === "critical" || v.impact === "serious",
+      ),
+    ).toEqual([]);
+    await page.getByRole("button", { name: "Confirm booking" }).click();
+    await expect(page.getByText("Your visit is booked")).toBeVisible();
+    await page.getByRole("link", { name: "See my appointments" }).click();
+    await expect(page.getByText("Dr Roster Test").first()).toBeVisible();
+    await expect(page.getByText("Booked", { exact: true })).toBeVisible();
+    // C7b-1: move the visit to another time, then cancel it.
+    await page.getByRole("link", { name: /^Change time/ }).click();
+    await expect(page.getByText(/^Changing the time of the visit for/)).toBeVisible();
+    await page.locator('input[name="time"]').nth(1).check({ force: true });
+    await page.getByRole("button", { name: "Move my visit" }).click();
+    await expect(page.getByText("Your visit has been moved")).toBeVisible();
+    await page.getByRole("link", { name: "See my appointments" }).click();
+    await expect(page.getByText("Booked", { exact: true })).toBeVisible();
+    // C7b-2: the clinic cancels (written as the clinic would, with its notice); the patient sees an update.
+    localSql(`update public.appointments a set status = 'cancelled', cancelled_side = 'clinic', cancel_code = 'clinic_closed',
+        status_changed_at = now()
+      where a.status = 'confirmed' and a.doctor_id in (select p.id from public.partners p join public.partner_applications pa
+        on pa.id = p.application_id join auth.users u on u.id = pa.owner_user_id where u.email = '${email("rosterdoc")}');
+      select public.appointment_notify(a.id, 'cancelled') from public.appointments a
+      where a.cancel_code = 'clinic_closed' and a.doctor_id in (select p.id from public.partners p join public.partner_applications pa
+        on pa.id = p.application_id join auth.users u on u.id = pa.owner_user_id where u.email = '${email("rosterdoc")}');`);
+    await page.reload();
+    const updates = page.getByRole("region", { name: "Updates" });
+    await expect(
+      updates.getByText(/Directory Test Clinic cancelled your visit with Dr Roster Test/),
+    ).toBeVisible();
+    await updates.getByRole("button", { name: "Mark as read" }).click();
+    await expect(updates.getByRole("button", { name: "Mark as read" })).toHaveCount(0);
+    await expect(
+      page.locator("main").getByText("You have no upcoming appointments."),
+    ).toBeVisible();
+  } finally {
+    localSql("update public.app_settings set int_value = 0 where key = 'clinic_booking_open';");
+    await deleteTestUsers();
+  }
 });
 
 test("an unknown reference says the listing isn't available", async ({ page }) => {

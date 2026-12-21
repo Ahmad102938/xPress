@@ -99,7 +99,7 @@ export default async function proxy(request: NextRequest) {
         csp: buildCsp({
           level: "private",
           maps: isPartnerMapPath(path),
-          storageImages: isClinicProfilePath(path),
+          storageImages: isLogoPreviewPath(path),
           ...(nonce ? { nonce } : {}),
         }),
       })
@@ -111,7 +111,11 @@ export default async function proxy(request: NextRequest) {
  * status page) and a real shop's profile (location change). Path without the locale prefix.
  */
 /** C2b-3c: the clinic profile previews logo uploads through 60 s signed storage links. */
-export function isClinicProfilePath(path: string): boolean {
+/**
+ * The one page that shows 60 s signed logo previews from Supabase storage (C2b-3c clinic profile). Shop logos
+ * load from the same-origin /api/logo route (S-UI1c), so every other private page keeps storage images out.
+ */
+export function isLogoPreviewPath(path: string): boolean {
   return /^\/w\/[^/]+\/clinic\/profile\/?$/.test(path);
 }
 

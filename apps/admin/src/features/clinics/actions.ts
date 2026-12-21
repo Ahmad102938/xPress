@@ -77,6 +77,85 @@ export async function decideClinicProfile(input: {
   return { ok: true };
 }
 
+/** C10b: propose an active clinic admin as the clinic's owner, with a reason. */
+export async function proposeClinicOwner(input: {
+  clinicId: string;
+  userId: string;
+  oldOwnerStays: boolean;
+  reason?: string;
+}): Promise<Result> {
+  const clinicId = String(input.clinicId ?? "");
+  const userId = String(input.userId ?? "");
+  const reason = String(input.reason ?? "").trim();
+  if (
+    !UUID.test(clinicId) ||
+    !UUID.test(userId) ||
+    typeof input.oldOwnerStays !== "boolean" ||
+    reason.length > 500
+  )
+    return fail("invalid_input");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_propose_clinic_owner", {
+    p_partner: clinicId,
+    p_user: userId,
+    p_old_owner_stays: input.oldOwnerStays,
+    p_reason: reason,
+  });
+  if (error) return fail(toClinicError(error));
+  adminLog("admin.action", { outcome: "ok" });
+  revalidatePath(`/clinics/${clinicId}`);
+  return { ok: true };
+}
+
+/** C10b: withdraw an open ownership proposal, with a reason. */
+export async function withdrawClinicOwner(input: {
+  clinicId: string;
+  transferId: string;
+  reason?: string;
+}): Promise<Result> {
+  const clinicId = String(input.clinicId ?? "");
+  const transferId = String(input.transferId ?? "");
+  const reason = String(input.reason ?? "").trim();
+  if (!UUID.test(clinicId) || !UUID.test(transferId) || reason.length > 500)
+    return fail("invalid_input");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_withdraw_clinic_owner", {
+    p_id: transferId,
+    p_reason: reason,
+  });
+  if (error) return fail(toClinicError(error));
+  adminLog("admin.action", { outcome: "ok" });
+  revalidatePath(`/clinics/${clinicId}`);
+  return { ok: true };
+}
+
+/** C10a: pause, resume, close or reopen a clinic with a reason (rules in admin_clinic_lifecycle). */
+export async function setClinicLifecycle(input: {
+  clinicId: string;
+  action: string;
+  reason?: string;
+}): Promise<Result> {
+  const clinicId = String(input.clinicId ?? "");
+  const action = String(input.action ?? "");
+  const reason = String(input.reason ?? "").trim();
+  if (
+    !UUID.test(clinicId) ||
+    !["pause", "resume", "close", "reopen"].includes(action) ||
+    reason.length > 500
+  )
+    return fail("invalid_input");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_clinic_lifecycle", {
+    p_partner: clinicId,
+    p_action: action,
+    p_reason: reason,
+  });
+  if (error) return fail(toClinicError(error));
+  adminLog("admin.action", { outcome: "ok" });
+  revalidatePath(`/clinics/${clinicId}`);
+  return { ok: true };
+}
+
 /** C2b-3c: an audited open of a clinic logo request's image; a 60-second link for a new tab. */
 export async function openClinicLogo(input: {
   requestId: string;

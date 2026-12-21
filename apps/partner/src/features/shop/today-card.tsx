@@ -72,7 +72,7 @@ export function ShopTodayCard({
             size="md"
           />
           {isOpen && from && to && (
-            <p className="mt-2 text-base font-semibold text-ink tabular-nums">
+            <p className="mt-2 text-base font-semibold whitespace-nowrap text-ink tabular-nums">
               {t("todayHours", { from: time12(from), to: time12(to) })}
             </p>
           )}

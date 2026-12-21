@@ -29,7 +29,16 @@ export interface LocationState {
  * Approved shop or clinic: the public map pin and "Move my pin" (docs/specs/listing-l2-partner-pins.md
  * §3.1, L2-3). A move is a request: HCQ approves or rejects it; the current pin stays until approved.
  */
-export function LocationRequestCard({ state, nonce }: { state: LocationState; nonce?: string }) {
+export function LocationRequestCard({
+  state,
+  nonce,
+  embedded = false,
+}: {
+  state: LocationState;
+  nonce?: string;
+  /** S-UI1: rendered inside the shop profile's Address section, with the read-only map of the pin. */
+  embedded?: boolean;
+}) {
   const t = useTranslations("mapLocation");
   const format = useFormatter();
   const router = useRouter();
@@ -75,13 +84,34 @@ export function LocationRequestCard({ state, nonce }: { state: LocationState; no
     });
 
   return (
-    <section aria-labelledby="pin-card-title" className="panel p-5">
-      <h2 id="pin-card-title" className="flex items-center gap-2 text-lg font-bold text-ink">
-        <MapPin aria-hidden="true" className="size-5 text-brand-blue" />
-        {t("cardTitle")}
-      </h2>
+    <section
+      aria-labelledby="pin-card-title"
+      className={embedded ? "border-t border-line pt-4" : "panel p-5"}
+    >
+      {embedded ? (
+        <h3 id="pin-card-title" className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <MapPin aria-hidden="true" className="size-4 text-brand-blue" />
+          {t("cardTitle")}
+        </h3>
+      ) : (
+        <h2 id="pin-card-title" className="flex items-center gap-2 text-lg font-bold text-ink">
+          <MapPin aria-hidden="true" className="size-5 text-brand-blue" />
+          {t("cardTitle")}
+        </h2>
+      )}
       <p className="mt-1 text-sm text-body">{state.pin ? t("onMap") : t("notOnMap")}</p>
-      {state.address && <p className="mt-1 text-sm text-ink">{state.address}</p>}
+      {!embedded && state.address && <p className="mt-1 text-sm text-ink">{state.address}</p>}
+      {embedded && state.pin && !moving && (
+        <div className="mt-3 overflow-hidden rounded-xl ring-1 ring-line">
+          <PinPicker
+            applicationId={state.application_id}
+            value={state.pin}
+            onChange={() => {}}
+            nonce={nonce}
+            disabled
+          />
+        </div>
+      )}
       {open ? (
         <div className="mt-3 rounded-lg bg-tint-blue-soft p-3 text-sm">
           <p className="font-semibold text-ink">{t("pendingTitle")}</p>

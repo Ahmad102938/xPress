@@ -4,6 +4,20 @@
 /* Brand tokens, theme, base styles and shared utilities (bg-hero, scroller, panel, ...). */
 @import "@acurexpress/ui/styles.css";
 
+/* Portal sidebar width. `sb-open:` applies when the sidebar shows labels: the partner chose
+   "expanded" (any width from md up), or made no choice and the screen is >= 1280px. The choice is
+   stored on the shell root as data-sidebar (features/portal-shell/sidebar-state.tsx). */
+@custom-variant sb-open {
+  [data-sidebar="expanded"] & {
+    @slot;
+  }
+  @media (width >= 80rem) {
+    [data-sidebar="auto"] & {
+      @slot;
+    }
+  }
+}
+
 /* Partner-only refinement of the shared .panel surface (rounder corners and a hairline border, to
    match the partner redesign). The patient web app keeps the shared token unchanged. */
 @layer utilities {

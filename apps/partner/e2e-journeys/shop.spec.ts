@@ -85,8 +85,11 @@ test("J-P1: approval creates the shop record; first sign-in lands on it as a dra
   await expect(owner.getByText(/SHP-[A-Z2-9]{6}/).first()).toBeVisible();
   await expect(owner.getByRole("button", { name: "Submit profile for review" })).toBeDisabled();
   await expect(owner.getByText("Finish the required steps first.")).toBeVisible();
-  // L3 blocks are hidden for a real shop; no sample strip on a database-backed page.
-  await expect(owner.getByText("Recent customer requests")).toHaveCount(0);
+  // S-UI1: unbuilt blocks show as labelled examples; no sample strip on a database-backed page.
+  const requestsCard = owner
+    .locator("[data-example]")
+    .filter({ has: owner.getByRole("heading", { name: "Recent customer requests" }) });
+  await expect(requestsCard.getByText("Example — not your shop's data")).toBeVisible();
   await expect(owner.getByText(/sample/i)).toHaveCount(0);
   expect(await axe(owner)).toEqual([]);
 });
@@ -213,6 +216,46 @@ test("J-P7: a licence renewal with a scan; HCQ approves and the new number is li
   );
   await owner.goto(shop("/profile"));
   await expect(owner.getByText("E2E-DL-2")).toBeVisible();
+});
+
+test("J-P14: a new shop photo waits for HCQ, then shows on the profile, dashboard and tiles (S-UI1b/c)", async () => {
+  const current = 'img[src^="/api/logo/shop/"]:not([src*="kind=pending"])';
+  const pending = 'img[src*="kind=pending"]';
+  const loaded = async (selector: string, atLeast: number) => {
+    await expect.poll(() => owner.locator(selector).count()).toBeGreaterThanOrEqual(atLeast);
+    for (const img of await owner.locator(selector).all())
+      await expect
+        .poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+        .toBeGreaterThan(0);
+  };
+  await owner.setViewportSize({ width: 1280, height: 900 });
+  await owner.goto(shop("/profile"));
+  await owner.getByRole("button", { name: /^Change photo/ }).click();
+  const panel = owner.getByRole("dialog");
+  await panel
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: PNG });
+  await expect(panel.getByText("File attached")).toBeVisible();
+  await panel.getByLabel(/Why are you changing this/).fill("New signboard");
+  await panel.getByRole("button", { name: "Send request" }).click();
+  await expectToast(owner, "Request sent to HCQ.");
+  await owner.reload();
+  await expect(owner.getByText("New photo waiting for HCQ review")).toBeVisible();
+  await loaded(pending, 1);
+  await expect(owner.locator(current)).toHaveCount(0); // nothing is current yet: tiles keep initials
+  asStaff(
+    `select public.admin_decide_shop_change('${pendingRequest(ids.A!, "logo")}', 'approve', null)`,
+  );
+  await owner.reload();
+  await expect(owner.getByText("Current photo").first()).toBeVisible();
+  // Basic details tile, the "How patients see you" preview and the sidebar workspace tile.
+  await loaded(current, 3);
+  await owner.goto(shop());
+  await loaded(current, 2); // beside the greeting, and the sidebar tile
+  await owner.setViewportSize({ width: 360, height: 800 });
+  await owner.reload();
+  await expect(owner.locator(current).filter({ visible: true }).first()).toBeVisible();
+  await owner.setViewportSize({ width: 1280, height: 900 });
 });
 
 test("J-P8: HCQ pauses the profile; the owner sees the reason and can still save hours", async () => {
@@ -353,5 +396,49 @@ test("journey 15: the shop pages in Hindi at 375 px: no overflow, axe clean", as
       375,
     );
     expect(await axe(owner), path).toEqual([]);
+  }
+});
+
+test("S-UI1: every shop page fits 360–1440 px, passes axe, and labels its examples", async () => {
+  // Journey 15 leaves the Hindi locale cookie; start this sweep in English.
+  await owner.context().clearCookies({ name: "NEXT_LOCALE" });
+  const pages = [
+    shop(),
+    shop("/profile"),
+    shop("/hours"),
+    shop("/services"),
+    shop("/requests"),
+    `/w/${ids.A}/earnings`,
+  ];
+  for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+    await owner.setViewportSize({ width, height: 900 });
+    for (const path of pages) {
+      await owner.goto(path);
+      await expect(owner.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(
+        await owner.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        `${path} @ ${width}`,
+      ).toBe(true);
+      if (width === 360 || width === 1280)
+        expect(await axe(owner), `${path} @ ${width}`).toEqual([]);
+    }
+  }
+  // Unbuilt sections on a real shop carry the Example pill; built ones never do.
+  for (const path of [shop("/services"), shop("/requests"), `/w/${ids.A}/earnings`]) {
+    await owner.goto(path);
+    await expect(owner.getByText("Example — not your shop's data").first()).toBeVisible();
+  }
+  for (const path of [shop("/profile"), shop("/hours")]) {
+    await owner.goto(path);
+    await expect(owner.getByText("Example — not your shop's data")).toHaveCount(0);
+  }
+  // Hindi at 360 px.
+  await owner.setViewportSize({ width: 360, height: 800 });
+  for (const path of pages) {
+    await owner.goto(`/hi${path}`);
+    expect(
+      await owner.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      `hi${path}`,
+    ).toBe(true);
   }
 });

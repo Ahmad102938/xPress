@@ -9,13 +9,14 @@ import { GateUnavailableError } from "@/features/gate/gate";
  * C2a reads (docs/specs/clinic-c2a-record-and-team.md §6.4) for an active owner or clinic admin. The
  * guard already allowed the workspace; `not_found` here (e.g. removed a moment ago) shows not-found.
  */
-export type TeamStatus = "invited" | "active" | "declined" | "cancelled" | "removed" | "left";
+export type TeamStatus =
+  "invited" | "active" | "declined" | "cancelled" | "removed" | "left" | "transferred";
 
 export interface TeamRow {
   id: string;
   name: string | null;
   email: string | null;
-  role: "owner" | "clinic_admin";
+  role: "owner" | "clinic_admin" | "clinic_staff";
   status: TeamStatus;
   invitedAt: string | null;
   respondedAt: string | null;
@@ -27,9 +28,26 @@ export interface ClinicTeamVM {
   rows: TeamRow[];
 }
 
+export interface ClinicLifecycle {
+  state: "open" | "paused" | "closed";
+  pausedSide: "clinic" | "hcq" | null;
+  pauseReason: string | null;
+  closeReason: string | null;
+}
+function parseLifecycle(v: unknown): ClinicLifecycle {
+  const l = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+  const state = l.state === "paused" || l.state === "closed" ? l.state : "open";
+  return {
+    state,
+    pausedSide: l.paused_side === "clinic" || l.paused_side === "hcq" ? l.paused_side : null,
+    pauseReason: typeof l.pause_reason === "string" ? l.pause_reason : null,
+    closeReason: typeof l.close_reason === "string" ? l.close_reason : null,
+  };
+}
+
 export interface ClinicProfileData {
   reference: string;
-  role: "owner" | "clinic_admin";
+  role: "owner" | "clinic_admin" | "clinic_staff";
   name: string;
   phone: string;
   address: string;
@@ -47,6 +65,8 @@ export interface ClinicProfileData {
     status: "valid" | "due_soon" | "expired" | "no_expiry" | "unknown";
   };
   /** C2b-3b */
+  /** C10a: pause or close state (null on older databases). */
+  lifecycle: ClinicLifecycle;
   review: {
     state: "draft" | "in_review" | "changes_requested" | "approved" | "paused";
     reason: string | null;
@@ -65,7 +85,15 @@ export interface ClinicProfileData {
   }[];
 }
 
-const STATUSES = new Set(["invited", "active", "declined", "cancelled", "removed", "left"]);
+const STATUSES = new Set([
+  "invited",
+  "active",
+  "declined",
+  "cancelled",
+  "removed",
+  "left",
+  "transferred",
+]);
 const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
 const strings = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
@@ -78,7 +106,7 @@ export function parseClinicTeam(raw: unknown): ClinicTeamVM {
     const m = x as Record<string, unknown>;
     if (typeof m.id !== "string" || typeof m.status !== "string" || !STATUSES.has(m.status))
       continue;
-    if (m.role !== "owner" && m.role !== "clinic_admin") continue;
+    if (m.role !== "owner" && m.role !== "clinic_admin" && m.role !== "clinic_staff") continue;
     rows.push({
       id: m.id,
       name: str(m.name),
@@ -96,7 +124,10 @@ export function parseClinicTeam(raw: unknown): ClinicTeamVM {
 export function parseClinicProfile(raw: unknown): ClinicProfileData | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
-  if (typeof r.reference !== "string" || (r.role !== "owner" && r.role !== "clinic_admin"))
+  if (
+    typeof r.reference !== "string" ||
+    (r.role !== "owner" && r.role !== "clinic_admin" && r.role !== "clinic_staff")
+  )
     return null;
   return {
     reference: r.reference,
@@ -110,6 +141,7 @@ export function parseClinicProfile(raw: unknown): ClinicProfileData | null {
     accessibility: strings(r.accessibility),
     appointmentInstructions: str(r.appointment_instructions) ?? "",
     licence: parseLicence(r.licence),
+    lifecycle: parseLifecycle(r.lifecycle),
     review: parseReview(r.review),
     addressParts: parseAddress(r.address_parts),
     pin: parsePin(r.pin),
@@ -248,4 +280,38 @@ export async function loadClinicLogoPreviews(
   } catch {
     return { current: null, pending: null };
   }
+}
+
+/** C10b (docs/specs/clinic-c10b-ownership-transfer.md §8): an open ownership proposal the caller may see. */
+export interface OwnerTransfer {
+  id: string;
+  toName: string | null;
+  mine: boolean;
+  oldOwnerStays: boolean;
+  expiresAt: string;
+  agreementVersion: string | null;
+  listingVersion: string | null;
+}
+
+export async function loadOwnerTransfer(workspaceId: string): Promise<OwnerTransfer | null> {
+  const supabase = await createClient();
+  const { data, error } = await (
+    supabase.rpc as unknown as (
+      fn: string,
+      args: Record<string, unknown>,
+    ) => PromiseLike<{ data: unknown; error: { message?: string } | null }>
+  )("my_clinic_owner_transfer", { p_workspace: workspaceId });
+  if (error || !data || typeof data !== "object") return null;
+  const t = data as Record<string, unknown>;
+  const to = t.to && typeof t.to === "object" ? (t.to as Record<string, unknown>) : {};
+  if (typeof t.id !== "string") return null;
+  return {
+    id: t.id,
+    toName: typeof to.name === "string" ? to.name : null,
+    mine: t.mine === true,
+    oldOwnerStays: t.old_owner_stays === true,
+    expiresAt: typeof t.expires_at === "string" ? t.expires_at : "",
+    agreementVersion: typeof t.agreement_version === "string" ? t.agreement_version : null,
+    listingVersion: typeof t.listing_version === "string" ? t.listing_version : null,
+  };
 }

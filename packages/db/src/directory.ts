@@ -25,6 +25,13 @@ const baseRow = z.object({
   // L1.1 §16.1: only on rows from directory_nearest.
   distance_km: z.number().optional(),
 });
+/** C2b-3c, S-UI1c: references whose approved logo the web serves (clinics and shops). */
+export const LOGO_REFERENCE = /^(CLN|SHP)-[A-Z2-9]{6}$/;
+const logoKey = z
+  .string()
+  .regex(/^[0-9a-f]{8}$/)
+  .optional();
+
 const shopRow = baseRow.extend({
   type: z.literal("shop"),
   area: text.optional(),
@@ -32,6 +39,8 @@ const shopRow = baseRow.extend({
   phone: text.optional(),
   open_now: z.boolean(),
   has_hours: z.boolean(),
+  // S-UI1c: cache key of the approved logo (served by /api/directory/logo/<reference>).
+  logo: logoKey,
 });
 const clinicRow = baseRow.extend({
   type: z.literal("clinic"),
@@ -43,10 +52,7 @@ const clinicRow = baseRow.extend({
   open_now: z.boolean().optional(),
   has_hours: z.boolean().optional(),
   // C2b-3c: cache key of the approved logo (served by /api/directory/logo/<reference>).
-  logo: z
-    .string()
-    .regex(/^[0-9a-f]{8}$/)
-    .optional(),
+  logo: logoKey,
 });
 const doctorRow = baseRow.extend({
   type: z.literal("doctor"),
@@ -181,7 +187,8 @@ export async function directoryRequestAllowed(
   return within([{ limit: "directoryPerIp", key: limiterKey("directoryPerIp", ip) }]);
 }
 
-/** C2b-3c: one counted logo request for this visitor (its own limit, so images never eat search reads). */
+/** C2b-3c: one counted logo request for this visitor (its own limit, so images never eat search reads; 600/min
+ * per IP is enough for clinic and shop cards). */
 export async function directoryLogoAllowed(
   headers: Pick<Headers, "get">,
 ): Promise<boolean | "error"> {
@@ -189,16 +196,17 @@ export async function directoryLogoAllowed(
   return within([{ limit: "directoryLogoPerIp", key: limiterKey("directoryLogoPerIp", ip) }]);
 }
 
-export const LOGO_MAX_BYTES = 2_097_152;
+// S-UI1c: shop logos may be up to 5 MB (start_shop_file); clinic logos stay capped at 2 MB on upload.
+export const LOGO_MAX_BYTES = 5_242_880;
 
 /**
- * C2b-3c: the approved logo of a listed clinic as bytes, or null (unknown, unlisted, no logo, or any
+ * C2b-3c, S-UI1c: the approved logo of a listed clinic or shop as bytes, or null (unknown, unlisted, no logo, or any
  * failure). The path comes only from the database (directory_logo); the type is the declared one.
  */
 export async function directoryLogo(
   reference: string,
 ): Promise<{ bytes: ArrayBuffer; mime: "image/jpeg" | "image/png" } | null> {
-  if (!/^CLN-[A-Z2-9]{6}$/.test(reference)) return null;
+  if (!LOGO_REFERENCE.test(reference)) return null;
   try {
     const admin = createAdminClient();
     const { data, error } = await admin.rpc("directory_logo", { p_reference: reference });
@@ -263,6 +271,43 @@ export async function getDirectoryPlaces(reference: string): Promise<DirectoryPl
     )("directory_places", { p_reference: reference });
     if (error || data === null) return null;
     const parsed = directoryPlacesSchema.safeParse(data);
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** C7a: free times of a doctor at a clinic for the booking page (bookable false when booking is not open). */
+export const freeSlotsSchema = z.object({
+  bookable: z.boolean(),
+  fee_paise: z.number().int().positive().optional(),
+  cancel_notice_minutes: z.number().int().optional(),
+  slots: z.array(z.object({ starts_at: z.string(), ends_at: z.string() })),
+});
+export type FreeSlots = z.infer<typeof freeSlotsSchema>;
+
+export async function getFreeSlots(
+  clinicReference: string,
+  doctorReference: string,
+  from: string,
+  days: number,
+): Promise<FreeSlots | null> {
+  if (!/^CLN-[A-Z2-9]{6}$/.test(clinicReference) || !/^DOC-[A-Z2-9]{6}$/.test(doctorReference))
+    return null;
+  try {
+    const { data, error } = await (
+      createAdminClient().rpc as unknown as (
+        fn: string,
+        args: Record<string, unknown>,
+      ) => PromiseLike<{ data: unknown; error: unknown }>
+    )("directory_free_slots", {
+      p_clinic_reference: clinicReference,
+      p_doctor_reference: doctorReference,
+      p_from: from,
+      p_days: days,
+    });
+    if (error) return null;
+    const parsed = freeSlotsSchema.safeParse(data);
     return parsed.success ? parsed.data : null;
   } catch {
     return null;

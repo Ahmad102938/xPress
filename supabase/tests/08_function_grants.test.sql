@@ -49,21 +49,21 @@ where n.nspname = 'public' and p.proname ~ '^(shop_|my_shop_|my_partner_workspac
 select is(
   (select array_agg(proname::text order by proname::text) from p1_functions where has_function_privilege('authenticated', oid, 'execute')),
   array['admin_change_requests', 'admin_decide_shop_change', 'admin_decide_shop_profile', 'admin_open_shop_file',
-        'admin_record_shop_reverification', 'admin_shop_counts', 'admin_shop_get', 'admin_shop_history', 'admin_shop_list',
+        'admin_record_shop_reverification', 'admin_shop_counts', 'admin_shop_get', 'admin_shop_history', 'admin_shop_list', 'admin_shop_logo',
         'discard_shop_file', 'end_shop_closure', 'finalize_shop_file', 'mark_partner_notifications_read',
-        'my_partner_notifications', 'my_partner_workspaces', 'my_shop_dashboard', 'my_shop_hours', 'my_shop_profile',
+        'my_partner_notifications', 'my_partner_workspaces', 'my_shop_dashboard', 'my_shop_hours', 'my_shop_logo_files', 'my_shop_profile',
         'my_shop_shell', 'remove_shop_special_day', 'request_shop_change', 'save_shop_hours', 'save_shop_special_day',
-        'set_shop_closure', 'shop_file_readable', 'shop_file_staff_readable', 'shop_file_upload_allowed', 'start_shop_file',
+        'set_shop_closure', 'shop_file_readable', 'shop_file_staff_readable', 'shop_file_upload_allowed', 'shop_logo_staff_readable', 'start_shop_file',
         'submit_shop_profile', 'update_shop_details', 'withdraw_shop_change'],
-  'P1: exactly the 31 functions in the spec''s grant table are executable by authenticated');
+  'P1: exactly the 34 functions in the spec''s grant table are executable by authenticated');
 select is(
   (select array_agg(proname::text order by proname::text) from p1_functions
    where has_function_privilege('anon', oid, 'execute') or has_function_privilege('service_role', oid, 'execute')),
   null, 'P1: no function is executable by anon or service_role');
 select is(
   (select array_agg(proname::text order by proname::text) from called_functions where proname like 'shop\_%'),
-  array['shop_file_readable', 'shop_file_staff_readable', 'shop_file_upload_allowed'],
-  'P1: exactly the three shop storage policy helpers are called by policies');
+  array['shop_file_readable', 'shop_file_staff_readable', 'shop_file_upload_allowed', 'shop_logo_staff_readable'],
+  'P1 + S-UI1c: exactly the four shop storage policy helpers are called by policies');
 
 -- P2 grant table (docs/specs/shop-partner-p2-staff-alerts-escalation.md §4.4-§4.5).
 select is(
@@ -98,8 +98,8 @@ select is(
      and has_function_privilege('service_role', p.oid, 'execute')
      and not has_function_privilege('anon', p.oid, 'execute')
      and not has_function_privilege('authenticated', p.oid, 'execute')),
-  array['directory_cities', 'directory_entry', 'directory_logo', 'directory_nearest', 'directory_online_doctors', 'directory_places', 'directory_search'],
-  'L1/L1.1/C2b-3c/C6: the 7 public directory reads are for the web server (service_role) only; directory_row, directory_city_key and directory_public_fee are internal');
+  array['directory_cities', 'directory_entry', 'directory_free_slots', 'directory_logo', 'directory_nearest', 'directory_online_doctors', 'directory_places', 'directory_search'],
+  'L1/L1.1/C2b-3c/C6/C7a: the 8 public directory reads are for the web server (service_role) only; directory_row, directory_city_key and directory_public_fee are internal');
 select is(
   (select array_agg(p.proname::text order by p.proname::text) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and (p.proname like 'admin\_listing%' or p.proname like 'admin\_%\_listing%' or p.proname like 'partner\_listing%')

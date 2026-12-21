@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { loadClinicLogoPreviews, loadClinicProfile } from "@/features/clinic-team/data";
 import { ClinicProfileEditor } from "@/features/clinic-team/profile-editor";
+import { LifecycleCard } from "@/features/clinic-team/lifecycle-card";
 import { ProfileReview } from "@/features/clinic-team/profile-review";
 import { RegisteredDetails } from "@/features/clinic-team/registered-details";
 import { ClinicProfileForm } from "@/features/clinic/profile-form";
@@ -31,6 +32,10 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/cl
           return (
             <>
               <PageHeader title={tPage("title")} description={t("realIntro")} />
+              {/* C10a: pause or resume bookings; HCQ pauses and closures with their reason. */}
+              <div className="mb-5">
+                <LifecycleCard workspaceId={ws.id} lifecycle={data.lifecycle} />
+              </div>
               {/* C2b-3b: the HCQ review state and checklist first. */}
               <div className="mb-5">
                 <ProfileReview workspaceId={ws.id} review={data.review} />

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
+import { getFlags } from "@acurexpress/core";
 import type { DirectoryType } from "@acurexpress/db/directory";
 import { Link } from "@/i18n/navigation";
 import { DIRECTORY_PATHS, parseCursor, parseListParams } from "../links";
@@ -35,7 +36,11 @@ export async function DirectoryListPage({
     <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6">
       <header>
         <h1 className="text-2xl font-bold text-ink">{t("title")}</h1>
-        <p className="mt-1 text-body">{t("intro")}</p>
+        <p className="mt-1 text-body">
+          {type === "independent_doctor" && getFlags().clinicBooking
+            ? t("introBooking")
+            : t("intro")}
+        </p>
       </header>
       <Suspense fallback={<ListSkeleton />}>
         <ListBody type={type} searchParams={searchParams} />

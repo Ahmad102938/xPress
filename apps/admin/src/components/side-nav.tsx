@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Stethoscope,
   Users,
+  Banknote,
 } from "lucide-react";
 import { cn } from "@acurexpress/ui";
 import { isCurrentPath, navGroupsFor, type NavKey } from "@/config/nav";
@@ -28,6 +29,7 @@ export const NAV_ICONS: Record<NavKey, typeof Users> = {
   roles: ShieldCheck,
   audit: FileClock,
   listings: MapPinned,
+  settlements: Banknote,
 };
 
 /**

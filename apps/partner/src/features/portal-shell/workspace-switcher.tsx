@@ -17,22 +17,30 @@ import { workspaceHref } from "@/portal/nav";
 import type { ShellWorkspace } from "./types";
 import { initialsOf } from "./types";
 import { SoonPill } from "./ui/soon";
+import { LogoImage } from "@/features/shop/logo-image";
 
 /**
  * Business switcher (spec §6.3): the caller's real workspaces first, then "Add another business"
  * (Soon, O2), then the non-production design samples. Lists only what the server passed in.
  */
 export function WorkspaceTile({ ws, size = "md" }: { ws: ShellWorkspace; size?: "sm" | "md" }) {
+  const initials = initialsOf(ws.name) || "·";
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-lg font-bold text-white",
+        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-lg font-bold text-white",
         ws.sample ? "bg-[#334155]" : "bg-deep-blue",
         size === "sm" ? "size-8 text-xs" : "size-9 text-sm",
       )}
     >
-      {initialsOf(ws.name) || "·"}
+      {/* S-UI1c: the logo on a white ground (fixed size, so no shift when it falls back to the initials). */}
+      <LogoImage
+        url={ws.logoUrl ?? null}
+        name={ws.name}
+        className="size-full bg-white"
+        fallback={initials}
+      />
     </span>
   );
 }

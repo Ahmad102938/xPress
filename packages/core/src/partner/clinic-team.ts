@@ -36,9 +36,21 @@ const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 export const clinicInviteInput = z.strictObject({
   workspaceId: uuid,
   email: z.string().trim().toLowerCase().max(254).regex(EMAIL),
+  // C7b-1: a clinic admin or a Clinic Staff (front desk) member.
+  role: z.enum(["clinic_admin", "clinic_staff"]).default("clinic_admin"),
 });
 export const clinicMemberInput = z.strictObject({ workspaceId: uuid, memberId: uuid });
 export const clinicWorkspaceInput = z.strictObject({ workspaceId: uuid });
+/** C10b: the proposed clinic admin accepts (with the consent versions shown) or declines an ownership transfer. */
+export const ownerTransferResponseInput = z.strictObject({
+  workspaceId: uuid,
+  transferId: uuid,
+  accept: z.boolean(),
+  agreementVersion: z.string().max(40).nullable(),
+  listingVersion: z.string().max(40).nullable(),
+});
+/** C10a: the clinic pauses or resumes itself. */
+export const clinicPauseInput = z.strictObject({ workspaceId: uuid, paused: z.boolean() });
 export const clinicInviteResponseInput = z.strictObject({
   invitationId: uuid,
   accept: z.boolean(),
@@ -271,4 +283,25 @@ export const slotPreviewInput = z.strictObject({
   side: z.enum(["doctor", "clinic"]),
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   days: z.number().int().min(1).max(14),
+});
+
+/** C7a: a patient's booking request and cancellation (docs/specs/clinic-c7a-at-clinic-booking.md §6). */
+export const clinicBookInput = z.strictObject({
+  profileId: uuid,
+  clinicReference: z.string().regex(/^CLN-[A-Z2-9]{6}$/),
+  doctorReference: z.string().regex(/^DOC-[A-Z2-9]{6}$/),
+  startsAt: z.string().datetime({ offset: true }),
+  expectedFeePaise: z.number().int().positive(),
+});
+export const appointmentIdInput = z.strictObject({ id: uuid });
+export const appointmentStatusInput = z.strictObject({
+  workspaceId: uuid,
+  id: uuid,
+  status: z.enum(["checked_in", "completed", "no_show", "cancelled"]),
+  code: z.enum(["patient_request", "doctor_unavailable", "clinic_closed", "other"]).nullable(),
+});
+export const rescheduleInput = z.strictObject({
+  id: uuid,
+  startsAt: z.string().datetime({ offset: true }),
+  expectedFeePaise: z.number().int().positive(),
 });

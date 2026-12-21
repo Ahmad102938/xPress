@@ -13,7 +13,7 @@ export const generateMetadata = portalMetadata("help");
 /** Help is static (company constants), so it shows in production too, and stays open when paused. */
 export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/help">) {
   return (
-    <PortalPage params={params} allowRestricted>
+    <PortalPage frontDeskAllowed params={params} allowRestricted>
       {async (ws) => {
         const [t, tShell] = await Promise.all([
           getTranslations("portal.help"),

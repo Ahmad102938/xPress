@@ -269,3 +269,36 @@ describe("today switch (P-5)", () => {
     expect(await screen.findByText("Closed for today.")).toBeInTheDocument();
   });
 });
+
+describe("hours tips (S-UI1 §6.3)", () => {
+  it("a real shop sees three tips, with no figures and no distance or delivery claim", async () => {
+    const { HoursForm } = await import("./hours-form");
+    const week = Array.from({ length: 7 }, (_, day) => ({
+      day,
+      open: day < 6,
+      from: "09:00",
+      to: "21:00",
+      breaks: [],
+    }));
+    renderWithIntl(
+      <FeedbackProvider>
+        <HoursForm
+          vm={{
+            weekly: week,
+            specialDays: [],
+            temporarilyClosed: { on: false, from: null, to: null, note: "" },
+          }}
+          businessName="Test Shop"
+          today="2026-12-15"
+          weekday={1}
+          shopId={SHOP}
+        />
+      </FeedbackProvider>,
+    );
+    const tips = screen.getByRole("heading", { name: "Hours tips" }).closest("section")!;
+    expect(tips.querySelectorAll("li")).toHaveLength(3);
+    expect(tips.textContent).not.toMatch(/\d|%/);
+    const preview = screen.getByRole("heading", { name: /preview/i }).closest("section")!;
+    expect(preview.textContent).not.toMatch(/km|mins|delivery/i);
+  });
+});

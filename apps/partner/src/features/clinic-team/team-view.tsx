@@ -24,6 +24,7 @@ export function TeamView({ workspaceId, vm }: { workspaceId: string; vm: ClinicT
   const router = useRouter();
   const { toast } = useFeedback();
   const [email, setEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState<"clinic_admin" | "clinic_staff">("clinic_admin");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -57,7 +58,7 @@ export function TeamView({ workspaceId, vm }: { workspaceId: string; vm: ClinicT
     setError(null);
     setBusy(true);
     await run(
-      () => inviteClinicMember({ workspaceId, email: value }),
+      () => inviteClinicMember({ workspaceId, email: value, role: inviteRole }),
       t("invited"),
       () => setEmail(""),
     );
@@ -133,6 +134,25 @@ export function TeamView({ workspaceId, vm }: { workspaceId: string; vm: ClinicT
                   />
                 )}
               </Field>
+              {/* C7b-1: a clinic admin manages the clinic; Clinic Staff (front desk) see appointments only. */}
+              <fieldset className="grid gap-2">
+                <legend className="text-sm font-semibold text-ink">{t("roleLegend")}</legend>
+                {(["clinic_admin", "clinic_staff"] as const).map((r) => (
+                  <label key={r} className="flex min-h-11 items-start gap-2 text-sm">
+                    <input
+                      type="radio"
+                      name="invite-role"
+                      className="mt-1"
+                      checked={inviteRole === r}
+                      onChange={() => setInviteRole(r)}
+                    />
+                    <span>
+                      <span className="font-semibold text-ink">{tRole(r)}</span>
+                      <span className="block text-body">{t(`roleHint.${r}`)}</span>
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
               <button type="submit" className={buttonClass.primary} disabled={busy}>
                 {t("invite")}
               </button>

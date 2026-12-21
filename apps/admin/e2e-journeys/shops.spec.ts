@@ -295,6 +295,39 @@ test("J-A6: an audited file download, and a stale request that must be rejected"
   await expect(superPage.getByText("Shop file opened").first()).toBeVisible();
 });
 
+test("J-A7: the shop page header shows the approved logo inline, without an audit row (S-UI1c)", async () => {
+  // A real, decodable 1x1 PNG (the shared PNG stand-in is only a header).
+  const pixel = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  const logo = await seedShopFile(ids.D!, "logo", "image/png", new Uint8Array(pixel));
+  localSql(
+    `update public.shop_profiles set logo_file_id = '${logo.id}' where partner_id = '${ids.D}'`,
+  );
+  await superPage.setViewportSize({ width: 1280, height: 900 });
+  await superPage.goto(`/shops/${ids.D}`);
+  const img = superPage.locator(`header img[src^="/api/shops/${ids.D}/logo"]`);
+  await expect(img).toHaveCount(1);
+  await expect
+    .poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  expect(
+    Number(
+      localSql(
+        `select count(*) from public.audit_log where action = 'shop_file.opened' and subject_id = '${logo.id}'`,
+      ),
+    ),
+  ).toBe(0);
+  await expectAxeClean(superPage);
+  await superPage.setViewportSize({ width: 360, height: 800 });
+  await superPage.reload();
+  await expect(img).toBeVisible();
+  await expectNoOverflow(superPage, 360);
+  await expectAxeClean(superPage);
+  await superPage.setViewportSize({ width: 1280, height: 900 });
+});
+
 test("own_record: a reviewer's own shop is read-only", async ({ browser }) => {
   seedInvitation(reviewerEmail, "shop_reviewer");
   const reviewer = await newPage(browser);

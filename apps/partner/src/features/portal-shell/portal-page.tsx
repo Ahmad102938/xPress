@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CircleHelp, PauseCircle } from "lucide-react";
-import { Link } from "@/i18n/navigation";
+import { Link, redirect } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { isRealShop } from "@/portal/data/composite";
 import { usedSampleData } from "@/portal/data/source-marker";
@@ -21,16 +21,24 @@ export function PortalPage({
   params,
   expectedType,
   allowRestricted = false,
+  frontDeskAllowed = false,
   children,
 }: {
   params: PortalParams;
   expectedType?: WorkspaceType;
   allowRestricted?: boolean;
+  /** C7b-1: pages a Clinic Staff (front desk) member may open; every other page sends them to Appointments. */
+  frontDeskAllowed?: boolean;
   children: (ws: Workspace) => Promise<React.ReactNode> | React.ReactNode;
 }) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <Guarded params={params} expectedType={expectedType} allowRestricted={allowRestricted}>
+      <Guarded
+        params={params}
+        expectedType={expectedType}
+        allowRestricted={allowRestricted}
+        frontDeskAllowed={frontDeskAllowed}
+      >
         {children}
       </Guarded>
     </Suspense>
@@ -41,16 +49,20 @@ async function Guarded({
   params,
   expectedType,
   allowRestricted,
+  frontDeskAllowed,
   children,
 }: {
   params: PortalParams;
   expectedType?: WorkspaceType;
   allowRestricted: boolean;
+  frontDeskAllowed: boolean;
   children: (ws: Workspace) => Promise<React.ReactNode> | React.ReactNode;
 }) {
   const { locale, workspaceId } = await params;
   setRequestLocale(locale as Locale);
   const ws = await getAuthorizedWorkspace(workspaceId, expectedType);
+  if (ws.role === "clinic_staff" && !frontDeskAllowed)
+    redirect({ href: workspaceHref(ws.id, "clinic/appointments"), locale: locale as Locale });
   if (ws.state === "restricted" && !allowRestricted) return <RestrictedNotice ws={ws} />;
   const page = await children(ws);
   // P1 (docs/specs/shop-partner-p1.md §14.1, U2): a real shop's page that still reads the Seed 1 source

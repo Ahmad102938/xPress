@@ -172,8 +172,8 @@ export function HoursForm({
 
   return (
     <PortalForm id={formId} form={form}>
-      <div className="mt-5 grid gap-5 lg:grid-cols-12">
-        <div className="grid content-start gap-5 lg:col-span-8">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-12">
+        <div className="grid min-w-0 content-start gap-5 lg:col-span-8">
           <Card title={t("weekly")} description={t("weeklySub")} icon={Clock}>
             <WeekdayHoursEditor
               value={v.weekly}
@@ -297,7 +297,7 @@ export function HoursForm({
           {below}
         </div>
 
-        <aside className="grid content-start gap-5 lg:sticky lg:top-20 lg:col-span-4 lg:self-start">
+        <aside className="grid min-w-0 content-start gap-5 lg:col-span-4 xl:sticky xl:top-20 xl:self-start">
           <Card title={t("previewTitle")} icon={Eye}>
             <div className="rounded-xl bg-tint-blue-soft p-4 ring-1 ring-line">
               <p className="text-xs font-bold tracking-wide text-body uppercase">
@@ -310,7 +310,7 @@ export function HoursForm({
                   size="md"
                 />
                 {openToday && hoursToday && (
-                  <span className="font-semibold text-ink tabular-nums">
+                  <span className="font-semibold whitespace-nowrap text-ink tabular-nums">
                     {time12(hoursToday[0])} – {time12(hoursToday[1])}
                   </span>
                 )}
@@ -346,6 +346,7 @@ export function HoursForm({
             <ul className="grid gap-2 text-sm text-body">
               <li>{real ? t("tip1Real") : t("tip1")}</li>
               <li>{real ? t("tip2Real") : t("tip2")}</li>
+              {showTemporarilyClosed && <li>{real ? t("tip3Real") : t("tip3")}</li>}
             </ul>
           </Card>
         </aside>

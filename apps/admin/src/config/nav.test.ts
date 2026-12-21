@@ -46,6 +46,10 @@ describe("navFor (§9.6): only items the permissions allow", () => {
   it("Listings needs a partner read permission (L1)", () => {
     expect(keys(["dashboard.view", "staff.read"])).not.toContain("listings");
   });
+  it("Settlements needs settings.manage (C8a)", () => {
+    expect(keys(["dashboard.view", "settings.manage"])).toContain("settlements");
+    expect(keys(["dashboard.view", "partner.clinic.read"])).not.toContain("settlements");
+  });
   it("no permissions, no items", () => {
     expect(keys([])).toEqual([]);
   });

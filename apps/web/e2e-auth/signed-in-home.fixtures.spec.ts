@@ -23,7 +23,7 @@ test("fixtures show every section in order, with the real slot-hold timer", asyn
     "Needs your attention",
     "Continue where you left off",
     "Your doctors",
-    "Near you",
+    "Doctors and clinics near you",
   ]) {
     await expect(main.getByRole("heading", { name: heading, exact: true })).toBeVisible();
   }
@@ -44,6 +44,8 @@ test("one failing section shows its own error and the others still render", asyn
   await expect(failed.getByRole("button", { name: "Try again" })).toBeVisible();
   await expect(page.getByRole("main").getByRole("heading", { name: "Up next" })).toBeVisible();
   await expect(
-    page.getByRole("main").getByRole("heading", { name: "Near you", exact: true }),
+    page
+      .getByRole("main")
+      .getByRole("heading", { name: "Doctors and clinics near you", exact: true }),
   ).toBeVisible();
 });

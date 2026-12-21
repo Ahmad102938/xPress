@@ -240,7 +240,7 @@
       "title": "Finish sign-up",
       "subtitle": "One last step before you continue.",
       "nameLabel": "Full name",
-      "nameHint": "Your own name, not the business name.",
+      "nameHint": "Your own name, not the business name. Letters only, for example Asha Devi.",
       "terms": "I am 18 or older and I agree to the <terms>Terms of use</terms> and <privacy>Privacy policy</privacy>.",
       "newTab": "(opens in a new tab)",
       "submit": "Finish sign-up"
@@ -264,7 +264,7 @@
       "too_many_attempts": "Too many wrong codes. Ask for a new code and try again.",
       "unavailable": "Something went wrong on our side. Please try again.",
       "invalid_email": "Enter a valid email address.",
-      "invalid_name": "Enter your name using 2 to 80 letters.",
+      "invalid_name": "Enter your name using letters only (2 to 80), for example \"Asha Devi\". Spaces, full stops, apostrophes and hyphens are fine; digits and symbols such as _ are not.",
       "in_use_google": "This Google account is already in use.",
       "method_disabled": "This sign-in option is not available right now. Please try another one.",
       "invalid_code": "Enter the 6-digit code.",
@@ -339,7 +339,12 @@
     "mode_not_offered": "The doctor's consultation mode does not include this.",
     "outside_clinic_hours": "These timings are outside the clinic's opening hours.",
     "schedule_overlap": "These timings overlap other timings of the doctor.",
-    "leave_overlap": "These dates overlap leave you already added."
+    "leave_overlap": "These dates overlap leave you already added.",
+    "too_late": "It is too late for this change.",
+    "invalid_transition": "This change is not possible for this visit right now.",
+    "has_own_application": "You already have your own partner application, so you can't take over this clinic. Contact HCQ support.",
+    "deletion_requested": "You asked to delete your account, so you can't take over this clinic.",
+    "no_email": "The current owner has no sign-in email to stay on the team. HCQ needs to propose the transfer again."
   },
   "documents": {
     "types": {
@@ -775,7 +780,9 @@
       "sampleStrip": "Sample data. This is a layout preview, not your real information.",
       "illustrative": "Illustrative data",
       "loading": "Loading",
-      "badgeCount": "{count} new"
+      "badgeCount": "{count} new",
+      "collapseMenu": "Collapse",
+      "expandMenu": "Expand menu"
     },
     "switcher": {
       "label": "Switch business",
@@ -858,7 +865,9 @@
       "registered": "Registered partner",
       "registeredHint": "Approved by HCQ. Full verification not yet complete",
       "reference": "Ref. {ref}",
-      "fallbackName": "Your business"
+      "fallbackName": "Your business",
+      "viewListing": "View my public listing",
+      "viewListingNew": "(opens in a new tab)"
     },
     "listing": {
       "not_visible": "Not visible to patients yet",
@@ -969,7 +978,9 @@
       "noExpiry": "No expiry",
       "notVerified": "Not verified yet",
       "required": "Required",
-      "emergency": "This is not an emergency service. In an emergency, call your local emergency number."
+      "emergency": "This is not an emergency service. In an emergency, call your local emergency number.",
+      "examplePill": "Example — not your shop's data",
+      "exampleNote": "This section fills in when the feature goes live."
     },
     "verification": {
       "verified": "A-CureXpress Verified",
@@ -1209,8 +1220,9 @@
         "reopened": "Reopened.",
         "notificationsTitle": "Updates from HCQ",
         "noNotifications": "No updates yet.",
-        "viewNotifications": "View all updates",
-        "tempClosedHintReal": "Marks your shop as closed for the rest of today."
+        "tempClosedHintReal": "Marks your shop as closed for the rest of today.",
+        "exampleRequestsNote": "Requests from patients appear here once your shop is live.",
+        "finishSetup": "Finish setup"
       },
       "profile": {
         "title": "Shop profile",
@@ -1274,7 +1286,27 @@
         "descriptionTooLongReal": "Use 500 characters or fewer.",
         "introReal": "Your business details held by HCQ. Changes to locked items need HCQ review.",
         "primaryPhoneHintReal": "Main business number HCQ uses to reach you.",
-        "descriptionHintReal": "A short description of your shop for HCQ."
+        "descriptionHintReal": "A short description of your shop for HCQ.",
+        "asideTitle": "How patients see you",
+        "asideListed": "In patient directory",
+        "asideNotListed": "Not in directory yet",
+        "asideOpenNow": "Open now",
+        "asideClosedNow": "Closed now",
+        "asideHint": "Built from your saved profile and today's hours.",
+        "completenessDone": "All required steps are done.",
+        "servicesCardTitle": "Services you offer",
+        "servicesCardBody": "Choose the kinds of help your shop gives patients.",
+        "servicesCardLink": "Go to services",
+        "photoCurrent": "Current photo",
+        "photoUploadTitle": "Shop photo or signboard",
+        "photoUploadHint": "JPG or PNG, up to 5 MB. A clear daytime photo of your shop front works best. HCQ checks a new photo before it shows.",
+        "photoPending": "New photo waiting for HCQ review",
+        "asideMapOn": "Your location pin is live for patients.",
+        "asideMapOff": "Your location pin shows after HCQ confirms your address.",
+        "asideDirections": "Directions",
+        "asideCall": "Call",
+        "asidePreviewOnly": "Preview only: patients use these buttons on your shop page.",
+        "asidePhotoNone": "Your photo shows here"
       },
       "hours": {
         "eyebrow": "Opening hours",
@@ -1311,7 +1343,7 @@
         "previewTitle": "Today's status preview",
         "previewNow": "Right now",
         "previewListing": "How your listing shows it",
-        "tipsTitle": "Tips",
+        "tipsTitle": "Hours tips",
         "tip1": "Add breaks so patients do not arrive while the counter is closed.",
         "tip2": "Add festival holidays a few days before so patients see them in time.",
         "untilReopen": "Until I reopen",
@@ -1327,7 +1359,9 @@
         "previewListingReal": "Today's status",
         "tip1Real": "Add breaks so your hours match when the counter is open.",
         "tip2Real": "Add festival holidays a few days ahead.",
-        "tempInfoClinic": "While this is on, your clinic shows as closed until you reopen."
+        "tempInfoClinic": "While this is on, your clinic shows as closed until you reopen.",
+        "tip3": "Use Temporarily closed for a short break instead of changing your weekly hours.",
+        "tip3Real": "Use Temporarily closed for a short break instead of changing your weekly hours."
       },
       "services": {
         "title": "Services",
@@ -1405,7 +1439,8 @@
           "declineBody": "The customer will be told the shop cannot help with this request.",
           "declineReason": "Reason",
           "markCompleted": "Mark as completed",
-          "completeTitle": "Mark this request as completed?"
+          "completeTitle": "Mark this request as completed?",
+          "customerLater": "Customer details appear when requests go live."
         },
         "emptyTitle": "No customer requests yet",
         "emptyBody": "When customers ask your shop for help, their requests appear here."
@@ -1506,7 +1541,12 @@
         "mode_not_offered": "The doctor's consultation mode does not include this.",
         "outside_clinic_hours": "These timings are outside the clinic's opening hours.",
         "schedule_overlap": "These timings overlap other timings of the doctor.",
-        "leave_overlap": "These dates overlap leave you already added."
+        "leave_overlap": "These dates overlap leave you already added.",
+        "too_late": "It is too late for this change.",
+        "consent_version_mismatch": "The agreement was updated. Reload the page and accept the current version.",
+        "has_own_application": "You already have your own partner application, so you can't take over this clinic. Contact HCQ support.",
+        "deletion_requested": "You asked to delete your account, so you can't take over this clinic.",
+        "no_email": "The current owner has no sign-in email to stay on the team. HCQ needs to propose the transfer again."
       },
       "directory": {
         "listed": "Your shop is listed in the A-CureXpress patient directory. HCQ adds its map pin after checking the address.",
@@ -1874,7 +1914,8 @@
       "netPayable": "Net payable",
       "footnote": "Settlement terms follow your signed partner agreement.",
       "emptyTitle": "No statements yet",
-      "emptyBody": "Your first statement appears after your first settlement cycle."
+      "emptyBody": "Your first statement appears after your first settlement cycle.",
+      "exampleBank": "Example Bank"
     },
     "documentsPage": {
       "title": "Documents and verification",
@@ -1997,7 +2038,8 @@
       "submitNotNow": "Your profile can't be submitted in its current status.",
       "submitted": "Profile submitted for review.",
       "missing": "Still to do: {steps}",
-      "escalated": "A senior HCQ reviewer is checking your profile."
+      "escalated": "A senior HCQ reviewer is checking your profile.",
+      "steps": "{done} of {total} steps completed"
     },
     "notifications": {
       "kinds": {
@@ -2106,7 +2148,13 @@
         "declined": "Declined",
         "cancelled": "Cancelled",
         "removed": "Removed",
-        "left": "Left"
+        "left": "Left",
+        "transferred": "Transferred"
+      },
+      "roleLegend": "Role",
+      "roleHint": {
+        "clinic_admin": "Manages the clinic: profile, team, doctors, timings and appointments.",
+        "clinic_staff": "Front desk: sees today's appointments and marks arrivals. Nothing else."
       }
     },
     "clinicProfile": {
@@ -2164,7 +2212,8 @@
     },
     "teamRoles": {
       "owner": "Owner",
-      "clinic_admin": "Clinic admin"
+      "clinic_admin": "Clinic admin",
+      "clinic_staff": "Clinic staff (front desk)"
     },
     "clinicHours": {
       "title": "Opening hours",
@@ -2524,6 +2573,105 @@
         "visits_off": "Visits at the clinic are switched off.",
         "no_timings": "No timings set yet."
       }
+    },
+    "appointments": {
+      "pageTitle": {
+        "clinic": "Appointments",
+        "doctor": "Appointments"
+      },
+      "pageIntro": "Today and the next 6 days. Times in IST. Patients pay at the clinic.",
+      "title": "Appointments",
+      "empty": "No appointments in the next 7 days.",
+      "ref": "Ref {reference}",
+      "needsAttention": "This time is no longer offered (timings, hours, leave or the link changed). Contact the patient.",
+      "status": {
+        "confirmed": "Booked",
+        "checked_in": "Arrived",
+        "completed": "Completed",
+        "no_show": "No-show",
+        "cancelled": "Cancelled"
+      },
+      "arrived": "Arrived",
+      "completed": "Completed",
+      "noShow": "No-show",
+      "cancel": "Cancel visit",
+      "cancelTitle": "Cancel this visit?",
+      "cancelBody": "The patient sees that the visit was cancelled. Choose the reason first.",
+      "reasonLabel": "Reason",
+      "codes": {
+        "patient_request": "The patient asked",
+        "doctor_unavailable": "Doctor unavailable",
+        "clinic_closed": "Clinic closed",
+        "other": "Other reason",
+        "rescheduled": "Moved to another time"
+      },
+      "done": {
+        "checked_in": "Marked as arrived",
+        "completed": "Marked as completed",
+        "no_show": "Marked as no-show",
+        "cancelled": "Visit cancelled"
+      },
+      "errorTitle": "Could not save"
+    },
+    "notices": {
+      "empty": "No booking updates yet.",
+      "markAll": "Mark all as read",
+      "unread": "New",
+      "visitAt": "visit {when}",
+      "kinds": {
+        "appointment_booked": "New booking",
+        "appointment_moved": "A patient moved their visit",
+        "appointment_cancelled": "A visit was cancelled",
+        "appointment_attention": "A visit needs attention: contact the patient",
+        "clinic_paused": "HCQ paused bookings at your clinic",
+        "clinic_resumed": "HCQ resumed bookings at your clinic",
+        "clinic_closed": "HCQ closed your clinic",
+        "clinic_reopened": "HCQ reopened your clinic",
+        "owner_transfer_proposed": "HCQ proposed an ownership transfer",
+        "owner_transfer_done": "Clinic ownership was transferred",
+        "owner_transfer_declined": "The ownership transfer was declined"
+      }
+    },
+    "statements": {
+      "clinicTitle": "Weekly statements",
+      "clinicIntro": "Visits paid at your clinic. HCQ's commission is due to HCQ; HCQ confirms receipt here.",
+      "clinicEmpty": "No statements yet. HCQ issues one each week after visits are completed.",
+      "doctorTitle": "Your completed visits",
+      "doctorIntro": "Information only: your clinic and you settle between yourselves.",
+      "doctorEmpty": "No completed visits in the last 12 weeks.",
+      "weekOf": "Week of {date}",
+      "visits": "{count, plural, one {# visit} other {# visits}}",
+      "collected": "{amount} collected",
+      "fee": "commission {rate} %: {amount}",
+      "unmarked": "{unmarked} visits not marked, {noShows} no-shows",
+      "due": "Due to HCQ: {amount}",
+      "settledOn": "Settled on {date}",
+      "awaiting": "Awaiting payment"
+    },
+    "clinicLifecycle": {
+      "title": "Bookings",
+      "stateOpen": "Open",
+      "statePaused": "Paused",
+      "stateClosed": "Closed",
+      "openText": "Patients can find and book your clinic. Pause bookings for a holiday or a renovation; booked visits stay.",
+      "pausedByClinic": "Bookings are paused: your clinic is hidden from search. Booked visits stay; manage them under Appointments.",
+      "pausedByHcq": "HCQ has paused bookings: {reason}. Contact HCQ support to resume.",
+      "closed": "HCQ has closed this clinic: {reason}. You can still manage the remaining visits under Appointments.",
+      "pause": "Pause bookings",
+      "resume": "Resume bookings",
+      "pausedDone": "Bookings paused",
+      "resumed": "Bookings resumed"
+    },
+    "ownerTransfer": {
+      "title": "Ownership transfer",
+      "ownerView": "HCQ has proposed moving ownership of this clinic to {name}. They have until {date} to accept. Contact HCQ support if this is not expected.",
+      "mineView": "HCQ has proposed that you become the owner of this clinic (until {date}).",
+      "oldOwnerStays": "The current owner will stay on the team as a clinic admin.",
+      "oldOwnerLeaves": "The current owner will leave the team.",
+      "accept": "Accept and become owner",
+      "decline": "Decline",
+      "accepted": "You are now the owner of this clinic",
+      "declined": "Transfer declined"
     }
   },
   "mapLocation": {

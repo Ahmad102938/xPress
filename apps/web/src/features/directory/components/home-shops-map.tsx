@@ -123,12 +123,23 @@ export function HomeShopsMap({ fallback }: { fallback: ReactNode }) {
             {current && (
               <div className="absolute inset-x-3 top-3 hidden rounded-xl bg-panel p-3 shadow-lg ring-1 ring-line sm:right-auto sm:block sm:max-w-xs">
                 <div className="flex items-start gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-blue text-white"
-                  >
-                    <Store className="size-[18px]" />
-                  </span>
+                  {current.logo ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- our own small image route, already sized
+                    <img
+                      src={`/api/directory/logo/${current.reference}?v=${current.logo}`}
+                      alt=""
+                      width={36}
+                      height={36}
+                      className="size-9 shrink-0 rounded-lg border border-line bg-panel object-contain"
+                    />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-blue text-white"
+                    >
+                      <Store className="size-[18px]" />
+                    </span>
+                  )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-ink">{current.name}</p>
                     <p className="text-xs text-body">
@@ -190,14 +201,31 @@ function ShopCard({
           : "border-line hover:border-[#c7d4ee]",
       )}
     >
-      <h3 id={`${row.reference}-shop`} className="text-base leading-snug font-bold text-ink">
-        <Link
-          href={detailHref("shop", row.reference)}
-          className="hover:text-brand-blue focus-visible:underline focus-visible:outline-none"
+      <div className="flex items-start gap-2.5">
+        {/* S-UI1c: the shop's HCQ-approved logo; decorative (the name follows). */}
+        {row.logo && (
+          // eslint-disable-next-line @next/next/no-img-element -- our own small image route, already sized
+          <img
+            src={`/api/directory/logo/${row.reference}?v=${row.logo}`}
+            alt=""
+            width={32}
+            height={32}
+            loading="lazy"
+            className="size-8 shrink-0 rounded-md border border-line bg-panel object-contain"
+          />
+        )}
+        <h3
+          id={`${row.reference}-shop`}
+          className="min-w-0 flex-1 text-base leading-snug font-bold text-ink"
         >
-          {row.name}
-        </Link>
-      </h3>
+          <Link
+            href={detailHref("shop", row.reference)}
+            className="hover:text-brand-blue focus-visible:underline focus-visible:outline-none"
+          >
+            {row.name}
+          </Link>
+        </h3>
+      </div>
       <p className="mt-0.5 text-sm text-body">
         {[place || null, row.distance_km !== undefined ? `${row.distance_km} km` : null]
           .filter(Boolean)

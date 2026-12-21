@@ -46,8 +46,13 @@ async function feeFormatter() {
 
 export async function ClinicDoctors({
   places,
+  clinicReference,
+  booking,
 }: {
   places: Extract<DirectoryPlaces, { type: "clinic" }>;
+  clinicReference: string;
+  /** C7a: the clinicBooking flag (server-side); the booking page checks bookability. */
+  booking: boolean;
 }) {
   const t = await getTranslations("directory.places");
   const fee = await feeFormatter();
@@ -87,6 +92,15 @@ export async function ClinicDoctors({
                   <p className="text-sm font-semibold text-ink">{fee(d.fee_paise)}</p>
                 )}
                 <WeekLines week={d.week} />
+                {booking && d.fee_paise !== undefined && d.week && (
+                  <Link
+                    href={`/book/${clinicReference}/${d.reference}`}
+                    className="mt-1 inline-flex min-h-11 items-center justify-center self-start rounded-md bg-brand-blue px-4 font-semibold text-white hover:bg-deep-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none"
+                  >
+                    {t("book")}
+                    <span className="sr-only">: {d.name}</span>
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
@@ -103,8 +117,13 @@ export async function ClinicDoctors({
 
 export async function DoctorPlaces({
   places,
+  doctorReference,
+  booking,
 }: {
   places: Extract<DirectoryPlaces, { type: "doctor" }>;
+  doctorReference: string;
+  /** C7a: the clinicBooking flag (server-side); the booking page checks bookability. */
+  booking: boolean;
 }) {
   const t = await getTranslations("directory.places");
   const format = await getFormatter();
@@ -146,6 +165,15 @@ export async function DoctorPlaces({
               </p>
             ) : (
               <WeekLines week={c.week} />
+            )}
+            {booking && !c.closure && c.fee_paise !== undefined && c.week && (
+              <Link
+                href={`/book/${c.reference}/${doctorReference}`}
+                className="mt-1 inline-flex min-h-11 items-center justify-center self-start rounded-md bg-brand-blue px-4 font-semibold text-white hover:bg-deep-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none"
+              >
+                {t("book")}
+                <span className="sr-only">: {c.name}</span>
+              </Link>
             )}
           </li>
         ))}

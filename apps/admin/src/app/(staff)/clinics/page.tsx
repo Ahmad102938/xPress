@@ -21,6 +21,7 @@ export default async function ClinicsPage({ searchParams }: PageProps<"/clinics"
   const t = await getTranslations("clinics.list");
   const tLic = await getTranslations("clinics.licence");
   const tState = await getTranslations("clinics.profileStates");
+  const tLife = await getTranslations("clinics.lifecycle.states");
   const raw = (await searchParams).q;
   const q = typeof raw === "string" && raw.trim().length >= 2 ? raw.trim().slice(0, 60) : null;
   const rows = await clinicList(q);
@@ -90,6 +91,11 @@ export default async function ClinicsPage({ searchParams }: PageProps<"/clinics"
                     {tState.has(r.profileState as never)
                       ? tState(r.profileState as never)
                       : r.profileState}
+                    {r.lifecycle !== "open" && (
+                      <span className="block text-xs font-semibold text-ink">
+                        {tLife(r.lifecycle)}
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-2 font-semibold text-ink">{r.pending}</td>
                 </tr>

@@ -227,6 +227,12 @@ export const PARTNER_ERROR = [
   "outside_clinic_hours",
   "schedule_overlap",
   "leave_overlap",
+  // C7a appointments
+  "too_late",
+  // C10b ownership transfer (docs/specs/clinic-c10b-ownership-transfer.md §8)
+  "has_own_application",
+  "deletion_requested",
+  "no_email",
 ] as const;
 export type PartnerErrorKey = (typeof PARTNER_ERROR)[number];
 

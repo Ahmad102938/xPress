@@ -79,9 +79,9 @@ select is(md5((select prosrc from pg_proc where oid = 'public.admin_queue_counts
   '8be1eeab52b90bd218b3ae6ffa36b1d2', 'admin_queue_counts body unchanged');
 select is(md5((select prosrc from pg_proc where oid = 'public.my_partner_state()'::regprocedure)),
   '9b634f7540314f823390e4f14d311727', 'my_partner_state body unchanged');
--- C4 (docs/specs/clinic-c4-doctor-links.md §8) adds 'side' to the allow-list on purpose.
+-- C4 adds 'side' and C8a adds 'week_start', 'fee_bps' to the allow-list on purpose.
 select is(md5((select prosrc from pg_proc where oid = 'public.audit_metadata_visible(jsonb)'::regprocedure)),
-  '4dec9841d45011c90a98dadf2fd61336', 'audit_metadata_visible body unchanged');
+  '85a0e6dfda4dbdc89cacaec0483dca32', 'audit_metadata_visible body unchanged');
 select is(md5((select prosrc from pg_proc where oid = 'public.partner_allowed_transitions(public.partner_application_status)'::regprocedure)),
   'dfdc3866c634873f5fa100b5a24845b5', 'partner_allowed_transitions body unchanged');
 select is(md5((select prosrc from pg_proc where oid = 'public.write_audit(uuid, text, text, uuid, jsonb)'::regprocedure)),
@@ -94,7 +94,7 @@ select is(pg_get_function_result('public.admin_audit_page(timestamptz, uuid, int
   'admin_audit_page output columns unchanged');
 select is((select string_agg(distinct trigger_name, ',' order by trigger_name) from information_schema.triggers
   where event_object_schema = 'public' and event_object_table = 'partner_applications'
-    and trigger_name <> 'partner_applications_create_shop'),
+    and trigger_name not in ('partner_applications_create_shop', 'partner_applications_flag_suspended')),  -- C7b-2 adds the suspension flag
   'partner_applications_section_audit,partner_applications_set_updated_at,partner_applications_validate',
   'the pre-P1 triggers on partner_applications are unchanged');
 select ok(not exists (

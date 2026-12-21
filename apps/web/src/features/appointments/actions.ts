@@ -1,0 +1,129 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { appointmentIdInput, clinicBookInput, getFlags, rescheduleInput } from "@acurexpress/core";
+import { profileGuard } from "@/features/auth/server/profile-guard";
+
+/**
+ * C7a (docs/specs/clinic-c7a-at-clinic-booking.md §6): book and cancel with the patient's own session; every
+ * rule (switch, profile access, free slot, fee, caps, double booking) is the database's.
+ */
+export type BookingError =
+  | "booking_closed"
+  | "not_found"
+  | "not_bookable"
+  | "fee_changed"
+  | "slot_taken"
+  | "already_booked"
+  | "overlaps_own"
+  | "limit_reached"
+  | "rate_limited"
+  | "too_late"
+  | "already_decided"
+  | "no_change"
+  | "invalid_input"
+  | "unavailable";
+const KNOWN = new Set<string>([
+  "booking_closed",
+  "not_found",
+  "not_bookable",
+  "fee_changed",
+  "slot_taken",
+  "already_booked",
+  "overlaps_own",
+  "limit_reached",
+  "rate_limited",
+  "too_late",
+  "already_decided",
+  "no_change",
+]);
+const toError = (message: unknown): BookingError =>
+  typeof message === "string" && KNOWN.has(message)
+    ? (message as BookingError)
+    : typeof message === "string" && message.startsWith("invalid_field:")
+      ? "invalid_input"
+      : "unavailable";
+
+type Rpc = (
+  fn: string,
+  args: Record<string, unknown>,
+) => PromiseLike<{ data: unknown; error: { message?: string } | null }>;
+
+export async function bookAppointment(
+  input: unknown,
+): Promise<{ ok: true; reference: string; id: string } | { ok: false; error: BookingError }> {
+  if (!getFlags().clinicBooking) return { ok: false, error: "booking_closed" };
+  const p = clinicBookInput.safeParse(input);
+  if (!p.success) return { ok: false, error: "invalid_input" };
+  const guard = await profileGuard();
+  if (!guard.ok) return { ok: false, error: "unavailable" };
+  const { data, error } = await (guard.supabase.rpc as unknown as Rpc).bind(guard.supabase)(
+    "book_clinic_appointment",
+    {
+      p_profile: p.data.profileId,
+      p_clinic_reference: p.data.clinicReference,
+      p_doctor_reference: p.data.doctorReference,
+      p_starts_at: p.data.startsAt,
+      p_expected_fee_paise: p.data.expectedFeePaise,
+    },
+  );
+  if (error) return { ok: false, error: toError(error.message) };
+  const r = (data ?? {}) as { id?: unknown; reference?: unknown };
+  if (typeof r.id !== "string" || typeof r.reference !== "string")
+    return { ok: false, error: "unavailable" };
+  revalidatePath("/[locale]/appointments", "page");
+  return { ok: true, reference: r.reference, id: r.id };
+}
+
+export async function cancelAppointment(
+  input: unknown,
+): Promise<{ ok: true } | { ok: false; error: BookingError }> {
+  const p = appointmentIdInput.safeParse(input);
+  if (!p.success) return { ok: false, error: "invalid_input" };
+  const guard = await profileGuard();
+  if (!guard.ok) return { ok: false, error: "unavailable" };
+  const { error } = await (guard.supabase.rpc as unknown as Rpc).bind(guard.supabase)(
+    "cancel_my_appointment",
+    { p_id: p.data.id },
+  );
+  if (error) return { ok: false, error: toError(error.message) };
+  revalidatePath("/[locale]/appointments", "page");
+  return { ok: true };
+}
+
+/** C7b-1: move a booked visit to another free time with the same doctor at the same clinic (all or nothing). */
+export async function rescheduleAppointment(
+  input: unknown,
+): Promise<{ ok: true; reference: string; id: string } | { ok: false; error: BookingError }> {
+  if (!getFlags().clinicBooking) return { ok: false, error: "booking_closed" };
+  const p = rescheduleInput.safeParse(input);
+  if (!p.success) return { ok: false, error: "invalid_input" };
+  const guard = await profileGuard();
+  if (!guard.ok) return { ok: false, error: "unavailable" };
+  const { data, error } = await (guard.supabase.rpc as unknown as Rpc).bind(guard.supabase)(
+    "reschedule_my_appointment",
+    {
+      p_id: p.data.id,
+      p_new_starts_at: p.data.startsAt,
+      p_expected_fee_paise: p.data.expectedFeePaise,
+    },
+  );
+  if (error) return { ok: false, error: toError(error.message) };
+  const r = (data ?? {}) as { id?: unknown; reference?: unknown };
+  if (typeof r.id !== "string" || typeof r.reference !== "string")
+    return { ok: false, error: "unavailable" };
+  // No revalidation: the appointments page renders per request, and refreshing this page would re-check
+  // the (now moved) visit and show "not found".
+  return { ok: true, reference: r.reference, id: r.id };
+}
+
+/** C7b-2: mark the account's notices read. */
+export async function markNoticesRead(): Promise<{ ok: boolean }> {
+  const guard = await profileGuard();
+  if (!guard.ok) return { ok: false };
+  const { error } = await (guard.supabase.rpc as unknown as Rpc).bind(guard.supabase)(
+    "mark_patient_notifications_read",
+    { p_ids: null },
+  );
+  return { ok: !error };
+}

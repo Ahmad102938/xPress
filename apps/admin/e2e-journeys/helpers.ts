@@ -132,6 +132,17 @@ export function purgeStaff(): void {
     create temporary table doomed on commit drop as select id from auth.users where email like 'admin.e2e.%@example.test';
     delete from public.staff_alert_marks;  -- P2: alert seen marks reference staff members
     delete from public.staff_sessions;
+    -- C8a: statements reference visits, clinics and staff (local test data only; guards paused here).
+    -- C10b: ownership proposals reference clinics, people and staff (local test data only).
+    alter table public.clinic_owner_transfers disable trigger clinic_owner_transfers_no_delete;
+    delete from public.clinic_owner_transfers;
+    alter table public.clinic_owner_transfers enable trigger clinic_owner_transfers_no_delete;
+    alter table public.settlement_items disable trigger settlement_items_no_change;
+    alter table public.settlement_statements disable trigger settlement_statements_no_delete;
+    delete from public.settlement_items;
+    delete from public.settlement_statements;
+    alter table public.settlement_items enable trigger settlement_items_no_change;
+    alter table public.settlement_statements enable trigger settlement_statements_no_delete;
     -- C2b-2: clinic licence verifications and change decisions reference staff (local purge only).
     update public.clinic_profiles set licence_verified_at = null, licence_verified_by = null where licence_verified_by is not null;
     update public.doctor_profiles set booking_set_by = null where booking_set_by is not null;  -- C3b-1
@@ -305,6 +316,31 @@ export async function purgeReviewData(): Promise<void> {
     delete from public.partner_record_events where partner_id in (select id from doomed_shops);
     delete from public.shop_licences where partner_id in (select id from doomed_shops);
     delete from public.shop_profiles where partner_id in (select id from doomed_shops);
+    -- C7b-2: notices reference appointments, records and users (no-delete guards paused here).
+    alter table public.patient_notifications disable trigger patient_notifications_no_delete;
+    delete from public.patient_notifications where account_id in (select id from doomed)
+      or appointment_id in (select id from public.appointments where clinic_id in (select id from doomed_shops)
+                            or doctor_id in (select id from doomed_shops) or booked_by in (select id from doomed));
+    alter table public.patient_notifications enable trigger patient_notifications_no_delete;
+    alter table public.partner_notifications disable trigger partner_notifications_no_delete;
+    delete from public.partner_notifications where partner_id in (select id from doomed_shops) or user_id in (select id from doomed);
+    alter table public.partner_notifications enable trigger partner_notifications_no_delete;
+    -- C7a: appointments reference links, records, fees and users.
+    -- C8a: statements reference visits, clinics and staff (local test data only; guards paused here).
+    -- C10b: ownership proposals reference clinics, people and staff (local test data only).
+    alter table public.clinic_owner_transfers disable trigger clinic_owner_transfers_no_delete;
+    delete from public.clinic_owner_transfers;
+    alter table public.clinic_owner_transfers enable trigger clinic_owner_transfers_no_delete;
+    alter table public.settlement_items disable trigger settlement_items_no_change;
+    alter table public.settlement_statements disable trigger settlement_statements_no_delete;
+    delete from public.settlement_items;
+    delete from public.settlement_statements;
+    alter table public.settlement_items enable trigger settlement_items_no_change;
+    alter table public.settlement_statements enable trigger settlement_statements_no_delete;
+    alter table public.appointments disable trigger appointments_no_delete;
+    delete from public.appointments where clinic_id in (select id from doomed_shops) or doctor_id in (select id from doomed_shops)
+      or booked_by in (select id from doomed);
+    alter table public.appointments enable trigger appointments_no_delete;
     -- C5b: fees and visit switches reference links, records and users.
     alter table public.doctor_fees disable trigger doctor_fees_no_update;
     delete from public.doctor_fees where doctor_id in (select id from doomed_shops) or set_by in (select id from doomed)
@@ -383,6 +419,11 @@ export async function purgeReviewData(): Promise<void> {
     delete from public.staff_invitation_roles where role_key = 'e2e_shop_viewer';
     delete from public.staff_role_permissions where role_key = 'e2e_shop_viewer';
     delete from public.staff_roles where key = 'e2e_shop_viewer';
+    -- C8a journey: a synthetic patient's own profile (local purge only).
+    create temporary table doomed_profiles on commit drop as
+      select patient_profile_id as id from public.profile_access where account_id in (select id from doomed);
+    delete from public.profile_access where account_id in (select id from doomed) or patient_profile_id in (select id from doomed_profiles);
+    delete from public.patient_profiles where id in (select id from doomed_profiles);
     delete from auth.users where id in (select id from doomed) and email like 'admin.e2e.applicant.%';
     commit;
   `);
