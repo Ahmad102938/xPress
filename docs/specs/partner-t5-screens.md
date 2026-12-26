@@ -265,7 +265,12 @@ or "Optional". Every card has drag and drop, a camera option on mobile, a progre
 replace/remove while editable. Each card shows the remaining counts from the public cap settings.
 
 **Client preparation (R14–R16):**
-- **Images:**
+
+> **Superseded for images on 2026-12-25 (owner answer Q3, §20).** The image rules below were the
+> original T5 behaviour. Images now follow two profiles: legal and verification documents are kept
+> original, and display images are compressed. See §20 Q3. PDFs and the 5 MB check are unchanged.
+
+- **Images (original T5 rules, superseded):**
   - decoded with `createImageBitmap(file, { resizeWidth/resizeHeight })`, so the browser
     downscales during decode, capping memory, to at most 2000 px on the long side;
   - **JPEG** inputs, and HEIC where the browser decodes it, are re-encoded as JPEG at 0.85, which
@@ -508,6 +513,21 @@ Checks per slice: `pnpm lint`, `typecheck`, `test`, `build`, `test:e2e` (both ap
 - **Q1.** Approved: the CSP and header helpers move to `@acurexpress/db/security` (T5-1).
 - **Q2.** Approved: the dashboard shows the Earnings card with the text "Your earnings will show
   here once you start receiving orders and appointments." (no numbers, no dates).
+- **Q3 (2026-12-25).** Approved: images get one of two profiles, chosen by each upload site
+  (`prepareFile(file, allowed, profile)` in `apps/partner/src/features/documents/prepare-file.ts`).
+  - **Evidence** (every document HCQ reads to verify a partner: ID proof, GST certificate, drug
+    licence, shop and clinic registration, name-board photo, authorisation letter, medical
+    registration and qualification certificates, doctor credential changes): a JPEG or PNG is kept
+    pixel for pixel. Only its metadata is removed, losslessly, by `image-bytes.ts`: EXIF, XMP, IPTC
+    and comments in JPEG; text, EXIF and time chunks in PNG. The EXIF orientation is kept, and so
+    are the JFIF header, the ICC colour profile and the Adobe segment. Re-encoding happens only when
+    the original can't be stored as is (HEIC or WebP, or over 5 MB). The steps are 4000 px at 0.92,
+    then 3200 px at 0.9, then 2400 px at 0.88; if none fits, the upload is refused as too large.
+  - **Display** (logos; later shop and medicine photos): the long side is at most 1024 px, saved as
+    JPEG at 0.82. A PNG stays PNG only when it has transparent pixels. If the original is already
+    1024 px or less, the smaller of the original (metadata removed) and the re-encode is uploaded.
+  - **Unchanged:** PDFs, the server's type (magic bytes) and size checks, and the bucket's types
+    (JPEG, PNG, PDF). WebP output was considered and deferred; see the 2026-12-25 build note.
 
 ## 21. Build notes
 
@@ -562,3 +582,12 @@ Checks per slice: `pnpm lint`, `typecheck`, `test`, `build`, `test:e2e` (both ap
 - `/error` now exists (it was a 404). The gate sends a signed-in user there when
   `my_partner_state()` cannot be read; "Try again" re-runs `/auth/continue`.
 - `scripts/journeys-env.sh --dev` writes `.env.local` from the local stack for `pnpm dev`.
+
+**Image profiles (2026-12-25, Q3):**
+- **WebP output deferred.** At the same quality it would make display images about 25–35% smaller.
+  For logos, that is tens of kilobytes on images that are already about 98% smaller after resizing.
+  The costs:
+  - a new migration to allow `image/webp` in the bucket and in the upload functions;
+  - WebP support in the magic-byte checks and in the three logo routes (web, partner, admin);
+  - a JPEG fallback for browsers that can't encode WebP, such as Safari.
+  Revisit it with the medicine and shop photo module, where many images show on one page.

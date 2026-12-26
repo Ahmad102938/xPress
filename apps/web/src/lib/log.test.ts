@@ -23,6 +23,13 @@ describe("sanitizeAuthLog", () => {
     });
   });
 
+  it("keeps the email change outcomes (auth-email-change-two-codes.md §4.5)", () => {
+    for (const outcome of ["partial", "restart"])
+      expect(sanitizeAuthLog("auth.contact_change", { method: "email", outcome })).toMatchObject({
+        outcome,
+      });
+  });
+
   it("drops values that could carry personal data or secrets", () => {
     const entry = sanitizeAuthLog("auth.otp_verify", {
       method: "+919000000001",

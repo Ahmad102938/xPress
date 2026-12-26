@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import type { DirectoryRow } from "@acurexpress/db/directory";
 import { cn, RegisteredBadge, VerifiedBadge } from "@acurexpress/ui";
 import { Link } from "@/i18n/navigation";
+import { doctorPlace } from "../doctor-place";
 import { detailHref } from "../links";
 
 const chip =
@@ -18,6 +19,7 @@ const chip =
  */
 export function NearbyCard({ row }: { row: DirectoryRow }) {
   const t = useTranslations("directory.home");
+  const td = useTranslations("directory");
   if (row.type === "shop") return null;
   const href = detailHref(row.type, row.reference);
   const doctor = row.type === "doctor";
@@ -30,7 +32,7 @@ export function NearbyCard({ row }: { row: DirectoryRow }) {
       ? t("away", { distance: row.distance_km })
       : null;
   const detail = doctor
-    ? [row.speciality, row.qualifications].filter(Boolean).join(" · ")
+    ? [row.speciality, doctorPlace(row, td).text].filter(Boolean).join(" · ") // BP0a B2: where, not degrees
     : [row.area, row.city].filter(Boolean).join(", ");
   const chips: string[] = doctor
     ? row.online_only || row.consult_mode === "online"

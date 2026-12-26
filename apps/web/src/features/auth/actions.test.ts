@@ -481,13 +481,168 @@ describe("Profile actions (Milestone 6, T4, T6, T8, T9)", () => {
 
   it("confirms a pending email with type email_change", async () => {
     verifyOtpCall.mockResolvedValue({ data: {}, error: null });
+    getUser.mockResolvedValue({
+      data: { user: { id: "user-1", email: "b@example.test" } },
+      error: null,
+    });
     await expect(
       actions.verifyAddEmail({ email: "B@example.test", code: "654321" }),
-    ).resolves.toEqual({ ok: true });
+    ).resolves.toEqual({ ok: true, emailChange: "done" });
     expect(verifyOtpCall).toHaveBeenCalledWith({
       email: "b@example.test",
       token: "654321",
       type: "email_change",
+    });
+  });
+
+  describe("changing an existing email needs both codes (auth-email-change-two-codes.md)", () => {
+    const changing = {
+      id: "user-1",
+      email: "old@example.test",
+      email_confirmed_at: "2026-12-01T00:00:00Z",
+      new_email: "new@example.test",
+    };
+    const stored = (email: string, newEmail: string | null) => ({
+      data: { user: { id: "user-1", email, new_email: newEmail } },
+      error: null,
+    });
+    beforeEach(() => {
+      authState.mockResolvedValue({ state: "signed_in", user: changing } as never);
+      revokeSessionByToken.mockClear();
+    });
+
+    it("waits after the first code while Supabase still needs the other one", async () => {
+      verifyOtpCall.mockResolvedValue({ data: { user: null, session: null }, error: null });
+      getUser.mockResolvedValue(stored("old@example.test", "new@example.test"));
+      await expect(
+        actions.verifyAddEmail({ email: "new@example.test", code: "111111" }),
+      ).resolves.toEqual({ ok: true, emailChange: "waiting" });
+      expect(verifyOtpCall).toHaveBeenCalledWith({
+        email: "new@example.test",
+        token: "111111",
+        type: "email_change",
+      });
+      expect(revokeSessionByToken).not.toHaveBeenCalled();
+    });
+
+    it("checks the current code against the server's current email, whatever the browser sends", async () => {
+      verifyOtpCall.mockResolvedValue({ data: { user: null, session: null }, error: null });
+      getUser.mockResolvedValue(stored("old@example.test", "new@example.test"));
+      await actions.verifyAddEmail({
+        email: "new@example.test",
+        code: "222222",
+        address: "current",
+      });
+      expect(verifyOtpCall).toHaveBeenCalledWith({
+        email: "old@example.test",
+        token: "222222",
+        type: "email_change",
+      });
+    });
+
+    it("is done when the stored email is the new one: closes the old session, keeps recent sign-in", async () => {
+      getUser.mockResolvedValue(stored("new@example.test", null));
+      await expect(
+        actions.verifyAddEmail({ email: "new@example.test", code: "333333", address: "current" }),
+      ).resolves.toEqual({ ok: true, emailChange: "done" });
+      expect(revokeSessionByToken).toHaveBeenCalledWith("old-access-token");
+      expect(cookieJar.get("acx_recent")).toMatch(/^sess-1\./);
+    });
+
+    it("refuses an address that is not the pending one", async () => {
+      await expect(
+        actions.verifyAddEmail({ email: "other@example.test", code: "111111" }),
+      ).resolves.toEqual({ ok: false, error: "invalid_input" });
+      expect(verifyOtpCall).not.toHaveBeenCalled();
+    });
+
+    it("refuses an unknown address kind", async () => {
+      await expect(
+        actions.verifyAddEmail({
+          email: "new@example.test",
+          code: "111111",
+          address: "old" as never,
+        }),
+      ).resolves.toEqual({ ok: false, error: "invalid_input" });
+      expect(verifyOtpCall).not.toHaveBeenCalled();
+    });
+
+    it("asks to start again when nothing is pending any more", async () => {
+      authState.mockResolvedValue({
+        state: "signed_in",
+        user: { ...changing, new_email: null },
+      } as never);
+      await expect(
+        actions.verifyAddEmail({ email: "new@example.test", code: "111111" }),
+      ).resolves.toEqual({ ok: false, error: "restart" });
+    });
+
+    it("keeps a wrong code on its field", async () => {
+      verifyOtpCall.mockResolvedValue({ data: {}, error: { code: "otp_expired", status: 403 } });
+      await expect(
+        actions.verifyAddEmail({ email: "new@example.test", code: "000000" }),
+      ).resolves.toEqual({ ok: false, error: "invalid_or_expired" });
+    });
+
+    it("asks to start again on a non-code error (a raced, taken address answers a bare 500)", async () => {
+      verifyOtpCall.mockResolvedValue({
+        data: {},
+        error: { status: 500, name: "AuthRetryableFetchError" },
+      });
+      await expect(
+        actions.verifyAddEmail({ email: "new@example.test", code: "111111", address: "current" }),
+      ).resolves.toEqual({ ok: false, error: "restart" });
+    });
+
+    it("never says done when the account can't be read after the code", async () => {
+      verifyOtpCall.mockResolvedValue({ data: { user: null, session: null }, error: null });
+      getUser.mockResolvedValue({ data: { user: null }, error: { status: 500 } });
+      await expect(
+        actions.verifyAddEmail({ email: "new@example.test", code: "111111" }),
+      ).resolves.toEqual({ ok: false, error: "unavailable" });
+    });
+
+    it("asks to start again when the change is pending for another address", async () => {
+      verifyOtpCall.mockResolvedValue({ data: { user: null, session: null }, error: null });
+      getUser.mockResolvedValue(stored("old@example.test", null));
+      await expect(
+        actions.verifyAddEmail({ email: "new@example.test", code: "111111" }),
+      ).resolves.toEqual({ ok: false, error: "restart" });
+    });
+
+    it("refuses changing to the address the account already has", async () => {
+      await expect(actions.addEmail({ email: "OLD@example.test" })).resolves.toEqual({
+        ok: false,
+        error: "invalid_input",
+        issue: "same_email",
+      });
+      expect(updateUser).not.toHaveBeenCalled();
+    });
+
+    it("says 'please wait' for Supabase's 30-second rule, not 'service busy'", async () => {
+      updateUser.mockResolvedValue({
+        data: {},
+        error: {
+          code: "over_email_send_rate_limit",
+          status: 429,
+          message: "For security purposes, you can only request this after 29 seconds.",
+        },
+      });
+      await expect(actions.addEmail({ email: "new@example.test" })).resolves.toEqual({
+        ok: false,
+        error: "resend_cooldown",
+      });
+    });
+
+    it("adding an email to an account without one still takes a single code", async () => {
+      authState.mockResolvedValue({ state: "signed_in", user: { id: "user-1" } } as never);
+      getUser.mockResolvedValue(stored("new@example.test", null));
+      await expect(
+        actions.verifyAddEmail({ email: "new@example.test", code: "111111", address: "current" }),
+      ).resolves.toEqual({ ok: false, error: "invalid_input" });
+      await expect(
+        actions.verifyAddEmail({ email: "new@example.test", code: "111111" }),
+      ).resolves.toEqual({ ok: true, emailChange: "done" });
     });
   });
 

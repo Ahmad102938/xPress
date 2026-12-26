@@ -33,7 +33,7 @@ async function uploadDoctorFile(
     purpose === "agreement"
       ? (["application/pdf"] as const)
       : (["application/pdf", "image/jpeg", "image/png"] as const);
-  const prepared = await prepareFile(chosen, [...allowed]);
+  const prepared = await prepareFile(chosen, [...allowed], "evidence");
   if (!prepared.ok || prepared.size > MAX) return { ok: false, error: "fileInvalid" };
   const mime = prepared.mime as "application/pdf" | "image/jpeg" | "image/png";
   const started = await startDoctorFile({ workspaceId, purpose, mime, size: prepared.size });

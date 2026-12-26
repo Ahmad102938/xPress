@@ -25,6 +25,8 @@ import { auditPage, listStaff, queueCounts, type AuditRow } from "@/features/sta
 import { shopCounts, type ShopCountRow } from "@/features/shops/data";
 import { ShopsCard } from "@/features/shops/components/shops-card";
 import { ListingsCard } from "@/features/listings/components/listings-card";
+import { AppointmentsCard } from "@/features/appointments/appointments-card";
+import { appointmentList, summariseAppointments } from "@/features/appointments/data";
 import { LISTING_READ_PERMISSIONS, listingCounts } from "@/features/listings/data";
 import { waitingAge } from "@/lib/age";
 import { card, primaryButton, textLink } from "@/lib/ui";
@@ -66,6 +68,7 @@ export default async function DashboardPage() {
   const canAudit = staff.permissions.includes("audit.read");
   const canShops = staff.permissions.includes("partner.shop.read");
   const canListings = LISTING_READ_PERMISSIONS.some((p) => staff.permissions.includes(p));
+  const canAppointments = staff.permissions.includes("partner.clinic.read");
   const [rows, activity, people, shops, listings] = await Promise.all([
     queueCounts(),
     canAudit ? auditPage({}).then((r) => r.slice(0, 6)) : Promise.resolve([] as AuditRow[]),
@@ -73,6 +76,12 @@ export default async function DashboardPage() {
     canShops ? shopCounts() : Promise.resolve([] as ShopCountRow[]),
     canListings ? listingCounts() : Promise.resolve(null),
   ]);
+  // Clinic visits (C7a list): today, upcoming, needs attention and the next few. No patient details.
+  const appointments = canAppointments
+    ? await Promise.all([appointmentList("all"), appointmentList("attention")]).then(
+        ([all, att]) => (all && att ? summariseAppointments(all, att, new Date()) : null),
+      )
+    : undefined;
   const names = new Map(people.map((p) => [p.user_id, p.display_name]));
 
   const readable = TYPES.filter((type) =>
@@ -331,6 +340,7 @@ export default async function DashboardPage() {
           </div>
 
           {/* Shop profiles (P1, D15) */}
+          {appointments !== undefined && <AppointmentsCard summary={appointments} />}
           {canShops && <ShopsCard counts={shops} />}
           {listings && <ListingsCard counts={listings} />}
 

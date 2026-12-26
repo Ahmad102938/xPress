@@ -34,7 +34,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/audit">) {
       new Date(`${pick("to")}T00:00:00+05:30`).getTime() + 86_400_000,
     ).toISOString();
 
-  // Actor names need staff.read; without it the table shows ids as "Applicant"/"System" labels only.
+  // Actor names need staff.read; without it the table shows "Partner", "Applicant", "Patient" or "System" only (BP0a B4).
   const [rows, people] = await Promise.all([
     auditPage(filters),
     staff.permissions.includes("staff.read") ? listStaff() : Promise.resolve([]),

@@ -266,17 +266,18 @@ otp_expiry = 600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# Code-only templates: the email carries the 6-digit code, never a link with a token.
+# Code-only templates: the email carries the 6-digit code, never a link with a token. One email per purpose
+# (new account, sign-in, email change); paste the same files into the remote dashboard (docs/AUTH.md).
 [auth.email.template.confirmation]
-subject = "Your A-CureXpress code"
+subject = "Confirm your email for A-CureXpress"
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.magic_link]
-subject = "Your A-CureXpress code"
+subject = "Your A-CureXpress sign-in code"
 content_path = "./supabase/templates/magic_link.html"
 
 [auth.email.template.email_change]
-subject = "Your A-CureXpress code"
+subject = "Confirm your email change on A-CureXpress"
 content_path = "./supabase/templates/email_change.html"
 
 # Uncomment to customize notification email template

@@ -1,4 +1,4 @@
-import { parsePartnerError, type PartnerErrorKey } from "@acurexpress/core";
+import { isBusy, parsePartnerError, type PartnerErrorKey } from "@acurexpress/core";
 
 /**
  * The result every P1 shop action returns (docs/specs/shop-partner-p1.md §14.4). `field` is the database
@@ -9,12 +9,14 @@ export type ShopActionError = PartnerErrorKey | "invalid_field" | "not_allowed" 
 export type ShopActionResult<T extends object = object> =
   ({ ok: true } & T) | { ok: false; error: ShopActionError; field?: string; steps?: string[] };
 
-export function fromDbError(error: { message?: string; details?: string } | null): {
+export function fromDbError(error: { message?: string; details?: string; code?: string } | null): {
   ok: false;
   error: ShopActionError;
   field?: string;
   steps?: string[];
 } {
+  // BP0a B5: a lost lock race (deadlock, lock wait, timeout) was rolled back; the caller may try again.
+  if (isBusy(error)) return { ok: false, error: "busy" };
   const parsed = parsePartnerError(error?.message);
   if (parsed.key === "invalid_field")
     return { ok: false, error: "invalid_field", field: parsed.field };

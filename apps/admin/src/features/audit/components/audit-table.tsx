@@ -35,7 +35,7 @@ export function AuditTable({
   const [open, setOpen] = useState<AuditRow | null>(null);
   const [pending, start] = useTransition();
 
-  const actorName = (id: string | null) => (id ? (staffNames[id] ?? t("applicant")) : t("system"));
+  const actorName = (row: AuditRow) => auditActorLabel(row, staffNames, (k) => t(k));
 
   function more() {
     const last = rows[rows.length - 1];
@@ -92,7 +92,7 @@ export function AuditTable({
                   <span className="block font-semibold text-ink">{actionLabel(row.action)}</span>
                   <span className="block font-mono text-xs text-body">{row.action}</span>
                 </td>
-                <td className="px-4 py-3">{actorName(row.actor_id)}</td>
+                <td className="px-4 py-3">{actorName(row)}</td>
                 <td className="px-4 py-3 text-right">
                   <Button
                     type="button"
@@ -110,7 +110,7 @@ export function AuditTable({
       </div>
       {failed && <InlineAlert className="mt-3">{t("invalidFilter")}</InlineAlert>}
       {done ? (
-        <p className="mt-3 text-sm text-muted">{t("end")}</p>
+        <p className="mt-3 text-sm text-body">{t("end")}</p>
       ) : (
         <Button
           type="button"
@@ -132,7 +132,7 @@ export function AuditTable({
           {open && (
             <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
               <dt className="font-semibold">{t("colActor")}</dt>
-              <dd>{actorName(open.actor_id)}</dd>
+              <dd>{actorName(open)}</dd>
               <dt className="font-semibold">{t("colSubject")}</dt>
               <dd className="font-mono break-all">{open.subject_type ?? "—"}</dd>
               {Object.entries((open.metadata ?? {}) as Record<string, unknown>).map(
@@ -155,4 +155,21 @@ export function AuditTable({
       </Sheet>
     </>
   );
+}
+
+/**
+ * BP0a B4: who did it. Staff by name (with staff.read); a booking event with no actor was the patient (the
+ * database hides who); other actorless rows are the system; applicants only on application events; any other
+ * non-staff actor is a partner.
+ */
+export function auditActorLabel(
+  // The generated type says string, but the database returns null for patient and system actors.
+  row: { actor_id: string | null; action: string },
+  staffNames: Record<string, string>,
+  t: (key: "patient" | "system" | "applicant" | "partner") => string,
+): string {
+  if (!row.actor_id) return row.action.startsWith("appointment.") ? t("patient") : t("system");
+  const staff = staffNames[row.actor_id];
+  if (staff) return staff;
+  return /^partner_(application|document)\./.test(row.action) ? t("applicant") : t("partner");
 }

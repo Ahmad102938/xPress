@@ -65,6 +65,9 @@ const doctorRow = baseRow.extend({
   badge: z.literal("registered"),
   // C3b-1: present only while the doctor is A-CureXpress Verified. The badge shown is chosen from this alone.
   verification: z.object({ checked: z.array(z.string()), valid_until: z.string() }).optional(),
+  // BP0a B2: where patients see the doctor (cities of live listed clinics, else the registered address).
+  clinic_cities: z.array(text).optional(),
+  location: z.enum(["clinics", "registered", "online"]).optional(),
 });
 export const directoryRowSchema = z.discriminatedUnion("type", [shopRow, clinicRow, doctorRow]);
 export type DirectoryRow = z.infer<typeof directoryRowSchema>;
@@ -134,6 +137,8 @@ export const directoryPlacesSchema = z.discriminatedUnion("type", [
         verified: z.boolean().optional(),
         fee_paise: z.number().int().positive().optional(),
         week: placeWeek,
+        // BP0a B1: the database would accept a booking here (the global switch is read apart).
+        bookable: z.boolean().optional(),
       }),
     ),
   }),
@@ -146,6 +151,7 @@ export const directoryPlacesSchema = z.discriminatedUnion("type", [
         city: text.optional(),
         fee_paise: z.number().int().positive().optional(),
         week: placeWeek,
+        bookable: z.boolean().optional(), // BP0a B1
         closure: z.object({ starts_on: z.string(), ends_on: z.string().optional() }).optional(),
       }),
     ),
@@ -283,6 +289,8 @@ export const freeSlotsSchema = z.object({
   fee_paise: z.number().int().positive().optional(),
   cancel_notice_minutes: z.number().int().optional(),
   slots: z.array(z.object({ starts_at: z.string(), ends_at: z.string() })),
+  // BP0a B10.3: why there are no slots, in order: closed, not_bookable, no_fee, bad_range.
+  reason: z.enum(["closed", "not_bookable", "no_fee", "bad_range"]).optional(),
 });
 export type FreeSlots = z.infer<typeof freeSlotsSchema>;
 
@@ -311,6 +319,24 @@ export async function getFreeSlots(
     return parsed.success ? parsed.data : null;
   } catch {
     return null;
+  }
+}
+
+/**
+ * BP0a B1: the database switch for clinic booking (one boolean, no listing data, so no visitor limit).
+ * Fails closed: any error reads as closed. Never call it inside "use cache": it must be read per request.
+ */
+export async function getBookingOpen(): Promise<boolean> {
+  try {
+    const { data, error } = await (
+      createAdminClient().rpc as unknown as (
+        fn: string,
+        args: Record<string, unknown>,
+      ) => PromiseLike<{ data: unknown; error: unknown }>
+    )("booking_open", {});
+    return !error && data === true;
+  } catch {
+    return false;
   }
 }
 

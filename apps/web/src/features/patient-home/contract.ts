@@ -43,6 +43,8 @@ export interface UpNext {
   /** Decided on the server from the mode and the time. */
   action: "join_call" | "get_directions" | "check_in";
   clinicName: string | null;
+  /** BP0a B1-H: a real visit's speciality as the doctor wrote it (sample data uses `doctor.speciality`). */
+  specialityText?: string | null;
 }
 
 export interface PaymentPendingItem {

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CircleHelp, PauseCircle } from "lucide-react";
+import { notFound } from "next/navigation";
 import { Link, redirect } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { isRealShop } from "@/portal/data/composite";
@@ -8,7 +9,7 @@ import { usedSampleData } from "@/portal/data/source-marker";
 import { isSampleEnv } from "@/portal/env";
 import { getAuthorizedWorkspace } from "@/portal/guard";
 import { SampleDataStrip } from "./ui/sample-strip";
-import { workspaceHref } from "@/portal/nav";
+import { sampleOnlyItem, workspaceHref, type NavKey } from "@/portal/nav";
 import type { Workspace, WorkspaceType } from "@/portal/types";
 
 /**
@@ -22,13 +23,27 @@ export function PortalPage({
   expectedType,
   allowRestricted = false,
   frontDeskAllowed = false,
+  navKey,
+  preload,
   children,
 }: {
   params: PortalParams;
   expectedType?: WorkspaceType;
   allowRestricted?: boolean;
+  /**
+   * BP0a B3: the page's nav item. When that item is sample-only for this workspace's type, a real
+   * account is redirected to its fallback (or not found) before the page renders. A test checks that
+   * every sample-only page passes it.
+   */
+  navKey?: NavKey;
   /** C7b-1: pages a Clinic Staff (front desk) member may open; every other page sends them to Appointments. */
   frontDeskAllowed?: boolean;
+  /**
+   * Starts the page's own data read while the access check runs (saves a round trip). Only for reads
+   * the database itself authorises (owner RPCs): the result is used only after the check passes, and
+   * a foreign id just fails. Must be request-cached so the page reuses the same promise.
+   */
+  preload?: (workspaceId: string) => void;
   children: (ws: Workspace) => Promise<React.ReactNode> | React.ReactNode;
 }) {
   return (
@@ -38,6 +53,8 @@ export function PortalPage({
         expectedType={expectedType}
         allowRestricted={allowRestricted}
         frontDeskAllowed={frontDeskAllowed}
+        navKey={navKey}
+        preload={preload}
       >
         {children}
       </Guarded>
@@ -50,19 +67,30 @@ async function Guarded({
   expectedType,
   allowRestricted,
   frontDeskAllowed,
+  navKey,
+  preload,
   children,
 }: {
   params: PortalParams;
   expectedType?: WorkspaceType;
   allowRestricted: boolean;
   frontDeskAllowed: boolean;
+  navKey?: NavKey;
+  preload?: (workspaceId: string) => void;
   children: (ws: Workspace) => Promise<React.ReactNode> | React.ReactNode;
 }) {
   const { locale, workspaceId } = await params;
   setRequestLocale(locale as Locale);
+  preload?.(workspaceId);
   const ws = await getAuthorizedWorkspace(workspaceId, expectedType);
   if (ws.role === "clinic_staff" && !frontDeskAllowed)
     redirect({ href: workspaceHref(ws.id, "clinic/appointments"), locale: locale as Locale });
+  const sampleOnly = navKey && !ws.sample ? sampleOnlyItem(ws.type, navKey) : null;
+  if (sampleOnly) {
+    if (sampleOnly.realFallback)
+      redirect({ href: workspaceHref(ws.id, sampleOnly.realFallback), locale: locale as Locale });
+    notFound();
+  }
   if (ws.state === "restricted" && !allowRestricted) return <RestrictedNotice ws={ws} />;
   const page = await children(ws);
   // P1 (docs/specs/shop-partner-p1.md §14.1, U2): a real shop's page that still reads the Seed 1 source

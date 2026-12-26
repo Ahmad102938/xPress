@@ -137,6 +137,62 @@ jobs:
           path: apps/web/playwright-report
           retention-days: 7
 
+  journeys-partner:
+    name: Journeys (partner, local stack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:start
+      - run: pnpm db:reset
+      - name: Write the local journeys env (git-ignored)
+        run: apps/partner/scripts/journeys-env.sh
+      - name: Install Playwright Chromium
+        run: pnpm --filter @acurexpress/partner exec playwright install --with-deps chromium
+      - name: Playwright (partner journeys)
+        run: pnpm --filter @acurexpress/partner test:e2e:journeys
+      - name: Upload report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-partner-journeys
+          path: apps/partner/playwright-report
+          retention-days: 7
+
+  journeys-admin:
+    name: Journeys (admin, local stack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:start
+      - run: pnpm db:reset
+      - name: Write the local journeys env (git-ignored)
+        run: apps/admin/scripts/journeys-env.sh
+      - name: Install Playwright Chromium
+        run: pnpm --filter @acurexpress/admin exec playwright install --with-deps chromium
+      - name: Playwright (admin journeys)
+        run: pnpm --filter @acurexpress/admin test:e2e:journeys
+      - name: Upload report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-admin-journeys
+          path: apps/admin/playwright-report
+          retention-days: 7
+
   # ---------------------------------------------------------------------------
   # TODO(deploy): order is fixed. See docs/DEPLOYMENT.md.
   #   1. After merge to main: migrate STAGING first (`supabase db push` with the staging project

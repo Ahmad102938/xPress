@@ -13,6 +13,7 @@ export async function ClinicsTabs({
     ["applications", "/queues/clinic"],
     ["clinics", "/clinics"],
     ["links", "/clinics/links"], // C4
+    ["appointments", "/clinics/appointments"], // C7a
   ] as const;
   return (
     <nav aria-label={t("label")} className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">

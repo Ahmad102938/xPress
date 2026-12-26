@@ -196,6 +196,13 @@ test("J10: the audit log shows staff events and no patient events", async () => 
   await expect(superPage.getByRole("cell", { name: /^consent\./ })).toHaveCount(0);
   await superPage.getByRole("button", { name: "Details" }).first().click();
   await expect(superPage.getByRole("dialog", { name: "Event details" })).toBeVisible();
+  // BP0a B4: booking events can be filtered; the filter is accepted and patients are never named.
+  await superPage.goto("/audit?action=appointment.booked");
+  await expect(superPage.getByRole("heading", { name: "Audit log" })).toBeVisible();
+  await expect(superPage.getByRole("combobox", { name: "Action" })).toHaveValue(
+    "appointment.booked",
+  );
+  await expect(superPage.getByText("Check the filters and try again.")).toHaveCount(0);
 });
 
 test("signed-in pages pass axe and do not overflow at 360 and 1280 px", async () => {

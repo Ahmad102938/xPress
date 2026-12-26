@@ -28,12 +28,19 @@ export const partnerGate = cache(async (): Promise<PartnerGate> => {
   // Per request, never prerendered: the session check reads the clock (cacheComponents).
   await connection();
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.getUser();
+  // Two round trips instead of four: the session check and the two read-only gate reads run together
+  // (auth.uid()-scoped, so a signed-out caller's results are discarded). The touch_last_seen write
+  // waits for a confirmed session, so a revoked session can never stamp activity. my_partner_state
+  // computes needs_step_up from the same inputs touch_last_seen uses, so it does not need the touch first.
+  const [{ data, error }, { data: raw, error: stateError }, { data: rawTeam, error: teamError }] =
+    await Promise.all([
+      supabase.auth.getUser(),
+      supabase.rpc("my_partner_state"),
+      // C2a: clinic memberships and invitations, read beside the (pinned) partner state.
+      supabase.rpc("my_team_state"),
+    ]);
   if (error || !data.user) return { kind: "signed_out" };
   const touched = await supabase.rpc("touch_last_seen");
-  const { data: raw, error: stateError } = await supabase.rpc("my_partner_state");
-  // C2a: clinic memberships and invitations, read beside the (pinned) partner state.
-  const { data: rawTeam, error: teamError } = await supabase.rpc("my_team_state");
   if (touched.error || stateError || teamError) {
     console.error(
       `[partner] gate unavailable (${(stateError ?? touched.error ?? teamError)?.code ?? "unknown"})`,

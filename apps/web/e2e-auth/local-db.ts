@@ -186,6 +186,13 @@ export function purgeTestUsers() {
     alter table public.clinic_change_requests disable trigger clinic_change_requests_no_delete;
     delete from public.clinic_change_requests where partner_id in (select id from doomed_shops);
     alter table public.clinic_change_requests enable trigger clinic_change_requests_no_delete;
+    -- BP0a: clinic hours and record events (clinic close) reference the record (append-only guards paused here).
+    alter table public.shop_hours_versions disable trigger shop_hours_versions_append_only;
+    delete from public.shop_hours_versions where partner_id in (select id from doomed_shops);
+    alter table public.shop_hours_versions enable trigger shop_hours_versions_append_only;
+    alter table public.partner_record_events disable trigger partner_record_events_append_only;
+    delete from public.partner_record_events where partner_id in (select id from doomed_shops);
+    alter table public.partner_record_events enable trigger partner_record_events_append_only;
     alter table public.partners disable trigger partners_no_delete;
     delete from public.partners where id in (select id from doomed_shops);
     alter table public.partners enable trigger partners_no_delete;

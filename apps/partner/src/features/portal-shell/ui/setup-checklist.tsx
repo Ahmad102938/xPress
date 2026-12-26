@@ -1,5 +1,6 @@
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { Link } from "@/i18n/navigation";
+import { Fold, FoldBody, FoldButton, FoldText } from "./fold";
 import { Status } from "./status";
 
 /** Setup checklist: progress ring plus rows that link to the page or section that finishes each step. */
@@ -40,6 +41,7 @@ export function SetupChecklist({
   items,
   recommendedLabel,
   footer,
+  fold,
 }: {
   title: string;
   subtitle: string;
@@ -58,55 +60,74 @@ export function SetupChecklist({
   recommendedLabel?: string;
   /** P1: the card footer (the shop's Submit profile button). */
   footer?: React.ReactNode;
+  /** Lets the partner fold the steps away (Show / Hide); `initialOpen` comes from fold-pref.ts. */
+  fold?: { id: string; initialOpen: boolean; summary: string };
 }) {
   const counted = items.filter((i) => i.required !== false);
   const done = counted.filter((i) => i.done).length;
   const pct = counted.length ? Math.round((done / counted.length) * 100) : 0;
-  return (
+  const section = (
     <section aria-labelledby="setup-title" className="panel bg-panel p-4 sm:p-5">
       <div className="flex items-center gap-4">
         <ProgressRing value={pct} label={progressLabel} />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h2 id="setup-title" className="text-base font-semibold text-ink">
             {title}
           </h2>
-          <p className="text-sm text-body">{subtitle}</p>
+          <p className="text-sm text-body">
+            {fold ? <FoldText summary={fold.summary} subtitle={subtitle} /> : subtitle}
+          </p>
         </div>
+        {fold && <FoldButton label={title} className="shrink-0 self-start" />}
       </div>
-      <ol className="mt-4 divide-y divide-line">
-        {items.map((item, i) => {
-          const Icon = item.icon;
-          return (
-            <li key={item.key}>
-              <Link
-                href={item.href}
-                className="group flex min-h-14 items-center gap-3 rounded-lg py-2.5 focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
-              >
-                <span
-                  aria-hidden="true"
-                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-tint-blue-soft text-brand-blue ring-1 ring-line"
+      <Body fold={Boolean(fold)}>
+        <ol className="mt-4 divide-y divide-line">
+          {items.map((item, i) => {
+            const Icon = item.icon;
+            return (
+              <li key={item.key}>
+                <Link
+                  href={item.href}
+                  className="group flex min-h-14 items-center gap-3 rounded-lg py-2.5 focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
                 >
-                  <Icon className="size-[18px]" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold text-ink group-hover:text-brand-blue">
-                    {i + 1}. {item.label}
-                    {item.required === false && recommendedLabel && (
-                      <span className="ml-2 rounded-full bg-page px-2 py-0.5 align-middle text-xs font-semibold text-body ring-1 ring-line">
-                        {recommendedLabel}
-                      </span>
-                    )}
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-tint-blue-soft text-brand-blue ring-1 ring-line"
+                  >
+                    <Icon className="size-[18px]" />
                   </span>
-                  <span className="block text-[13px] text-body">{item.description}</span>
-                </span>
-                <Status kind="checklist" value={item.done ? "done" : "needs_setup"} />
-                <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-body" />
-              </Link>
-            </li>
-          );
-        })}
-      </ol>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold text-ink group-hover:text-brand-blue">
+                      {i + 1}. {item.label}
+                      {item.required === false && recommendedLabel && (
+                        <span className="ml-2 rounded-full bg-page px-2 py-0.5 align-middle text-xs font-semibold text-body ring-1 ring-line">
+                          {recommendedLabel}
+                        </span>
+                      )}
+                    </span>
+                    <span className="block text-[13px] text-body">{item.description}</span>
+                  </span>
+                  <Status kind="checklist" value={item.done ? "done" : "needs_setup"} />
+                  <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-body" />
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      </Body>
+      {/* BP0a T0 (F-1): the footer holds the next action (Submit profile), so folding never hides it. */}
       {footer && <div className="mt-4 border-t border-line pt-4">{footer}</div>}
     </section>
   );
+  return fold ? (
+    <Fold id={fold.id} initialOpen={fold.initialOpen}>
+      {section}
+    </Fold>
+  ) : (
+    section
+  );
+}
+
+function Body({ fold, children }: { fold: boolean; children: React.ReactNode }) {
+  return fold ? <FoldBody>{children}</FoldBody> : <>{children}</>;
 }

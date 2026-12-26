@@ -27,6 +27,8 @@ const logger = createLogger({
     "forbidden",
     "not_staff",
     "stale",
+    // /auth/end asked to end a session the database still accepts (security pass 2026-12-25).
+    "end_refused",
     ...STAFF_ERROR_KEYS,
     ...REVIEW_ERROR_KEYS.filter((key) => !(STAFF_ERROR_KEYS as readonly string[]).includes(key)),
     // P1 shop actions (docs/specs/shop-partner-p1.md §13.3).

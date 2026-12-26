@@ -7,6 +7,7 @@ import {
   linkEndInput,
   linkIdInput,
   linkRespondInput,
+  withOneRetry,
 } from "@acurexpress/core";
 import { createClient } from "@acurexpress/db/server";
 import { requireActionState } from "@/features/gate/gate";
@@ -17,13 +18,19 @@ import { partnerLog } from "@/lib/log";
 type Rpc = (
   fn: string,
   args: Record<string, unknown>,
-) => PromiseLike<{ data: unknown; error: { message?: string; details?: string } | null }>;
+) => PromiseLike<{
+  data: unknown;
+  error: { message?: string; details?: string; code?: string } | null;
+}>;
 
 async function call(fn: string, args: Record<string, unknown>): Promise<ShopActionResult> {
   const allowed = await requireActionState(["dashboard"]);
   if (!allowed.ok) return { ok: false, error: allowed.error };
   const supabase = await createClient();
-  const { data, error } = await (supabase.rpc as unknown as Rpc).bind(supabase)(fn, args);
+  // BP0a B5: one retry after a lost lock race (ending a link locks the clinic and the doctor).
+  const { data, error } = await withOneRetry(() =>
+    (supabase.rpc as unknown as Rpc).bind(supabase)(fn, args),
+  );
   if (error) {
     const result = fromDbError(error);
     partnerLog("partner.links", { outcome: result.error });

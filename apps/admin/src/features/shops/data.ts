@@ -122,3 +122,15 @@ export async function shopHistory(
   if (error) return { error: toShopError(error) };
   return parseHistoryPage(data) ?? { error: "unavailable" };
 }
+
+/**
+ * The shop record an approved shop application became, found through its listing reference (SHP-…)
+ * and the staff shop search; null when there is none or the caller may not read it. Used only to show
+ * the shop's logo on the application page (no database change: the application rows carry no shop id).
+ */
+export async function shopIdForReference(reference: string | undefined): Promise<string | null> {
+  if (!reference || !/^SHP-[A-Z0-9]{4,12}$/.test(reference)) return null;
+  const page = await shopList("all", reference);
+  if ("error" in page) return null;
+  return page.rows.find((row) => row.reference === reference)?.id ?? null;
+}

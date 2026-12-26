@@ -34,6 +34,9 @@ export interface DoctorChange {
   proposed: Record<string, string>;
   status: "pending" | "approved" | "rejected" | "withdrawn";
   decisionReason: string | null;
+  /** D2 redesign: when the doctor asked and when HCQ decided (for Updates). */
+  requestedAt?: string | null;
+  decidedAt?: string | null;
 }
 
 const VSTATES = new Set([
@@ -66,6 +69,8 @@ function parseChanges(v: unknown): DoctorChange[] {
         ),
         status: c.status as DoctorChange["status"],
         decisionReason: typeof c.decision_reason === "string" ? c.decision_reason : null,
+        requestedAt: typeof c.requested_at === "string" ? c.requested_at : null,
+        decidedAt: typeof c.decided_at === "string" ? c.decided_at : null,
       },
     ];
   });

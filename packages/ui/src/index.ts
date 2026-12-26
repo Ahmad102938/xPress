@@ -45,6 +45,7 @@ export {
 } from "./components/dropdown-menu";
 
 export { Logo } from "./brand/logo";
+export { LogoMark } from "./brand/logo-mark";
 export {
   DoctorBadge,
   RegisteredBadge,

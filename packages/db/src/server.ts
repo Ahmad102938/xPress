@@ -5,6 +5,7 @@ import { authCookieOptions, withSessionMaxAge } from "./cookies";
 import type { Database } from "./database.types";
 import { getSupabasePublicEnv } from "./env";
 import { currentRequestId } from "./request-id";
+import { timedFetch } from "./timing";
 
 /**
  * Server Supabase client bound to the signed-in user's cookies, so RLS applies.
@@ -12,15 +13,28 @@ import { currentRequestId } from "./request-id";
  * - PKCE flow (forced by @supabase/ssr): used for verifyOtp, Google start/link, the callback,
  *   getUser() and the user's own database calls.
  * Never use the service role for a user's own request (docs/SUPABASE.md §8 rule 9).
+ *
+ * One client per request: every call in a request shares it (keyed on the request's own cookie store,
+ * which is dropped with the request), so the session is parsed once and at most one token refresh can
+ * run; two clients refreshing at once would race on the single-use refresh token. If the cookie store
+ * is ever a different object, the lookup simply misses and a new client is made, as before.
  */
-export async function createClient() {
-  const { url, anonKey } = getSupabasePublicEnv();
-  const cookieStore = await cookies();
-  const requestId = await currentRequestId();
+const perRequest = new WeakMap<object, ReturnType<typeof buildClient>>();
 
+export async function createClient() {
+  const cookieStore = await cookies();
+  const existing = perRequest.get(cookieStore);
+  if (existing) return existing;
+  const client = buildClient(cookieStore, await currentRequestId());
+  perRequest.set(cookieStore, client);
+  return client;
+}
+
+function buildClient(cookieStore: Awaited<ReturnType<typeof cookies>>, requestId: string) {
+  const { url, anonKey } = getSupabasePublicEnv();
   return createServerClient<Database>(url, anonKey, {
     // T2-10: lets write_audit match audit rows to this request's log lines.
-    global: { headers: { "x-request-id": requestId } },
+    global: { headers: { "x-request-id": requestId }, fetch: timedFetch(requestId) },
     cookieOptions: authCookieOptions(),
     cookies: {
       getAll() {
@@ -50,6 +64,7 @@ export async function createReadOnlyClient() {
   const cookieStore = await cookies();
   return createServerClient<Database>(url, anonKey, {
     cookieOptions: authCookieOptions(),
+    global: { fetch: timedFetch(undefined) },
     auth: { autoRefreshToken: false },
     cookies: {
       getAll() {

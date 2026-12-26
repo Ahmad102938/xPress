@@ -48,6 +48,8 @@ export default defineConfig({
       NEXT_DIST_DIR: ".next-partner-e2e",
       // Partner portal design samples (docs/specs/partner-portal-seed1.md §11); read at build and runtime.
       VERCEL_ENV: "preview",
+      // BP0a B7: booking copy follows the flag AND the database switch (still closed unless a test opens it).
+      FLAG_CLINIC_BOOKING: "true",
     },
   },
 });

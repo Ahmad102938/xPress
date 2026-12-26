@@ -9,6 +9,7 @@ import { waitingAge } from "@/lib/age";
 import { card, tableHead } from "@/lib/ui";
 import { loadShopPage } from "../actions";
 import type { ShopCursor, ShopListRow, ShopView } from "../schema";
+import { NameTile } from "@/components/name-tile";
 import { EscalatedLabel, LicenceLabel, NeedsUpdateLabel, ShopStateLabel } from "./shop-status";
 
 /**
@@ -70,6 +71,7 @@ export function ShopList({
         {rows.map((row) => (
           <li key={row.id} className={cn(card, "relative p-4")}>
             <div className="flex items-start gap-3">
+              <NameTile name={row.display_name} logoSrc={`/api/shops/${row.id}/logo?v=list`} />
               <div className="min-w-0 flex-1">
                 <Link
                   href={`/shops/${row.id}`}
@@ -125,15 +127,24 @@ export function ShopList({
             {rows.map((row) => (
               <tr key={row.id} className="border-t border-line hover:bg-tint-blue-soft/60">
                 <td className="px-4 py-3">
-                  <Link
-                    href={`/shops/${row.id}`}
-                    className="font-semibold text-brand-blue hover:underline"
-                  >
-                    {row.display_name || "—"}
-                  </Link>
-                  <p className="text-body">
-                    <span className="font-mono text-xs">{row.reference}</span> · {row.city || "—"}
-                  </p>
+                  <div className="flex items-center gap-3">
+                    <NameTile
+                      name={row.display_name}
+                      logoSrc={`/api/shops/${row.id}/logo?v=list`}
+                    />
+                    <div className="min-w-0">
+                      <Link
+                        href={`/shops/${row.id}`}
+                        className="font-semibold text-brand-blue hover:underline"
+                      >
+                        {row.display_name || "—"}
+                      </Link>
+                      <p className="text-body">
+                        <span className="font-mono text-xs">{row.reference}</span> ·{" "}
+                        {row.city || "—"}
+                      </p>
+                    </div>
+                  </div>
                 </td>
                 <td className="px-4 py-3">
                   <ShopStateLabel state={row.effective_state} />

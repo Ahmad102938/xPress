@@ -1,5 +1,6 @@
 import { resolveContext } from "@/features/portal-shell/ui/context-switcher";
 import { DoctorDashboard } from "@/features/doctor/dashboard";
+import { RealDoctorDashboard } from "@/features/dashboard/doctor-dashboard";
 import { DashboardPlaceholder } from "@/features/portal-shell/module-placeholder";
 import { DirectoryStatusCard } from "@/features/portal-shell/directory-status-card";
 import { myListingStatus } from "@/portal/listing-status";
@@ -17,6 +18,8 @@ export default function Page({
   return (
     <PortalPage params={params} expectedType="doctor">
       {async (ws) => {
+        // D2 (docs/specs/doctor-d2-dashboard.md): real doctors get the real dashboard; samples keep theirs.
+        if (!ws.sample) return <RealDoctorDashboard ws={ws} />;
         const dash = await (await getPartnerData()).getDashboard(ws);
         if (!dash.available || dash.data.type !== "doctor")
           return (

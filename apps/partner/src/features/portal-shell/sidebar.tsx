@@ -4,8 +4,9 @@ import { Headset } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn, Logo } from "@acurexpress/ui";
 import { Link, usePathname } from "@/i18n/navigation";
-import { activeItem, NAV, workspaceHref, workspaceSegment, type NavItem } from "@/portal/nav";
+import { activeItem, navFor, workspaceHref, workspaceSegment, type NavItem } from "@/portal/nav";
 import type { ShellCounts, ShellWorkspace } from "./types";
+import { badgeText } from "./badge";
 import { SidebarToggle } from "./sidebar-state";
 import { WorkspaceSwitcher } from "./workspace-switcher";
 
@@ -15,7 +16,7 @@ import { WorkspaceSwitcher } from "./workspace-switcher";
  * sidebar-state.tsx). Hidden below 768px (bottom nav instead).
  */
 export function navItemsFor(ws: ShellWorkspace): readonly NavItem[] {
-  const items = NAV[ws.type].items;
+  const items = navFor(ws.type, ws.sample);
   // Restricted (suspended preview): no workspace tools, only Help (spec O3).
   if (ws.restricted) return items.filter((i) => i.key === "help");
   // C7b-1: front-desk staff reach Appointments and Help only.
@@ -52,15 +53,19 @@ export function Sidebar({
   const active = useActiveKey(ws);
   return (
     <aside className="sb-open:w-[248px] fixed inset-y-0 left-0 z-40 hidden w-[72px] flex-col border-r border-line bg-panel md:flex">
-      <div className="sb-open:justify-between sb-open:px-4 flex h-14 shrink-0 items-center justify-center gap-2 px-3">
+      <div className="sb-open:justify-between sb-open:px-3 flex h-14 min-w-0 shrink-0 items-center justify-center gap-2 px-3">
         <Link
           href="/"
           aria-label={tHeader("logoLabel")}
-          className="inline-flex min-h-11 items-center rounded-lg focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
+          className="inline-flex min-h-11 min-w-0 shrink items-center rounded-lg focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
         >
-          <Logo textClassName="hidden sb-open:inline font-extrabold text-ink" />
+          <Logo
+            className="gap-1"
+            markClassName="h-6"
+            textClassName="hidden sb-open:inline truncate text-base font-extrabold text-ink"
+          />
         </Link>
-        <span className="sb-open:inline hidden rounded-full bg-tint-blue px-2 py-0.5 text-[11px] font-bold tracking-wide text-deep-blue uppercase">
+        <span className="sb-open:inline hidden shrink-0 rounded-full bg-tint-blue px-1.5 py-0.5 text-[10px] font-bold text-deep-blue uppercase">
           {tHeader("partners")}
         </span>
       </div>
@@ -112,7 +117,7 @@ export function Sidebar({
                   </span>
                   {count > 0 && (
                     <span className="sb-open:static absolute top-1 right-1 inline-flex min-w-5 items-center justify-center rounded-full bg-[#b91c1c] px-1.5 text-[11px] leading-5 font-bold text-white">
-                      <span aria-hidden="true">{count}</span>
+                      <span aria-hidden="true">{badgeText(count)}</span>
                       <span className="sr-only">{t("shell.badgeCount", { count })}</span>
                     </span>
                   )}

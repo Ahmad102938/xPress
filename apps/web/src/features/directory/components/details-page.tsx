@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import { headers } from "next/headers";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { getFlags } from "@acurexpress/core";
 import type { DirectoryEntry, DirectoryType } from "@acurexpress/db/directory";
 import { RegisteredBadge, VerifiedBadge } from "@acurexpress/ui";
 import { Link } from "@/i18n/navigation";
@@ -23,13 +22,15 @@ import {
   REFERENCE_PREFIX,
   telHref,
 } from "../links";
+import { bookingOpen } from "@/features/booking/open";
+import { doctorPlace } from "../doctor-place";
 import { cachedEntry, cachedPlaces, directoryGate } from "../server";
 import { ClinicDoctors, DoctorPlaces } from "./places";
 import { DirectoryMap } from "./directory-map";
+import { WeekHours } from "./week-hours";
 
 const action =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-line px-4 font-semibold text-ink hover:border-brand-blue hover:text-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none";
-const DAYS = ["1", "2", "3", "4", "5", "6", "7"] as const;
 
 /** The entry for a reference on this page's type, "missing", or null (directory unavailable). */
 export async function entryFor(
@@ -114,6 +115,9 @@ async function Details({
     );
 
   const nonce = (await headers()).get("x-nonce") ?? undefined;
+  // BP0a B1 / TC-1: read per request (this part already renders per request for the nonce), never cached.
+  const open = entry.type === "shop" ? false : await bookingOpen();
+  const place = entry.type === "doctor" ? doctorPlace(entry, t) : null;
   const address = entry.type !== "doctor" ? addressText(entry.address) : "";
   const directions =
     entry.type !== "doctor" ? directionsUrl({ lat: entry.lat, lng: entry.lng, address }) : null;
@@ -168,19 +172,15 @@ async function Details({
               <p className="text-body">{t("languages", { list: entry.languages.join(", ") })}</p>
             )}
             <p className="flex items-center gap-1.5 text-body">
-              {entry.online_only ? (
+              {place?.online ? (
                 <Video aria-hidden="true" className="size-4 text-muted" />
               ) : (
                 <MapPin aria-hidden="true" className="size-4 text-muted" />
               )}
-              {entry.online_only
-                ? t("onlineConsultation")
-                : entry.consult_mode === "both"
-                  ? `${entry.city ?? ""} · ${t("alsoOnline")}`
-                  : entry.city}
+              {place?.text}
             </p>
             <p className="mt-2 rounded-md bg-tint-blue-soft p-3 text-sm text-ink">
-              {getFlags().clinicBooking ? t("bookingAtClinic") : t("bookingSoon")}
+              {open ? t("bookingAtClinic") : t("bookingClosed")}
             </p>
           </div>
         ) : (
@@ -245,23 +245,7 @@ async function Details({
                 : t("closure", { from: date(entry.closure.starts_on) })}
             </p>
           )}
-          {entry.has_hours && (
-            <dl className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
-              {DAYS.map((d) => {
-                const intervals = (entry.hours ?? {})[d] ?? [];
-                return (
-                  <div key={d} className="flex justify-between gap-3 border-b border-line py-1">
-                    <dt className="text-body">{t(`days.${d}`)}</dt>
-                    <dd className="text-ink">
-                      {intervals.length === 0
-                        ? t("closedDay")
-                        : intervals.map(([a, b]) => `${a}-${b}`).join(", ")}
-                    </dd>
-                  </div>
-                );
-              })}
-            </dl>
-          )}
+          {entry.has_hours && <WeekHours hours={entry.hours ?? null} />}
           {(entry.special_days ?? []).length > 0 && (
             <ul className="mt-2 text-sm text-body">
               {(entry.special_days ?? []).map((s) => (
@@ -284,11 +268,7 @@ async function Details({
         <p className="text-sm text-body">{t("clinicTimings")}</p>
       )}
       {entry.type === "clinic" && places?.type === "clinic" && (
-        <ClinicDoctors
-          places={places}
-          clinicReference={entry.reference}
-          booking={getFlags().clinicBooking}
-        />
+        <ClinicDoctors places={places} clinicReference={entry.reference} booking={open} />
       )}
       {entry.type === "clinic" && <ClinicAbout entry={entry} />}
       {entry.type === "doctor" && entry.biography && (
@@ -305,11 +285,7 @@ async function Details({
       )}
 
       {entry.type === "doctor" && places?.type === "doctor" && (
-        <DoctorPlaces
-          places={places}
-          doctorReference={entry.reference}
-          booking={getFlags().clinicBooking}
-        />
+        <DoctorPlaces places={places} doctorReference={entry.reference} booking={open} />
       )}
       {entry.type !== "doctor" && pin && (
         <section aria-labelledby="map-title">

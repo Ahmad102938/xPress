@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { bookingOpen } from "@/features/booking/open";
 import { loadClinicLogoPreviews, loadClinicProfile } from "@/features/clinic-team/data";
 import { ClinicProfileEditor } from "@/features/clinic-team/profile-editor";
 import { LifecycleCard } from "@/features/clinic-team/lifecycle-card";
@@ -22,10 +23,11 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/cl
       {async (ws) => {
         if (!ws.sample) {
           // C2a: a real clinic edits its own profile fields; the map card (C1) stays on top.
-          const [data, t, logoPreview] = await Promise.all([
+          const [data, t, logoPreview, open] = await Promise.all([
             loadClinicProfile(ws.id),
             getTranslations("portal.clinicProfile"),
             loadClinicLogoPreviews(ws.id),
+            bookingOpen(),
           ]);
           if (!data) notFound();
           const tPage = await getTranslations("portal.clinic.profile");
@@ -34,7 +36,7 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/cl
               <PageHeader title={tPage("title")} description={t("realIntro")} />
               {/* C10a: pause or resume bookings; HCQ pauses and closures with their reason. */}
               <div className="mb-5">
-                <LifecycleCard workspaceId={ws.id} lifecycle={data.lifecycle} />
+                <LifecycleCard workspaceId={ws.id} lifecycle={data.lifecycle} bookingOpen={open} />
               </div>
               {/* C2b-3b: the HCQ review state and checklist first. */}
               <div className="mb-5">

@@ -21,6 +21,8 @@ import {
   clientIp,
   endLocalSession as endSharedLocalSession,
   limiterKey,
+  markRecentAuth,
+  sessionIdFromToken,
   siteLimiterKey,
   requireRecentAuth,
   resetLimit,
@@ -34,6 +36,7 @@ import {
   type AuthFailure,
 } from "@acurexpress/db/auth";
 import { createClient } from "@acurexpress/db/server";
+import { revokeSessionByToken } from "@acurexpress/db/session";
 import { isMethodEnabled } from "@/config/auth-methods";
 import { redirect } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
@@ -45,6 +48,7 @@ import {
 } from "@/features/profiles/server/profile-cookie";
 import { authState, type GateState } from "./server/auth-state";
 import { profileGuard } from "./server/profile-guard";
+import { emailChangeOutcome } from "./server/email-change-outcome";
 
 /**
  * Sign-in server actions (docs/specs/auth.md Part B, Review Logs). Every action re-checks
@@ -52,7 +56,8 @@ import { profileGuard } from "./server/profile-guard";
  * Sign-in results never tell an existing account from a new one.
  */
 
-export type ActionError = AuthErrorKey | "invalid_input";
+/** `restart`: an email change can no longer finish with these codes; send new ones (auth-email-change-two-codes.md). */
+export type ActionError = AuthErrorKey | "invalid_input" | "restart";
 export type SendResult = { ok: true } | { ok: false; error: ActionError; issue?: string };
 export type StateResult =
   { ok: true; state: GateState } | { ok: false; error: ActionError; issue?: string };
@@ -291,7 +296,13 @@ export async function startGoogle(input: { next?: string }): Promise<RedirectRes
 
 // ---- Profile: contacts, Google, marketing (Milestone 6, Part C) ------------------------------
 
-export type ProfileResult = { ok: true } | { ok: false; error: ActionError; issue?: string };
+/**
+ * `emailChange` (verifyAddEmail only): "done" once the stored email is the new one, "waiting" while
+ * Supabase Secure email change still needs the other address's code.
+ */
+export type ProfileResult =
+  | { ok: true; emailChange?: "done" | "waiting" }
+  | { ok: false; error: ActionError; issue?: string };
 export type LinkResult = { ok: true; url: string } | { ok: false; error: ActionError };
 
 async function profileLimits(userId: string): Promise<ActionError | null> {
@@ -362,7 +373,15 @@ export async function verifyAddPhone(input: {
   return { ok: true };
 }
 
-/** Add email (CUJ 7). */
+/** The account's confirmed current email, read on the server (never from the browser). */
+function confirmedEmail(user: User): string | null {
+  return user.email && user.email_confirmed_at ? user.email.trim().toLowerCase() : null;
+}
+
+/**
+ * Add email (CUJ 7) or change it (CUJ 7b, docs/specs/auth-email-change-two-codes.md): Supabase sends
+ * the code(s). With Secure email change an existing account also gets a code at its current address.
+ */
 export async function addEmail(input: { email: string }): Promise<ProfileResult> {
   const parsed = sendEmailOtpInput.safeParse({ email: input.email });
   if (!parsed.success)
@@ -371,11 +390,23 @@ export async function addEmail(input: { email: string }): Promise<ProfileResult>
   if (!ctx.ok) return fail("auth.contact_change", "email", ctx.error);
   if (!(await requireRecentAuth(ctx.supabase)).ok)
     return fail("auth.contact_change", "email", "reauth_required");
+  if (confirmedEmail(ctx.user) === parsed.data.email)
+    return fail("auth.contact_change", "email", "invalid_input", "same_email");
   const limited = await profileLimits(ctx.userId);
   if (limited) return fail("auth.contact_change", "email", limited);
 
   const { error } = await ctx.supabase.auth.updateUser({ email: parsed.data.email });
-  if (error) return fail("auth.contact_change", "email", mapSupabaseAuthError(error, "profile"));
+  if (error) {
+    // Supabase's 30-second wait between codes reads as "please wait", not "service busy".
+    const asSend = mapSupabaseAuthError(error, "send");
+    return fail(
+      "auth.contact_change",
+      "email",
+      asSend === "resend_cooldown" ? asSend : mapSupabaseAuthError(error, "profile"),
+    );
+  }
+  // Only the NEW address's verify counter starts fresh. The current address's counter is shared with
+  // sign-in and re-verify and is never reset here (a stolen session must not earn fresh guesses).
   try {
     await resetLimit(siteLimiterKey("web", "verifyPerDestination", parsed.data.email));
   } catch {
@@ -385,10 +416,19 @@ export async function addEmail(input: { email: string }): Promise<ProfileResult>
   return { ok: true };
 }
 
+/**
+ * Confirms one email code. `email` is always the NEW address. `address` says which code this is: the
+ * one sent to the new address (default) or, for a change, the one sent to the current address. Every
+ * address verified against is read on the server.
+ */
 export async function verifyAddEmail(input: {
   email: string;
   code: string;
+  address?: "new" | "current";
 }): Promise<ProfileResult> {
+  const address = input.address ?? "new";
+  if (address !== "new" && address !== "current")
+    return fail("auth.contact_change", "email", "invalid_input");
   const parsed = verifyOtpInput.safeParse({
     channel: "email",
     destination: input.email,
@@ -400,23 +440,67 @@ export async function verifyAddEmail(input: {
   if (!ctx.ok) return fail("auth.contact_change", "email", ctx.error);
   if (!(await requireRecentAuth(ctx.supabase)).ok)
     return fail("auth.contact_change", "email", "reauth_required");
+
+  const typed = parsed.data.destination;
+  const current = confirmedEmail(ctx.user);
+  const pending = ctx.user.new_email?.trim().toLowerCase() || null;
+  let target: string;
+  if (current) {
+    // Change: Supabase must still be waiting for exactly this address.
+    if (!pending) return fail("auth.contact_change", "email", "restart");
+    if (pending !== typed) return fail("auth.contact_change", "email", "invalid_input");
+    target = address === "new" ? pending : current;
+  } else {
+    if (address === "current") return fail("auth.contact_change", "email", "invalid_input");
+    target = typed;
+  }
+
   const allowed = await within([
-    {
-      limit: "verifyPerDestination",
-      key: siteLimiterKey("web", "verifyPerDestination", parsed.data.destination),
-    },
+    { limit: "verifyPerDestination", key: siteLimiterKey("web", "verifyPerDestination", target) },
   ]);
   if (allowed === "error") return fail("auth.contact_change", "email", "unavailable");
   if (!allowed) return fail("auth.contact_change", "email", "too_many_attempts");
 
-  const { error } = await ctx.supabase.auth.verifyOtp({
-    email: parsed.data.destination,
+  const { data: before } = await ctx.supabase.auth.getSession();
+  const oldToken = before.session?.access_token;
+  const { data, error } = await ctx.supabase.auth.verifyOtp({
+    email: target,
     token: parsed.data.code,
     type: "email_change",
   });
-  if (error) return fail("auth.contact_change", "email", mapSupabaseAuthError(error, "profile"));
+  if (error) {
+    const key = mapSupabaseAuthError(error, "profile");
+    // A wrong or expired code stays on its field. Anything else during a change (Supabase answers a
+    // raced, taken address with a bare 500) means these codes can't finish it.
+    if (current && key !== "invalid_or_expired")
+      return fail("auth.contact_change", "email", "restart");
+    return fail("auth.contact_change", "email", key);
+  }
+
+  const { data: fresh, error: readError } = await ctx.supabase.auth.getUser();
+  if (readError || !fresh.user) return fail("auth.contact_change", "email", "unavailable");
+  const outcome = emailChangeOutcome({
+    storedEmail: fresh.user.email,
+    pendingEmail: fresh.user.new_email,
+    newEmail: current ? (pending ?? typed) : typed,
+  });
+  if (outcome === "failed") return fail("auth.contact_change", "email", "restart");
+  if (outcome === "waiting") {
+    logAuthEvent("auth.contact_change", {
+      method: "email",
+      outcome: "partial",
+      locale: await locale(),
+    });
+    return { ok: true, emailChange: "waiting" };
+  }
+
+  // Done. Supabase issued a new session and left the old one valid: close the old one. After a change
+  // (both mailboxes proven inside a recent sign-in) the new session keeps the recent sign-in proof.
+  const newToken = data.session?.access_token;
+  if (oldToken && newToken && oldToken !== newToken) await revokeSessionByToken(oldToken);
+  if (current && newToken) await markRecentAuth(ctx.supabase, sessionIdFromToken(newToken));
   logAuthEvent("auth.contact_change", { method: "email", outcome: "ok", locale: await locale() });
-  return { ok: true };
+  return { ok: true, emailChange: "done" };
 }
 
 /** Connect Google (CUJ 8): manual linking; the callback runs in link mode and returns to Profile. */

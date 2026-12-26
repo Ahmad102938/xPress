@@ -36,7 +36,8 @@
       "administration": "Administration"
     },
     "listings": "Listings",
-    "settlements": "Settlements"
+    "settlements": "Settlements",
+    "appointments": "Appointments"
   },
   "login": {
     "metaTitle": "Staff sign in",
@@ -257,7 +258,7 @@
   "audit": {
     "metaTitle": "Audit log",
     "title": "Audit log",
-    "body": "Staff and partner application events. Patient activity is never shown here.",
+    "body": "Staff, partner and booking events. Patients are never named here: their own booking actions show as \"Patient\".",
     "from": "From",
     "to": "To",
     "action": "Action",
@@ -290,7 +291,8 @@
         "deactivated": "Staff member deactivated",
         "reactivated": "Staff member reactivated",
         "login": "Staff sign-in",
-        "reauth": "Sign-in confirmed"
+        "reauth": "Sign-in confirmed",
+        "setting_changed": "Setting changed"
       },
       "partner_application": {
         "created": "Application started",
@@ -351,8 +353,28 @@
         "location_withdrawn": "Map pin move withdrawn",
         "location_approved": "Map pin move approved",
         "location_rejected": "Map pin move rejected"
+      },
+      "settlement": {
+        "issued": "Statement issued",
+        "settled": "Statement settled"
+      },
+      "appointment": {
+        "booked": "Visit booked",
+        "rescheduled": "Visit time changed",
+        "cancelled": "Visit cancelled",
+        "checked_in": "Patient arrived",
+        "completed": "Visit completed",
+        "no_show": "Patient did not come"
+      },
+      "clinic_lifecycle": {
+        "paused": "Clinic bookings paused",
+        "resumed": "Clinic bookings resumed",
+        "closed": "Clinic closed",
+        "reopened": "Clinic reopened"
       }
-    }
+    },
+    "patient": "Patient",
+    "partner": "Partner"
   },
   "errors": {
     "loadTitle": "Something went wrong",
@@ -1306,7 +1328,8 @@
       "file_unavailable": "The image is no longer available. Reject the request.",
       "already_open": "A transfer is already proposed for this clinic.",
       "has_own_application": "This person has their own partner application, so they can't take over the clinic.",
-      "deletion_requested": "This person asked to delete their account."
+      "deletion_requested": "This person asked to delete their account.",
+      "busy": "Many changes arrived at the same moment. Nothing was saved. Please try again."
     },
     "profileStates": {
       "draft": "Not submitted",
@@ -1422,7 +1445,42 @@
       "profile": "Profile (written by the doctor)",
       "biography": "Biography",
       "languages": "Languages",
-      "experience": "Years of experience"
+      "experience": "Years of experience",
+      "booking": {
+        "title": "Can patients book this doctor?",
+        "loadError": "Could not check booking right now. Try again.",
+        "globalLabel": "Clinic booking (database switch)",
+        "globalOpen": "Open",
+        "globalClosed": "Closed",
+        "flagLabel": "This admin app's booking flag",
+        "flagOn": "On",
+        "flagOff": "Off",
+        "flagHint": "The patient site reads its own FLAG_CLINIC_BOOKING. Patients can book only when it is on there too.",
+        "switchLabel": "Doctor's booking switch (HCQ)",
+        "switchOn": "On",
+        "switchOff": "Off",
+        "modeLabel": "Consultation mode",
+        "mode": {
+          "online": "Online only (no clinic visits)",
+          "at_clinic": "At a clinic",
+          "both": "Online and at a clinic"
+        },
+        "doctorHidden": "The doctor is not shown in the directory:",
+        "noPlaces": "The doctor has no active clinic links, so there is no clinic visit to book.",
+        "placeBookable": "patients can book",
+        "placeBlocked": "patients cannot book",
+        "block": {
+          "global_closed": "Clinic booking is closed for everyone (database switch).",
+          "doctor_switch_off": "HCQ has not switched on this doctor's bookings.",
+          "doctor_hidden": "The doctor is not shown in the directory (see above).",
+          "clinic_hidden": "The clinic is not shown in the directory:",
+          "link_not_live": "The doctor's link with this clinic is not live.",
+          "visits_off": "The clinic has turned off visits for this doctor.",
+          "mode": "The doctor offers online consultations only.",
+          "no_fee": "No visit fee is set for this clinic.",
+          "no_week": "No weekly timings are set for this clinic."
+        }
+      }
     },
     "verification": {
       "title": "Verification",
@@ -1602,7 +1660,7 @@
   "appointments": {
     "metaTitle": "Appointments",
     "title": "Appointments",
-    "subtitle": "Visits booked at clinics. Patient details are never shown here.",
+    "subtitle": "Every visit booked at a clinic, newest first. Patient details are never shown here.",
     "loadError": "We couldn't load the appointments. Try again.",
     "empty": "No appointments yet.",
     "when": "When (IST)",
@@ -1617,20 +1675,106 @@
       "cancelled": "Cancelled"
     },
     "needsAttention": "Time no longer offered",
-    "switchTitle": "Clinic booking",
     "switchOn": "Patients can book visits at clinics.",
     "switchOff": "Booking is closed: patients cannot book.",
-    "switchHint": "The patient site also needs FLAG_CLINIC_BOOKING switched on. Existing visits stay visible either way.",
-    "open": "Open booking",
     "close": "Close booking",
-    "openTitle": "Open clinic booking?",
-    "openBody": "Patients can book visits with doctors whose bookings are switched on.",
     "closeTitle": "Close clinic booking?",
     "closeBody": "No new visits can be booked. Existing visits stay and can still be cancelled.",
     "error": "Something went wrong. Try again.",
     "filterLabel": "Filter appointments",
-    "all": "All",
-    "attentionFilter": "Needs attention"
+    "noSwitchAccess": "You can't see the booking switch. It needs the settings permission.",
+    "bookingSwitch": {
+      "title": "Clinic booking",
+      "summary": {
+        "open": {
+          "title": "Booking is open",
+          "body": "Patients can book visits at clinics, as long as the patient site's setting in step 1 is on too."
+        },
+        "closed": {
+          "title": "Booking is closed",
+          "body": "Patients cannot book new visits. Visits already booked stay visible to patients and clinics. Open it in step 3 when you are ready."
+        },
+        "blocked": {
+          "title": "Booking can't be opened yet",
+          "body": "This admin site's booking setting is off, so the Open button is hidden. Finish step 2, then this page will let you open booking."
+        },
+        "mismatch": {
+          "title": "Booking is open, but the sites may not match",
+          "body": "The database lets patients book, but this admin site's booking setting is off. Turn it on (step 2) so all three sites match, or close booking in step 3."
+        }
+      },
+      "stepsIntro": "Patients can book only when all three steps are done:",
+      "cannotCheck": "Can't be checked from this page",
+      "on": "on",
+      "off": "off",
+      "thisAdmin": "This admin site: {state}",
+      "partnerSite": "Partner site: can't be checked from this page",
+      "whereHosted": "in Vercel: open the site's project, then Settings → Environment Variables, then redeploy",
+      "patientSite": {
+        "title": "Patient site setting",
+        "how": "Set FLAG_CLINIC_BOOKING=true for the patient site {where}. Without it, patients see the clinic but no Book button."
+      },
+      "partnerAdmin": {
+        "title": "Partner and admin site settings",
+        "how": "Set FLAG_CLINIC_BOOKING=true for the partner site and this admin site the same way, {where}.",
+        "reload": "After changing it, reload this page."
+      },
+      "database": {
+        "title": "Database switch",
+        "open": "Open",
+        "closed": "Closed",
+        "locked": "Locked until this admin site's setting (step 2) is on.",
+        "howOpen": "Opening lets patients book doctors whose bookings are switched on. The change is recorded in the audit log.",
+        "howClose": "Closing stops new bookings at once. Visits already booked are kept. The change is recorded in the audit log."
+      },
+      "footnote": "Settings in steps 1 and 2 live with each site, so this page can only check its own. If patients still can't book after all three steps, open a doctor's page here: it says exactly why.",
+      "close": "Close booking",
+      "closeTitle": "Close clinic booking?",
+      "closeBody": "No new visits can be booked. Existing visits stay and can still be cancelled.",
+      "open": "Open booking",
+      "openTitle": "Open clinic booking?",
+      "openBody": "Patients can book visits with doctors whose bookings are switched on.",
+      "error": "Something went wrong. Try again.",
+      "flagOffError": "Booking cannot be opened while FLAG_CLINIC_BOOKING is off in this admin app.",
+      "whereLocalPatient": "in apps/web/.env on this computer; the running site picks it up within a few seconds",
+      "whereLocalPartnerAdmin": "in apps/partner/.env and apps/admin/.env on this computer; the running sites pick it up within a few seconds",
+      "pill": {
+        "open": "Open",
+        "closed": "Closed",
+        "blocked": "Blocked",
+        "mismatch": "Check settings"
+      },
+      "toggle": "Show or hide the booking steps"
+    },
+    "emptyFiltered": "No visits match this filter.",
+    "shown": "{count, plural, one {Showing # visit} other {Showing the latest # visits}}",
+    "caption": "Clinic visits: time, doctor, clinic and status",
+    "filters": {
+      "all": "All",
+      "attention": "Needs attention",
+      "confirmed": "Booked",
+      "checked_in": "Arrived",
+      "completed": "Completed",
+      "no_show": "No-show",
+      "cancelled": "Cancelled"
+    },
+    "partnerFilter": {
+      "named": "Showing visits for {name}",
+      "one": "Showing visits for one clinic or doctor",
+      "clear": "Show all visits"
+    },
+    "seeAppointments": "See appointments",
+    "card": {
+      "title": "Clinic appointments",
+      "body": "Visits booked by patients at clinics. No patient details.",
+      "today": "Today",
+      "upcoming": "Upcoming",
+      "attention": "Needs attention",
+      "nextTitle": "Next visits",
+      "nextEmpty": "No upcoming visits.",
+      "viewAll": "See all appointments",
+      "loadError": "We couldn't load the appointments. Try again."
+    }
   },
   "settlements": {
     "title": "Settlements",

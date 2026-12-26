@@ -1,41 +1,33 @@
 import { cn } from "../lib/utils";
+import { LogoMark } from "./logo-mark";
 
 /**
- * A-CureXpress wordmark. TODO(brand): replace with the official logo files from HCQ Care.
+ * A-CureXpress logo: the symbol (`LogoMark`, from HCQ's artwork) and the name.
  * Decorative mark + text, so the brand name is real text for screen readers and translation.
  */
 export function Logo({
   className,
   textClassName,
+  markClassName,
   tone = "default",
 }: {
   className?: string;
   /** e.g. "sr-only md:not-sr-only" to show only the mark on small screens (name stays readable). */
   textClassName?: string;
+  /** Size the symbol by height, e.g. "h-6" where space is tight (default h-7). */
+  markClassName?: string;
   tone?: "default" | "light";
 }) {
   return (
     <span className={cn("inline-flex items-center gap-1.5", className)}>
-      <svg aria-hidden="true" viewBox="0 0 64 64" className="size-7 shrink-0">
-        <rect width="64" height="64" rx="14" fill={tone === "light" ? "#ffffff" : "#155DFC"} />
-        <rect
-          x="26"
-          y="12"
-          width="12"
-          height="40"
-          rx="3"
-          fill={tone === "light" ? "#155DFC" : "#ffffff"}
-        />
-        <rect
-          x="12"
-          y="26"
-          width="40"
-          height="12"
-          rx="3"
-          fill={tone === "light" ? "#155DFC" : "#ffffff"}
-        />
-        <circle cx="46" cy="46" r="8" fill="#22C55E" />
-      </svg>
+      {tone === "light" ? (
+        // On dark backgrounds the symbol sits on a white tile: its sky blue does not read on deep blue.
+        <span className="inline-flex shrink-0 rounded-lg bg-white px-1 py-0.5">
+          <LogoMark className={cn("h-6", markClassName)} />
+        </span>
+      ) : (
+        <LogoMark className={markClassName} />
+      )}
       <span
         className={cn(
           "text-lg leading-none font-extrabold tracking-tight whitespace-nowrap",

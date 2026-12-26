@@ -4,17 +4,21 @@ import { useTransition } from "react";
 import { Bell, CalendarCheck } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { cn } from "@acurexpress/ui";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { buttonClass } from "@/features/portal-shell/ui/card";
 import { markWorkspaceNoticesRead } from "./actions";
 import type { WorkspaceNotice } from "./data";
+import { appointmentHref, normaliseReference, type AppointmentSide } from "./links";
 
 /** C7b-2: booking notices (no patient details: the visit reference and time only). */
 export function WorkspaceNotices({
   workspaceId,
+  side,
   items,
 }: {
   workspaceId: string;
+  /** C7c: notices about a visit link to that visit's page on this side. */
+  side: AppointmentSide;
   items: WorkspaceNotice[];
 }) {
   const t = useTranslations("portal.notices");
@@ -61,7 +65,16 @@ export function WorkspaceNotices({
             </span>
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold text-ink">{t(`kinds.${n.kind}`)}</span>
+                {n.kind.startsWith("appointment_") && normaliseReference(n.reference) ? (
+                  <Link
+                    href={appointmentHref(workspaceId, side, normaliseReference(n.reference)!)}
+                    className="font-semibold text-brand-blue underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
+                  >
+                    {t(`kinds.${n.kind}`)}
+                  </Link>
+                ) : (
+                  <span className="font-semibold text-ink">{t(`kinds.${n.kind}`)}</span>
+                )}
                 {n.unread && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-brand-blue px-2 py-0.5 text-xs font-semibold text-white">
                     <Bell aria-hidden="true" className="size-3" />

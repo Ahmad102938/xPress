@@ -7,6 +7,7 @@ export type NavKey =
   | "queueClinic"
   | "queueDoctor"
   | "listings"
+  | "appointments"
   | "staff"
   | "roles"
   | "audit"
@@ -35,6 +36,13 @@ export const NAV_ITEMS: ReadonlyArray<{
     key: "queueDoctor",
     href: "/queues/doctor",
     permission: "partner.doctor.read",
+    group: "partners",
+  },
+  // Clinic visits (C7a), also a tab inside Clinics.
+  {
+    key: "appointments",
+    href: "/clinics/appointments",
+    permission: "partner.clinic.read",
     group: "partners",
   },
   {
@@ -86,6 +94,8 @@ export function isCurrentPath(pathname: string, href: string): boolean {
   if (href === "/queues/shop" && (pathname === "/shops" || pathname.startsWith("/shops/")))
     return true;
   // C2b-2: the Clinics area belongs to the clinic queue.
+  // Appointments has its own menu item, so it does not also light up Clinics.
+  if (href === "/queues/clinic" && pathname.startsWith("/clinics/appointments")) return false;
   if (href === "/queues/clinic" && (pathname === "/clinics" || pathname.startsWith("/clinics/")))
     return true;
   // C3a: the Doctors area belongs to the doctor queue.

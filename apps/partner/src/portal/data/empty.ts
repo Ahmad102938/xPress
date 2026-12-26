@@ -9,7 +9,7 @@ const none = () => Promise.resolve({ available: false as const });
 export const emptyData: PartnerPortalData = {
   getShellSummary: () =>
     Promise.resolve({
-      counts: { newRequests: 0, pendingDoctors: 0, consultationsToday: 0 },
+      counts: { newRequests: 0, pendingDoctors: 0, consultationsToday: 0, appointmentUpdates: 0 },
       unreadNotifications: 0,
       listing: null,
     }),

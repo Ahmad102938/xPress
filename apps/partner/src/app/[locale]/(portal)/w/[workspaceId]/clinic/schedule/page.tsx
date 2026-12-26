@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { bookingOpen } from "@/features/booking/open";
+import { BookingOpenProvider } from "@/features/booking/open-context";
 import { loadClinicHours } from "@/features/clinic-team/data";
 import { loadClinicTimings } from "@/features/timings/data";
 import { ClinicTimingsView } from "@/features/timings/clinic-timings";
@@ -20,10 +22,11 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/cl
       {async (ws) => {
         if (!ws.sample) {
           // C2b-1: a real clinic's opening hours (weekly, special days, temporary closure), live on save.
-          const [hours, timings, t] = await Promise.all([
+          const [hours, timings, t, open] = await Promise.all([
             loadClinicHours(ws.id),
             loadClinicTimings(ws.id),
             getTranslations("portal"),
+            bookingOpen(),
           ]);
           if (!hours) notFound();
           return (
@@ -38,7 +41,11 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/cl
                 clinicId={ws.id}
               />
               {/* C5a: each linked doctor's timings at this clinic. */}
-              {timings && <ClinicTimingsView workspaceId={ws.id} data={timings} />}
+              {timings && (
+                <BookingOpenProvider open={open}>
+                  <ClinicTimingsView workspaceId={ws.id} data={timings} />
+                </BookingOpenProvider>
+              )}
             </>
           );
         }

@@ -27,6 +27,7 @@ describe("LIMITS", () => {
       profileAddPerIp: { kind: "profile-ip", windowSeconds: 86_400, max: 20 },
       reverifyPerUser: { kind: "reverify-user", windowSeconds: 3600, max: 5 },
       cspReportPerIp: { kind: "csp-ip", windowSeconds: 3600, max: 60 },
+      geoLookupPerIp: { kind: "geo-ip", windowSeconds: 600, max: 30 },
       profileWritePerUser: { kind: "profile-write-user", windowSeconds: 3600, max: 60 },
       adminLoginPerIp: { kind: "admin-ip", windowSeconds: 3600, max: 20 },
       adminLoginPerEmail: { kind: "admin-email", windowSeconds: 3600, max: 4 },

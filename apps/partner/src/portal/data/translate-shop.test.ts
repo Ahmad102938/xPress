@@ -120,7 +120,7 @@ describe("checklist and shell", () => {
   });
   it("shell: unread as is; listing null and zero counts (L1, L3)", () => {
     expect(toShellSummary(4)).toEqual({
-      counts: { newRequests: 0, pendingDoctors: 0, consultationsToday: 0 },
+      counts: { newRequests: 0, pendingDoctors: 0, consultationsToday: 0, appointmentUpdates: 0 },
       unreadNotifications: 4,
       listing: null,
     });

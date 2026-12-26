@@ -10,7 +10,7 @@ export const generateMetadata = portalMetadata("clinicServices");
 
 export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/clinic/services">) {
   return (
-    <PortalPage params={params} expectedType="clinic">
+    <PortalPage params={params} expectedType="clinic" navKey="clinicServices">
       {async (ws) => {
         const services = await (await getPartnerData()).getServices(ws);
         if (!services.available || services.data.type !== "clinic")

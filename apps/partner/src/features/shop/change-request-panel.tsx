@@ -154,7 +154,12 @@ export function ChangeRequestPanel({
     setBusy("upload");
     setFormError(null);
     try {
-      const prepared = await prepareFile(chosen, file.purpose === "logo" ? IMAGE : DOCS);
+      const prepared = await prepareFile(
+        chosen,
+        file.purpose === "logo" ? IMAGE : DOCS,
+        // Logos are display images (compressed); every other shop file is evidence HCQ reads (kept original).
+        file.purpose === "logo" ? "display" : "evidence",
+      );
       if (!prepared.ok) return setFormError(tErr("invalid_file"));
       const started = await startShopFile({
         shopId,

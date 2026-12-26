@@ -1,6 +1,7 @@
 "use client";
 
 import { Bell, CircleHelp } from "lucide-react";
+import { badgeText } from "./badge";
 import { useTranslations } from "next-intl";
 import { cn } from "@acurexpress/ui";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -9,6 +10,7 @@ import { activeItem, workspaceHref, workspaceSegment } from "@/portal/nav";
 import type { ShellWorkspace } from "./types";
 import { UserMenu } from "./user-menu";
 import { WorkspaceTile } from "./workspace-switcher";
+import { workspaceTypeLabel } from "@/features/portal-shell/type-label";
 
 /**
  * Top bar: 56px from 768px (breadcrumb, EN | हिंदी, help, bell, user menu); 56px app bar below 768px
@@ -31,11 +33,18 @@ function Bell_({ ws, unread }: { ws: ShellWorkspace; unread: number }) {
           aria-hidden="true"
           className="absolute -top-0.5 -right-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#b91c1c] px-1 text-[10px] leading-[18px] font-bold text-white ring-2 ring-panel"
         >
-          {unread}
+          {badgeText(unread)}
         </span>
       )}
     </Link>
   );
+}
+
+/** C7c: the visit reference when the path is `<list segment>/APT-XXXXXXXX`, else null. */
+export function visitReference(path: string, listSegment: string): string | null {
+  if (!path.startsWith(`${listSegment}/`)) return null;
+  const rest = decodeURIComponent(path.slice(listSegment.length + 1)).toUpperCase();
+  return /^APT-[A-Z2-9]{8}$/.test(rest) ? rest : null;
 }
 
 const iconButton =
@@ -56,6 +65,9 @@ export function TopBar({
   const item = seg ? activeItem(ws.type, seg.segment) : null;
   const title =
     seg?.segment === "notifications" ? t("nav.notifications") : item ? t(`nav.${item.key}`) : null;
+  // C7c: a visit page (list path + reference) adds the reference as a third crumb; the list crumb becomes a link.
+  const reference =
+    seg && item ? visitReference(seg.segment.replace(/^\/+|\/+$/g, ""), item.segment) : null;
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-panel">
       {/* Mobile app bar */}
@@ -64,7 +76,7 @@ export function TopBar({
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm leading-tight font-bold text-ink">{ws.name}</p>
           <p className="truncate text-xs text-body">
-            {t(`types.${ws.type}`)} · {ws.reference}
+            {workspaceTypeLabel(t, ws)} · {ws.reference}
           </p>
         </div>
         {ws.restricted && (
@@ -83,15 +95,36 @@ export function TopBar({
       <div className="hidden h-14 items-center gap-1.5 px-6 md:flex xl:px-8">
         <nav aria-label={t("shell.breadcrumb")} className="min-w-0 flex-1">
           <ol className="flex min-w-0 items-center gap-2 text-sm">
-            <li className="shrink-0 font-semibold text-ink">{t("shell.root")}</li>
+            <li className="font-semibold text-ink max-lg:min-w-0 max-lg:truncate lg:shrink-0">
+              {t("shell.root")}
+            </li>
             {title && (
               <>
                 <li aria-hidden="true" className="text-body">
                   /
                 </li>
-                <li aria-current="page" className="truncate text-body">
-                  {title}
-                </li>
+                {reference && item ? (
+                  <>
+                    <li className="min-w-0 truncate">
+                      <Link
+                        href={workspaceHref(ws.id, item.segment)}
+                        className="rounded text-body underline-offset-4 hover:text-ink hover:underline focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
+                      >
+                        {title}
+                      </Link>
+                    </li>
+                    <li aria-hidden="true" className="text-body">
+                      /
+                    </li>
+                    <li aria-current="page" className="shrink-0 font-medium text-ink">
+                      {reference}
+                    </li>
+                  </>
+                ) : (
+                  <li aria-current="page" className="truncate text-body">
+                    {title}
+                  </li>
+                )}
               </>
             )}
           </ol>

@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { timedFetch } from "./timing";
 import type { NextRequest, NextResponse } from "next/server";
 import { authCookieOptions, hasSupabaseAuthCookie, withSessionMaxAge } from "./cookies";
 import type { Database } from "./database.types";
@@ -72,6 +73,7 @@ export async function updateSessionWithClaims(
   const { url, anonKey } = getSupabasePublicEnv();
   const supabase = createServerClient<Database>(url, anonKey, {
     cookieOptions: authCookieOptions(),
+    global: { fetch: timedFetch(undefined) },
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -110,6 +112,7 @@ export async function proxyRpc<T>(
     const { url, anonKey } = getSupabasePublicEnv();
     const supabase = createServerClient<Database>(url, anonKey, {
       cookieOptions: authCookieOptions(),
+      global: { fetch: timedFetch(undefined) },
       cookies: {
         getAll() {
           return request.cookies.getAll();

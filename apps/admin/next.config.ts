@@ -12,8 +12,14 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
-  // forbidden() renders app/forbidden.tsx with a 403 (docs/specs/admin-foundation.md §9.3).
-  experimental: { authInterrupts: true },
+  experimental: {
+    // forbidden() renders app/forbidden.tsx with a 403 (docs/specs/admin-foundation.md §9.3).
+    authInterrupts: true,
+    // Every staff page blocks on purpose: requireStaff() runs before anything renders so a missing
+    // permission is a real 403 (§9.3), and the root layout is per request for the CSP nonce. Validate
+    // instant navigation only where a segment opts in with `instant`, instead of warning on every page.
+    instantInsights: { validationLevel: "manual-warning" },
+  },
   turbopack: {
     rules: {
       "*.css": {

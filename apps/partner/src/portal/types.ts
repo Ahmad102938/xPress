@@ -2,6 +2,8 @@
 export const WORKSPACE_TYPES = ["shop", "clinic", "doctor"] as const;
 export type WorkspaceType = (typeof WORKSPACE_TYPES)[number];
 export type DoctorMode = "online_only" | "clinic_linked";
+/** BP0a B2: how a doctor consults, from the application (`type_details.consult_mode`). */
+export type ConsultMode = "online" | "at_clinic" | "both";
 
 export interface Workspace {
   /** Opaque: the approved application uuid, or a sample id. Never a name. */
@@ -9,6 +11,8 @@ export interface Workspace {
   type: WorkspaceType;
   /** Doctor only. Real workspaces are online_only in Seed 1 (no clinic links exist yet). */
   doctorMode: DoctorMode | null;
+  /** BP0a B2: doctor only (null for shops and clinics); the one source of the doctor's label. */
+  consultMode: ConsultMode | null;
   /** Real business name, or null when the application has none (UI shows a fallback). */
   businessName: string | null;
   /** The application reference (first 8 characters of the id); samples use SAMPLE-0n. */
@@ -38,10 +42,22 @@ export function applicationReference(id: string): string {
 }
 
 /**
- * C1 (§7): a real doctor's mode label from the application. Only "online" is certain today; at-clinic
- * and both wait for clinic links (C4), so they (and a missing value) show no mode label.
+ * BP0a B2: a doctor's consult mode from the application. A missing or unknown value reads as both, matching the
+ * timings read (`features/timings/data.ts`).
+ */
+export function consultModeFrom(typeDetails: unknown): ConsultMode {
+  const mode =
+    typeDetails && typeof typeDetails === "object"
+      ? (typeDetails as Record<string, unknown>).consult_mode
+      : null;
+  return mode === "online" || mode === "at_clinic" || mode === "both" ? mode : "both";
+}
+
+/**
+ * C1 (§7): the older mode tag, kept as a wrapper over consultModeFrom: only "online" gives a tag. New code uses
+ * consultMode and workspaceTypeLabel.
  */
 export function doctorModeFrom(typeDetails: unknown): DoctorMode | null {
   if (!typeDetails || typeof typeDetails !== "object") return null;
-  return (typeDetails as Record<string, unknown>).consult_mode === "online" ? "online_only" : null;
+  return consultModeFrom(typeDetails) === "online" ? "online_only" : null;
 }

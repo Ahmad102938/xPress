@@ -70,8 +70,13 @@ async function BookingContent({
     if (!found) notFound();
     change = { id: found.id, patientName: found.patientName };
   }
+  // BP0a B10.3: a plain reason; the switch being closed reads differently from this doctor not taking bookings.
   if (!slots.bookable || slots.fee_paise === undefined)
-    return <p className="panel border border-line p-6 text-body">{t("notBookable")}</p>;
+    return (
+      <p className="panel border border-line p-6 text-body">
+        {slots.reason === "closed" ? t("errors.booking_closed") : t("notBookable")}
+      </p>
+    );
   return (
     <BookingForm
       key={change?.id ?? "new"}

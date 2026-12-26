@@ -21,8 +21,9 @@ export type { AuthLogFields };
 
 const logger = createLogger({
   events: PATIENT_EVENTS,
-  // home.rewrite outcomes (the proxy's session hint)
-  outcomes: ["valid", "invalid", "unknown"],
+  // home.rewrite outcomes (the proxy's session hint); "partial" and "restart" for an email change
+  // waiting for its second code or starting again (docs/specs/auth-email-change-two-codes.md §4.5)
+  outcomes: ["valid", "invalid", "unknown", "partial", "restart"],
 });
 
 export const sanitizeAuthLog = logger.sanitize;

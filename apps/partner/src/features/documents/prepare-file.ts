@@ -1,13 +1,32 @@
 import { MAX_DOCUMENT_BYTES, type DocumentMime } from "@acurexpress/core";
+import { stripJpegMetadata, stripPngMetadata } from "./image-bytes";
 
 /**
- * Client file preparation (docs/specs/partner-t5-screens.md §8, T5-4). Images are decoded with
- * createImageBitmap resizing (bounded memory), re-encoded through a canvas, which strips EXIF:
- * JPEG and HEIC become JPEG at 0.85; PNG stays PNG so a logo keeps its transparency. PDFs are not
- * changed. The 5 MB check runs on the prepared file. No library.
+ * Client file preparation before upload (T5-4, updated 2026-12-25). Two profiles, chosen by the caller:
+ *
+ * - "evidence": legal and verification documents HCQ reads (ID, licences, registrations, certificates,
+ *   the name-board photo). Kept ORIGINAL: a JPEG or PNG keeps every pixel; only its metadata (GPS,
+ *   device, owner) is removed, losslessly. Only when the original can't be stored as is (HEIC/WebP, or
+ *   over 5 MB) is it re-encoded, at the highest quality that fits, so small print stays readable.
+ * - "display": images shown in the product (logos; later shop and medicine photos). Resized so the long
+ *   side is at most 1024 px and re-encoded (JPEG 0.82; PNG only when it really has transparent pixels),
+ *   which also removes all metadata. If the original is already small and the right size, the smaller of
+ *   it (metadata stripped) and the re-encode wins.
+ *
+ * PDFs are never changed. The server still checks type (magic bytes) and size: the browser is not trusted.
+ * No library: createImageBitmap applies the EXIF orientation and decodes off the main thread.
  */
 
-export const MAX_IMAGE_SIDE = 2000;
+export type ImageProfile = "evidence" | "display";
+
+export const DISPLAY_MAX_SIDE = 1024;
+const DISPLAY_QUALITY = 0.82;
+/** Re-encode steps for evidence that can't be kept as is: largest and sharpest first. */
+const EVIDENCE_STEPS = [
+  { side: 4000, quality: 0.92 },
+  { side: 3200, quality: 0.9 },
+  { side: 2400, quality: 0.88 },
+] as const;
 
 export type Prepared =
   | { ok: true; file: Blob; mime: DocumentMime; size: number }
@@ -32,11 +51,11 @@ export function targetMime(
   return null;
 }
 
-/** Scaled size so the long side is at most MAX_IMAGE_SIDE. */
+/** Scaled size so the long side is at most `max`. */
 export function fitWithin(
   width: number,
   height: number,
-  max = MAX_IMAGE_SIDE,
+  max: number,
 ): { width: number; height: number } {
   const long = Math.max(width, height);
   if (long <= max) return { width, height };
@@ -44,7 +63,21 @@ export function fitWithin(
   return { width: Math.round(width * scale), height: Math.round(height * scale) };
 }
 
-export async function prepareFile(file: File, allowed: readonly DocumentMime[]): Promise<Prepared> {
+/** Of the candidates that fit the cap, the smallest; null when none does. */
+export function smallestWithin<T extends { size: number }>(
+  candidates: readonly (T | null)[],
+  cap = MAX_DOCUMENT_BYTES,
+): T | null {
+  let best: T | null = null;
+  for (const c of candidates) if (c && c.size <= cap && (!best || c.size < best.size)) best = c;
+  return best;
+}
+
+export async function prepareFile(
+  file: File,
+  allowed: readonly DocumentMime[],
+  profile: ImageProfile,
+): Promise<Prepared> {
   const mime = targetMime(file.type, allowed);
   if (!mime) return { ok: false, reason: "wrong_type" };
   if (mime === "application/pdf") {
@@ -52,30 +85,116 @@ export async function prepareFile(file: File, allowed: readonly DocumentMime[]):
       ? { ok: true, file, mime, size: file.size }
       : { ok: false, reason: "too_large" };
   }
-  let bitmap: ImageBitmap;
+  const stripped = await strippedOriginal(file);
+  let probe: ImageBitmap;
   try {
-    const probe = await createImageBitmap(file);
-    const size = fitWithin(probe.width, probe.height);
-    probe.close();
-    bitmap = await createImageBitmap(file, {
+    probe = await createImageBitmap(file);
+  } catch {
+    return { ok: false, reason: "unsupported" };
+  }
+  const width = probe.width;
+  const height = probe.height;
+  probe.close();
+
+  if (profile === "evidence") {
+    // The original, pixel for pixel, whenever it can be stored as is.
+    if (stripped && stripped.mime === mime && stripped.size <= MAX_DOCUMENT_BYTES)
+      return { ok: true, ...stripped };
+    for (const step of EVIDENCE_STEPS) {
+      const out = await encode(file, fitWithin(width, height, step.side), mime, step.quality);
+      if (out && out.size <= MAX_DOCUMENT_BYTES) return { ok: true, ...out };
+    }
+    return { ok: false, reason: "too_large" };
+  }
+
+  // Display: small and fast. A PNG stays PNG only if it truly uses transparency.
+  const size = fitWithin(width, height, DISPLAY_MAX_SIDE);
+  const outMime =
+    mime === "image/png" && allowed.includes("image/jpeg") && !(await hasTransparency(file, size))
+      ? "image/jpeg"
+      : mime;
+  const encoded = await encode(file, size, outMime, DISPLAY_QUALITY);
+  const keepOriginal =
+    stripped && stripped.mime === mime && Math.max(width, height) <= DISPLAY_MAX_SIDE
+      ? stripped
+      : null;
+  const best = smallestWithin([encoded, keepOriginal]);
+  return best
+    ? { ok: true, ...best }
+    : { ok: false, reason: encoded ? "too_large" : "unsupported" };
+}
+
+type Out = { file: Blob; mime: DocumentMime; size: number };
+
+/** The upload unchanged except for its metadata, when it is a JPEG/PNG we can parse. */
+async function strippedOriginal(file: File): Promise<Out | null> {
+  if (file.type !== "image/jpeg" && file.type !== "image/png") return null;
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const clean = file.type === "image/jpeg" ? stripJpegMetadata(bytes) : stripPngMetadata(bytes);
+    if (!clean) return null;
+    const blob = new Blob([clean as Uint8Array<ArrayBuffer>], { type: file.type });
+    return { file: blob, mime: file.type, size: blob.size };
+  } catch {
+    return null;
+  }
+}
+
+async function encode(
+  file: File,
+  size: { width: number; height: number },
+  mime: DocumentMime,
+  quality: number,
+): Promise<Out | null> {
+  try {
+    const bitmap = await createImageBitmap(file, {
       resizeWidth: size.width,
       resizeHeight: size.height,
       resizeQuality: "high",
     });
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    if (mime === "image/jpeg") {
+      // JPEG has no transparency: paint white first so transparent areas don't turn black.
+      context.fillStyle = "white";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    context.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, mime, mime === "image/jpeg" ? quality : undefined),
+    );
+    return blob ? { file: blob, mime, size: blob.size } : null;
   } catch {
-    return { ok: false, reason: "unsupported" };
+    return null;
   }
-  const canvas = document.createElement("canvas");
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  const context = canvas.getContext("2d");
-  if (!context) return { ok: false, reason: "unsupported" };
-  context.drawImage(bitmap, 0, 0);
-  bitmap.close();
-  const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, mime, mime === "image/jpeg" ? 0.85 : undefined),
-  );
-  if (!blob) return { ok: false, reason: "unsupported" };
-  if (blob.size > MAX_DOCUMENT_BYTES) return { ok: false, reason: "too_large" };
-  return { ok: true, file: blob, mime, size: blob.size };
+}
+
+/** True when any pixel is not fully opaque (checked on a small copy: cheap, and enough to tell). */
+async function hasTransparency(
+  file: File,
+  size: { width: number; height: number },
+): Promise<boolean> {
+  try {
+    const small = fitWithin(size.width, size.height, 256);
+    const bitmap = await createImageBitmap(file, {
+      resizeWidth: small.width,
+      resizeHeight: small.height,
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) return true;
+    context.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    for (let i = 3; i < data.length; i += 4) if ((data[i] ?? 255) < 255) return true;
+    return false;
+  } catch {
+    return true; // when unsure, keep PNG (never lose transparency)
+  }
 }

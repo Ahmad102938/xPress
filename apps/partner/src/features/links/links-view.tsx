@@ -34,7 +34,16 @@ const TONE: Record<LinkState, Tone> = {
  * C4 (docs/specs/clinic-c4-doctor-links.md §6, §8): a clinic's doctors or a doctor's clinics. Ask to link,
  * answer incoming requests, withdraw our own, end an active link; past links stay listed.
  */
-export function LinksView({ workspaceId, data }: { workspaceId: string; data: PartnerLinks }) {
+export function LinksView({
+  workspaceId,
+  data,
+  bookingOpen = false,
+}: {
+  workspaceId: string;
+  data: PartnerLinks;
+  /** BP0a B1: HCQ's booking switch (server-read, per request). */
+  bookingOpen?: boolean;
+}) {
   const t = useTranslations("portal.links");
   const tErr = useTranslations("portal.shop.errors");
   const format = useFormatter();
@@ -82,7 +91,13 @@ export function LinksView({ workspaceId, data }: { workspaceId: string; data: Pa
         {[l.other.reference, l.other.detail].filter(Boolean).join(" · ")}
       </p>
       {l.state === "active" && (
-        <p className="text-sm text-ink">{l.bookable ? t("bookable") : t("notBookable")}</p>
+        <p className="text-sm text-ink">
+          {bookingOpen && l.canTakeBookings
+            ? t("bookableNow")
+            : l.bookable
+              ? t("bookable")
+              : t("notBookable")}
+        </p>
       )}
       {l.state === "rejected" && l.decisionReason && (
         <p className="text-sm text-ink">{t("hcqReason", { reason: l.decisionReason })}</p>

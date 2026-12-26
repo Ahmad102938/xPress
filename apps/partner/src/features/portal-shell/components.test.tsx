@@ -24,6 +24,7 @@ const ws = (id: string, name: string, sample: boolean): ShellWorkspace => ({
   id,
   type: "shop",
   doctorMode: null,
+  consultMode: null,
   name,
   reference: id.slice(0, 8).toUpperCase(),
   restricted: false,
@@ -152,6 +153,8 @@ describe("portal features never reach a server action (spec §10)", () => {
     join("shop", "profile-form.tsx"),
     join("shop", "hours-form.tsx"),
     join("shop", "today-card.tsx"),
+    // The Today card's "closed today" call, shared with the status strip (one setTodayClosure call).
+    join("shop", "use-today-closure.ts"),
     join("shop", "submit-profile.tsx"),
     join("shop", "change-control.tsx"),
     join("shop", "change-request-panel.tsx"),
@@ -193,5 +196,59 @@ describe("portal features never reach a server action (spec §10)", () => {
   it("the sign-out hook imports only signOut", () => {
     const source = readFileSync(join(ROOT, "portal-shell", "use-sign-out.ts"), "utf8");
     expect(source).toMatch(/import \{ signOut \} from "@\/features\/auth\/actions";/);
+  });
+});
+
+describe("Sidebar (BP0a B3, B9.2)", () => {
+  const clinic = (sample: boolean): ShellWorkspace => ({
+    ...ws("c1", "Test Clinic", sample),
+    type: "clinic",
+  });
+  const counts = {
+    newRequests: 0,
+    pendingDoctors: 0,
+    consultationsToday: 0,
+    appointmentUpdates: 0,
+  };
+  const support = { email: null, phone: null };
+
+  it("hides sample-only items for a real clinic and keeps them for a sample", async () => {
+    const { Sidebar, navItemsFor } = await import("./sidebar");
+    expect(navItemsFor(clinic(false)).map((i) => i.key)).not.toContain("clinicServices");
+    expect(navItemsFor(clinic(false)).map((i) => i.key)).not.toContain("documents");
+    expect(navItemsFor(clinic(true)).map((i) => i.key)).toContain("clinicServices");
+    const { container } = renderWithIntl(
+      <FeedbackProvider>
+        <Sidebar
+          ws={clinic(false)}
+          real={[clinic(false)]}
+          samples={[]}
+          counts={counts}
+          support={support}
+        />
+      </FeedbackProvider>,
+    );
+    expect(container.querySelector('a[href="/w/c1/clinic/services"]')).toBeNull();
+    expect(container.querySelector('a[href="/w/c1/documents"]')).toBeNull();
+    expect(container.querySelector('a[href="/w/c1/clinic/profile"]')).not.toBeNull();
+  });
+
+  it("lets the logo shrink and keeps the Partners pill whole in a narrow bar", async () => {
+    const { Sidebar } = await import("./sidebar");
+    const { container } = renderWithIntl(
+      <FeedbackProvider>
+        <Sidebar
+          ws={clinic(false)}
+          real={[clinic(false)]}
+          samples={[]}
+          counts={counts}
+          support={support}
+        />
+      </FeedbackProvider>,
+    );
+    const bar = container.querySelector("aside > div")!;
+    expect(bar.className).toContain("min-w-0");
+    expect(bar.querySelector("a")!.className).toMatch(/\bmin-w-0\b.*\bshrink\b/);
+    expect(bar.querySelector("span.rounded-full")!.className).toContain("shrink-0");
   });
 });

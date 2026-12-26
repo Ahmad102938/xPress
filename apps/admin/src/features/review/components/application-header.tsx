@@ -51,10 +51,13 @@ export async function ApplicationHeader({
   detail,
   applicant,
   typeLabel,
+  logo,
 }: {
   detail: ApplicationDetail;
   applicant: ApplicantAccount | null;
   typeLabel: string;
+  /** The partner's approved logo tile, when it has one (approved shops); else the type icon. */
+  logo?: React.ReactNode;
 }) {
   const t = await getTranslations("review");
   const tAge = await getTranslations("age");
@@ -71,12 +74,14 @@ export async function ApplicationHeader({
   return (
     <header className={cn(card, "overflow-hidden")}>
       <div className="flex flex-wrap items-start gap-4 border-b border-line bg-gradient-to-r from-tint-blue-soft to-panel p-5 sm:p-6">
-        <span
-          aria-hidden="true"
-          className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-blue text-white shadow-sm"
-        >
-          <TypeIcon className="size-6" />
-        </span>
+        {logo ?? (
+          <span
+            aria-hidden="true"
+            className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-blue text-white shadow-sm"
+          >
+            <TypeIcon className="size-6" />
+          </span>
+        )}
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold tracking-wide text-body uppercase">{typeLabel}</p>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">

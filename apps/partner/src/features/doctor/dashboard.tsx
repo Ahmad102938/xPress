@@ -13,6 +13,7 @@ import {
   Video,
   Wallet,
 } from "lucide-react";
+import { cookies } from "next/headers";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { DoctorDashboardVM } from "@/portal/data";
@@ -24,6 +25,7 @@ import { currentUser } from "@/features/portal-shell/portal-shell";
 import { Card, buttonClass } from "@/features/portal-shell/ui/card";
 import { ClinicContextSwitcher } from "@/features/portal-shell/ui/context-switcher";
 import { EmptyState } from "@/features/portal-shell/ui/empty-state";
+import { FOLD_COOKIE, foldOpen, parseFoldPrefs } from "@/features/portal-shell/fold-pref";
 import { SetupChecklist } from "@/features/portal-shell/ui/setup-checklist";
 import { Status } from "@/features/portal-shell/ui/status";
 import { time12 } from "@/features/portal-shell/ui/time";
@@ -63,11 +65,13 @@ export async function DoctorDashboard({
   ctx: string;
   illustrative: boolean;
 }) {
-  const [tp, format, user] = await Promise.all([
+  const [tp, format, user, jar] = await Promise.all([
     getTranslations("portal"),
     getFormatter(),
     currentUser(),
+    cookies(),
   ]);
+  const folds = parseFoldPrefs(jar.get(FOLD_COOKIE)?.value);
   const t = f.loose(tp);
   const linked = ws.doctorMode === "clinic_linked";
   const contextName = (id: string) =>
@@ -335,21 +339,28 @@ export async function DoctorDashboard({
         </Card>
       </div>
 
-      <SetupChecklist
-        title={t("dash.checklistTitle.doctor")}
-        subtitle={t("dash.checklistSubtitle")}
-        progressLabel={t("dash.checklistProgress", {
-          percent: Math.round((done / vm.checklist.length) * 100),
-        })}
-        items={vm.checklist.map((c) => ({
-          key: c.key,
-          label: t(`checklist.${c.key}.label`),
-          description: t(`checklist.${c.key}.description`),
-          done: c.state === "done",
-          href: workspaceHref(ws.id, c.href),
-          icon: CHECK_ICONS[c.key as keyof typeof CHECK_ICONS] ?? UserRound,
-        }))}
-      />
+      {done < vm.checklist.length && (
+        <SetupChecklist
+          title={t("dash.checklistTitle.doctor")}
+          subtitle={t("dash.checklistSubtitle")}
+          fold={{
+            id: "setup",
+            initialOpen: foldOpen(folds, "setup", true),
+            summary: t("dash.checklistSome", { done, total: vm.checklist.length }),
+          }}
+          progressLabel={t("dash.checklistProgress", {
+            percent: Math.round((done / vm.checklist.length) * 100),
+          })}
+          items={vm.checklist.map((c) => ({
+            key: c.key,
+            label: t(`checklist.${c.key}.label`),
+            description: t(`checklist.${c.key}.description`),
+            done: c.state === "done",
+            href: workspaceHref(ws.id, c.href),
+            icon: CHECK_ICONS[c.key as keyof typeof CHECK_ICONS] ?? UserRound,
+          }))}
+        />
+      )}
       {vm.earnings && (
         <EarningsSnapshotCard earnings={vm.earnings} ws={ws} illustrative={illustrative} />
       )}

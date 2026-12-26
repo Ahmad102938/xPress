@@ -344,7 +344,8 @@
     "invalid_transition": "This change is not possible for this visit right now.",
     "has_own_application": "You already have your own partner application, so you can't take over this clinic. Contact HCQ support.",
     "deletion_requested": "You asked to delete your account, so you can't take over this clinic.",
-    "no_email": "The current owner has no sign-in email to stay on the team. HCQ needs to propose the transfer again."
+    "no_email": "The current owner has no sign-in email to stay on the team. HCQ needs to propose the transfer again.",
+    "busy": "Many changes arrived at the same moment. Nothing was saved. Please try again."
   },
   "documents": {
     "types": {
@@ -1078,7 +1079,9 @@
       "weeklyTrend": "Weekly earnings",
       "week": "Week",
       "amount": "Amount",
-      "checklistSubtitleShop": "Complete these steps and submit your profile for HCQ review."
+      "checklistSubtitleShop": "Complete these steps and submit your profile for HCQ review.",
+      "checklistAllDone": "All {total} steps done",
+      "checklistSome": "{done} of {total} steps done"
     },
     "kpi": {
       "newRequests": "New requests",
@@ -1546,12 +1549,21 @@
         "consent_version_mismatch": "The agreement was updated. Reload the page and accept the current version.",
         "has_own_application": "You already have your own partner application, so you can't take over this clinic. Contact HCQ support.",
         "deletion_requested": "You asked to delete your account, so you can't take over this clinic.",
-        "no_email": "The current owner has no sign-in email to stay on the team. HCQ needs to propose the transfer again."
+        "no_email": "The current owner has no sign-in email to stay on the team. HCQ needs to propose the transfer again.",
+        "busy": "Many changes arrived at the same moment. Nothing was saved. Please try again."
       },
       "directory": {
         "listed": "Your shop is listed in the A-CureXpress patient directory. HCQ adds its map pin after checking the address.",
         "listedOnMap": "Your shop is listed in the A-CureXpress patient directory and shown on its map.",
-        "notListed": "Your shop is not in the patient directory yet. It appears once your profile is approved and your drug licence is valid."
+        "notListed": "Your shop is not in the patient directory yet. It appears once your profile is approved and your drug licence is valid.",
+        "short": {
+          "listed": "Visible to patients",
+          "listedOnMap": "Visible to patients and on the map",
+          "notListed": "Not visible to patients yet"
+        }
+      },
+      "strip": {
+        "title": "Profile approved"
       }
     },
     "documents": {
@@ -2476,7 +2488,8 @@
       "approvalNote": "The other side accepts, then HCQ approves. Linking does not verify a doctor.",
       "send": "Send request",
       "sending": "Sending…",
-      "requested": "Request sent"
+      "requested": "Request sent",
+      "bookableNow": "Patients can book this link."
     },
     "timings": {
       "doctorPageTitle": "Availability and leave",
@@ -2572,16 +2585,17 @@
         "link_not_live": "The link is not bookable at the moment.",
         "visits_off": "Visits at the clinic are switched off.",
         "no_timings": "No timings set yet."
-      }
+      },
+      "feeHintOpen": "Whole rupees, {min} to {max}. Patients see this fee when they book.",
+      "slotsIntroOpen": "Free appointment times (IST). Patients can book these.",
+      "feeOutsideOpen": "This fee is outside HCQ's current limits. Patients cannot book until you update it."
     },
     "appointments": {
       "pageTitle": {
         "clinic": "Appointments",
-        "doctor": "Appointments"
+        "doctor": "Consultations"
       },
-      "pageIntro": "Today and the next 6 days. Times in IST. Patients pay at the clinic.",
-      "title": "Appointments",
-      "empty": "No appointments in the next 7 days.",
+      "pageIntro": "Times in IST. Patients pay at the clinic.",
       "ref": "Ref {reference}",
       "needsAttention": "This time is no longer offered (timings, hours, leave or the link changed). Contact the patient.",
       "status": {
@@ -2611,7 +2625,75 @@
         "no_show": "Marked as no-show",
         "cancelled": "Visit cancelled"
       },
-      "errorTitle": "Could not save"
+      "errorTitle": "Could not save",
+      "viewsLabel": "Which visits",
+      "views": {
+        "upcoming": "Upcoming",
+        "past": "Past",
+        "cancelled": "Cancelled"
+      },
+      "emptyView": {
+        "upcoming": "No visits in these 7 days.",
+        "past": "No visits in the last 30 days.",
+        "cancelled": "No cancelled visits."
+      },
+      "range": "{from} to {to}",
+      "previousWeek": "Previous week",
+      "nextWeek": "Next week",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "truncated": "Showing the first 300 visits.",
+      "openVisit": "Open visit {reference}",
+      "detail": {
+        "back": {
+          "clinic": "Back to appointments",
+          "doctor": "Back to consultations"
+        },
+        "copy": "Copy reference",
+        "copied": "Reference copied",
+        "whenTitle": "When and where",
+        "date": "Date",
+        "time": "Time",
+        "duration": "{minutes} min",
+        "doctor": "Doctor",
+        "clinic": "Clinic",
+        "address": "Address",
+        "patientTitle": "Patient",
+        "name": "Name",
+        "phone": "Phone",
+        "phoneHidden": "The patient's phone is shown only for recent visits.",
+        "call": "Call {phone}",
+        "paymentTitle": "Fee and payment",
+        "fee": "Visit fee",
+        "payment": "Payment",
+        "paymentModes": {
+          "pay_at_clinic": "Pay at the clinic"
+        },
+        "bookedOn": "Booked on {date}",
+        "historyTitle": "What happened",
+        "historyEmpty": "Nothing recorded yet.",
+        "events": {
+          "booked": "Booked",
+          "rescheduled": "Moved to this time",
+          "checked_in": "Arrived",
+          "completed": "Completed",
+          "no_show": "No-show",
+          "cancelled": "Cancelled",
+          "moved_away": "Moved to a new time"
+        },
+        "by": {
+          "patient": "by the patient",
+          "clinicSelf": "by your clinic",
+          "clinic": "by the clinic",
+          "doctorSelf": "by you",
+          "doctor": "by the doctor"
+        },
+        "actionsTitle": "What you can do",
+        "noActions": "Nothing to do for this visit right now.",
+        "notAvailableTitle": "This visit is not available",
+        "notAvailableBody": "It may be outside the dates you can see, or you may no longer have access to it."
+      },
+      "needsAttentionShort": "Needs attention"
     },
     "notices": {
       "empty": "No booking updates yet.",
@@ -2653,14 +2735,15 @@
       "stateOpen": "Open",
       "statePaused": "Paused",
       "stateClosed": "Closed",
-      "openText": "Patients can find and book your clinic. Pause bookings for a holiday or a renovation; booked visits stay.",
+      "openText": "Patients can book your clinic. They pay securely online, or at your clinic if you allow it. Pause bookings for a holiday; booked visits stay.",
       "pausedByClinic": "Bookings are paused: your clinic is hidden from search. Booked visits stay; manage them under Appointments.",
       "pausedByHcq": "HCQ has paused bookings: {reason}. Contact HCQ support to resume.",
       "closed": "HCQ has closed this clinic: {reason}. You can still manage the remaining visits under Appointments.",
       "pause": "Pause bookings",
       "resume": "Resume bookings",
       "pausedDone": "Bookings paused",
-      "resumed": "Bookings resumed"
+      "resumed": "Bookings resumed",
+      "openTextClosed": "Your clinic is listed. Patients see your timings and can call you. Online booking is not open yet."
     },
     "ownerTransfer": {
       "title": "Ownership transfer",
@@ -2672,6 +2755,345 @@
       "decline": "Decline",
       "accepted": "You are now the owner of this clinic",
       "declined": "Transfer declined"
+    },
+    "fold": {
+      "show": "Show",
+      "hide": "Hide",
+      "showNamed": "Show {name}",
+      "hideNamed": "Hide {name}"
+    },
+    "doctorType": {
+      "online": "Doctor · Online",
+      "at_clinic": "Doctor · At a clinic",
+      "both": "Doctor · Online and at a clinic"
+    },
+    "dashboardSeeAppointments": "See appointments",
+    "clinicDashboard": {
+      "loadError": "We couldn't load this.",
+      "retry": "Try again",
+      "needs": {
+        "title": "{count, plural, one {# thing needs you} other {# things need you}}",
+        "allSet": "All set. Nothing needs you right now.",
+        "more": "and {count} more",
+        "clinicClosed": "Your clinic is closed: patients can't find or book it.",
+        "clinicPaused": "Bookings at your clinic are paused.",
+        "ownerTransfer": "An ownership transfer is waiting.",
+        "visitsAttention": "{count, plural, one {# visit in the next 7 days needs a new time} other {# visits in the next 7 days need a new time}}",
+        "visitsAttentionMore": "{count}+ visits in the next 7 days need a new time",
+        "licenceExpired": "Your clinic licence has expired.",
+        "licenceDueSoon": "Your clinic licence expires soon.",
+        "doctorRequests": "{count, plural, one {# doctor is waiting for your answer} other {# doctors are waiting for your answer}}",
+        "doctorNotBookable": "{name}: {reason}",
+        "profileChanges": "HCQ asked for changes to your clinic profile.",
+        "reasons": {
+          "noTimings": "No timings yet",
+          "waitingForDoctor": "Timings waiting for the doctor",
+          "noFee": "No visit fee set",
+          "visitsOff": "Visits switched off",
+          "modeOff": "Clinic visits not offered",
+          "startsLater": "Timings start later",
+          "other": "Can't take bookings yet"
+        },
+        "fix": {
+          "clinicClosed": "See details",
+          "clinicPaused": "See details",
+          "ownerTransfer": "Review",
+          "visitsAttention": "Contact patients",
+          "licenceExpired": "Update licence",
+          "licenceDueSoon": "Update licence",
+          "doctorRequests": "Answer",
+          "doctorNotBookable": "Fix",
+          "profileChanges": "Edit profile"
+        }
+      },
+      "today": {
+        "title": "Today · {date}",
+        "todayShort": "Today",
+        "seeAll": "See all appointments",
+        "tiles": {
+          "total": "Visits today",
+          "checkedIn": "Arrived",
+          "completed": "Completed",
+          "noShow": "No-show"
+        },
+        "tilesLabel": {
+          "total": "{count, plural, one {# visit today} other {# visits today}}",
+          "checkedIn": "Arrived today: {count}",
+          "completed": "Completed today: {count}",
+          "noShow": "No-show today: {count}"
+        },
+        "nextTitle": "Next up",
+        "nextEmpty": "No more visits booked in the next 7 days.",
+        "weekTitle": "Next 7 days",
+        "weekTotal": "{count, plural, one {#{more} visit} other {#{more} visits}}",
+        "dayLabel": "{day}: {count, plural, one {# visit} other {# visits}}",
+        "seeAllDoctor": "See all consultations"
+      },
+      "doctors": {
+        "title": "Doctors",
+        "manage": "Manage doctors",
+        "stats": {
+          "active": "Active",
+          "waitingForYou": "Waiting for you",
+          "waitingForHcq": "With HCQ"
+        },
+        "empty": "No doctors linked yet. Invite a doctor from Doctors.",
+        "ready": "Taking bookings",
+        "reasons": {
+          "noTimings": "No timings yet",
+          "waitingForDoctor": "Timings waiting for the doctor",
+          "noFee": "No visit fee set",
+          "visitsOff": "Visits switched off",
+          "modeOff": "Clinic visits not offered",
+          "startsLater": "Timings start later",
+          "other": "Can't take bookings yet"
+        },
+        "more": "and {count} more"
+      },
+      "setup": {
+        "title": "Clinic setup",
+        "unknown": "Couldn't check",
+        "hours": "Opening hours",
+        "openToday": "Open today {from}–{to}",
+        "break": "(break {from}–{to})",
+        "closedToday": "Closed today",
+        "closedTemporarily": "Temporarily closed",
+        "profile": "Profile",
+        "changesWithHcq": "{count, plural, one {# change waiting for HCQ} other {# changes waiting for HCQ}}",
+        "review": {
+          "draft": "Not sent for review",
+          "in_review": "With HCQ for review",
+          "changes_requested": "HCQ asked for changes",
+          "approved": "Approved",
+          "paused": "Paused"
+        },
+        "licence": "Licence",
+        "licenceValid": "Valid until {date}",
+        "licenceDueSoon": "Expires {date}",
+        "licenceStatus": {
+          "valid": "Valid",
+          "due_soon": "Expires soon",
+          "expired": "Expired",
+          "no_expiry": "Valid (no expiry)",
+          "unknown": "Not checked yet"
+        },
+        "team": "Team",
+        "members": "{count, plural, one {# member} other {# members}}",
+        "invited": "{count, plural, one {# invitation pending} other {# invitations pending}}",
+        "directory": "Patient directory",
+        "directoryChecking": "Being checked",
+        "directoryLiveMap": "Live, on the map",
+        "directoryLive": "Live",
+        "directoryHidden": "Not visible to patients"
+      },
+      "money": {
+        "title": "Latest statement",
+        "seeAll": "See earnings",
+        "empty": "Your first weekly statement appears after your first week of visits.",
+        "week": "Week of {date}",
+        "status": {
+          "issued": "Issued",
+          "settled": "Settled"
+        },
+        "visits": "Visits",
+        "fees": "Fees collected",
+        "platformFee": "HCQ commission",
+        "due": "Due to HCQ"
+      },
+      "updates": {
+        "title": "{count, plural, =0 {Updates} other {Updates (# new)}}",
+        "seeAll": "See all notifications",
+        "empty": "No new updates.",
+        "more": "and {count} more"
+      }
+    },
+    "doctorDashboard": {
+      "needs": {
+        "title": "{count, plural, one {# thing needs you} other {# things need you}}",
+        "allSet": "All set. Nothing needs you right now.",
+        "more": "and {count} more",
+        "verification": {
+          "registered": "Registered (not yet verified)",
+          "verified": "Verified",
+          "expired": "Your verification has expired.",
+          "revoked": "Your verification was withdrawn by HCQ.",
+          "checks_lapsed": "Your verification checks have lapsed.",
+          "credentials_changed": "Your credentials changed: HCQ must verify you again."
+        },
+        "visitsAttention": "{count, plural, one {# visit in the next 7 days needs a new time} other {# visits in the next 7 days need a new time}}",
+        "visitsAttentionMore": "{count}+ visits in the next 7 days need a new time",
+        "clinicRequests": "{count, plural, one {# clinic is waiting for your answer} other {# clinics are waiting for your answer}}",
+        "timingsProposed": "{name} proposed timings for you to review.",
+        "clinicNotBookable": "{name}: {reason}",
+        "agreement": "Upload your signed partner agreement.",
+        "reasons": {
+          "noTimings": "No timings yet",
+          "waitingForDoctor": "Timings waiting for you",
+          "noFee": "No visit fee set",
+          "visitsOff": "Visits switched off",
+          "modeOff": "Clinic visits not offered",
+          "startsLater": "Timings start later",
+          "other": "Can't take bookings yet"
+        },
+        "fix": {
+          "verification": "See profile",
+          "visitsAttention": "See consultations",
+          "clinicRequests": "Answer",
+          "timingsProposed": "Review",
+          "clinicNotBookable": "Fix",
+          "agreement": "Upload"
+        }
+      },
+      "clinics": {
+        "title": "Clinics",
+        "manage": "Manage clinics",
+        "stats": {
+          "active": "Active",
+          "waitingForYou": "Waiting for you",
+          "waitingForHcq": "With HCQ"
+        },
+        "empty": "You are not linked to a clinic yet. Send a request from Clinics.",
+        "ready": "Taking bookings",
+        "reasons": {
+          "noTimings": "No timings yet",
+          "waitingForDoctor": "Timings waiting for you",
+          "noFee": "No visit fee set",
+          "visitsOff": "Visits switched off",
+          "modeOff": "Clinic visits not offered",
+          "startsLater": "Timings start later",
+          "other": "Can't take bookings yet"
+        },
+        "more": "and {count} more"
+      }
+    },
+    "doctorHome": {
+      "greeting": {
+        "morning": "Good morning, Dr. {name}",
+        "afternoon": "Good afternoon, Dr. {name}",
+        "evening": "Good evening, Dr. {name}"
+      },
+      "greetingNoName": {
+        "morning": "Good morning",
+        "afternoon": "Good afternoon",
+        "evening": "Good evening"
+      },
+      "clinicsCount": "{count, plural, =0 {No clinics yet} one {# clinic} other {# clinics}}",
+      "onlineNotOpen": "Online booking not open yet",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "nextVisit": "Next visit",
+      "hereNow": "Here now",
+      "viewAppointment": "View appointment",
+      "noNext": "No upcoming visits booked yet.",
+      "noNextUnknown": "We couldn't load your visits.",
+      "seeConsultations": "See consultations",
+      "stats": {
+        "labels": {
+          "total": "Visits today",
+          "checkedIn": "Arrived",
+          "completed": "Completed",
+          "noShow": "No-show"
+        },
+        "more": "+{count} vs last {day}",
+        "fewer": "{count} fewer than last {day}",
+        "same": "Same as last {day}",
+        "ahead": "{count, plural, =0 {Nothing more booked today} other {# more booked today}}",
+        "waiting": "{count, plural, =0 {No one waiting} other {# waiting to be seen}}",
+        "share": "{percent}% of today",
+        "noneYet": "No visits today",
+        "lastNoShow": "Last: {time} · {clinic}",
+        "noneToday": "None today",
+        "atClinic": "At {clinic}"
+      },
+      "schedule": {
+        "title": "Today's schedule",
+        "tabsLabel": "Choose a day",
+        "today": "Today",
+        "tomorrow": "Tomorrow",
+        "progress": "{done} of {total} completed",
+        "emptyToday": "No visits today.",
+        "emptyTomorrow": "No visits tomorrow.",
+        "seeAll": "See all consultations",
+        "nowAt": "Now · {time}",
+        "earlier": "Earlier today: {count, plural, one {# visit} other {# visits}} before {until}",
+        "earlierNone": "No visits earlier today (before {until})",
+        "partCompleted": "{count} completed",
+        "partNoShow": "{count} no-show",
+        "partCancelled": "{count} cancelled",
+        "partOpen": "{count} still open"
+      },
+      "attention": {
+        "title": "Needs attention"
+      },
+      "week": {
+        "title": "Next 7 days",
+        "total": "{count, plural, one {# visit} other {# visits}}{more}",
+        "dayLabel": "{day}: {count, plural, =0 {no visits} one {# visit} other {# visits}}"
+      },
+      "clinics": {
+        "title": "Your clinics",
+        "manage": "Manage",
+        "perVisit": "{fee} per visit",
+        "weekVisits": "{count, plural, =0 {no visits} one {# visit} other {# visits}} in 7 days",
+        "ready": "Taking bookings",
+        "waitingForYou": "{count, plural, one {# request waiting for you} other {# requests waiting for you}}",
+        "waitingForHcq": "{count} with HCQ",
+        "empty": "You are not linked to a clinic yet. Send a request from Linked clinics.",
+        "more": "and {count} more"
+      },
+      "fees": {
+        "title": "Visit fees this week",
+        "up": "+{percent}% vs last week",
+        "down": "{percent}% lower than last week",
+        "same": "Same as last week",
+        "collected": "Collected at the clinic · {count, plural, one {# completed visit} other {# completed visits}}",
+        "chart": "Fees by day this week: {list}",
+        "note": "Information only: you and your clinics settle between yourselves.",
+        "seeAll": "See earnings"
+      },
+      "updates": {
+        "title": "Updates",
+        "unread": "{count} unread",
+        "markAll": "Mark all read",
+        "failed": "Couldn't mark them read. Try again.",
+        "unreadDot": "Unread",
+        "empty": "Nothing new yet.",
+        "seeAll": "See all notifications",
+        "fromHcq": "From HCQ",
+        "fromPatient": "Booking",
+        "hcqKinds": {
+          "name": "name",
+          "registration": "registration",
+          "qualifications": "qualifications",
+          "consult_mode": "consultation mode"
+        },
+        "hcqApproved": "HCQ approved your {what} change",
+        "hcqRejected": "HCQ declined your {what} change",
+        "hcqPending": "Your {what} change is with HCQ",
+        "hcqReason": "Reason: {reason}",
+        "hcqOpen": "Open your profile"
+      },
+      "setup": {
+        "title": "Finish your setup",
+        "verified": "A-CureXpress Verified",
+        "verifiedUntil": "A-CureXpress Verified until {date}",
+        "viewProfile": "View profile",
+        "verification": {
+          "registered": "Not yet verified by HCQ",
+          "verified": "Verified",
+          "expired": "Your verification has expired",
+          "revoked": "Your verification was withdrawn",
+          "checks_lapsed": "Your verification checks have lapsed",
+          "credentials_changed": "HCQ must verify you again"
+        },
+        "agreementMissing": "Upload your signed partner agreement",
+        "changesWithHcq": "{count, plural, one {# profile change waiting for HCQ} other {# profile changes waiting for HCQ}}",
+        "directoryHidden": "Not visible to patients yet",
+        "onlineNoTimings": "Set your online consultation timings",
+        "leaveOn": "On leave {date}",
+        "leaveFrom": "On leave {from} to {to}",
+        "upcoming": "Coming up"
+      }
     }
   },
   "mapLocation": {

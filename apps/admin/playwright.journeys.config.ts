@@ -47,6 +47,8 @@ export default defineConfig({
       GOOGLE_MAPS_SERVER_KEY: "",
       NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY: "",
       NEXT_DIST_DIR: ".next-admin-e2e",
+      // BP0a B7: the booking switch can open only while this flag is on (B10.2; refusal is unit-tested).
+      FLAG_CLINIC_BOOKING: "true",
     },
   },
 });

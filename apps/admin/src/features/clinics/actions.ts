@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { withOneRetry } from "@acurexpress/core";
 import { createClient } from "@acurexpress/db/server";
 import { PARTNER_DOCUMENTS_BUCKET, createSignedFileUrl } from "@acurexpress/db/storage";
 import { adminLog } from "@/lib/log";
@@ -145,11 +146,14 @@ export async function setClinicLifecycle(input: {
   )
     return fail("invalid_input");
   const supabase = await createClient();
-  const { error } = await supabase.rpc("admin_clinic_lifecycle", {
-    p_partner: clinicId,
-    p_action: action,
-    p_reason: reason,
-  });
+  // BP0a B5: one retry after a lost lock race (pause and close lock the clinic and its doctors).
+  const { error } = await withOneRetry(() =>
+    supabase.rpc("admin_clinic_lifecycle", {
+      p_partner: clinicId,
+      p_action: action,
+      p_reason: reason,
+    }),
+  );
   if (error) return fail(toClinicError(error));
   adminLog("admin.action", { outcome: "ok" });
   revalidatePath(`/clinics/${clinicId}`);

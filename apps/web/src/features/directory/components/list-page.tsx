@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
-import { getFlags } from "@acurexpress/core";
 import type { DirectoryType } from "@acurexpress/db/directory";
+import { bookingOpen } from "@/features/booking/open";
 import { Link } from "@/i18n/navigation";
 import { DIRECTORY_PATHS, parseCursor, parseListParams } from "../links";
 import {
@@ -37,9 +37,14 @@ export async function DirectoryListPage({
       <header>
         <h1 className="text-2xl font-bold text-ink">{t("title")}</h1>
         <p className="mt-1 text-body">
-          {type === "independent_doctor" && getFlags().clinicBooking
-            ? t("introBooking")
-            : t("intro")}
+          {type === "independent_doctor" ? (
+            // BP0a B1: the booking wording only while booking is open (read per request).
+            <Suspense fallback={t("intro")}>
+              <DoctorsIntro />
+            </Suspense>
+          ) : (
+            t("intro")
+          )}
         </p>
       </header>
       <Suspense fallback={<ListSkeleton />}>
@@ -47,6 +52,11 @@ export async function DirectoryListPage({
       </Suspense>
     </div>
   );
+}
+
+async function DoctorsIntro() {
+  const [t, open] = await Promise.all([getTranslations("directory.doctors"), bookingOpen()]);
+  return open ? t("introBooking") : t("intro");
 }
 
 function ListSkeleton() {

@@ -198,8 +198,14 @@ select lives_ok(format('select public.set_clinic_appointment_status(%L, %L, ''ch
 reset role;
 select is((select count(*) from public.audit_log where action like 'appointment.%' and (metadata::text like '%Test Patient%' or metadata::text like '%+91%')),
   0::bigint, 'audit rows carry no personal data');
-select ok((select prosrc from pg_proc where proname = 'admin_audit_page') not like '%appointment%',
-  'appointment events stay out of the staff audit viewer');
+-- BP0a (OD-12): booking events reach the staff viewer, but never with the patient as the actor.
+set local role authenticated;
+select pg_temp.as_user('S1');
+select ok(exists (select 1 from public.admin_audit_page(p_action => 'appointment.booked'))
+  and not exists (select 1 from public.admin_audit_page(p_limit => 100) where action like 'appointment.%'
+                  and actor_id in (select id from u where name in ('PA', 'PB'))),
+  'appointment events reach the staff viewer without the patient');
+reset role;
 select is((select count(*) from information_schema.role_routine_grants where routine_schema = 'public' and grantee = 'anon'
   and (routine_name like '%appointment%' or routine_name like '%booking%' or routine_name like '%free_slots%')), 0::bigint, 'nothing is granted to anon');
 

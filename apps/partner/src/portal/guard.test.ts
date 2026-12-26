@@ -197,27 +197,31 @@ describe("getAuthorizedWorkspace (spec §6.2)", () => {
   });
 
   it.each([
-    ["online", "online_only"],
-    ["at_clinic", null],
-    ["both", null],
-    [undefined, null],
-  ])("a doctor registered as %s gets mode label %s (C1)", async (mode, label) => {
-    h.shops = [];
-    h.gate = signedIn({
-      application: {
-        ...(signedIn() as { state: MyPartnerState }).state.application!,
-        partner_type: "independent_doctor",
-      },
-    });
-    h.query = {
-      data: { business_name: "Dr Real", type_details: mode ? { consult_mode: mode } : {} },
-      error: null,
-    };
-    expect(await getAuthorizedWorkspace(OWN, "doctor")).toMatchObject({
-      type: "doctor",
-      doctorMode: label,
-    });
-  });
+    ["online", "online_only", "online"],
+    ["at_clinic", null, "at_clinic"],
+    ["both", null, "both"],
+    [undefined, null, "both"],
+  ])(
+    "a doctor registered as %s gets mode label %s and consult mode %s (C1, BP0a B2)",
+    async (mode, label, consult) => {
+      h.shops = [];
+      h.gate = signedIn({
+        application: {
+          ...(signedIn() as { state: MyPartnerState }).state.application!,
+          partner_type: "independent_doctor",
+        },
+      });
+      h.query = {
+        data: { business_name: "Dr Real", type_details: mode ? { consult_mode: mode } : {} },
+        error: null,
+      };
+      expect(await getAuthorizedWorkspace(OWN, "doctor")).toMatchObject({
+        type: "doctor",
+        doctorMode: label,
+        consultMode: consult,
+      });
+    },
+  );
 
   it("a clinic admin opens the clinic through the membership alone (C2a)", async () => {
     h.shops = [];

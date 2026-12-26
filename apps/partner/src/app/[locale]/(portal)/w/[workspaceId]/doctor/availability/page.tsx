@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { bookingOpen } from "@/features/booking/open";
+import { BookingOpenProvider } from "@/features/booking/open-context";
 import { loadDoctorTimings } from "@/features/timings/data";
 import { DoctorTimingsView } from "@/features/timings/doctor-timings";
 import { AvailabilityForm } from "@/features/doctor/availability-form";
@@ -19,15 +21,18 @@ export default function Page({
       {async (ws) => {
         if (!ws.sample) {
           // C5a (docs/specs/clinic-c5a-doctor-timings.md): real timings and leave from the database.
-          const [data, tt] = await Promise.all([
+          const [data, tt, open] = await Promise.all([
             loadDoctorTimings(ws.id),
             getTranslations("portal.timings"),
+            bookingOpen(),
           ]);
           if (!data) notFound();
           return (
             <>
               <PageHeader title={tt("doctorPageTitle")} description={tt("doctorPageIntro")} />
-              <DoctorTimingsView workspaceId={ws.id} data={data} />
+              <BookingOpenProvider open={open}>
+                <DoctorTimingsView workspaceId={ws.id} data={data} />
+              </BookingOpenProvider>
             </>
           );
         }

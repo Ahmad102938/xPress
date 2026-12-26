@@ -71,7 +71,12 @@ export interface EarningsSnapshot {
 }
 
 export interface ShellSummary {
-  counts: { newRequests: number; pendingDoctors: number; consultationsToday: number };
+  counts: {
+    newRequests: number;
+    pendingDoctors: number;
+    consultationsToday: number;
+    appointmentUpdates: number;
+  };
   unreadNotifications: number;
   listing: ListingState | null;
 }

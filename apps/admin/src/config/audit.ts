@@ -1,7 +1,8 @@
 /**
  * Actions the audit filter offers (the database allows staff.*, partner_application.*, partner_document.*
  * and, since P1 M8 (D5), shop.*, shop_change.*, shop_file.*; since L1, listing.*; since C2a, clinic_team.* and
- * clinic_profile.*).
+ * clinic_profile.*; since C8a, settlement.*; since BP0a, appointment.* and clinic_lifecycle.*, with patients'
+ * own booking actions shown without an actor).
  */
 export const AUDIT_ACTIONS = [
   "staff.invited",
@@ -115,4 +116,19 @@ export const AUDIT_ACTIONS = [
   // C5b fees and the clinic's visit switch.
   "doctor_schedule.fee_set",
   "doctor_schedule.visits_switched",
+  // C8a statements and settings.
+  "settlement.issued",
+  "settlement.settled",
+  "staff.setting_changed",
+  // BP0a booking events (docs/specs/booking-bp0a.md B4). A patient's own actions show no actor.
+  "appointment.booked",
+  "appointment.rescheduled",
+  "appointment.cancelled",
+  "appointment.checked_in",
+  "appointment.completed",
+  "appointment.no_show",
+  "clinic_lifecycle.paused",
+  "clinic_lifecycle.resumed",
+  "clinic_lifecycle.closed",
+  "clinic_lifecycle.reopened",
 ] as const;

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@acurexpress/db/server";
 import {
   LISTING_VIEWS,
@@ -80,14 +81,15 @@ export type ListingStatus = {
   pin_state?: string;
   shop_state?: string | null;
 };
-export async function listingStatus(applicationId: string): Promise<ListingStatus | null> {
+// Cached per request: the application page's header (logo) and its directory card both ask.
+export const listingStatus = cache(async (applicationId: string): Promise<ListingStatus | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("admin_listing_status", {
     p_application: applicationId,
   });
   if (error || !data || typeof data !== "object") return null;
   return data as ListingStatus;
-}
+});
 
 /** L2 §8: pending location change requests the caller may read. */
 export type LocationRequestRow = {

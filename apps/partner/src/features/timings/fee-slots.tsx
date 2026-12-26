@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useFormatter, useTranslations } from "next-intl";
+import { useBookingOpen } from "@/features/booking/open-context";
 import { todayIso } from "@/features/portal-shell/format";
 import { buttonClass } from "@/features/portal-shell/ui/card";
 import { Field, Switch, inputClass } from "@/features/portal-shell/ui/fields";
@@ -31,6 +32,7 @@ export function FeeField({
   limits: { min: number; max: number };
 }) {
   const tt = useTranslations("portal.timings");
+  const open = useBookingOpen();
   const rupees = useRupees();
   const done = useTimingDone();
   const [value, setValue] = useState(feePaise === null ? "" : String(feePaise / 100));
@@ -54,8 +56,11 @@ export function FeeField({
       <div className="min-w-0 sm:w-48">
         <Field
           label={tt("feeLabel")}
-          hint={tt("feeHint", { min: rupees(limits.min), max: rupees(limits.max) })}
-          error={error ?? (outside ? tt("feeOutside") : null)}
+          hint={tt(open ? "feeHintOpen" : "feeHint", {
+            min: rupees(limits.min),
+            max: rupees(limits.max),
+          })}
+          error={error ?? (outside ? tt(open ? "feeOutsideOpen" : "feeOutside") : null)}
         >
           {({ id, describedBy, invalid }) => (
             <input
@@ -121,6 +126,7 @@ export function SlotPreviewPanel({
   side: "doctor" | "clinic";
 }) {
   const tt = useTranslations("portal.timings");
+  const open = useBookingOpen();
   const format = useFormatter();
   const [preview, setPreview] = useState<SlotPreview | null>(null);
   const [error, setError] = useState(false);
@@ -166,7 +172,7 @@ export function SlotPreviewPanel({
             <p className="text-ink">{tt("noSlots")}</p>
           ) : (
             <>
-              <p className="text-body">{tt("slotsIntro")}</p>
+              <p className="text-body">{tt(open ? "slotsIntroOpen" : "slotsIntro")}</p>
               <dl className="grid gap-1">
                 {[...byDay.entries()].map(([day, times]) => (
                   <div key={day} className="flex flex-wrap gap-x-2">

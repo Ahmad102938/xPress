@@ -22,6 +22,8 @@ export interface PartnerLink {
   endReason: string | null;
   decisionReason: string | null;
   bookable: boolean;
+  /** BP0a B1: active and bookable now (`appointment_bookable`); older databases omit it (false). */
+  canTakeBookings: boolean;
 }
 export interface PartnerLinks {
   side: "clinic" | "doctor";
@@ -66,6 +68,7 @@ export function parseLinks(raw: unknown): PartnerLinks | null {
         endReason: str(l.end_reason),
         decisionReason: str(l.decision_reason),
         bookable: l.bookable === true,
+        canTakeBookings: l.can_take_bookings === true,
       },
     ];
   });

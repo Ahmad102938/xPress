@@ -13,6 +13,7 @@ import {
   Store,
   Wallet,
 } from "lucide-react";
+import { cookies } from "next/headers";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { RequestRow, ShopDashboardVM } from "@/portal/data";
@@ -22,6 +23,7 @@ import * as f from "@/features/portal-shell/format";
 import { IdentityHeader } from "@/features/portal-shell/identity-header";
 import { loadShopLogoPreviews } from "./logo";
 import { currentUser } from "@/features/portal-shell/portal-shell";
+import { FOLD_COOKIE, foldOpen, parseFoldPrefs } from "@/features/portal-shell/fold-pref";
 import { Card } from "@/features/portal-shell/ui/card";
 import { ExampleSection } from "@/features/portal-shell/ui/example-section";
 import { ListingBanner } from "@/features/portal-shell/ui/listing-banner";
@@ -37,10 +39,11 @@ import {
   KpiTiles,
   MessagesCard,
 } from "@/features/shared/dashboard-blocks";
-import { completenessKpi, shopDashboardSections } from "./dashboard-sections";
+import { completenessKpi, shopDashboardLayout, shopDashboardSections } from "./dashboard-sections";
 import { EXAMPLE_EARNINGS_SNAPSHOT, EXAMPLE_KPIS, exampleRequests } from "./examples";
 import { ProfileStateBanner } from "./profile-state-banner";
 import { SubmitProfileButton } from "./submit-profile";
+import { ShopStatusStrip } from "./status-strip";
 import { ShopTodayCard } from "./today-card";
 
 const CHECK_ICONS = {
@@ -82,16 +85,19 @@ export async function ShopDashboard({
   illustrative: boolean;
 }) {
   const real = Boolean(vm.profile);
-  const [t, format, user, logos] = await Promise.all([
+  const [t, format, user, logos, jar] = await Promise.all([
     getTranslations("portal"),
     getFormatter(),
     currentUser(),
     real && !ws.sample ? loadShopLogoPreviews(ws.id) : null,
+    cookies(),
   ]);
+  const folds = parseFoldPrefs(jar.get(FOLD_COOKIE)?.value);
   const sections = shopDashboardSections(vm, real);
   const profile = vm.profile;
   const required = vm.checklist.filter((c) => c.required !== false);
   const done = required.filter((c) => c.state === "done").length;
+  const layout = shopDashboardLayout(profile?.state ?? null, done, required.length);
   const firstOpen = vm.checklist.find((c) => c.state !== "done");
   const continueHref = workspaceHref(ws.id, firstOpen?.href ?? "shop/profile");
   const completeness = completenessKpi(vm.checklist);
@@ -106,8 +112,40 @@ export async function ShopDashboard({
       }))
     : vm.messages;
   const now = new Date(f.nowMs());
+  const todayCard = (
+    <ShopTodayCard
+      open={vm.today.open}
+      from={vm.today.from}
+      to={vm.today.to}
+      temporarilyClosed={vm.today.temporarilyClosed}
+      dateLabel={format.dateTime(new Date(), {
+        weekday: "long",
+        day: "numeric",
+        month: "short",
+      })}
+      hoursHref={workspaceHref(ws.id, "shop/hours")}
+      real={profile ? { shopId: ws.id, today: f.todayIso() } : undefined}
+    />
+  );
   const requestRows: RequestRow[] =
     sections.requests === "example" ? exampleRequests(now) : vm.recentRequests;
+
+  const banner = profile ? (
+    <ProfileStateBanner
+      profile={profile}
+      continueHref={continueHref}
+      helpHref={workspaceHref(ws.id, "help")}
+      progress={{ done, total: required.length }}
+    />
+  ) : (
+    <ListingBanner
+      state={vm.listing}
+      stepsDone={vm.checklist.filter((c) => c.state === "done").length}
+      stepsTotal={vm.checklist.length}
+      continueHref={continueHref}
+      helpHref={workspaceHref(ws.id, "help")}
+    />
+  );
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
@@ -119,70 +157,64 @@ export async function ShopDashboard({
         logoUrl={logos?.current ?? null}
       />
 
-      {profile ? (
-        <ProfileStateBanner
-          profile={profile}
-          continueHref={continueHref}
-          helpHref={workspaceHref(ws.id, "help")}
-          progress={{ done, total: required.length }}
-        />
+      {layout.showChecklist || !profile ? (
+        banner
       ) : (
-        <ListingBanner
-          state={vm.listing}
-          stepsDone={vm.checklist.filter((c) => c.state === "done").length}
-          stepsTotal={vm.checklist.length}
-          continueHref={continueHref}
-          helpHref={workspaceHref(ws.id, "help")}
+        // Setup finished: one strip for approval, visibility and today's hours.
+        <ShopStatusStrip
+          listed={profile.directory ? profile.directory.listed : null}
+          onMap={Boolean(profile.directory?.onMap)}
+          open={vm.today.open}
+          from={vm.today.from}
+          to={vm.today.to}
+          temporarilyClosed={vm.today.temporarilyClosed}
+          hoursHref={workspaceHref(ws.id, "shop/hours")}
+          real={{ shopId: ws.id, today: f.todayIso() }}
         />
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-12">
-        <div className="min-w-0 lg:col-span-8">
-          <SetupChecklist
-            title={t("dash.checklistTitle.shop")}
-            subtitle={profile ? t("dash.checklistSubtitleShop") : t("dash.checklistSubtitle")}
-            progressLabel={t("dash.checklistProgress", { percent: completeness.value ?? 0 })}
-            recommendedLabel={profile ? t("checklist.recommended") : undefined}
-            items={vm.checklist.map((c) => {
-              // P1: the address step has its own wording on real shops; the Seed 1 key stays for samples.
-              const key = profile && c.key === "address" ? "verifiedAddress" : c.key;
-              return {
-                key: c.key,
-                label: f.loose(t)(`checklist.${key}.label`),
-                description: f.loose(t)(`checklist.${key}.description`),
-                done: c.state === "done",
-                href: workspaceHref(ws.id, c.href),
-                icon: CHECK_ICONS[c.key as keyof typeof CHECK_ICONS] ?? Store,
-                required: c.required,
-              };
-            })}
-            footer={
-              profile ? (
-                <SubmitProfileButton
-                  shopId={ws.id}
-                  state={profile.state}
-                  canSubmit={profile.canSubmit}
-                />
-              ) : undefined
-            }
-          />
+      {layout.showChecklist && (
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-12">
+          <div className="min-w-0 lg:col-span-8">
+            <SetupChecklist
+              title={t("dash.checklistTitle.shop")}
+              subtitle={profile ? t("dash.checklistSubtitleShop") : t("dash.checklistSubtitle")}
+              progressLabel={t("dash.checklistProgress", { percent: completeness.value ?? 0 })}
+              recommendedLabel={profile ? t("checklist.recommended") : undefined}
+              items={vm.checklist.map((c) => {
+                // P1: the address step has its own wording on real shops; the Seed 1 key stays for samples.
+                const key = profile && c.key === "address" ? "verifiedAddress" : c.key;
+                return {
+                  key: c.key,
+                  label: f.loose(t)(`checklist.${key}.label`),
+                  description: f.loose(t)(`checklist.${key}.description`),
+                  done: c.state === "done",
+                  href: workspaceHref(ws.id, c.href),
+                  icon: CHECK_ICONS[c.key as keyof typeof CHECK_ICONS] ?? Store,
+                  required: c.required,
+                };
+              })}
+              fold={{
+                id: "setup",
+                initialOpen: foldOpen(folds, "setup", !layout.checklistComplete),
+                summary: layout.checklistComplete
+                  ? t("dash.checklistAllDone", { total: required.length })
+                  : t("dash.checklistSome", { done, total: required.length }),
+              }}
+              footer={
+                profile && layout.showSubmit ? (
+                  <SubmitProfileButton
+                    shopId={ws.id}
+                    state={profile.state}
+                    canSubmit={profile.canSubmit}
+                  />
+                ) : undefined
+              }
+            />
+          </div>
+          <div className="min-w-0 lg:col-span-4">{todayCard}</div>
         </div>
-        <div className="min-w-0 lg:col-span-4">
-          <ShopTodayCard
-            open={vm.today.open}
-            from={vm.today.from}
-            to={vm.today.to}
-            temporarilyClosed={vm.today.temporarilyClosed}
-            dateLabel={format.dateTime(new Date(), {
-              weekday: "long",
-              day: "numeric",
-              month: "short",
-            })}
-            hoursHref={workspaceHref(ws.id, "shop/hours")}
-            real={profile ? { shopId: ws.id, today: f.todayIso() } : undefined}
-          />
-        </div>
-      </div>
+      )}
 
       {sections.kpis === "example" ? (
         <section aria-labelledby="kpi-title" className="grid gap-2.5">

@@ -11,6 +11,7 @@ const ws = (over: Partial<Workspace>): Workspace => ({
   id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   type: "shop",
   doctorMode: null,
+  consultMode: null,
   businessName: "Test Shop",
   reference: "SHP-ABCD23",
   state: "active",
@@ -21,7 +22,7 @@ const ws = (over: Partial<Workspace>): Workspace => ({
 
 const real = {
   getShellSummary: vi.fn(async () => ({
-    counts: { newRequests: 0, pendingDoctors: 0, consultationsToday: 0 },
+    counts: { newRequests: 0, pendingDoctors: 0, consultationsToday: 0, appointmentUpdates: 0 },
     unreadNotifications: 2,
     listing: null,
   })),
@@ -78,6 +79,27 @@ describe("composite source (§14.1)", () => {
       data: "sample",
     });
     expect(recorded).toEqual(["empty", "empty", "empty", "empty", "sample"]);
+  });
+  it("a real clinic or doctor: the bell and Appointments badge count unread booking notices (C7b-2)", async () => {
+    const counts = vi.fn(async () => ({ unread: 3, appointmentUpdates: 2 }));
+    const data = compositeData(null, emptyData, real, counts);
+    for (const w of [ws({ type: "clinic" }), ws({ type: "doctor" })]) {
+      const s = await data.getShellSummary(w);
+      expect(s.unreadNotifications).toBe(3);
+      expect(s.counts.appointmentUpdates).toBe(2);
+    }
+    expect(counts).toHaveBeenCalledTimes(2);
+  });
+  it("notice counts are never read for shops or samples, and a failed read shows zero", async () => {
+    const counts = vi.fn(async () => {
+      throw new Error("db down");
+    });
+    const data = compositeData(sampleLike, emptyData, real, counts);
+    await data.getShellSummary(ws({ sample: true, id: "sample-clinic", type: "clinic" }));
+    expect(counts).not.toHaveBeenCalled();
+    const s = await data.getShellSummary(ws({ type: "clinic" }));
+    expect(s.unreadNotifications).toBe(0);
+    expect(s.counts.appointmentUpdates).toBe(0);
   });
   it.each([
     ["a sample shop", ws({ sample: true, id: "sample-shop" })],

@@ -6,6 +6,7 @@ import type { Workspace } from "@/portal/types";
 import * as f from "./format";
 import { StatusBadge } from "./ui/status-badge";
 import { LogoImage } from "@/features/shop/logo-image";
+import { workspaceTypeLabel } from "@/features/portal-shell/type-label";
 
 /**
  * Dashboard identity header: real name, type, application reference and status (brief §10). Real
@@ -33,7 +34,7 @@ export async function IdentityHeader({
   const t = await getTranslations("portal");
   const format = await getFormatter();
   const name = ws.businessName ?? t("identity.fallbackName");
-  const typeLabel = `${t(`types.${ws.type}`)}${ws.doctorMode ? ` · ${t(`doctorMode.${ws.doctorMode}`)}` : ""}`;
+  const typeLabel = workspaceTypeLabel(t, ws);
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div className="flex min-w-0 items-start gap-3">

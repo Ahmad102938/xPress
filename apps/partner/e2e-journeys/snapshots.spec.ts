@@ -21,7 +21,12 @@ import {
  * shop record id in P1-T3). Sample clinic and doctor pages are the controls. en and hi, 375/768/1280.
  */
 const OUT = process.env.P1_SNAPSHOT_DIR?.replace(/^~/, process.env.HOME ?? "~");
-const WIDTHS = [375, 768, 1280] as const;
+// BP0a B9.2: SNAPSHOT_WIDTHS (comma-separated px) overrides the default widths, e.g. "320,375,768,1024,1280".
+const WIDTHS: readonly number[] = process.env.SNAPSHOT_WIDTHS
+  ? process.env.SNAPSHOT_WIDTHS.split(",")
+      .map(Number)
+      .filter((w) => w >= 320)
+  : [375, 768, 1280];
 
 test.describe.configure({ mode: "serial" });
 test.skip(!OUT, "P1_SNAPSHOT_DIR not set");

@@ -37,3 +37,40 @@ export function ShopLogo({
     </span>
   );
 }
+
+/**
+ * The shops list tile (S-UI1c follow-up): the list rows carry no logo data, so the tile asks the same staff
+ * logo route and shows the shop icon until the image has loaded; a shop without an approved logo gets a 404
+ * and keeps the icon. Lazy, so only rows on screen ask. Decorative: the name follows.
+ */
+export function ShopListLogo({ shopId, size = "md" }: { shopId: string; size?: "md" | "lg" }) {
+  const [state, setState] = useState<"loading" | "loaded" | "failed">("loading");
+  const lg = size === "lg";
+  return (
+    <span
+      aria-hidden="true"
+      className={
+        lg
+          ? "relative inline-flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-brand-blue text-white shadow-sm"
+          : "relative inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-blue text-white"
+      }
+    >
+      {state !== "loaded" && <Pill className={lg ? "size-6" : "size-5"} />}
+      {state !== "failed" && (
+        // eslint-disable-next-line @next/next/no-img-element -- our own small image route, already sized
+        <img
+          src={`/api/shops/${shopId}/logo?v=list`}
+          alt=""
+          width={lg ? 48 : 40}
+          height={lg ? 48 : 40}
+          loading="lazy"
+          className={
+            state === "loaded" ? "size-full bg-white object-contain" : "absolute size-0 opacity-0"
+          }
+          onLoad={() => setState("loaded")}
+          onError={() => setState("failed")}
+        />
+      )}
+    </span>
+  );
+}

@@ -2821,6 +2821,7 @@ export type Database = {
         Args: { p_decision: string; p_partner: string; p_reason: string };
         Returns: undefined;
       };
+      admin_doctor_booking_state: { Args: { p_doctor: string }; Returns: Json };
       admin_doctor_get: { Args: { p_partner: string }; Returns: Json };
       admin_doctor_list: { Args: { p_q?: string }; Returns: Json };
       admin_doctor_schedules: { Args: { p_partner: string }; Returns: Json };
@@ -3102,14 +3103,24 @@ export type Database = {
         };
         Returns: undefined;
       };
+      appointment_partner_row: { Args: { p_id: string }; Returns: Json };
       appointment_partner_rows: {
         Args: { p_clinic: string; p_days: number; p_doctor: string; p_from: string };
         Returns: Json;
       };
+      appointment_partner_window: { Args: { p_role: string }; Returns: Record<string, unknown> };
       appointment_slot_valid: { Args: { p_id: string }; Returns: boolean };
+      appointment_status_allowed: {
+        Args: { p_starts_at: string; p_status: string; p_target: string };
+        Returns: boolean;
+      };
       appointment_transition: {
         Args: { p_code: string; p_id: string; p_side: string; p_status: string };
         Returns: undefined;
+      };
+      appointment_workspace_party: {
+        Args: { p_workspace: string };
+        Returns: Record<string, unknown>;
       };
       archive_dependent: { Args: { p_profile_id: string }; Returns: undefined };
       audit_metadata_visible: { Args: { p_metadata: Json }; Returns: Json };
@@ -3123,6 +3134,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      booking_open: { Args: Record<PropertyKey, never>; Returns: boolean };
       can_act_for: {
         Args: {
           p_capability: Database["public"]["Enums"]["profile_capability"];
@@ -3711,6 +3723,14 @@ export type Database = {
       };
       my_staff_state: { Args: Record<PropertyKey, never>; Returns: Json };
       my_team_state: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_workspace_appointment: {
+        Args: { p_reference: string; p_workspace: string };
+        Returns: Json;
+      };
+      my_workspace_appointment_list: {
+        Args: { p_from: string; p_view: string; p_workspace: string };
+        Returns: Json;
+      };
       my_workspace_notifications: { Args: { p_workspace: string }; Returns: Json };
       normalise_person_name: { Args: { p_name: string }; Returns: string };
       partner_allowed_transitions: {

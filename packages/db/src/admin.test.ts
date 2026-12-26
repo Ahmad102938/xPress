@@ -28,6 +28,8 @@ describe("createAdminClient", () => {
     admin.createAdminClient();
     expect(createClient).toHaveBeenCalledWith("http://127.0.0.1:54321", "test-service-role", {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      // Timing wrapper (timing.ts): names and durations only.
+      global: { fetch: expect.any(Function) },
     });
   });
 

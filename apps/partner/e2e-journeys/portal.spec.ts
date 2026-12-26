@@ -69,7 +69,10 @@ async function axe(page: Page) {
     .analyze();
   return results.violations
     .filter((v) => v.impact === "critical" || v.impact === "serious")
-    .map((v) => `${v.id}: ${v.nodes.length}`);
+    .map(
+      (v) =>
+        `${v.id}: ${v.nodes.length}${process.env.AXE_DEBUG ? " " + v.nodes.map((n) => n.target.join(" ") + " " + (n.any[0]?.message ?? "")).join(" | ") : ""}`,
+    );
 }
 
 for (const [type, segment] of [
@@ -82,9 +85,16 @@ for (const [type, segment] of [
     const id = approve(email, type);
     await page.goto("/dashboard");
     await page.waitForURL(`**/w/${id}/${segment}`);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Hello");
     await expect(page.getByText(`E2E Portal ${type}`).first()).toBeVisible();
     await expect(page.getByText("Registered partner").first()).toBeVisible();
+    if (type === "independent_doctor") {
+      // D2 redesign: the doctor's hero greets by time of day; an unverified doctor never shows the Verified badge.
+      const hero = page.getByRole("region", { name: /^Good (morning|afternoon|evening)/ });
+      await expect(hero).toContainText("Registered partner");
+      await expect(hero).not.toContainText("Verified");
+      return;
+    }
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Hello");
     // The real workspace's own identity never shows the Verified badge in Seed 1 (sample rows such as
     // a sample clinic roster may, in preview only).
     await expect(page.locator("h1 + p")).toContainText("Registered partner");
@@ -197,10 +207,13 @@ test("C1: a real clinic sees its own directory status and map card, never sample
   clinicRecord(id);
   await page.goto("/dashboard");
   await page.waitForURL(`**/w/${id}/clinic`);
-  await expect(page.getByRole("heading", { name: "Patient directory" })).toBeVisible();
-  await expect(page.getByText(/Your public reference: CLN-[A-Z2-9]{6}/)).toBeVisible();
-  await expect(page.getByText("Patients cannot find you yet:")).toBeVisible();
-  await expect(page.getByText(/You have not agreed to be listed/)).toBeVisible();
+  // D1: directory status is a line in Clinic setup, with the reasons under it; the reference is in the header.
+  const directory = page
+    .getByRole("region", { name: "Clinic setup" })
+    .getByRole("link", { name: /Patient directory/ });
+  await expect(directory).toContainText("Not visible to patients");
+  await expect(directory).toContainText(/You have not agreed to be listed/);
+  await expect(page.getByText(/CLN-[A-Z2-9]{6}/).first()).toBeVisible();
   await expect(page.getByText(/Sample data/)).toHaveCount(0);
   await expect(page.getByText("Patients can find you")).toHaveCount(0);
   expect(await axe(page)).toEqual([]);
@@ -214,10 +227,25 @@ test("C1: a real clinic sees its own directory status and map card, never sample
   await expect(page.getByText(/Sample data/)).toHaveCount(0);
   // C7a: the Appointments page is real too (no bookings yet).
   await page.goto(`/w/${id}/clinic/appointments`);
-  await expect(page.getByText("No appointments in the next 7 days.")).toBeVisible();
+  await expect(page.getByText("No visits in these 7 days.")).toBeVisible();
   await expect(page.getByText(/Sample data/)).toHaveCount(0);
   await page.goto(`/w/${id}/help`);
   await expect(page.getByText(/TODO_HCQ/)).toHaveCount(0);
+  // BP0a B3: example-only items are not in a real clinic's menu, and their URLs go elsewhere.
+  const menu = page.getByRole("navigation", { name: "Workspace menu" });
+  await expect(menu.getByRole("link", { name: /^Clinic profile/ }).first()).toBeAttached();
+  await expect(menu.getByRole("link", { name: /^Services and booking rules/ })).toHaveCount(0);
+  await expect(menu.getByRole("link", { name: /^Documents/ })).toHaveCount(0);
+  await page.goto(`/w/${id}/clinic/services`);
+  await page.waitForURL(`**/w/${id}/clinic/profile`);
+  await page.goto(`/w/${id}/documents`);
+  await expect(page.getByText("Page not found").first()).toBeVisible();
+  // OD-6 / D1: the real dashboard has no empty placeholder panel; its Today card leads to the appointments.
+  await page.goto(`/w/${id}/clinic`);
+  await expect(page.getByRole("link", { name: "See all appointments" })).toHaveAttribute(
+    "href",
+    new RegExp(`/w/${id}/clinic/appointments$`),
+  );
 
   // Sample workspaces still show samples, with the strip.
   await page.goto("/w/sample-clinic/clinic");
@@ -235,10 +263,18 @@ test("C1: a real at-clinic doctor shows its DOC- reference and no 'Online only' 
   `);
   await page.goto("/dashboard");
   await page.waitForURL(`**/w/${id}/doctor`);
-  await expect(page.getByText(/Your public reference: DOC-[A-Z2-9]{6}/)).toBeVisible();
+  // D2: the real dashboard shows the reference in its header (the directory card moved into "Your setup").
+  await expect(
+    page
+      .getByRole("region", { name: /^Good (morning|afternoon|evening)/ })
+      .getByText(/^DOC-[A-Z2-9]{6}$/),
+  ).toBeVisible();
   await expect(page.getByText("Online only")).toHaveCount(0);
   await expect(page.getByText(/on the map/)).toHaveCount(0);
   await expect(page.getByText(/Sample data/)).toHaveCount(0);
+  // BP0a B3: fees are set on Availability; the example-only Fees page sends a real doctor there.
+  await page.goto(`/w/${id}/doctor/fees`);
+  await page.waitForURL(`**/w/${id}/doctor/availability`);
 });
 
 /**
@@ -739,16 +775,18 @@ test("C5b: doctor fees and slot preview; the clinic switches visits off", async 
 });
 
 /** C7a (docs/specs/clinic-c7a-at-clinic-booking.md §6): the clinic marks a booked patient arrived, then completed. */
-test("C7a: a clinic marks a patient arrived and the visit completed", async ({ page }) => {
+test("C7a: a clinic marks a patient arrived and the visit completed", async ({ page, browser }) => {
   const clinicEmail = await signUp(page, "c7a-clinic");
+  // BP0a B7: the doctor signs in on their own device to see the visit too.
+  const doctorCtx = await browser.newContext();
+  const doctorPage = await doctorCtx.newPage();
+  const doctorEmail = await signUp(doctorPage, "c7a-doctor");
   const clinicApp = approve(clinicEmail, "clinic");
   clinicRecord(clinicApp);
   const clinicUid = userIdByEmail(clinicEmail);
-  const doctorEmail = uniqueEmail("c7a-doctor");
   const patientEmail = uniqueEmail("c7a-patient");
   localSql(`insert into auth.users (id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
-    select gen_random_uuid(), 'authenticated', 'authenticated', e, now(), '{}', now(), now()
-    from unnest(array['${doctorEmail}', '${patientEmail}']) e;`);
+    values (gen_random_uuid(), 'authenticated', 'authenticated', '${patientEmail}', now(), '{}', now(), now());`);
   const doctorApp = approve(doctorEmail, "independent_doctor");
   const doctorUid = userIdByEmail(doctorEmail);
   const patientUid = userIdByEmail(patientEmail);
@@ -774,16 +812,94 @@ test("C7a: a clinic marks a patient arrived and the visit completed", async ({ p
     join public.profile_access pa on pa.account_id = '${patientUid}'
     where d.application_id = '${doctorApp}';`);
 
+  // Booking notices (C7b-2): what the booking function sends, so the bell and the Appointments badge count it.
+  localSql(
+    `select public.appointment_notify(id, 'booked') from public.appointments where reference = 'APT-E2EVISIT'`,
+  );
   await page.goto(`/w/${clinicApp}/clinic/appointments`);
   await expect(page.getByRole("heading", { level: 1, name: "Appointments" })).toBeVisible();
-  await expect(page.getByText("E2E Visit Patient", { exact: true })).toBeVisible();
-  await expect(page.getByText(/\+919000000088/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Notifications, 1 unread" }).first()).toBeVisible();
+  const menu = page.getByRole("navigation", { name: "Workspace menu" });
+  await expect(menu.getByRole("link", { name: /^Appointments\s*1 new/ })).toBeVisible();
+
+  // C7c: the visit is one row (a link, no buttons); the phone is only on the visit's page.
+  const row = page.getByRole("link", { name: /E2E Visit Patient/ });
+  await expect(row).toHaveAttribute(
+    "href",
+    new RegExp(`/w/${clinicApp}/clinic/appointments/APT-E2EVISIT$`),
+  );
+  await expect(page.getByRole("button", { name: /^Arrived/ })).toHaveCount(0);
+  await expect(page.getByText(/\+919000000088/)).toHaveCount(0);
   expect(await axe(page)).toEqual([]);
+  await row.click();
+  await page.waitForURL(`**/w/${clinicApp}/clinic/appointments/APT-E2EVISIT`);
+  await expect(page.getByRole("heading", { level: 1, name: "E2E Visit Patient" })).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: /breadcrumb/i }).getByText("APT-E2EVISIT"),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: /\+919000000088/ })).toBeVisible();
+  await expect(page.getByText("Pay at the clinic", { exact: true })).toBeVisible();
+  // The journey inserts the visit directly (no booking audit row), so the history starts empty.
+  await expect(page.getByText("Nothing recorded yet.")).toBeVisible();
+  // Opening the visit marks its notice read: the bell and the badge clear without "Mark all as read".
+  await expect(
+    page.getByRole("link", { name: "Notifications", exact: true }).first(),
+  ).toBeVisible();
+  await expect(menu.getByRole("link", { name: /1 new/ })).toHaveCount(0);
+  expect(await axe(page)).toEqual([]);
+
   await page.getByRole("button", { name: /^Arrived/ }).click();
-  await expect(page.getByText("Arrived", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("by your clinic")).toBeVisible();
   await page.getByRole("button", { name: /^Completed/ }).click();
-  await expect(page.getByText("Completed", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: /^Completed/ })).toHaveCount(0);
+  await expect(page.getByText("Nothing to do for this visit right now.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "E2E Visit Patient" })).toBeVisible();
+
+  // Back returns to the list; the row now says Completed. Past keeps its view through the detail and back.
+  await page.getByRole("link", { name: /Back to appointments/ }).click();
+  await page.waitForURL(`**/w/${clinicApp}/clinic/appointments`);
+  await expect(page.getByRole("link", { name: /E2E Visit Patient/ })).toContainText("Completed");
+  await page.getByRole("link", { name: "Cancelled", exact: true }).click();
+  await page.waitForURL(`**/clinic/appointments?view=cancelled`);
+  await expect(page.getByText("No cancelled visits.")).toBeVisible();
+  await page.goto(`/w/${clinicApp}/clinic/appointments/APT-E2EVISIT?view=cancelled`);
+  await expect(page.getByRole("link", { name: /Back to appointments/ })).toHaveAttribute(
+    "href",
+    new RegExp(`/clinic/appointments\\?view=cancelled$`),
+  );
+
+  // Unknown and malformed references stay in the shell with a way back.
+  for (const ref of ["APT-ZZZZZZZZ", "not-a-visit"]) {
+    await page.goto(`/w/${clinicApp}/clinic/appointments/${ref}`);
+    await expect(page.getByRole("heading", { name: "This visit is not available" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Workspace menu" })).toBeVisible();
+  }
+  expect(await axe(page)).toEqual([]);
+
+  // The doctor's Consultations: same visit, their own words for who did what.
+  await doctorPage.goto(`/w/${doctorApp}/doctor/consultations`);
+  await expect(doctorPage.getByRole("heading", { level: 1, name: "Consultations" })).toBeVisible();
+  await expect(doctorPage.getByRole("link", { name: /E2E Visit Patient/ })).toContainText(
+    "Completed",
+  );
+  await doctorPage.getByRole("link", { name: /E2E Visit Patient/ }).click();
+  await doctorPage.waitForURL(`**/w/${doctorApp}/doctor/consultations/APT-E2EVISIT`);
+  await expect(doctorPage.getByText("by the clinic").first()).toBeVisible();
+  await expect(doctorPage.getByRole("link", { name: /Back to consultations/ })).toBeVisible();
+  expect(await axe(doctorPage)).toEqual([]);
+
+  // Hindi and a 360 px phone: the visit page has no sideways scroll.
+  await doctorPage.setViewportSize({ width: 360, height: 780 });
+  await doctorPage.goto(`/hi/w/${doctorApp}/doctor/consultations/APT-E2EVISIT`);
+  await expect(
+    doctorPage.getByRole("heading", { level: 1, name: "E2E Visit Patient" }),
+  ).toBeVisible();
+  await expect(doctorPage.getByText("क्या हुआ")).toBeVisible();
+  expect(
+    await doctorPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+  ).toBe(true);
+  expect(await axe(doctorPage)).toEqual([]);
+  await doctorCtx.close();
 });
 
 /** C7b-1 (docs/specs/clinic-c7b1-front-desk-and-reschedule.md §6): front-desk staff reach appointments only. */
@@ -811,7 +927,11 @@ test("C7b-1: a clinic owner invites front-desk staff who see only appointments",
   await staff.getByRole("button", { name: "Accept" }).click();
   await staff.waitForURL(`**/w/${id}/clinic/appointments`);
   await expect(staff.getByRole("heading", { level: 1, name: "Appointments" })).toBeVisible();
-  await expect(staff.getByText("No appointments in the next 7 days.")).toBeVisible();
+  await expect(staff.getByText("No visits in these 7 days.")).toBeVisible();
+  // C7c: front-desk staff see Upcoming only; Past in the URL falls back to Upcoming.
+  await expect(staff.getByRole("navigation", { name: "Which visits" })).toHaveCount(0);
+  await staff.goto(`/w/${id}/clinic/appointments?view=past`);
+  await expect(staff.getByText("No visits in these 7 days.")).toBeVisible();
   // Every other clinic page sends front-desk staff back to Appointments.
   for (const path of ["clinic/profile", "clinic/team", "clinic/doctors", "clinic/schedule"]) {
     await staff.goto(`/w/${id}/${path}`);
@@ -933,4 +1053,252 @@ test("C10b: a clinic admin accepts an ownership transfer and becomes owner", asy
     localSql(`select string_agg(role || ':' || status, ',' order by created_at) from public.partner_members
       where user_id = '${ownerUid}'`),
   ).toBe("owner:transferred,clinic_admin:active");
+});
+
+/** D1 (docs/specs/clinic-d1-dashboard.md): the real clinic dashboard, every card links on; no sideways scroll at any width. */
+test("D1: a clinic's dashboard shows today, doctors, setup and updates, and links to each", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const clinicEmail = await signUp(page, "d1-clinic");
+  const clinicApp = approve(clinicEmail, "clinic");
+  clinicRecord(clinicApp);
+  const clinicUid = userIdByEmail(clinicEmail);
+  const doctorEmail = uniqueEmail("d1-doctor");
+  const patientEmail = uniqueEmail("d1-patient");
+  localSql(`insert into auth.users (id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
+    values (gen_random_uuid(), 'authenticated', 'authenticated', '${doctorEmail}', now(), '{}', now(), now()),
+           (gen_random_uuid(), 'authenticated', 'authenticated', '${patientEmail}', now(), '{}', now(), now());`);
+  const doctorUid = userIdByEmail(doctorEmail);
+  const patientUid = userIdByEmail(patientEmail);
+  const doctorApp = approve(doctorEmail, "independent_doctor");
+  // An active doctor with a fee but no timings yet, and one booked visit later today.
+  localSql(`update public.partner_applications set type_details = '{"full_name":"Dr E2E Dash","speciality":"General physician","consult_mode":"both","medical_registration_number":"MP 3311"}' where id = '${doctorApp}';
+    select public.partner_listing_ensure('${doctorApp}');
+    select public.partner_create_doctor_record('${doctorApp}');
+    insert into public.clinic_doctor_links (clinic_id, doctor_id, state, requested_side, requested_by, responded_by, responded_at)
+    select c.id, d.id, 'pending_hcq', 'clinic', '${clinicUid}', '${doctorUid}', now()
+    from public.partners c, public.partners d where c.application_id = '${clinicApp}' and d.application_id = '${doctorApp}';
+    update public.clinic_doctor_links set state = 'active', decided_at = now()
+    where doctor_id = (select id from public.partners where application_id = '${doctorApp}');
+    insert into public.doctor_fees (doctor_id, link_id, amount_paise, set_by)
+    select l.doctor_id, l.id, 50000, '${doctorUid}' from public.clinic_doctor_links l
+    join public.partners d on d.id = l.doctor_id where d.application_id = '${doctorApp}';
+    with p as (insert into public.patient_profiles (full_name) values ('E2E Dash Patient') returning id)
+    insert into public.profile_access (account_id, patient_profile_id, relationship) select '${patientUid}', id, 'self' from p;
+    insert into public.appointments (reference, patient_profile_id, booked_by, patient_name, patient_phone, doctor_id, clinic_id, link_id,
+      starts_at, ends_at, fee_paise, fee_id)
+    select 'APT-DASHVST2', pa.patient_profile_id, '${patientUid}', 'E2E Dash Patient', '+919000000077', l.doctor_id, l.clinic_id, l.id,
+      now() + interval '10 minutes', now() + interval '40 minutes', 50000, f.id
+    from public.clinic_doctor_links l join public.partners d on d.id = l.doctor_id
+    join public.doctor_fees f on f.link_id = l.id
+    join public.profile_access pa on pa.account_id = '${patientUid}'
+    where d.application_id = '${doctorApp}';
+    select public.appointment_notify(id, 'booked') from public.appointments where reference = 'APT-DASHVST2';`);
+
+  await page.goto(`/w/${clinicApp}/clinic`);
+  // Needs you: the doctor without timings, linked to Schedule.
+  const needs = page.getByRole("region", { name: /need/ });
+  const fix = needs.getByRole("link", { name: /Dr E2E Dash: No timings yet/ });
+  await expect(fix).toHaveAttribute("href", new RegExp(`/w/${clinicApp}/clinic/schedule$`));
+  // Today: the visit counts, is next up, and sits on today's bar.
+  const today = page.getByRole("region", { name: /^Today · / });
+  await expect(today.getByRole("link", { name: /^\d+ visits? today$/ })).toBeVisible();
+  const next = today.getByRole("link", { name: /E2E Dash Patient/ });
+  await expect(next).toHaveAttribute("href", new RegExp(`/clinic/appointments/APT-DASHVST2$`));
+  await expect(today.getByRole("list").nth(2).getByRole("link").first()).toHaveAccessibleName(
+    /: [1-9]\d* visits?$/,
+  );
+  // Doctors, setup, money and updates.
+  const doctors = page.getByRole("region", { name: "Doctors" });
+  await expect(doctors.getByRole("link", { name: /Dr E2E Dash/ })).toContainText("No timings yet");
+  const setup = page.getByRole("region", { name: "Clinic setup" });
+  await expect(setup.getByRole("link", { name: /Opening hours/ })).toBeVisible();
+  await expect(setup.getByRole("link", { name: /Team\s*1 member/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Latest statement" })).toContainText(
+    "Your first weekly statement appears",
+  );
+  const updates = page.getByRole("region", { name: /^Updates/ });
+  await expect(updates.getByRole("link", { name: /New booking/ })).toHaveAttribute(
+    "href",
+    new RegExp(`/clinic/appointments/APT-DASHVST2$`),
+  );
+  expect(await axe(page)).toEqual([]);
+
+  // Every width: no sideways scroll; screenshots for review.
+  for (const width of [320, 360, 375, 768, 1024, 1280, 1536]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/w/${clinicApp}/clinic`);
+    await expect(page.getByRole("region", { name: /^Today · / })).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      `${width}px`,
+    ).toBe(true);
+    await page.screenshot({ path: `test-results/d1-dashboard-${width}.png`, fullPage: true });
+  }
+  expect(await axe(page)).toEqual([]);
+
+  // A row opens its visit.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/w/${clinicApp}/clinic`);
+  await page
+    .getByRole("region", { name: /^Today · / })
+    .getByRole("link", { name: /E2E Dash Patient/ })
+    .click();
+  await page.waitForURL(`**/w/${clinicApp}/clinic/appointments/APT-DASHVST2`);
+  await expect(page.getByRole("heading", { level: 1, name: "E2E Dash Patient" })).toBeVisible();
+  // Hindi on a phone (last: it sets the language cookie).
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto(`/hi/w/${clinicApp}/clinic`);
+  await expect(page.getByRole("heading", { name: "डॉक्टर" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+  expect(await axe(page)).toEqual([]);
+});
+
+/** D2 (docs/specs/doctor-d2-dashboard.md): the real doctor dashboard, the D1 layout with the doctor's own cards. */
+test("D2: a doctor's dashboard shows today, clinics, setup and updates, and links to each", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const doctorEmail = await signUp(page, "d2-doctor");
+  const doctorApp = approve(doctorEmail, "independent_doctor");
+  const doctorUid = userIdByEmail(doctorEmail);
+  const clinicEmail = uniqueEmail("d2-clinic");
+  const patientEmail = uniqueEmail("d2-patient");
+  localSql(`insert into auth.users (id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
+    values (gen_random_uuid(), 'authenticated', 'authenticated', '${clinicEmail}', now(), '{}', now(), now()),
+           (gen_random_uuid(), 'authenticated', 'authenticated', '${patientEmail}', now(), '{}', now(), now());`);
+  const clinicUid = userIdByEmail(clinicEmail);
+  const patientUid = userIdByEmail(patientEmail);
+  const clinicApp = approve(clinicEmail, "clinic");
+  clinicRecord(clinicApp);
+  // Linked to one clinic with a fee but no timings yet, and one booked visit later today.
+  localSql(`update public.partner_applications set type_details = '{"full_name":"Dr E2E Dtwo","speciality":"General physician","consult_mode":"both","medical_registration_number":"MP 4411"}' where id = '${doctorApp}';
+    select public.partner_listing_ensure('${doctorApp}');
+    select public.partner_create_doctor_record('${doctorApp}');
+    insert into public.clinic_doctor_links (clinic_id, doctor_id, state, requested_side, requested_by, responded_by, responded_at)
+    select c.id, d.id, 'pending_hcq', 'clinic', '${clinicUid}', '${doctorUid}', now()
+    from public.partners c, public.partners d where c.application_id = '${clinicApp}' and d.application_id = '${doctorApp}';
+    update public.clinic_doctor_links set state = 'active', decided_at = now()
+    where doctor_id = (select id from public.partners where application_id = '${doctorApp}');
+    insert into public.doctor_fees (doctor_id, link_id, amount_paise, set_by)
+    select l.doctor_id, l.id, 50000, '${doctorUid}' from public.clinic_doctor_links l
+    join public.partners d on d.id = l.doctor_id where d.application_id = '${doctorApp}';
+    with p as (insert into public.patient_profiles (full_name) values ('E2E Dtwo Patient') returning id)
+    insert into public.profile_access (account_id, patient_profile_id, relationship) select '${patientUid}', id, 'self' from p;
+    insert into public.appointments (reference, patient_profile_id, booked_by, patient_name, patient_phone, doctor_id, clinic_id, link_id,
+      starts_at, ends_at, fee_paise, fee_id)
+    select 'APT-DTWOVST3', pa.patient_profile_id, '${patientUid}', 'E2E Dtwo Patient', '+919000000066', l.doctor_id, l.clinic_id, l.id,
+      now() + interval '10 minutes', now() + interval '40 minutes', 50000, f.id
+    from public.clinic_doctor_links l join public.partners d on d.id = l.doctor_id
+    join public.doctor_fees f on f.link_id = l.id
+    join public.profile_access pa on pa.account_id = '${patientUid}'
+    where d.application_id = '${doctorApp}';
+    select public.appointment_notify(id, 'booked') from public.appointments where reference = 'APT-DTWOVST3';`);
+
+  await page.goto(`/w/${doctorApp}/doctor`);
+  // Hero: the greeting, the DOC reference, online stays truthful, and the next visit opens in Consultations.
+  const hero = page.getByRole("region", { name: /^Good (morning|afternoon|evening)/ });
+  await expect(hero.getByText(/^DOC-[A-Z2-9]{6}$/)).toBeVisible();
+  await expect(hero).toContainText("Online booking not open yet");
+  await expect(hero).toContainText("E2E Dtwo Patient");
+  await expect(hero.getByRole("link", { name: "View appointment" })).toHaveAttribute(
+    "href",
+    new RegExp(`/doctor/consultations/APT-DTWOVST3$`),
+  );
+  // Needs attention: the clinic without timings (to Availability) and the missing agreement (to Profile).
+  const needs = page.getByRole("region", { name: /^Needs attention/ });
+  await expect(
+    needs.getByRole("link", { name: /E2E Portal clinic: No timings yet/ }),
+  ).toHaveAttribute("href", new RegExp(`/w/${doctorApp}/doctor/availability$`));
+  await expect(
+    needs.getByRole("link", { name: /Upload your signed partner agreement/ }),
+  ).toHaveAttribute("href", new RegExp(`/w/${doctorApp}/doctor/profile$`));
+  // Today's schedule: the visit with its clinic, fee and status; Tomorrow is empty.
+  const schedule = page.getByRole("region", { name: "Today's schedule" });
+  const row = schedule.getByRole("link", { name: /E2E Dtwo Patient/ });
+  await expect(row).toContainText("E2E Portal clinic");
+  await expect(row).toContainText("₹500");
+  await expect(row).toContainText("Booked");
+  await expect(row).toHaveAttribute("href", new RegExp(`/doctor/consultations/APT-DTWOVST3$`));
+  await schedule.getByRole("tab", { name: "Tomorrow" }).click();
+  await expect(schedule.getByText("No visits tomorrow.")).toBeVisible();
+  await schedule.getByRole("tab", { name: "Tomorrow" }).press("ArrowLeft");
+  await expect(schedule.getByRole("tab", { name: "Today" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  // Next 7 days, clinics, fees, updates and setup.
+  await expect(
+    page
+      .getByRole("region", { name: "Next 7 days" })
+      .getByRole("link", { name: /1 visit$/ })
+      .first(),
+  ).toBeVisible();
+  const clinics = page.getByRole("region", { name: "Your clinics" });
+  await expect(clinics.getByRole("link", { name: /E2E Portal clinic/ })).toContainText(
+    "No timings yet",
+  );
+  await expect(clinics.getByRole("link", { name: /E2E Portal clinic/ })).toContainText(
+    "₹500 per visit · 1 visit in 7 days",
+  );
+  await expect(page.getByRole("region", { name: "Visit fees this week" })).toContainText("₹0");
+  const updates = page.getByRole("region", { name: /^Updates/ });
+  await expect(updates.getByRole("link", { name: /New booking/ })).toHaveAttribute(
+    "href",
+    new RegExp(`/doctor/consultations/APT-DTWOVST3$`),
+  );
+  const setup = page.getByRole("region", { name: "Finish your setup" });
+  await expect(
+    setup.getByRole("link", { name: /Upload your signed partner agreement/ }),
+  ).toBeVisible();
+  await expect(
+    setup.getByRole("link", { name: /Set your online consultation timings/ }),
+  ).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  // Mark all read clears the unread count.
+  await updates.getByRole("button", { name: "Mark all read" }).click();
+  await expect(updates.getByRole("button", { name: "Mark all read" })).toHaveCount(0);
+
+  // Wide screens: the schedule and Updates end on the same line.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/w/${doctorApp}/doctor`);
+  const bottomOf = async (name: string | RegExp) => {
+    const box = await page.getByRole("region", { name }).boundingBox();
+    return (box?.y ?? 0) + (box?.height ?? 0);
+  };
+  expect(
+    Math.abs((await bottomOf("Today's schedule")) - (await bottomOf(/^Updates/))),
+  ).toBeLessThanOrEqual(1);
+
+  for (const width of [320, 360, 375, 768, 1024, 1280, 1536]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/w/${doctorApp}/doctor`);
+    await expect(page.getByRole("region", { name: "Today's schedule" })).toBeVisible();
+    await page.screenshot({ path: `test-results/d2-dashboard-${width}.png`, fullPage: true });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      `${width}px`,
+    ).toBe(true);
+  }
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/w/${doctorApp}/doctor`);
+  await page
+    .getByRole("region", { name: "Today's schedule" })
+    .getByRole("link", { name: /E2E Dtwo Patient/ })
+    .click();
+  await page.waitForURL(`**/w/${doctorApp}/doctor/consultations/APT-DTWOVST3`);
+  await expect(page.getByRole("heading", { level: 1, name: "E2E Dtwo Patient" })).toBeVisible();
+
+  // Hindi on a phone (last: it sets the language cookie).
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto(`/hi/w/${doctorApp}/doctor`);
+  await expect(page.getByRole("heading", { name: "आज का शेड्यूल" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+  expect(await axe(page)).toEqual([]);
 });

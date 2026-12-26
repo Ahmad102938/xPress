@@ -17,9 +17,12 @@ import type { ClinicLifecycle } from "./data";
 export function LifecycleCard({
   workspaceId,
   lifecycle,
+  bookingOpen = false,
 }: {
   workspaceId: string;
   lifecycle: ClinicLifecycle;
+  /** BP0a B1: HCQ's booking switch; while closed the card says the clinic is listed, not bookable. */
+  bookingOpen?: boolean;
 }) {
   const t = useTranslations("portal.clinicLifecycle");
   const tErr = useTranslations("portal.shop.errors");
@@ -63,7 +66,9 @@ export function LifecycleCard({
           </p>
         ) : (
           <>
-            <p className="text-ink">{paused ? t("pausedByClinic") : t("openText")}</p>
+            <p className="text-ink">
+              {paused ? t("pausedByClinic") : bookingOpen ? t("openText") : t("openTextClosed")}
+            </p>
             <button
               type="button"
               className={paused ? buttonClass.primary : buttonClass.outline}

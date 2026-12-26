@@ -1,3 +1,4 @@
+import { isBusy } from "@acurexpress/core";
 import { createClient } from "@acurexpress/db/server";
 
 /**
@@ -21,11 +22,16 @@ export const CLINIC_ERROR_KEYS = [
   "already_open",
   "has_own_application",
   "deletion_requested",
+  // BP0a B5: a lost lock race, rolled back; try again
+  "busy",
   "unavailable",
 ] as const;
 export type ClinicErrorKey = (typeof CLINIC_ERROR_KEYS)[number];
 
-export function toClinicError(error: { message?: string } | null | undefined): ClinicErrorKey {
+export function toClinicError(
+  error: { message?: string; code?: string } | null | undefined,
+): ClinicErrorKey {
+  if (isBusy(error)) return "busy";
   const key = error?.message ?? "";
   return (CLINIC_ERROR_KEYS as readonly string[]).includes(key)
     ? (key as ClinicErrorKey)

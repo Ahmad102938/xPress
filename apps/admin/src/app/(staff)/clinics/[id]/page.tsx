@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { forbidden, notFound } from "next/navigation";
-import { ArrowLeft, TriangleAlert } from "lucide-react";
+import { ArrowLeft, CalendarClock, TriangleAlert } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { InlineAlert } from "@acurexpress/ui";
 import { PageHeader } from "@/components/page-header";
@@ -15,7 +15,7 @@ import { ClinicReview } from "@/features/clinics/components/clinic-review";
 import { ClinicsTabs } from "@/features/clinics/components/clinics-tabs";
 import { clinicDetail } from "@/features/clinics/data";
 import { DirectoryStatus } from "@/features/listings/components/directory-status";
-import { card, textLink } from "@/lib/ui";
+import { card, secondaryButton, textLink } from "@/lib/ui";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("clinics.detail");
@@ -32,6 +32,7 @@ export default async function ClinicPage({ params }: PageProps<"/clinics/[id]">)
   const detail = await clinicDetail(id);
   const t = await getTranslations("clinics.detail");
   const tLic = await getTranslations("clinics.licence");
+  const tAppt = await getTranslations("appointments");
   if ("error" in detail) {
     if (detail.error === "not_found") notFound();
     if (detail.error === "not_authorised") forbidden();
@@ -51,6 +52,17 @@ export default async function ClinicPage({ params }: PageProps<"/clinics/[id]">)
       <PageHeader
         title={detail.name}
         description={`${detail.reference}${detail.city ? ` · ${detail.city}` : ""}`}
+        actions={
+          staff.permissions.includes("partner.clinic.read") && (
+            <Link
+              href={`/clinics/appointments?partner=${encodeURIComponent(id)}`}
+              className={secondaryButton}
+            >
+              <CalendarClock aria-hidden="true" className="size-4" />
+              {tAppt("seeAppointments")}
+            </Link>
+          )
+        }
       />
       <div className="mt-4">
         <ClinicsTabs current="clinics" />

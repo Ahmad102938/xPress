@@ -101,7 +101,7 @@ The proposed solution:
 *   Merging accounts, self-serve or by support, and switching between accounts. A person with a phone account and a separate Google/email account has two accounts in v1.
 *   Revealing "already in use" only after proof of control on Profile add-phone/add-email. Supabase checks ownership first, and the owner accepted this, with rate limits as mitigation.
 *   Family or guardian accounts, and booking for someone else.
-*   Changing an existing email or phone, and unlinking an identity.
+*   Changing an existing email or phone, and unlinking an identity. (Changing an existing email was added later as CUJ 7b: docs/specs/auth-email-change-two-codes.md.)
 *   Account deletion, data export and correction workflows (§14), beyond designing the consent table so erasure stays possible later.
 *   Real Terms and Privacy text. The versions stay `TODO_HCQ` placeholders, and production sign-up stays off until HCQ supplies them.
 *   Real Profile and Appointments content, booking, and requiring a verified phone before a first booking (a later task).
@@ -359,7 +359,7 @@ The rules for both:
 *   **Linking and changes:**
     *   `enable_manual_linking = true`;
     *   automatic linking stays on (Supabase default);
-    *   `double_confirm_changes` is left as is (email changes are out of scope).
+    *   `double_confirm_changes` is left as is (email changes were out of scope here; it stays on for CUJ 7b, docs/specs/auth-email-change-two-codes.md).
 *   **Google:** `[auth.external.google]` enabled with `client_id` and `secret` from `env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)` and `env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)` in git-ignored `supabase/.env`. Disabled when unset. Local redirect URI: `http://127.0.0.1:54321/auth/v1/callback`.
 *   **Captcha:** `[auth.captcha]` with Turnstile, secret from env, off when unset.
 *   **Grants:** `auto_expose_new_tables = false`.

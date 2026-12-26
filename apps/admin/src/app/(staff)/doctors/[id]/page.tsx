@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { forbidden, notFound } from "next/navigation";
-import { ArrowLeft, TriangleAlert } from "lucide-react";
+import { ArrowLeft, CalendarClock, TriangleAlert } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { InlineAlert } from "@acurexpress/ui";
 import { PageHeader } from "@/components/page-header";
@@ -14,7 +14,8 @@ import { VerificationPanel } from "@/features/doctors/components/verification-pa
 import { PartnerLinks } from "@/features/links/components/partner-links";
 import { doctorDetail } from "@/features/doctors/data";
 import { DirectoryStatus } from "@/features/listings/components/directory-status";
-import { card, textLink } from "@/lib/ui";
+import { BookingStatePanel } from "@/features/doctors/components/booking-state-panel";
+import { card, secondaryButton, textLink } from "@/lib/ui";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("doctors.detail");
@@ -31,6 +32,7 @@ export default async function DoctorPage({ params }: PageProps<"/doctors/[id]">)
   const d = await doctorDetail(id);
   const t = await getTranslations("doctors.detail");
   const tList = await getTranslations("doctors.list");
+  const tAppt = await getTranslations("appointments");
   if ("error" in d) {
     if (d.error === "not_found") notFound();
     if (d.error === "not_authorised") forbidden();
@@ -55,6 +57,17 @@ export default async function DoctorPage({ params }: PageProps<"/doctors/[id]">)
       <PageHeader
         title={d.name}
         description={`${d.reference}${d.speciality ? ` · ${d.speciality}` : ""}`}
+        actions={
+          staff.permissions.includes("partner.clinic.read") && (
+            <Link
+              href={`/clinics/appointments?partner=${encodeURIComponent(d.id)}`}
+              className={secondaryButton}
+            >
+              <CalendarClock aria-hidden="true" className="size-4" />
+              {tAppt("seeAppointments")}
+            </Link>
+          )
+        }
       />
       <div className="mt-4">
         <DoctorsTabs current="doctors" />
@@ -111,6 +124,8 @@ export default async function DoctorPage({ params }: PageProps<"/doctors/[id]">)
         <div className="min-w-0 space-y-6">
           <VerificationPanel doctor={d} reasonMinChars={staff.reasonMinChars} />
           {d.workspaceId && <DirectoryStatus applicationId={d.workspaceId} />}
+          {/* BP0a B10.2: why patients can or cannot book this doctor. */}
+          <BookingStatePanel partnerId={d.id} />
         </div>
       </div>
     </StaffShell>

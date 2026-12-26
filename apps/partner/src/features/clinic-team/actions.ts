@@ -7,13 +7,14 @@ import {
   clinicInviteInput,
   clinicInviteResponseInput,
   clinicMemberInput,
+  clinicPauseInput,
   clinicProfileInput,
   clinicWorkspaceInput,
-  clinicPauseInput,
   ownerTransferResponseInput,
   shopHoursInput,
   shopRemoveSpecialDayInput,
   shopSpecialDayInput,
+  withOneRetry,
 } from "@acurexpress/core";
 import { createClient } from "@acurexpress/db/server";
 import { requireActionState } from "@/features/gate/gate";
@@ -27,7 +28,10 @@ import { partnerLog, type PartnerEvent } from "@/lib/log";
 type Rpc = (
   fn: string,
   args: Record<string, unknown>,
-) => PromiseLike<{ data: unknown; error: { message?: string; details?: string } | null }>;
+) => PromiseLike<{
+  data: unknown;
+  error: { message?: string; details?: string; code?: string } | null;
+}>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -40,7 +44,8 @@ async function call<T extends object = object>(
   const allowed = await requireActionState(["dashboard"]);
   if (!allowed.ok) return { ok: false, error: allowed.error };
   const supabase = await createClient();
-  const { data, error } = await (supabase.rpc as unknown as Rpc)(fn, args);
+  // BP0a B5: one retry after a lost lock race (pause, close and team changes lock the clinic).
+  const { data, error } = await withOneRetry(() => (supabase.rpc as unknown as Rpc)(fn, args));
   if (error) {
     const result = fromDbError(error);
     partnerLog(event, { outcome: result.error });

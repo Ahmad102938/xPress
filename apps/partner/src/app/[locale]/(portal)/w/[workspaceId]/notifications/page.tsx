@@ -50,7 +50,11 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/no
           return (
             <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
               <PageHeader title={tn("title")} description={tn("intro")} />
-              <WorkspaceNotices workspaceId={ws.id} items={items ?? []} />
+              <WorkspaceNotices
+                workspaceId={ws.id}
+                side={ws.type === "clinic" ? "clinic" : "doctor"}
+                items={items ?? []}
+              />
             </div>
           );
         }

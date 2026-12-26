@@ -4,6 +4,7 @@ import { emptyData } from "./empty";
 import type { PartnerPortalData } from "./types";
 
 export type * from "./types";
+export { preloadShopDashboard } from "./supabase-shop";
 
 /**
  * The one entry point for portal data (docs/specs/partner-portal-seed1.md §9; P1 §14.1). Keeps its
@@ -23,6 +24,12 @@ export async function getPartnerData(
     getDocuments: real.shopDocuments,
     getNotifications: real.shopNotifications,
   };
-  if (!isSampleEnv(env)) return compositeData(null, emptyData, source);
-  return compositeData((await import("./sample")).sampleData, emptyData, source);
+  const { workspaceNoticeCounts } = await import("@/features/appointments/data");
+  if (!isSampleEnv(env)) return compositeData(null, emptyData, source, workspaceNoticeCounts);
+  return compositeData(
+    (await import("./sample")).sampleData,
+    emptyData,
+    source,
+    workspaceNoticeCounts,
+  );
 }

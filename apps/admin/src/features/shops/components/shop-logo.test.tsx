@@ -1,6 +1,6 @@
 import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { ShopLogo } from "./shop-logo";
+import { ShopListLogo, ShopLogo } from "./shop-logo";
 
 // S-UI1c (docs/specs/shop-logo-everywhere.md §3.4): the header shows the approved logo, else the shop icon.
 const ID = "3f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
@@ -33,6 +33,22 @@ describe("ShopLogo", () => {
         logo={{ file_id: "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", state: "uploaded" }}
       />,
     );
+    fireEvent.error(container.querySelector("img")!);
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("svg")).not.toBeNull();
+  });
+});
+
+describe("ShopListLogo", () => {
+  it("asks the staff logo route and shows the icon until the image loads", () => {
+    const { container } = render(<ShopListLogo shopId={ID} />);
+    expect(container.querySelector("img")).toHaveAttribute("src", `/api/shops/${ID}/logo?v=list`);
+    expect(container.querySelector("svg")).not.toBeNull();
+    fireEvent.load(container.querySelector("img")!);
+    expect(container.querySelector("svg")).toBeNull();
+  });
+  it("no logo (404): the icon stays and the image goes", () => {
+    const { container } = render(<ShopListLogo shopId={ID} />);
     fireEvent.error(container.querySelector("img")!);
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector("svg")).not.toBeNull();

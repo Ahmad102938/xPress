@@ -97,3 +97,49 @@ Never run `db push` from a laptop against production. Never edit an existing mig
 - [ ] Add domains and DNS records (section 4); enable Deployment Protection.
 - [ ] Create GitHub environments `staging` and `production` (production requires reviewer approval) with `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, project refs, and a Vercel token if `vercel promote` is used.
 - [ ] Enable the TODO database and deploy jobs in `ci.yml` once the first migration exists.
+
+## 8. Clinic booking switch (BP0a, docs/specs/booking-bp0a.md §5, §9)
+
+Patients can book a clinic visit only when **both** are on: the env flag `FLAG_CLINIC_BOOKING` (set the same in
+web, partner and admin) and the database switch `clinic_booking_open` (one row, shared by all three apps).
+
+| Environment | `FLAG_CLINIC_BOOKING` | `clinic_booking_open` | How it is set |
+|---|---|---|---|
+| Local | `true` | 1 when you want to try booking | `pnpm db:booking-open` (or `close`) after `pnpm db:reset`. Local stack only, **not audited** |
+| CI | `true` in the journey configs | per test, then reset | the tests |
+| Staging | `true` | 1 | the owner: dry run, approved `db push`, set the flag in all three Vercel projects and redeploy, then press **Open booking** in admin `/clinics/appointments` (audited `staff.setting_changed`), then run §9. Repeat the button after any staging restore |
+| Production | `false` | 0 | untouched until every box of the launch gate below is ticked. The admin Open button is hidden and refused while the admin app's own flag is false |
+
+**Rollback of a switch-on:** close the admin switch (new bookings are refused at once; buttons disappear on the
+next page load); optionally set the flags to false and redeploy. Existing bookings stay, and patients can still
+cancel them.
+
+**Production launch gate** (all required): pgTAP, all journeys and the harness green on `main` in CI; real legal
+texts and support contact (no `TODO_HCQ` in the production build); HCQ's answers to the booking questions (Verified
+expiry, front-desk booking); a decision on launching with in-app notices only (no email or SMS today); Hindi booking
+copy reviewed; production env flags confirmed here; the switch-on rehearsed on staging with §9 signed.
+
+## 9. Clinic booking smoke test (by hand, local or staging, synthetic accounts only)
+
+Accounts: a test patient, a test clinic owner, a test doctor and a Super Admin with MFA. Check-in opens 60 minutes
+before a visit; complete and no-show need its start to have passed, so book one visit about 70 minutes ahead.
+
+1. **Set-up:** HCQ approves the clinic and the doctor, verifies the doctor's registration certificate and approves
+   the clinic profile; the clinic requests a link, the doctor accepts, HCQ approves; the clinic sets hours and
+   proposes timings, the doctor accepts and sets the clinic fee; HCQ switches the doctor's bookings on; HCQ opens
+   booking at `/clinics/appointments`. The block says **Database switch: open**, and the doctor page panel "Can
+   patients book this doctor?" says **patients can book** for that clinic.
+2. **Book:** as the patient, open the clinic page: "Book a visit" and "Pay at the clinic for this visit." show for
+   this doctor. Confirm a time: you see a reference and "Pay ₹… at the clinic". Home shows it under Up next.
+3. **Both sides see it:** the clinic under Appointments (plus a "New booking" notice); the doctor under
+   Consultations.
+4. **Reschedule:** the patient changes the time; the clinic gets a "moved" notice.
+5. **Status changes:** within 60 minutes of the start the clinic presses **Arrived**; after the start,
+   **Completed**. A second visit, after its start, is marked **No-show**. Only the buttons the server allows show.
+6. **Cancel:** the patient cancels a third visit; the clinic cancels a fourth with a reason, and the patient sees
+   the update.
+7. **Not bookable:** HCQ switches the doctor's bookings off. The Book button disappears on reload, and the doctor
+   panel shows "HCQ has not switched on this doctor's bookings."
+8. **Audit:** `/audit` filtered to "Visit booked" shows the rows with the actor "Patient" and no names or phones.
+9. **Close:** HCQ closes booking. On reload the buttons are gone and `/book/...` says booking is not open yet.
+   Existing visits can still be cancelled.

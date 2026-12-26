@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getAuthMethods } from "@/config/auth-methods";
+import { company, isPlaceholder } from "@/config/company";
 import { ContactActions } from "@/features/auth/components/contact-actions";
 import { SecuritySection } from "@/features/auth/components/security-section";
 import { requirePatientContext } from "@/features/auth/server/require-patient";
@@ -77,6 +78,7 @@ async function AccountContent({
             googleEnabled={getAuthMethods().includes("google")}
             marketing={marketingRows?.[0]?.granted ?? false}
             initialResult={linkResult}
+            supportHref={isPlaceholder(company.support.email) ? null : "/support"}
           />
           {termsVersion ? (
             <p className="mt-4 text-sm text-muted">

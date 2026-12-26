@@ -1,18 +1,71 @@
-<!-- Code-only email (docs/specs/auth.md). No sign-in link: the code is typed into the A-CureXpress panel. -->
-<!-- TODO(HCQ): final wording and sender details. Hindi text is a first draft for review. -->
+<!doctype html>
+<!-- Email change: sent to the new address and, when the account already has an email, to the current one too (Secure email change); each gets its own code. Code only (docs/specs/auth.md): no link, no health data. Paste into Supabase > Authentication >
+     Emails. Logo: public Storage bucket email-assets (apps/web/public/email/logo-144.png). -->
 <html lang="en">
-  <body style="font-family: Arial, sans-serif; color: #0f1b33; font-size: 16px; line-height: 1.5">
-    <p>Your A-CureXpress code is:</p>
-    <p style="font-size: 28px; font-weight: bold; letter-spacing: 6px">{{ .Token }}</p>
-    <p>
-      It expires in 10 minutes. Do not share this code with anyone. If you did not ask for it, you
-      can ignore this email.
-    </p>
-    <hr />
-    <p lang="hi">आपका A-CureXpress कोड: <strong>{{ .Token }}</strong></p>
-    <p lang="hi">
-      यह 10 मिनट में समाप्त हो जाएगा। यह कोड किसी के साथ साझा न करें। अगर आपने इसे नहीं माँगा था, तो इस ईमेल को
-      अनदेखा करें।
-    </p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="supported-color-schemes" content="light" />
+    <title>Confirm your email change on A-CureXpress</title>
+  </head>
+  <body style="margin: 0; padding: 0; background-color: #ffffff">
+    <div style="display: none; max-height: 0; overflow: hidden">Your code to confirm the email change is {{ .Token }}.</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff">
+      <tr>
+        <td align="center" style="padding: 48px 24px 40px 24px">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 440px">
+            <tr>
+              <td align="center" style="padding-bottom: 12px">
+                <img src="https://qeqmjwhgyafmchyeaprg.supabase.co/storage/v1/object/public/email-assets/logo-144.png" width="56" height="56" alt="A-CureXpress" style="display: block; width: 56px; height: 56px; border: 1px solid #e2e8f0; border-radius: 14px" />
+              </td>
+            </tr>
+            <tr>
+              <td style="margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; text-align: center; font-size: 15px; line-height: 1.4; font-weight: bold; color: #0f1b33">A-Cure<span style="color: #087a36">X</span>press</td>
+            </tr>
+            <tr>
+              <td style="padding-top: 36px">
+                <h1 style="margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; text-align: center; font-size: 28px; line-height: 1.25; font-weight: bold; color: #0f1b33">Confirm your email change</h1>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding-top: 12px">
+                <p style="margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; text-align: center; font-size: 16px; line-height: 1.55; color: #475569">Enter this code on your A-CureXpress account page to confirm the change. It expires in 10 minutes.</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding-top: 20px">
+                <p style="margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; text-align: center; font-size: 14px; line-height: 1.7; color: #475569">{{ if .Email }}From <strong style="color: #0f1b33; word-break: break-all">{{ .Email }}</strong><br />To {{ else }}New email {{ end }}<strong style="color: #0f1b33; word-break: break-all">{{ .NewEmail }}</strong></p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 32px 0">
+                <p style="margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; text-align: center; font-size: 40px; line-height: 1; font-weight: bold; letter-spacing: 10px; color: #0a2e9e; white-space: nowrap">{{ .Token }}</p>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <p style="margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; text-align: center; font-size: 14px; line-height: 1.6; color: #475569">{{ if .Email }}Each address gets its own code; the change finishes when both are entered. {{ end }}Didn't ask for this? Don't enter or share the code; your email stays the same. A-CureXpress will never ask you for this code.</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 32px 0">
+                <div style="height: 1px; line-height: 1px; font-size: 0; background-color: #e2e8f0">&nbsp;</div>
+              </td>
+            </tr>
+            <tr>
+              <td lang="hi">
+                <p style="margin: 0; font-family: 'Noto Sans Devanagari', 'Nirmala UI', Mangal, Arial, sans-serif; text-align: center; font-size: 14px; line-height: 1.7; color: #475569">ईमेल बदलने का कोड <strong style="color: #0a2e9e; letter-spacing: 2px; white-space: nowrap">{{ .Token }}</strong> है। यह 10 मिनट में समाप्त हो जाएगा। अगर आपने यह नहीं माँगा, तो कोड न डालें; आपका ईमेल वही रहेगा।</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding-top: 28px">
+                <p style="margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; text-align: center; font-size: 12px; line-height: 1.6; color: #64748b">You received this because an email change was requested for an A-CureXpress account using this address.<br />A-CureXpress &middot; HCQ Care Private Limited</p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
   </body>
 </html>

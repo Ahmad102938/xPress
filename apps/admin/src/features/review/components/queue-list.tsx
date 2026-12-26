@@ -9,6 +9,7 @@ import { formatDateTime, waitingAge } from "@/lib/age";
 import { card, tableHead } from "@/lib/ui";
 import { loadQueuePage } from "../actions";
 import type { QueueRow, QueueView } from "../data";
+import { NameTile } from "@/components/name-tile";
 import { ReviewStatusLabel } from "./review-status";
 
 /**
@@ -56,6 +57,11 @@ export function QueueList({
     return age ? t("queue.ago", { age: tAge(age.unit, { count: age.count }) }) : "—";
   };
 
+  // Only an approved shop can have a logo (uploaded after approval); every other row keeps its letter tile
+  // and makes no request.
+  const logoSrc = (row: QueueRow) =>
+    slug === "shop" && row.status === "approved" ? `/api/applications/${row.id}/logo` : null;
+
   const more = () =>
     start(async () => {
       const last = rows[rows.length - 1];
@@ -82,6 +88,7 @@ export function QueueList({
         {rows.map((row) => (
           <li key={row.id} className={cn(card, "relative p-4")}>
             <div className="flex items-start gap-3">
+              <NameTile name={row.business_name} logoSrc={logoSrc(row)} />
               <div className="min-w-0 flex-1">
                 <Link
                   href={`/queues/${slug}/${row.id}`}
@@ -139,17 +146,22 @@ export function QueueList({
             {rows.map((row) => (
               <tr key={row.id} className="border-t border-line hover:bg-tint-blue-soft/60">
                 <td className="px-4 py-3">
-                  <Link
-                    href={`/queues/${slug}/${row.id}`}
-                    className="font-semibold text-brand-blue hover:underline"
-                  >
-                    {row.business_name ?? "—"}
-                  </Link>
-                  <p className="text-body">
-                    {row.city ?? "—"}
-                    {row.withdrawn && ` · ${t("queue.withdrawn")}`}
-                    {row.is_self && ` · ${t("queue.yourApplication")}`}
-                  </p>
+                  <div className="flex items-center gap-3">
+                    <NameTile name={row.business_name} logoSrc={logoSrc(row)} />
+                    <div className="min-w-0">
+                      <Link
+                        href={`/queues/${slug}/${row.id}`}
+                        className="font-semibold text-brand-blue hover:underline"
+                      >
+                        {row.business_name ?? "—"}
+                      </Link>
+                      <p className="text-body">
+                        {row.city ?? "—"}
+                        {row.withdrawn && ` · ${t("queue.withdrawn")}`}
+                        {row.is_self && ` · ${t("queue.yourApplication")}`}
+                      </p>
+                    </div>
+                  </div>
                 </td>
                 <td className="px-4 py-3">
                   <ReviewStatusLabel status={row.status} />

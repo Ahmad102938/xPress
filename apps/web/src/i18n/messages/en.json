@@ -97,7 +97,7 @@
         "cta": "Find a doctor",
         "p1": "Fee shown before you pay",
         "p2": "Clinic visit or online",
-        "visualAlt": "Illustration of a doctor profile with the Registered Doctor and A-CureXpress Verified labels, time slots and a Book button."
+        "visualAlt": "Illustration of a doctor profile with the Registered Doctor and A-CureXpress Verified labels, clinic timings and a View timings button."
       },
       "online": {
         "eyebrow": "Online consultation",
@@ -152,7 +152,8 @@
       "prescriptionNeeded": "Prescription needed",
       "licensedShop": "Licensed shop",
       "aiAsk": "Ask about a symptom or medicine",
-      "aiNote": "General guidance, not a diagnosis"
+      "aiNote": "General guidance, not a diagnosis",
+      "viewTimings": "View timings"
     }
   },
   "trust": {
@@ -235,7 +236,7 @@
     "privacyTitle": "Private health data",
     "privacyBody": "Only you and your treating doctor can see your health records. Wider sharing needs your consent.",
     "paymentsTitle": "Secure payments",
-    "paymentsBody": "Payments are confirmed on our servers with the payment provider, never only in your browser.",
+    "paymentsBody": "Pay securely online. Payments are confirmed on our servers with the payment provider, never only in your browser. For in-person visits, you can also pay at the clinic if the clinic allows it.",
     "scopeNote": "Verification checks credentials and documents. It does not guarantee a clinical outcome.",
     "cta": "Read how we keep you safe"
   },
@@ -273,11 +274,11 @@
       },
       "q3": {
         "q": "Can I consult a doctor online?",
-        "a": "Yes, with doctors who have turned on online consultations. Each doctor's profile shows whether they offer online, clinic visits or both."
+        "a": "Online consultations are coming to A-CureXpress soon. Each doctor's profile shows whether they offer online, clinic visits or both."
       },
       "q4": {
         "q": "How do I cancel or reschedule a booking?",
-        "a": "You will see the cancellation and reschedule rules before you confirm. You can change a booking from My appointments once booking opens."
+        "a": "You will see the cancellation rule before you confirm. Change or cancel a visit from My appointments up to 2 hours before."
       },
       "q5": {
         "q": "Is my health information safe?",
@@ -475,7 +476,10 @@
       "cancelled": "Nothing was changed.",
       "resend_cooldown": "Please wait about 30 seconds before asking for a new code.",
       "rate_limited_network": "Too many sign-in attempts from this network in the last hour. Try again later, or switch to another network (for example, mobile data).",
-      "service_busy": "Our email service is busy right now. Please try again in a few minutes."
+      "service_busy": "Our email service is busy right now. Please try again in a few minutes.",
+      "restart": "Those codes can't be used any more. Send new codes.",
+      "same_email": "This is already your email.",
+      "enter_six_digits": "Enter the 6-digit code."
     },
     "header": {
       "login": "Login / Sign up",
@@ -517,17 +521,26 @@
     "results": {
       "added_phone": "Mobile number added.",
       "added_email": "Email added. You can now also use it to log in.",
-      "google": "Google is connected. You can now also use it to log in."
+      "google": "Google is connected. You can now also use it to log in.",
+      "changed_email": "Email changed. Use {destination} to log in from now on."
     },
     "appointmentsLink": "My appointments",
     "sectionMethods": "Sign-in methods",
     "sectionConsent": "Consent settings",
     "termsVersion": "Terms and Privacy accepted: version {version}",
-    "change": "Change"
+    "change": "Change",
+    "sendCodes": "Send codes",
+    "codesSentBoth": "Enter the code from each email we sent.",
+    "codeForNew": "Code from {destination} (new email)",
+    "codeForCurrent": "Code from {destination} (current email)",
+    "confirmed": "Confirmed",
+    "oneConfirmed": "One code confirmed. Enter the other code.",
+    "verifyCodes": "Verify codes",
+    "noOldAccess": "No access to your current email? <link>Contact support</link>."
   },
   "appointments": {
     "title": "My appointments",
-    "empty": "You have no appointments yet. Bookings will show here once booking opens.",
+    "empty": "You have no appointments yet.",
     "findDoctor": "Find a doctor",
     "tabsLabel": "Appointment lists",
     "tabs": {
@@ -562,7 +575,8 @@
       "already_decided": "This visit can no longer be cancelled.",
       "not_found": "This visit is not linked to your account.",
       "unavailable": "Something went wrong. Try again.",
-      "no_change": "That is the same time."
+      "no_change": "That is the same time.",
+      "busy": "We could not change this visit just now. Try again in a moment."
     },
     "changeTime": "Change time",
     "movedStatus": "Moved to another time",
@@ -577,7 +591,7 @@
       "next": {
         "cancelled_by_clinic": "You can book another time.",
         "cancelled_by_doctor": "You can book another time or another doctor.",
-        "needs_attention": "The clinic will contact you. You can also cancel it or book another time."
+        "needs_attention": "Please call the clinic before you go. You can also cancel it."
       }
     }
   },
@@ -603,7 +617,7 @@
   },
   "signedIn": {
     "notifications": "Notifications",
-    "noNotifications": "No notifications yet. Booking reminders will show here."
+    "noNotifications": "No notifications yet."
   },
   "family": {
     "title": "Family profiles",
@@ -823,7 +837,9 @@
       "details": "View details",
       "expand": "Show more",
       "collapse": "Show less",
-      "allAppointments": "My appointments"
+      "allAppointments": "My appointments",
+      "findCta": "Find a doctor",
+      "findBody": "See doctors near you and their clinic timings."
     },
     "attention": {
       "title": "Needs your attention",
@@ -932,8 +948,8 @@
     },
     "doctors": {
       "title": "Doctors",
-      "intro": "Registered doctors on A-CureXpress. Booking opens soon.",
-      "introBooking": "Registered doctors on A-CureXpress. Book a visit at a clinic from the doctor's page."
+      "intro": "Registered doctors on A-CureXpress. See their clinics and timings, and call the clinic to book.",
+      "introBooking": "Registered doctors on A-CureXpress. Book from the doctor's page and pay securely online, or at the clinic where the clinic allows it."
     },
     "search": {
       "label": "Search the directory",
@@ -981,7 +997,7 @@
     "addressLabel": "Address",
     "licenceChecked": "Drug licence checked by HCQ on {date}",
     "bookingSoon": "Booking opens soon. For now, find the doctor's details here.",
-    "bookingAtClinic": "Book a visit from one of the clinics under \"Where to consult\".",
+    "bookingAtClinic": "Book a visit at one of the clinics under \"Where to consult\". Pay securely online, or at the clinic where it allows.",
     "hoursTitle": "Opening hours",
     "closedDay": "Closed",
     "closure": "Temporarily closed from {from}",
@@ -1070,7 +1086,7 @@
     "places": {
       "doctorsTitle": "Doctors at this clinic",
       "noDoctors": "Doctors will be listed here once they join this clinic.",
-      "timesNote": "Weekly timings in IST. Online booking opens soon.",
+      "timesNote": "Weekly timings in IST. Call the clinic to book.",
       "more": "and {count} more",
       "fee": "Fee {amount}",
       "noTimings": "Timings not listed yet.",
@@ -1078,14 +1094,23 @@
       "online": "Online consultation",
       "closedUntil": "This clinic is temporarily closed from {from} to {to}.",
       "closedFrom": "This clinic is temporarily closed from {from}.",
-      "book": "Book a visit"
+      "book": "Book a visit",
+      "timesNoteOpen": "Weekly timings in IST. Book a visit where shown.",
+      "onlineNote": "Online consultation booking is coming soon."
+    },
+    "payAtClinic": "Pay at the clinic for this visit.",
+    "bookingClosed": "Find this doctor's clinics and timings here. Call the clinic to book.",
+    "location": {
+      "clinics": "At clinics in {cities}",
+      "registered": "Registered address: {city}",
+      "online": "Online consultation"
     }
   },
   "booking": {
     "title": "Book a visit",
     "intro": "Choose who the visit is for and a time. You pay at the clinic.",
     "unavailable": "Booking is not available right now. Try again later.",
-    "notBookable": "This doctor is not taking bookings at this clinic right now.",
+    "notBookable": "This doctor is not taking bookings at this clinic right now. Call the clinic to book.",
     "noTimes": "No free times in the next 7 days.",
     "who": "Who is the visit for?",
     "myself": "{name} (you)",
@@ -1103,7 +1128,7 @@
     "confirm": "Confirm booking",
     "booking": "Booking…",
     "booked": "Your visit is booked",
-    "bookedBody": "Booking reference {reference}. Show it at the clinic.",
+    "bookedBody": "Booking reference {reference}. Pay {fee} at the clinic.",
     "seeAppointments": "See my appointments",
     "errors": {
       "choose": "Choose who the visit is for and a time.",
@@ -1120,7 +1145,8 @@
       "unavailable": "Something went wrong. Try again.",
       "no_change": "That is the same time.",
       "already_decided": "This visit can no longer be changed. Refresh My appointments.",
-      "too_late": "It is too close to the visit to change it online. Call the clinic."
+      "too_late": "It is too close to the visit to change it online. Call the clinic.",
+      "busy": "Many people are booking right now. Try again in a moment."
     },
     "changeFor": "Changing the time of the visit for {name}.",
     "confirmChange": "Move my visit",

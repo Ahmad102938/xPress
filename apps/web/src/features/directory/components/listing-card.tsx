@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import type { DirectoryRow } from "@acurexpress/db/directory";
 import { cn, RegisteredBadge, VerifiedBadge } from "@acurexpress/ui";
 import { Link } from "@/i18n/navigation";
+import { doctorPlace } from "../doctor-place";
 import { detailHref, directionsUrl, formatPhone, telHref } from "../links";
 
 const action =
@@ -95,18 +96,12 @@ export function ListingCard({
             <p className="text-sm text-body">{t("experience", { years: row.years_experience })}</p>
           )}
           <p className="flex items-center gap-1 text-sm text-body">
-            {row.online_only ? (
-              <>
-                <Video aria-hidden="true" className="size-4 shrink-0 text-muted" />
-                {t("onlineConsultation")}
-              </>
+            {doctorPlace(row, t).online ? (
+              <Video aria-hidden="true" className="size-4 shrink-0 text-muted" />
             ) : (
-              <>
-                <MapPin aria-hidden="true" className="size-4 shrink-0 text-muted" />
-                {row.city}
-                {row.consult_mode === "both" ? ` · ${t("alsoOnline")}` : ""}
-              </>
+              <MapPin aria-hidden="true" className="size-4 shrink-0 text-muted" />
             )}
+            {doctorPlace(row, t).text}
           </p>
         </>
       ) : (

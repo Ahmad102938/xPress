@@ -14,10 +14,12 @@ import {
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Link } from "@/i18n/navigation";
 import { bottomItems, moreItems, workspaceHref } from "@/portal/nav";
+import { badgeText } from "./badge";
 import { badgeCount, useActiveKey } from "./sidebar";
 import type { ShellCounts, ShellWorkspace } from "./types";
 import { useSignOut } from "./use-sign-out";
 import { WorkspaceTile } from "./workspace-switcher";
+import { workspaceTypeLabel } from "@/features/portal-shell/type-label";
 
 /**
  * Mobile (< 768px) bottom nav: four items from the config plus More. More opens a bottom sheet
@@ -38,7 +40,7 @@ export function BottomNav({
   const signOut = useSignOut();
   const [open, setOpen] = useState(false);
   if (ws.restricted || ws.frontDesk) return null;
-  const more = moreItems(ws.type);
+  const more = moreItems(ws.type, ws.sample);
   const moreActive = more.some((i) => i.key === active);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -72,7 +74,7 @@ export function BottomNav({
                         aria-hidden="true"
                         className="absolute -top-1.5 -right-2.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#b91c1c] px-1 text-[10px] leading-[18px] font-bold text-white ring-2 ring-panel"
                       >
-                        {count}
+                        {badgeText(count)}
                       </span>
                     )}
                   </span>
@@ -115,7 +117,7 @@ export function BottomNav({
           <div className="min-w-0">
             <SheetTitle className="truncate text-base">{ws.name}</SheetTitle>
             <SheetDescription className="truncate">
-              {t(`types.${ws.type}`)} · {ws.reference}
+              {workspaceTypeLabel(t, ws)} · {ws.reference}
             </SheetDescription>
           </div>
         </div>

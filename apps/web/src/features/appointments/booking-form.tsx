@@ -70,7 +70,7 @@ export function BookingForm({
       <div role="status" className="panel flex flex-col items-start gap-3 border border-line p-6">
         <CalendarCheck aria-hidden="true" className="size-8 text-brand-blue" />
         <p className="text-lg font-bold text-ink">{change ? t("moved") : t("booked")}</p>
-        <p className="text-body">{t("bookedBody", { reference: done })}</p>
+        <p className="text-body">{t("bookedBody", { reference: done, fee: rupees })}</p>
         <Button asChild>
           <Link href="/appointments">{t("seeAppointments")}</Link>
         </Button>

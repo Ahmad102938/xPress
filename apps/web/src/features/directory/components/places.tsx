@@ -7,7 +7,8 @@ import { DIRECTORY_PATHS } from "../links";
 
 /**
  * C6 (docs/specs/clinic-c6-public-roster.md §3, §5): a clinic's doctors and a doctor's places. Only data the
- * database marks public; no booking until bookings open.
+ * database marks public. BP0a B1: "Book a visit" shows only when booking is open (flag and database switch) AND
+ * the database marks that doctor-at-clinic bookable, always with "Pay at the clinic".
  */
 type Week = Record<string, [string, string][]>;
 const DAYS = ["1", "2", "3", "4", "5", "6", "7"] as const;
@@ -26,6 +27,17 @@ async function WeekLines({ week }: { week: Week | undefined }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+/** BP0a B1: the Book button always comes with the pay-at-the-clinic line. */
+async function BookAction({ children }: { children: React.ReactNode }) {
+  const t = await getTranslations("directory");
+  return (
+    <div className="mt-1 flex flex-col gap-1">
+      {children}
+      <p className="text-sm text-body">{t("payAtClinic")}</p>
+    </div>
   );
 }
 
@@ -51,7 +63,7 @@ export async function ClinicDoctors({
 }: {
   places: Extract<DirectoryPlaces, { type: "clinic" }>;
   clinicReference: string;
-  /** C7a: the clinicBooking flag (server-side); the booking page checks bookability. */
+  /** BP0a: bookingOpen() for this request (flag and database switch). */
   booking: boolean;
 }) {
   const t = await getTranslations("directory.places");
@@ -69,7 +81,7 @@ export async function ClinicDoctors({
         <p className="mt-2 text-body">{t("noDoctors")}</p>
       ) : (
         <>
-          <p className="mt-1 text-sm text-body">{t("timesNote")}</p>
+          <p className="mt-1 text-sm text-body">{booking ? t("timesNoteOpen") : t("timesNote")}</p>
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {places.doctors.map((d) => (
               <li
@@ -92,14 +104,16 @@ export async function ClinicDoctors({
                   <p className="text-sm font-semibold text-ink">{fee(d.fee_paise)}</p>
                 )}
                 <WeekLines week={d.week} />
-                {booking && d.fee_paise !== undefined && d.week && (
-                  <Link
-                    href={`/book/${clinicReference}/${d.reference}`}
-                    className="mt-1 inline-flex min-h-11 items-center justify-center self-start rounded-md bg-brand-blue px-4 font-semibold text-white hover:bg-deep-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none"
-                  >
-                    {t("book")}
-                    <span className="sr-only">: {d.name}</span>
-                  </Link>
+                {booking && d.bookable === true && (
+                  <BookAction>
+                    <Link
+                      href={`/book/${clinicReference}/${d.reference}`}
+                      className="inline-flex min-h-11 items-center justify-center self-start rounded-md bg-brand-blue px-4 font-semibold text-white hover:bg-deep-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none"
+                    >
+                      {t("book")}
+                      <span className="sr-only">: {d.name}</span>
+                    </Link>
+                  </BookAction>
                 )}
               </li>
             ))}
@@ -122,7 +136,7 @@ export async function DoctorPlaces({
 }: {
   places: Extract<DirectoryPlaces, { type: "doctor" }>;
   doctorReference: string;
-  /** C7a: the clinicBooking flag (server-side); the booking page checks bookability. */
+  /** BP0a: bookingOpen() for this request (flag and database switch). */
   booking: boolean;
 }) {
   const t = await getTranslations("directory.places");
@@ -137,7 +151,7 @@ export async function DoctorPlaces({
         <Clock aria-hidden="true" className="size-5 text-brand-blue" />
         {t("whereTitle")}
       </h2>
-      <p className="mt-1 text-sm text-body">{t("timesNote")}</p>
+      <p className="mt-1 text-sm text-body">{booking ? t("timesNoteOpen") : t("timesNote")}</p>
       <ul className="mt-3 grid gap-3">
         {places.clinics.map((c) => (
           <li key={c.reference} className="flex flex-col gap-1.5 rounded-lg border border-line p-3">
@@ -166,14 +180,16 @@ export async function DoctorPlaces({
             ) : (
               <WeekLines week={c.week} />
             )}
-            {booking && !c.closure && c.fee_paise !== undefined && c.week && (
-              <Link
-                href={`/book/${c.reference}/${doctorReference}`}
-                className="mt-1 inline-flex min-h-11 items-center justify-center self-start rounded-md bg-brand-blue px-4 font-semibold text-white hover:bg-deep-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none"
-              >
-                {t("book")}
-                <span className="sr-only">: {c.name}</span>
-              </Link>
+            {booking && !c.closure && c.bookable === true && (
+              <BookAction>
+                <Link
+                  href={`/book/${c.reference}/${doctorReference}`}
+                  className="inline-flex min-h-11 items-center justify-center self-start rounded-md bg-brand-blue px-4 font-semibold text-white hover:bg-deep-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none"
+                >
+                  {t("book")}
+                  <span className="sr-only">: {c.name}</span>
+                </Link>
+              </BookAction>
             )}
           </li>
         ))}
@@ -187,6 +203,7 @@ export async function DoctorPlaces({
               <p className="text-sm font-semibold text-ink">{fee(places.online.fee_paise)}</p>
             )}
             <WeekLines week={places.online.week} />
+            <p className="text-sm text-body">{t("onlineNote")}</p>
           </li>
         )}
       </ul>

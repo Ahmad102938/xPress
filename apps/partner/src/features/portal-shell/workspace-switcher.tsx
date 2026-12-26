@@ -18,6 +18,7 @@ import type { ShellWorkspace } from "./types";
 import { initialsOf } from "./types";
 import { SoonPill } from "./ui/soon";
 import { LogoImage } from "@/features/shop/logo-image";
+import { workspaceTypeLabel } from "@/features/portal-shell/type-label";
 
 /**
  * Business switcher (spec §6.3): the caller's real workspaces first, then "Add another business"
@@ -67,7 +68,7 @@ export function WorkspaceSwitcher({
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold text-ink">{ws.name}</span>
           <span className="block truncate text-xs text-body">
-            {t(`types.${ws.type}`)} · {ws.reference}
+            {workspaceTypeLabel(t, ws)} · {ws.reference}
           </span>
         </span>
         {ws.id === current.id && (
@@ -95,7 +96,7 @@ export function WorkspaceSwitcher({
                 {current.name}
               </span>
               <span className="block truncate text-xs text-body">
-                {t(`types.${current.type}`)} ·{" "}
+                {workspaceTypeLabel(t, current)} ·{" "}
                 <span className="font-medium text-deep-blue">{current.reference}</span>
               </span>
             </span>

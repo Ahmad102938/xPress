@@ -17,7 +17,7 @@ export const generateMetadata = portalMetadata("documents");
 
 export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/documents">) {
   return (
-    <PortalPage params={params}>
+    <PortalPage params={params} navKey="documents">
       {async (ws) => {
         const res = await (await getPartnerData()).getDocuments(ws);
         if (!res.available)

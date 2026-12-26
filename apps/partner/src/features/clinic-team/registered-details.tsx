@@ -566,7 +566,7 @@ function LogoRow({
     setBusy(true);
     setError(null);
     try {
-      const prepared = await prepareFile(chosen, ["image/jpeg", "image/png"]);
+      const prepared = await prepareFile(chosen, ["image/jpeg", "image/png"], "display");
       if (!prepared.ok || prepared.size > 2_097_152) return setError(t("logoInvalid"));
       const mime = prepared.mime as "image/jpeg" | "image/png";
       const started = await startClinicLogo({ workspaceId, mime, size: prepared.size });

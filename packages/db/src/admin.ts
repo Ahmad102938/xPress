@@ -1,4 +1,5 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { timedFetch } from "./timing";
 import type { Database } from "./database.types";
 import { getSupabasePublicEnv } from "./env";
 
@@ -32,6 +33,7 @@ export function createAdminClient() {
   const { url } = getSupabasePublicEnv();
   return createSupabaseClient<Database>(url, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { fetch: timedFetch(undefined) },
   });
 }
 

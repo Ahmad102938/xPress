@@ -1,4 +1,5 @@
 import { ClinicDashboard } from "@/features/clinic/dashboard";
+import { RealClinicDashboard } from "@/features/dashboard/dashboard";
 import { DashboardPlaceholder } from "@/features/portal-shell/module-placeholder";
 import { DirectoryStatusCard } from "@/features/portal-shell/directory-status-card";
 import { myListingStatus } from "@/portal/listing-status";
@@ -13,6 +14,8 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/cl
   return (
     <PortalPage params={params} expectedType="clinic">
       {async (ws) => {
+        // D1 (docs/specs/clinic-d1-dashboard.md): real clinics get the real dashboard; samples keep theirs.
+        if (!ws.sample) return <RealClinicDashboard ws={ws} />;
         const dash = await (await getPartnerData()).getDashboard(ws);
         if (!dash.available || dash.data.type !== "clinic")
           return (

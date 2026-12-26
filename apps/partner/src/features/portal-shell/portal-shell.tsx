@@ -38,6 +38,7 @@ export async function toShellWorkspace(ws: Workspace): Promise<ShellWorkspace> {
     id: ws.id,
     type: ws.type,
     doctorMode: ws.doctorMode,
+    consultMode: ws.consultMode,
     name: ws.businessName ?? t("fallbackName"),
     reference: ws.reference,
     restricted: ws.state === "restricted",
@@ -72,10 +73,13 @@ export async function PortalShell({ ws, children }: { ws: Workspace; children: R
     cookies(),
   ]);
   const sidebarPref = parseSidebarPref(jar.get(SIDEBAR_COOKIE)?.value);
-  const summary = await data.getShellSummary(ws);
-  const current = await toShellWorkspace(ws);
-  const real = await Promise.all(lists.real.map(toShellWorkspace));
-  const samples = await Promise.all(lists.samples.map(toShellWorkspace));
+  // Independent reads, together (each is cached per request).
+  const [summary, current, real, samples] = await Promise.all([
+    data.getShellSummary(ws),
+    toShellWorkspace(ws),
+    Promise.all(lists.real.map(toShellWorkspace)),
+    Promise.all(lists.samples.map(toShellWorkspace)),
+  ]);
   const support = {
     email: displayValue(company.partnerSupport.email, process.env, {
       realWorkspace: hidesPlaceholders(ws),

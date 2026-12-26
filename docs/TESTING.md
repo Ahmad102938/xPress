@@ -108,9 +108,14 @@ These are the rules that must never break. Any change near them needs tests for 
 | `pnpm test:e2e` | Run Playwright end to end and axe tests for every app (web, partner, admin) |
 | `pnpm turbo run test --filter=@acurexpress/<name>` | Unit tests for one app or package (same with `test:e2e`) |
 | `pnpm db:test` | Run the pgTAP database tests (needs local Supabase running) |
+| `pnpm --filter @acurexpress/web test:e2e:auth` | Web journeys against the local stack (sign-in, booking, booking-open, concurrency harness). Run `apps/web/scripts/auth-e2e-env.sh` first |
+| `pnpm --filter @acurexpress/<partner\|admin> test:e2e:journeys` | Partner or admin journeys against the local stack (`FLAG_CLINIC_BOOKING=true` in their configs). Run `apps/<app>/scripts/journeys-env.sh` first |
+| `pnpm db:booking-open [open\|close]` | Local stack only: open or close clinic booking directly (not audited). Journeys set the switch themselves |
 | `pnpm lint` and `pnpm typecheck` | Static checks |
 
-CI runs all of these on every pull request and blocks the merge if any fail or if coverage drops below the target.
+Use Node 22 (`.nvmrc`) for the local journeys; on a laptop, run long suites under `caffeinate -dims` (macOS) so sleep does not kill the servers.
+
+CI runs all of these on every pull request (journeys in the `e2e-auth`, `journeys-partner` and `journeys-admin` jobs) and blocks the merge if any fail or if coverage drops below the target.
 
 ---
 

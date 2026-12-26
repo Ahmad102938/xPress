@@ -662,7 +662,7 @@ Sent to HCQ Care as a gap document (20 points). Until answered, implement the de
 | Background work | `pg_cron`, Supabase Queues (pgmq) or a job runner for notifications, reminders, settlements |
 | Payments | Razorpay (with Route for split settlements) or Cashfree. Signed webhooks, idempotency |
 | Video | Third-party SDK (100ms, Daily or Agora). No recording |
-| Messaging | SMS: MSG91 or Gupshup (DLT registered). WhatsApp Business. Email: Resend or SES. Push: FCM and web push |
+| Messaging | SMS: MSG91 or Gupshup (DLT registered). WhatsApp Business. Email: Resend (chosen 2026-12-27; sign-in codes go through Supabase Auth SMTP from no-reply@acure.flucks.in). Push: FCM and web push |
 | Maps | Google Maps, Mappls or Ola Maps (choose on India coverage and cost). Address-search fallback |
 | AI consultant | LLM API called server-side behind a safety layer (emergency check before the model, rate limits, consent log) |
 | Rate limiting | Upstash Redis |

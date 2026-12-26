@@ -19,6 +19,7 @@ test.describe.configure({ mode: "serial" });
 
 const superEmail = uniqueEmail("close.super");
 let clinicId = "";
+let doctorId = "";
 let page: Page;
 
 test.beforeAll(async () => {
@@ -62,6 +63,7 @@ test.beforeAll(async () => {
     join public.doctor_fees f on f.link_id = l.id join public.profile_access pa on pa.account_id = '${patient}'
     where d.application_id = '${doctorApp}';`);
   clinicId = localSql(`select id from public.partners where application_id = '${clinicApp}'`);
+  doctorId = localSql(`select id from public.partners where application_id = '${doctorApp}'`);
   // C10b: an active clinic admin who could take over the clinic.
   localSql(`insert into public.profiles (id, full_name) values ('${admin}', 'E2E Next Holder')
       on conflict (id) do update set full_name = excluded.full_name;
@@ -104,6 +106,38 @@ test("C10a: close a clinic with a booked visit, see it flagged, reopen", async (
   await page.goto("/clinics/appointments?show=attention");
   await expect(page.getByText("APT-E2ECLOSE")).toBeVisible();
 
+  // Ways in (UX pass): the sidebar item, the Clinics tab, the clinic's own page and the dashboard card.
+  await page.goto("/");
+  const card = page.getByRole("region", { name: "Clinic appointments" });
+  await expect(card.getByRole("link", { name: /Needs attention\s*\d/ })).toBeVisible();
+  await card.getByRole("link", { name: "See all appointments" }).click();
+  await page.waitForURL("**/clinics/appointments");
+  const sideNav = page.getByRole("navigation", { name: "Admin sections" }).first();
+  await expect(sideNav.getByRole("link", { name: "Appointments" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await page.goto("/clinics/links");
+  await page
+    .getByRole("navigation", { name: /clinic/i })
+    .getByRole("link", { name: "Appointments" })
+    .click();
+  await page.waitForURL("**/clinics/appointments");
+  await page.goto(`/clinics/${clinicId}`);
+  await page.getByRole("link", { name: "See appointments" }).click();
+  await page.waitForURL(`**/clinics/appointments?partner=${clinicId}`);
+  await expect(page.getByText(/^Showing visits for /)).toBeVisible();
+  await expect(page.getByText("APT-E2ECLOSE")).toBeVisible();
+  await page.getByRole("link", { name: "Cancelled", exact: true }).click();
+  await page.waitForURL(`**/clinics/appointments?status=cancelled&partner=${clinicId}`);
+  await page.getByRole("link", { name: "Show all visits" }).click();
+  await page.waitForURL("**/clinics/appointments?status=cancelled");
+  expect(
+    (await new AxeBuilder({ page }).analyze()).violations.filter(
+      (v) => v.impact === "critical" || v.impact === "serious",
+    ),
+  ).toEqual([]);
+
   await page.goto(`/clinics/${clinicId}`);
   await section.getByRole("button", { name: "Reopen" }).click();
   dialog = page.getByRole("alertdialog");
@@ -130,4 +164,34 @@ test("C10b: propose an ownership transfer to a clinic admin, then withdraw it", 
   await dialog.getByRole("button", { name: "Withdraw", exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(section.getByRole("button", { name: "Propose transfer" })).toBeVisible();
+});
+
+test("BP0a B10.2: the booking switch shows the database state and the flag; the doctor panel says why", async () => {
+  // Reuses the signed-in Super Admin page (serial). This build runs with FLAG_CLINIC_BOOKING on.
+  localSql(`update public.app_settings set int_value = 0 where key = 'clinic_booking_open';`);
+  await page.goto("/clinics/appointments");
+  // The card is a <details>: expanded on its own while booking is closed.
+  const sw = page.locator("details:has(#booking-switch-title)");
+  await expect(sw).toHaveAttribute("open", "");
+  await expect(sw).toContainText("Booking is closed");
+  await expect(sw).toContainText("This admin site: on");
+  await expect(sw).toContainText("Can't be checked from this page");
+  await expect(sw.getByRole("button", { name: "Open booking" })).toBeVisible();
+  const switchAxe = await new AxeBuilder({ page })
+    .include("details:has(#booking-switch-title)")
+    .analyze();
+  expect(
+    switchAxe.violations.filter((v) => v.impact === "critical" || v.impact === "serious"),
+  ).toEqual([]);
+  await sw.screenshot({ path: "test-results/booking-switch-closed.png" });
+
+  await page.goto(`/doctors/${doctorId}`);
+  const panel = page.getByRole("region", { name: "Can patients book this doctor?" });
+  await expect(panel).toContainText("E2E Closing Clinic");
+  await expect(panel).toContainText("patients cannot book");
+  await expect(panel).toContainText("Clinic booking is closed for everyone (database switch).");
+  const results = await new AxeBuilder({ page }).include("#booking-state-title").analyze();
+  expect(
+    results.violations.filter((v) => v.impact === "critical" || v.impact === "serious"),
+  ).toEqual([]);
 });

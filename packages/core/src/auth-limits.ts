@@ -28,6 +28,10 @@ export const LIMITS = {
   // docs/specs/signed-in-home.md item 37: each has its own key kind, so no counter is shared.
   reverifyPerUser: { kind: "reverify-user", windowSeconds: 3600, max: 5 },
   cspReportPerIp: { kind: "csp-ip", windowSeconds: 3600, max: 60 },
+  // Security pass 2026-12-25: the location lookups forward to India Post and OpenStreetMap Nominatim
+  // (about one request a second for our whole server). Real use is one lookup per visit; this stops
+  // one sender from getting our server blocked there, which would break "Deliver to" for everyone.
+  geoLookupPerIp: { kind: "geo-ip", windowSeconds: 600, max: 30 },
   profileWritePerUser: { kind: "profile-write-user", windowSeconds: 3600, max: 60 },
   // Admin sign-in (docs/specs/admin-foundation.md TD8): counted ONCE for every submitted email,
   // before the staff check, and kept below sendPerIp / sendPerDestination so the shared limits never

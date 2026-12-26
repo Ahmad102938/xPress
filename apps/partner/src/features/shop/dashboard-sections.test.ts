@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ShopDashboardVM } from "@/portal/data";
-import { completenessKpi, shopDashboardSections } from "./dashboard-sections";
+import { completenessKpi, shopDashboardLayout, shopDashboardSections } from "./dashboard-sections";
 
 const base: ShopDashboardVM = {
   type: "shop",
@@ -64,5 +64,38 @@ describe("completenessKpi", () => {
 
   it("an empty checklist is 100%", () => {
     expect(completenessKpi([]).value).toBe(100);
+  });
+});
+
+describe("shopDashboardLayout (dashboard folds)", () => {
+  it("an approved shop with every step done: no checklist (the status strip shows), no Submit", () => {
+    expect(shopDashboardLayout("approved", 4, 4)).toEqual({
+      showChecklist: false,
+      checklistComplete: true,
+      showSubmit: false,
+    });
+  });
+  it("an approved shop with a step open again (e.g. an expired licence): the checklist comes back, open", () => {
+    const layout = shopDashboardLayout("approved", 3, 4);
+    expect(layout.showChecklist).toBe(true);
+    expect(layout.checklistComplete).toBe(false);
+  });
+  it("draft and changes requested: Submit shows and the checklist stays", () => {
+    for (const state of ["draft", "changes_requested"] as const) {
+      const layout = shopDashboardLayout(state, 2, 4);
+      expect(layout.showSubmit).toBe(true);
+      expect(layout.showChecklist).toBe(true);
+    }
+    expect(shopDashboardLayout("paused", 4, 4).showChecklist).toBe(true);
+  });
+  it("in review: the checklist stays (complete, folded by default), no Submit", () => {
+    expect(shopDashboardLayout("in_review", 4, 4)).toEqual({
+      showChecklist: true,
+      checklistComplete: true,
+      showSubmit: false,
+    });
+  });
+  it("a sample shop (no profile) keeps the checklist", () => {
+    expect(shopDashboardLayout(null, 5, 5).showChecklist).toBe(true);
   });
 });

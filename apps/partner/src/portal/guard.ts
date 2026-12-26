@@ -15,6 +15,7 @@ import type { ShopWorkspaceRow as WorkspaceRow } from "@acurexpress/core";
 import { isSampleEnv } from "./env";
 import {
   applicationReference,
+  consultModeFrom,
   doctorModeFrom,
   workspaceTypeOf,
   type Workspace,
@@ -55,6 +56,7 @@ function shopWorkspace(row: WorkspaceRow): Workspace {
     id: row.workspace_id,
     type: "shop",
     doctorMode: null,
+    consultMode: null,
     businessName: row.display_name || null,
     reference: row.reference,
     state: "active",
@@ -87,6 +89,7 @@ async function realWorkspaceFor(id: string): Promise<Workspace | null> {
       id: member.workspaceId,
       type: "clinic",
       doctorMode: null,
+      consultMode: null,
       businessName: member.name,
       reference: member.reference,
       state: "active",
@@ -118,6 +121,7 @@ async function realWorkspaceFor(id: string): Promise<Workspace | null> {
     id: app.id,
     type,
     doctorMode: type === "doctor" ? doctorModeFrom(data?.type_details) : null,
+    consultMode: type === "doctor" ? consultModeFrom(data?.type_details) : null,
     businessName: data?.business_name ?? null,
     // C1: the public CLN-/DOC- reference; the short id only while no listing status is readable.
     reference: listing?.reference ?? applicationReference(app.id),

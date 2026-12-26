@@ -14,6 +14,7 @@ import { listWorkspaces } from "@/portal/guard";
 import { partnerGate } from "@/features/gate/gate";
 import { Invitations } from "@/features/clinic-team/invitations";
 import { workspaceHref } from "@/portal/nav";
+import { workspaceTypeLabel } from "@/features/portal-shell/type-label";
 
 export async function generateMetadata({
   params,
@@ -67,7 +68,7 @@ async function Body({ params }: { params: Promise<{ locale: string }> }) {
               ws={ws}
               approved={t("chooser.status")}
               label={t("chooser.open", { name: ws.name })}
-              type={t(`types.${ws.type}`)}
+              type={workspaceTypeLabel(t, ws)}
             />
           ))}
         </ul>
@@ -87,7 +88,7 @@ async function Body({ params }: { params: Promise<{ locale: string }> }) {
                 key={ws.id}
                 ws={ws}
                 label={t("chooser.open", { name: ws.name })}
-                type={`${t(`types.${ws.type}`)}${ws.doctorMode ? ` · ${t(`doctorMode.${ws.doctorMode}`)}` : ""}`}
+                type={workspaceTypeLabel(t, ws)}
               />
             ))}
           </ul>

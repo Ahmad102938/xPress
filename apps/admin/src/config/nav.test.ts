@@ -19,6 +19,7 @@ describe("navFor (§9.6): only items the permissions allow", () => {
       "queueShop",
       "queueClinic",
       "queueDoctor",
+      "appointments",
       "listings",
       "staff",
       "roles",
@@ -34,14 +35,21 @@ describe("navFor (§9.6): only items the permissions allow", () => {
         "partner.doctor.read",
         "partner.shop.decide",
       ]),
-    ).toEqual(["dashboard", "queueShop", "queueClinic", "queueDoctor", "listings"]);
+    ).toEqual(["dashboard", "queueShop", "queueClinic", "queueDoctor", "appointments", "listings"]);
   });
   it.each([
     ["partner.shop.read", "queueShop"],
     ["partner.clinic.read", "queueClinic"],
     ["partner.doctor.read", "queueDoctor"],
   ])("a reviewer with %s sees the dashboard, that queue and Listings (L1)", (permission, queue) => {
-    expect(keys(["dashboard.view", permission])).toEqual(["dashboard", queue, "listings"]);
+    // Clinic reviewers also get Appointments (C7a).
+    const extra = permission === "partner.clinic.read" ? ["appointments"] : [];
+    expect(keys(["dashboard.view", permission])).toEqual([
+      "dashboard",
+      queue,
+      ...extra,
+      "listings",
+    ]);
   });
   it("Listings needs a partner read permission (L1)", () => {
     expect(keys(["dashboard.view", "staff.read"])).not.toContain("listings");
@@ -98,5 +106,16 @@ describe("isCurrentPath", () => {
     ["/shops", "/queues/clinic", false],
   ])("%s on %s is %s", (pathname, href, expected) => {
     expect(isCurrentPath(pathname, href)).toBe(expected);
+  });
+});
+
+describe("Appointments menu item", () => {
+  it("lights up Appointments, not Clinics, on the appointments page", () => {
+    expect(isCurrentPath("/clinics/appointments", "/clinics/appointments")).toBe(true);
+    expect(isCurrentPath("/clinics/appointments", "/queues/clinic")).toBe(false);
+    expect(isCurrentPath("/clinics/abc", "/queues/clinic")).toBe(true);
+  });
+  it("needs partner.clinic.read", () => {
+    expect(keys(["dashboard.view", "partner.doctor.read"])).not.toContain("appointments");
   });
 });

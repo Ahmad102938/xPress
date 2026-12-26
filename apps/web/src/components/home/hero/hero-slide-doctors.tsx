@@ -26,7 +26,6 @@ function ModeChips() {
 /** Two stacked profile cards (Registered behind, Verified in front) in a browser frame. */
 function DoctorsVisual() {
   const t = useTranslations("hero.visual");
-  const tDoc = useTranslations("doctors");
   const tSpec = useTranslations("specialities.names");
   return (
     <div className="relative h-[21rem] w-[27rem]">
@@ -100,7 +99,7 @@ function DoctorsVisual() {
               {t("feeShown")}
             </span>
             <span className="rounded-md bg-brand-green px-4 py-1.5 text-[13px] font-semibold text-white">
-              {tDoc("book")}
+              {t("viewTimings")}
             </span>
           </div>
         </div>

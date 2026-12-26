@@ -1,10 +1,12 @@
-import type { DoctorMode, WorkspaceType } from "@/portal/types";
+import type { ConsultMode, DoctorMode, WorkspaceType } from "@/portal/types";
 
 /** Serialisable workspace summary passed from the server shell to client components. */
 export interface ShellWorkspace {
   id: string;
   type: WorkspaceType;
   doctorMode: DoctorMode | null;
+  /** BP0a B2: doctor only. */
+  consultMode: ConsultMode | null;
   /** Already resolved (real name or the translated fallback). */
   name: string;
   reference: string;
@@ -20,6 +22,8 @@ export interface ShellCounts {
   newRequests: number;
   pendingDoctors: number;
   consultationsToday: number;
+  /** Unread booking notices (booked, moved, cancelled, needs attention) for a clinic or doctor. */
+  appointmentUpdates: number;
 }
 
 export function initialsOf(name: string): string {

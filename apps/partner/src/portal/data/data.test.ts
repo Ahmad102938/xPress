@@ -10,6 +10,7 @@ const realShop: Workspace = {
   id: "11111111-1111-4111-8111-111111111111",
   type: "shop",
   doctorMode: null,
+  consultMode: null,
   businessName: "Real",
   reference: "11111111",
   state: "active",
@@ -57,7 +58,7 @@ describe("data seam (spec §9)", () => {
   it("empty data has no numbers, lists or counts", async () => {
     const summary = await emptyData.getShellSummary(realShop);
     expect(summary).toEqual({
-      counts: { newRequests: 0, pendingDoctors: 0, consultationsToday: 0 },
+      counts: { newRequests: 0, pendingDoctors: 0, consultationsToday: 0, appointmentUpdates: 0 },
       unreadNotifications: 0,
       listing: null,
     });

@@ -19,7 +19,9 @@ export const flagDefinitions = {
   nativeAppFeatures: { env: "FLAG_NATIVE_APP_FEATURES", default: false },
   shopNetwork: { env: "FLAG_SHOP_NETWORK", default: true },
   // C7a (docs/specs/clinic-c7a-at-clinic-booking.md): Book buttons and /book pages. Off until HCQ opens booking
-  // (the database setting clinic_booking_open must also be on).
+  // (the database setting clinic_booking_open must also be on). BP0a: true in development and staging (.env.example);
+  // production stays false until the launch gate (docs/specs/booking-bp0a.md §9). The admin app refuses to open
+  // the switch while its own copy is false.
   clinicBooking: { env: "FLAG_CLINIC_BOOKING", default: false },
 } as const satisfies Record<string, { env: string; default: boolean }>;
 

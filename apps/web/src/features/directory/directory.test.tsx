@@ -221,3 +221,35 @@ describe("C6 places payload", () => {
     ).toBe(false);
   });
 });
+
+describe("WeekHours (BP0a B9.1)", () => {
+  it("lists Monday to Sunday in one column, closed days labelled", async () => {
+    const { WeekHours } = await import("./components/week-hours");
+    const { container } = renderWithIntl(
+      <WeekHours
+        hours={{
+          "1": [["09:00", "13:00"]],
+          "3": [
+            ["10:00", "12:00"],
+            ["17:00", "20:00"],
+          ],
+        }}
+      />,
+    );
+    const rows = [...container.querySelectorAll("dl > div")].map(
+      (r) => r.querySelector("dt")?.textContent,
+    );
+    expect(rows).toEqual([
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+      "Sunday",
+    ]);
+    expect(container.querySelector("dl")?.className).not.toContain("grid-cols");
+    expect(screen.getByText("10:00-12:00, 17:00-20:00")).toBeInTheDocument();
+    expect(screen.getAllByText("Closed")).toHaveLength(5);
+  });
+});

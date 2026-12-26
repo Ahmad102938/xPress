@@ -120,6 +120,171 @@ describe("ContactActions", { timeout: 15_000 }, () => {
     );
   });
 
+  describe("changing an existing email takes a code from each address", () => {
+    async function openChange() {
+      actions.addEmail.mockResolvedValue({ ok: true });
+      renderWithIntl(<ContactActions {...base} supportHref="/support" />);
+      fireEvent.click(screen.getByRole("button", { name: "Change" }));
+      fireEvent.change(screen.getByLabelText("Email"), { target: { value: "new@example.test" } });
+      fireEvent.click(screen.getByRole("button", { name: "Send codes" }));
+      await screen.findByLabelText(/\(new email\)/, undefined, slow);
+    }
+    const newField = () => screen.getByLabelText(/\(new email\)/);
+    const currentField = () => screen.getByLabelText(/\(current email\)/);
+    const verify = () => fireEvent.click(screen.getByRole("button", { name: "Verify codes" }));
+
+    it("shows two fields, one per address, and the support line", async () => {
+      await openChange();
+      expect(screen.getByText("Enter the code from each email we sent.")).toBeInTheDocument();
+      expect(screen.getByLabelText("Code from n•••@example.test (new email)")).toBeInTheDocument();
+      expect(screen.getByLabelText("Code from •@example.test (current email)")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Contact support" })).toHaveAttribute(
+        "href",
+        "/support",
+      );
+      await waitFor(() => expect(newField()).toHaveFocus(), slow);
+    });
+
+    it("keeps a confirmed code and asks for the other one", async () => {
+      await openChange();
+      actions.verifyAddEmail.mockResolvedValueOnce({ ok: true, emailChange: "waiting" });
+      fireEvent.change(newField(), { target: { value: "111111" } });
+      verify();
+      expect(
+        await screen.findByText("One code confirmed. Enter the other code.", undefined, slow),
+      ).toBeInTheDocument();
+      expect(newField()).toHaveAttribute("readonly");
+      expect(screen.getByText("Confirmed")).toBeInTheDocument();
+      expect(screen.getByText("Enter the 6-digit code.")).toBeInTheDocument();
+      expect(actions.verifyAddEmail).toHaveBeenCalledTimes(1);
+      expect(actions.verifyAddEmail).toHaveBeenCalledWith({
+        email: "new@example.test",
+        code: "111111",
+        address: "new",
+      });
+      await waitFor(() => expect(currentField()).toHaveFocus(), slow);
+    });
+
+    it("checks both fields in one go, new first, and says done with the masked address", async () => {
+      await openChange();
+      actions.verifyAddEmail
+        .mockResolvedValueOnce({ ok: true, emailChange: "waiting" })
+        .mockResolvedValueOnce({ ok: true, emailChange: "done" });
+      fireEvent.change(newField(), { target: { value: "111111" } });
+      fireEvent.change(currentField(), { target: { value: "222222" } });
+      verify();
+      expect(
+        await screen.findByText(
+          "Email changed. Use n•••@example.test to log in from now on.",
+          undefined,
+          slow,
+        ),
+      ).toBeInTheDocument();
+      expect(actions.verifyAddEmail.mock.calls.map((c) => c[0].address)).toEqual([
+        "new",
+        "current",
+      ]);
+      expect(refresh).toHaveBeenCalled();
+    });
+
+    it("puts a wrong code on its own field and keeps the other confirmed", async () => {
+      await openChange();
+      actions.verifyAddEmail
+        .mockResolvedValueOnce({ ok: true, emailChange: "waiting" })
+        .mockResolvedValueOnce({ ok: false, error: "invalid_or_expired" });
+      fireEvent.change(newField(), { target: { value: "111111" } });
+      fireEvent.change(currentField(), { target: { value: "999999" } });
+      verify();
+      await waitFor(() => expect(currentField()).toHaveAttribute("aria-invalid", "true"), slow);
+      expect(newField()).toHaveAttribute("readonly");
+      expect(currentField()).not.toHaveAttribute("readonly");
+    });
+
+    it("sends nothing for empty fields", async () => {
+      await openChange();
+      verify();
+      expect(await screen.findAllByText("Enter the 6-digit code.", undefined, slow)).toHaveLength(
+        2,
+      );
+      expect(actions.verifyAddEmail).not.toHaveBeenCalled();
+    });
+
+    it("goes back to the email step when the codes can't finish the change", async () => {
+      await openChange();
+      actions.verifyAddEmail.mockResolvedValueOnce({ ok: false, error: "restart" });
+      fireEvent.change(newField(), { target: { value: "111111" } });
+      verify();
+      expect(await screen.findByRole("alert", undefined, slow)).toHaveTextContent(
+        "Those codes can't be used any more. Send new codes.",
+      );
+      expect(screen.getByLabelText("Email")).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByLabelText("Email")).toHaveFocus(), slow);
+    });
+
+    it("starts again after both codes were accepted but the change did not finish", async () => {
+      await openChange();
+      actions.verifyAddEmail.mockResolvedValue({ ok: true, emailChange: "waiting" });
+      fireEvent.change(newField(), { target: { value: "111111" } });
+      fireEvent.change(currentField(), { target: { value: "222222" } });
+      verify();
+      expect(await screen.findByRole("alert", undefined, slow)).toHaveTextContent(
+        "Those codes can't be used any more.",
+      );
+    });
+
+    it("starts again after a re-verify instead of retrying a code that no longer works", async () => {
+      await openChange();
+      actions.verifyAddEmail.mockResolvedValueOnce({ ok: false, error: "reauth_required" });
+      fireEvent.change(newField(), { target: { value: "111111" } });
+      verify();
+      await screen.findByRole("dialog", undefined, slow);
+      fireEvent.click(await screen.findByRole("button", { name: "Send code" }, slow));
+      fireEvent.change(await screen.findByLabelText("6-digit code", undefined, slow), {
+        target: { value: "123456" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+      expect(await screen.findByRole("alert", undefined, slow)).toHaveTextContent(
+        "Those codes can't be used any more.",
+      );
+      expect(actions.verifyAddEmail).toHaveBeenCalledTimes(1);
+    });
+
+    it("hides the support line when there are no real support contacts", async () => {
+      actions.addEmail.mockResolvedValue({ ok: true });
+      renderWithIntl(<ContactActions {...base} />);
+      fireEvent.click(screen.getByRole("button", { name: "Change" }));
+      fireEvent.change(screen.getByLabelText("Email"), { target: { value: "new@example.test" } });
+      fireEvent.click(screen.getByRole("button", { name: "Send codes" }));
+      await screen.findByLabelText(/\(new email\)/, undefined, slow);
+      expect(screen.queryByRole("link", { name: "Contact support" })).not.toBeInTheDocument();
+    });
+
+    it("adding an email to a phone account still shows one field", async () => {
+      actions.addEmail.mockResolvedValue({ ok: true });
+      actions.verifyAddEmail.mockResolvedValue({ ok: true, emailChange: "done" });
+      renderWithIntl(<ContactActions {...base} email={null} phone="+919000000001" />);
+      fireEvent.click(screen.getByRole("button", { name: "Add email" }));
+      fireEvent.change(screen.getByLabelText("Email"), { target: { value: "b@example.test" } });
+      fireEvent.click(screen.getByRole("button", { name: "Send code" }));
+      fireEvent.change(await screen.findByLabelText(/Enter the 6-digit code/, undefined, slow), {
+        target: { value: "123456" },
+      });
+      expect(screen.queryByLabelText(/\(current email\)/)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Verify code" }));
+      expect(await screen.findByText(/Email added/, undefined, slow)).toBeInTheDocument();
+    });
+
+    it("renders the code step in Hindi", async () => {
+      actions.addEmail.mockResolvedValue({ ok: true });
+      renderWithIntl(<ContactActions {...base} />, { locale: "hi" });
+      fireEvent.click(screen.getByRole("button", { name: "बदलें" }));
+      fireEvent.change(screen.getByLabelText("ईमेल"), { target: { value: "new@example.test" } });
+      fireEvent.click(screen.getByRole("button", { name: "कोड भेजें" }));
+      expect(await screen.findByLabelText(/नया ईमेल/, undefined, slow)).toBeInTheDocument();
+      expect(screen.getByLabelText(/मौजूदा ईमेल/)).toBeInTheDocument();
+    });
+  });
+
   it.each([
     ["google", "Google is connected."],
     ["in_use_google", "This Google account is already in use."],

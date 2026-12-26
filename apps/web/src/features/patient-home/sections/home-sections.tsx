@@ -28,6 +28,7 @@ import { AiPromo } from "@/components/home/promo-bands";
 import { ShopMapTeaser } from "@/components/home/shop-map-teaser";
 import { SectionHeader } from "@/components/ui/section-header";
 import { company, isPlaceholder } from "@/config/company";
+import { bookingOpen } from "@/features/booking/open";
 import { Link } from "@/i18n/navigation";
 import type { HomeContext, HomeSource } from "../contract";
 import { CollapsibleCard } from "./collapsible-card";
@@ -131,6 +132,7 @@ export async function UpNextSection({ source, ctx }: { source: HomeSource; ctx: 
   const tSpeciality = await getTranslations("specialities.names");
   const format = await getFormatter();
   const next = await source.upNext(ctx);
+  const open = next ? true : await bookingOpen(); // BP0a: the empty state says "Book" only while booking is open
   const allAppointments = (
     <Link
       href="/appointments"
@@ -156,14 +158,14 @@ export async function UpNextSection({ source, ctx }: { source: HomeSource; ctx: 
                 <h2 id="home-up-next" className={panelTitle}>
                   <UpNextHeadingLink>{t("bookTitle")}</UpNextHeadingLink>
                 </h2>
-                <p className="mt-1 text-sm text-body">{t("bookBody")}</p>
+                <p className="mt-1 text-sm text-body">{open ? t("bookBody") : t("findBody")}</p>
               </div>
             </div>
             <div className="flex flex-wrap gap-3 md:shrink-0">
               <Button asChild variant="book">
                 <Link href="/doctors">
                   <CalendarPlus aria-hidden="true" />
-                  {t("bookCta")}
+                  {open ? t("bookCta") : t("findCta")}
                 </Link>
               </Button>
               <Button asChild variant="outline">
@@ -219,10 +221,17 @@ export async function UpNextSection({ source, ctx }: { source: HomeSource; ctx: 
               <IconTile icon={Stethoscope} />
               <div className="min-w-0">
                 <p className="leading-snug font-bold text-ink md:text-lg">
-                  {t("withDoctor", {
-                    doctor: next.doctor.name,
-                    speciality: tSpeciality(next.doctor.speciality),
-                  })}
+                  {next.specialityText === undefined
+                    ? t("withDoctor", {
+                        doctor: next.doctor.name,
+                        speciality: tSpeciality(next.doctor.speciality),
+                      })
+                    : next.specialityText
+                      ? t("withDoctor", {
+                          doctor: next.doctor.name,
+                          speciality: next.specialityText,
+                        })
+                      : next.doctor.name}
                 </p>
                 <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-deep-blue">
                   <CalendarClock aria-hidden="true" className="size-4 shrink-0" />

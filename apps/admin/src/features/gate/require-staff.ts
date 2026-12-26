@@ -14,9 +14,13 @@ import { parseStaffState, type ActiveStaff, type StaffState } from "./state";
 export async function loadStaffState(): Promise<StaffState> {
   await connection();
   const supabase = await createClient();
-  const { data: user } = await supabase.auth.getUser();
+  // The session check and my_staff_state run together (one round trip). The RPC is auth.uid()-scoped:
+  // for a signed-out caller its result is discarded.
+  const [{ data: user }, { data, error }] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.rpc("my_staff_state"),
+  ]);
   if (!user.user) return { state: "signed_out" };
-  const { data, error } = await supabase.rpc("my_staff_state");
   if (error) throw new Error("gate_unavailable");
   return parseStaffState(data);
 }

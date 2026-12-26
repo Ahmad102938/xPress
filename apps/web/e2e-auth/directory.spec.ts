@@ -204,6 +204,11 @@ function seed(): void {
     select l.doctor_id, l.id, 60000, l.responded_by
     from public.clinic_doctor_links l join public.partners p on p.id = l.doctor_id join public.partner_applications a on a.id = p.application_id
     join auth.users u on u.id = a.owner_user_id where u.email = '${email("rosterdoc")}';
+    -- BP0a: HCQ's booking switch is on for the roster doctor from the start (the places read is cached for 60 s;
+    -- only the per-request database switch changes during the suite).
+    update public.doctor_profiles d set booking_enabled = true, booking_set_at = now()
+    from public.partners p join public.partner_applications a on a.id = p.application_id join auth.users u on u.id = a.owner_user_id
+    where d.partner_id = p.id and u.email = '${email("rosterdoc")}';
     commit;
   `);
 }
@@ -418,9 +423,9 @@ test("a clinic page lists its doctors; the doctor page shows where to consult (C
     where.getByRole("link", { name: "Directory Test Clinic", exact: true }),
   ).toBeVisible();
   await expect(where.getByText("Fee ₹600")).toBeVisible();
-  await expect(
-    where.getByRole("link", { name: /^Book a visit\s*: Directory Test Clinic/ }),
-  ).toHaveAttribute("href", /\/book\/CLN-[A-Z0-9]+\/DOC-[A-Z0-9]+$/);
+  // BP0a B1: the database switch is closed, so no Book button and no booking claim, only timings.
+  await expect(where.getByRole("link", { name: /^Book a visit/ })).toHaveCount(0);
+  await expect(where.getByText("Weekly timings in IST. Call the clinic to book.")).toBeVisible();
 });
 
 test("a patient books a visit, moves it, and sees the clinic cancel it (C7a, C7b-1, C7b-2)", async ({
@@ -436,10 +441,25 @@ test("a patient books a visit, moves it, and sees the clinic cancel it (C7a, C7b
     await signUpWithEmail(page, uniqueEmail("c7a-book"), "Booking Patient");
     await page.goto("/clinics?city=motihari");
     await page.getByRole("link", { name: "Directory Test Clinic", exact: true }).click();
+    // BP0a B1: open and bookable: the button comes with the pay-at-the-clinic line.
+    const doctorsHere = page.getByRole("region", { name: "Doctors at this clinic" });
+    await expect(doctorsHere.getByText("Pay at the clinic for this visit.")).toBeVisible();
     await page.getByRole("link", { name: /^Book a visit\s*: Dr Roster Test/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Book a visit" })).toBeVisible();
     await expect(page.getByText("Pay at the clinic. Nothing is charged now.")).toBeVisible();
-    await page.locator('input[name="time"]').first().check({ force: true });
+    // Pick a slot on a later day: "Change time" needs the visit to be 2+ hours away, so the first slot of the
+    // first day (later today, in the morning) would make this test depend on the clock (TESTING.md §1.6).
+    const slotOnDay = async (dayIndex: number) => {
+      await page
+        .getByRole("group", { name: "Days", exact: true })
+        .getByRole("button")
+        .nth(dayIndex)
+        .click();
+      const slot = page.locator('input[name="time"]').first();
+      expect(Date.parse(await slot.inputValue())).toBeGreaterThan(Date.now() + 3 * 3_600_000);
+      await slot.check({ force: true });
+    };
+    await slotOnDay(1);
     expect(
       (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations.filter(
         (v) => v.impact === "critical" || v.impact === "serious",
@@ -447,17 +467,65 @@ test("a patient books a visit, moves it, and sees the clinic cancel it (C7a, C7b
     ).toEqual([]);
     await page.getByRole("button", { name: "Confirm booking" }).click();
     await expect(page.getByText("Your visit is booked")).toBeVisible();
+    await expect(
+      page.getByText(/^Booking reference APT-[A-Z2-9]{8}\. Pay ₹600 at the clinic\.$/),
+    ).toBeVisible();
     await page.getByRole("link", { name: "See my appointments" }).click();
     await expect(page.getByText("Dr Roster Test").first()).toBeVisible();
     await expect(page.getByText("Booked", { exact: true })).toBeVisible();
     // C7b-1: move the visit to another time, then cancel it.
     await page.getByRole("link", { name: /^Change time/ }).click();
     await expect(page.getByText(/^Changing the time of the visit for/)).toBeVisible();
-    await page.locator('input[name="time"]').nth(1).check({ force: true });
+    await slotOnDay(2);
     await page.getByRole("button", { name: "Move my visit" }).click();
     await expect(page.getByText("Your visit has been moved")).toBeVisible();
     await page.getByRole("link", { name: "See my appointments" }).click();
     await expect(page.getByText("Booked", { exact: true })).toBeVisible();
+    // BP0a B7: outcomes need visits whose start has passed, and booking refuses past times, so two past visits
+    // are seeded for this patient. The clinic owner and the doctor then move them through the real status
+    // functions (as their sessions would call them); the patient sees each state under Past.
+    const doctorWhere = `d.partner_id = p.id and u.email = '${email("rosterdoc")}'`;
+    localSql(`insert into public.appointments (reference, patient_profile_id, booked_by, patient_name, doctor_id, clinic_id,
+        link_id, starts_at, ends_at, fee_paise, fee_id, status)
+      select v.ref, a.patient_profile_id, a.booked_by, a.patient_name, a.doctor_id, a.clinic_id, a.link_id,
+        now() - v.ago, now() - v.ago + interval '15 minutes', a.fee_paise, a.fee_id, 'confirmed'
+      from (select * from public.appointments where status = 'confirmed' and doctor_id in (
+              select p.id from public.partners p join public.doctor_profiles d on d.partner_id = p.id
+              join public.partner_applications pa on pa.id = p.application_id join auth.users u on u.id = pa.owner_user_id
+              where ${doctorWhere}) limit 1) a,
+        (values ('APT-E2EPAST2', interval '30 minutes'), ('APT-E2EPAST3', interval '2 hours')) v(ref, ago);`);
+    // Ids are read as postgres first; only the status call runs as the partner.
+    const one = (sql: string) => localSql(sql).trim();
+    const asPartner = (ownerEmail: string, call: string) => {
+      const uid = one(`select id from auth.users where email = '${ownerEmail}'`);
+      localSql(`begin;
+        select set_config('request.jwt.claims', json_build_object('sub', '${uid}', 'role', 'authenticated', 'aal', 'aal1')::text, true);
+        set local role authenticated;
+        ${call};
+        commit;`);
+    };
+    const ws = (owner: string) =>
+      `'${one(`select a.id from public.partner_applications a join auth.users u on u.id = a.owner_user_id where u.email = '${owner}'`)}'`;
+    const apt = (ref: string) =>
+      `'${one(`select id from public.appointments where reference = '${ref}'`)}'`;
+    asPartner(
+      email("clinic"),
+      `select public.set_clinic_appointment_status(${ws(email("clinic"))}, ${apt("APT-E2EPAST2")}, 'checked_in')`,
+    );
+    await page.goto("/appointments?tab=past");
+    await expect(page.locator("main").getByText("Arrived", { exact: true })).toBeVisible();
+    asPartner(
+      email("clinic"),
+      `select public.set_clinic_appointment_status(${ws(email("clinic"))}, ${apt("APT-E2EPAST2")}, 'completed')`,
+    );
+    asPartner(
+      email("rosterdoc"),
+      `select public.set_doctor_appointment_status(${ws(email("rosterdoc"))}, ${apt("APT-E2EPAST3")}, 'no_show')`,
+    );
+    await page.reload();
+    await expect(page.locator("main").getByText("Completed", { exact: true })).toBeVisible();
+    await expect(page.locator("main").getByText("Missed", { exact: true })).toBeVisible();
+    await page.goto("/appointments");
     // C7b-2: the clinic cancels (written as the clinic would, with its notice); the patient sees an update.
     localSql(`update public.appointments a set status = 'cancelled', cancelled_side = 'clinic', cancel_code = 'clinic_closed',
         status_changed_at = now()

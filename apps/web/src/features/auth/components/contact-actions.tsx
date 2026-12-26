@@ -1,10 +1,12 @@
 "use client";
 
-import { useId, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useId, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { emailSchema, maskEmail, maskPhone, normalizeIndianPhone } from "@acurexpress/core";
 import { Button } from "@acurexpress/ui";
+import { CheckCircle2 } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import {
   addEmail,
   addPhone,
@@ -12,6 +14,7 @@ import {
   setMarketing,
   verifyAddEmail,
   verifyAddPhone,
+  type ProfileResult,
 } from "../actions";
 import { useReverify } from "./reverify-dialog";
 import { ErrorNotice, inputClass, type ErrorKey } from "@acurexpress/ui/auth";
@@ -21,12 +24,22 @@ import { ErrorNotice, inputClass, type ErrorKey } from "@acurexpress/ui/auth";
  * phone or email, connect Google, and the marketing choice. "Already in use" appears before any
  * code (accepted). Contacts are shown masked. Each change needs a recent sign-in: when the server
  * answers `reauth_required`, the re-verify dialog opens and the step is retried.
+ * Changing an existing email takes two codes, one from each address (docs/specs/
+ * auth-email-change-two-codes.md); the server decides when the change is done.
  */
 
+type Which = "new" | "current";
 type Editing =
   | { kind: "none" }
   | { kind: "phone"; stage: "enter" | "code"; value: string }
-  | { kind: "email"; stage: "enter" | "code"; value: string };
+  | {
+      kind: "email";
+      stage: "enter" | "code";
+      value: string;
+      /** "change" when the account already has an email: two codes, one per address. */
+      mode: "add" | "change";
+      confirmed: Record<Which, boolean>;
+    };
 
 export interface ContactActionsProps {
   phone: string | null;
@@ -36,9 +49,14 @@ export interface ContactActionsProps {
   marketing: boolean;
   /** `?link=` result from the Google callback. */
   initialResult: string | null;
+  /**
+   * The support page, shown under an email change ("no access to your current email?") only when
+   * real support contacts exist (not TODO_HCQ placeholders).
+   */
+  supportHref?: string | null;
 }
 
-const RESULT_SUCCESS = new Set(["added_phone", "added_email", "google"]);
+const RESULT_SUCCESS = new Set(["added_phone", "added_email", "changed_email", "google"]);
 
 export function ContactActions(props: ContactActionsProps) {
   const t = useTranslations("account");
@@ -55,11 +73,126 @@ export function ContactActions(props: ContactActionsProps) {
   const [marketingSaved, setMarketingSaved] = useState(false);
   const [pending, startTransition] = useTransition();
   const { guard, dialog } = useReverify();
+  /** Email change: one error slot per code field, and the "one confirmed" status. */
+  const [fieldError, setFieldError] = useState<Partial<Record<Which, ErrorKey>>>({});
+  const [progress, setProgress] = useState(false);
+  const [changedTo, setChangedTo] = useState<string | null>(null);
+  /** Where focus goes after a step; `n` re-runs the effect for the same target twice in a row. */
+  const [focusTarget, setFocus] = useState<{ to: "value" | Which | "result"; n: number } | null>(
+    null,
+  );
+  const setFocusTarget = (to: "value" | Which | "result") =>
+    setFocus((prev) => ({ to, n: (prev?.n ?? 0) + 1 }));
+  useEffect(() => {
+    if (!focusTarget) return;
+    const target =
+      focusTarget.to === "value"
+        ? `${id}-value`
+        : focusTarget.to === "result"
+          ? `${id}-result`
+          : // The add-email and phone forms have one code field.
+            document.getElementById(`${id}-code-${focusTarget.to}`)
+            ? `${id}-code-${focusTarget.to}`
+            : `${id}-code`;
+    document.getElementById(target)?.focus();
+  }, [focusTarget, id]);
 
   function begin(kind: "phone" | "email") {
     setError(null);
     setResult(null);
-    setEditing({ kind, stage: "enter", value: "" });
+    setFieldError({});
+    setProgress(false);
+    setEditing(
+      kind === "phone"
+        ? { kind, stage: "enter", value: "" }
+        : {
+            kind,
+            stage: "enter",
+            value: "",
+            mode: props.email ? "change" : "add",
+            confirmed: { new: false, current: false },
+          },
+    );
+  }
+
+  /** Back to the email step: the codes sent can no longer finish the change. */
+  function restartChange(message: ErrorKey) {
+    setFieldError({});
+    setProgress(false);
+    setEditing({
+      kind: "email",
+      stage: "enter",
+      value: "",
+      mode: "change",
+      confirmed: { new: false, current: false },
+    });
+    setError(message);
+    setFocusTarget("value");
+  }
+
+  function changeDone(newEmail: string) {
+    setChangedTo(maskEmail(newEmail));
+    setResult("changed_email");
+    setEditing({ kind: "none" });
+    setFieldError({});
+    setProgress(false);
+    setFocusTarget("result");
+    router.refresh();
+  }
+
+  /** Email change: checks each open field in turn (new first), one code per call. */
+  function verifyChange(form: FormData) {
+    if (editing.kind !== "email") return;
+    const state = editing;
+    const codes: Record<Which, string> = {
+      new: String(form.get("code_new") ?? "").replace(/\D/g, ""),
+      current: String(form.get("code_current") ?? "").replace(/\D/g, ""),
+    };
+    const open = (["new", "current"] as const).filter((w) => !state.confirmed[w]);
+    const missing = open.filter((w) => codes[w].length !== 6);
+    setError(null);
+    setFieldError(Object.fromEntries(missing.map((w) => [w, "enter_six_digits"])));
+    const ready = open.filter((w) => codes[w].length === 6);
+    if (ready.length === 0) {
+      if (missing[0]) setFocusTarget(missing[0]);
+      return;
+    }
+    startTransition(async () => {
+      const confirmed = { ...state.confirmed };
+      for (const which of ready) {
+        let attempt = 0;
+        // After a re-verify the current address's code is no longer valid (an email re-verify
+        // replaces it), so the change starts again instead of retrying.
+        const response = await guard("change_email", () =>
+          attempt++ === 0
+            ? verifyAddEmail({ email: state.value, code: codes[which], address: which })
+            : Promise.resolve<ProfileResult>({ ok: false, error: "restart" }),
+        );
+        if (!response) return;
+        if (!response.ok) {
+          if (response.error === "restart") return restartChange("restart");
+          setEditing({ ...state, confirmed });
+          setFieldError((prev) => ({
+            ...prev,
+            [which]:
+              response.error === "invalid_input" && response.issue
+                ? response.issue
+                : response.error,
+          }));
+          setProgress(confirmed.new || confirmed.current);
+          setFocusTarget(which);
+          return;
+        }
+        if (response.emailChange === "done") return changeDone(state.value);
+        confirmed[which] = true;
+      }
+      // Both checked and still not done: these codes can't finish it.
+      if (confirmed.new && confirmed.current) return restartChange("restart");
+      setEditing({ ...state, confirmed });
+      setProgress(true);
+      const next = (["new", "current"] as const).find((w) => !confirmed[w]);
+      if (next) setFocusTarget(next);
+    });
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -95,8 +228,22 @@ export function ContactActions(props: ContactActionsProps) {
           setError(
             response.error === "invalid_input" && response.issue ? response.issue : response.error,
           );
-        else setEditing({ kind: editing.kind, stage: "code", value });
+        else {
+          setEditing(
+            editing.kind === "phone"
+              ? { kind: "phone", stage: "code", value }
+              : { ...editing, stage: "code", value, confirmed: { new: false, current: false } },
+          );
+          setFieldError({});
+          setProgress(false);
+          setFocusTarget("new");
+        }
       });
+      return;
+    }
+
+    if (editing.kind === "email" && editing.mode === "change") {
+      verifyChange(form);
       return;
     }
 
@@ -212,6 +359,54 @@ export function ContactActions(props: ContactActionsProps) {
                 aria-describedby={`${id}-error`}
               />
             </>
+          ) : editing.kind === "email" && editing.mode === "change" ? (
+            <>
+              <p className="text-sm text-ink">{t("codesSentBoth")}</p>
+              {(["new", "current"] as const).map((which) => {
+                const destination = maskEmail(
+                  which === "new" ? editing.value : (props.email ?? ""),
+                );
+                const done = editing.confirmed[which];
+                return (
+                  <div key={which} className="mt-3">
+                    <label
+                      htmlFor={`${id}-code-${which}`}
+                      className="block text-sm font-semibold text-ink"
+                    >
+                      {which === "new"
+                        ? t("codeForNew", { destination })
+                        : t("codeForCurrent", { destination })}
+                    </label>
+                    <div className="mt-1 flex items-center gap-3">
+                      <input
+                        id={`${id}-code-${which}`}
+                        name={`code_${which}`}
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete={which === "new" ? "one-time-code" : "off"}
+                        maxLength={6}
+                        readOnly={done}
+                        aria-invalid={fieldError[which] ? true : undefined}
+                        aria-describedby={`${id}-error-${which}`}
+                        className={`${inputClass} text-center font-mono tracking-[0.5em] read-only:bg-page`}
+                      />
+                      {done ? (
+                        <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-green-ink">
+                          <CheckCircle2 aria-hidden="true" className="size-4" />
+                          {t("confirmed")}
+                        </span>
+                      ) : null}
+                    </div>
+                    <ErrorNotice id={`${id}-error-${which}`} error={fieldError[which] ?? null} />
+                  </div>
+                );
+              })}
+              {progress ? (
+                <p role="status" className="mt-3 text-sm text-ink">
+                  {t("oneConfirmed")}
+                </p>
+              ) : null}
+            </>
           ) : (
             <>
               <label htmlFor={`${id}-code`} className="block text-sm font-semibold text-ink">
@@ -235,7 +430,13 @@ export function ContactActions(props: ContactActionsProps) {
           <ErrorNotice id={`${id}-error`} error={error} />
           <div className="mt-3 flex gap-2">
             <Button type="submit" disabled={pending} aria-busy={pending}>
-              {editing.stage === "enter" ? t("sendCode") : t("verify")}
+              {editing.kind === "email" && editing.mode === "change"
+                ? editing.stage === "enter"
+                  ? t("sendCodes")
+                  : t("verifyCodes")
+                : editing.stage === "enter"
+                  ? t("sendCode")
+                  : t("verify")}
             </Button>
             <Button
               type="button"
@@ -243,11 +444,30 @@ export function ContactActions(props: ContactActionsProps) {
               onClick={() => {
                 setEditing({ kind: "none" });
                 setError(null);
+                setFieldError({});
+                setProgress(false);
               }}
             >
               {t("cancel")}
             </Button>
           </div>
+          {editing.kind === "email" &&
+          editing.mode === "change" &&
+          editing.stage === "code" &&
+          props.supportHref ? (
+            <p className="mt-3 text-sm text-body">
+              {t.rich("noOldAccess", {
+                link: (chunks) => (
+                  <Link
+                    href={props.supportHref ?? "/support"}
+                    className="font-semibold text-brand-blue underline underline-offset-4"
+                  >
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </p>
+          ) : null}
         </form>
       ) : (
         <ErrorNotice error={error} />
@@ -255,10 +475,14 @@ export function ContactActions(props: ContactActionsProps) {
 
       {result ? (
         <p
+          id={`${id}-result`}
+          tabIndex={-1}
           role="status"
-          className="mt-3 rounded-md border border-brand-green bg-tint-green p-3 text-sm text-green-ink"
+          className="mt-3 rounded-md border border-brand-green bg-tint-green p-3 text-sm text-green-ink focus:outline-none"
         >
-          {t(`results.${result}` as "results.google")}
+          {result === "changed_email"
+            ? t("results.changed_email", { destination: changedTo ?? "" })
+            : t(`results.${result}` as "results.google")}
         </p>
       ) : null}
 

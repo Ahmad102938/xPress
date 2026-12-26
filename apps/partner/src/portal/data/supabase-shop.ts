@@ -79,6 +79,18 @@ const profileFor = cache(async (id: string) =>
   parseRaw(profileRaw, await rpc("my_shop_profile", { p_partner: id })),
 );
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Starts the dashboard read during the page's access check (PortalPage `preload`). my_shop_dashboard
+ * refuses anything the caller does not own, so nothing leaks; the rejection is swallowed here and
+ * raised again, from the same cached promise, only if the page goes on to use it.
+ */
+export function preloadShopDashboard(id: string): void {
+  if (!UUID.test(id)) return;
+  dashboardFor(id).catch(() => {});
+}
+
 export async function shopDashboard(ws: Workspace): Promise<ShopDashboardVM> {
   return toShopDashboard(await dashboardFor(ws.id), ws.businessName ?? "", await translator());
 }

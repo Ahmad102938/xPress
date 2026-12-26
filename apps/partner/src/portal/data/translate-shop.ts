@@ -163,7 +163,7 @@ export function toNotification(
 
 export function toShellSummary(unread: number): ShellSummary {
   return {
-    counts: { newRequests: 0, pendingDoctors: 0, consultationsToday: 0 },
+    counts: { newRequests: 0, pendingDoctors: 0, consultationsToday: 0, appointmentUpdates: 0 },
     unreadNotifications: unread,
     listing: null,
   };

@@ -54,6 +54,11 @@ section win over the plan text). Database rules: `docs/SUPABASE.md`. Permissions
   with HTTP **200**, because the check runs after streaming starts under `cacheComponents`.
 - **Recent sign-in (15 min, `app_settings.recent_auth_minutes`, TODO_HCQ)** protects add or change
   phone, add or change email, connect Google, sign out everywhere and the deletion request.
+- **Changing an existing email takes two codes** (docs/specs/auth-email-change-two-codes.md): Supabase
+  Secure email change (`double_confirm_changes`) sends one to the current and one to the new address; the
+  account page asks for both and shows "Email changed" only once the stored email is new. Keep Secure email
+  change ON in every project. Finishing a change replaces the session: the old one is revoked and the new
+  one keeps the recent sign-in proof.
   Step 0 showed that verifying a `phone_change` code writes a fresh `amr` timestamp, so the JWT
   cannot prove a recent sign-in. The server therefore issues its own proof after a real sign-in or
   re-verify: an httpOnly cookie `acx_recent = <session_id>.<expiry>.<hmac>` (HMAC with
@@ -143,9 +148,9 @@ Run on the local stack with Google configured, or on staging. Use test Google ac
 
 | Setting | Local | Staging | Production |
 |---|---|---|---|
-| Email provider | Mailpit | Brevo SMTP, verified domain | Brevo SMTP, verified domain |
+| Email provider | Mailpit | Resend SMTP, verified domain, sender `no-reply@acure.flucks.in` | Resend SMTP, verified domain |
 | Email OTP length / expiry / resend | 6 / 600 s / 30 s | same | same |
-| Email templates | code only | code only (copy `supabase/templates`) | same |
+| Email templates | code only | code only, one email per purpose: `confirmation.html` → Confirm signup ("Confirm your email for A-CureXpress"), `magic_link.html` → Magic link ("Your A-CureXpress sign-in code"), `email_change.html` → Change email address ("Confirm your email change on A-CureXpress"); subjects as in `supabase/config.toml`; bodies use `{{ .Token }}`, never a link; its logo loads from the public Storage bucket `email-assets` (upload `apps/web/public/email/logo-144.png`; brand images only) | same |
 | Phone provider | test numbers | off until DLT | off until DLT, then Send-SMS hook to MSG91 (+91 only, limiter) |
 | Google | off (on when testing) | on | on |
 | Manual linking | on | on | on |
@@ -161,14 +166,14 @@ Run on the local stack with Google configured, or on staging. Use test Google ac
 
 - [ ] Real Terms and Privacy versions from HCQ (new migration updating `legal_versions` and
       `LEGAL_VERSIONS` in `packages/core` together), then `enable_signup = true` in production.
-- [ ] Brevo SMTP credentials and sender domain (SPF, DKIM) in the Supabase dashboard.
+- [x] Resend SMTP credentials and sender domain (SPF, DKIM) in the Supabase dashboard (owner, 2026-12-27; was Brevo).
 - [ ] DLT registration (sender id and templates) and MSG91 account; build the Send-SMS hook
       (+91 only, `rate_limit_hit`), then add `phone` to `AUTH_METHODS`. SMS volume and cost alert first.
 - [ ] Turnstile site and secret keys (site key in Vercel, secret in Supabase).
 - [ ] Google OAuth client with the Supabase callback URL for each project.
 - [ ] Redirect URLs for web, partner and admin per environment.
 - [ ] Asymmetric JWT signing keys switched on in each project.
-- [ ] D4 processor register: Google (OAuth), Brevo (email), MSG91 (SMS, later), Cloudflare (Turnstile).
+- [ ] D4 processor register: Google (OAuth), Resend (email), MSG91 (SMS, later), Cloudflare (Turnstile).
 - [ ] Proposed decision D21 applied to the Product Context by the project lead.
 - [ ] Proposed decision D22 (family profiles, shared credentials vs G8/D8, DPDP consent) decided.
 - [ ] `jwt_expiry` shortened (recommend 900 s) on staging and production; Supabase Pro session
@@ -225,6 +230,6 @@ Run on the local stack with Google configured, or on staging. Use test Google ac
   `RATE_LIMIT_HMAC_SECRET` (today's behaviour). Set the patient project's value before copying the
   shared secret into the partner project.
 - Shared quota: both sites send codes through one Supabase Auth project (per-hour email and SMS limits)
-  and one Brevo SMTP quota. Each site has an hourly send budget (`SITE_SEND_BUDGET`, TODO_HCQ numbers).
+  and one Resend SMTP quota. Each site has an hourly send budget (`SITE_SEND_BUDGET`, TODO_HCQ numbers).
   When Supabase itself refuses a send, the site logs `auth.otp_send` with outcome `provider_limited`.
-  TODO(owner): record the current Auth email and SMS rate settings here, and set a Brevo quota alert.
+  TODO(owner): record the current Auth email and SMS rate settings here, and set a Resend quota alert.

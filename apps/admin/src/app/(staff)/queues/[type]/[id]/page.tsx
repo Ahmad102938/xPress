@@ -10,6 +10,9 @@ import { applicantAccount, applicationDetail, documentChecks } from "@/features/
 import { ApplicantCard } from "@/features/review/components/applicant-card";
 import { ApplicationTabs } from "@/features/review/components/application-tabs";
 import { ApplicationHeader } from "@/features/review/components/application-header";
+import { listingStatus } from "@/features/listings/data";
+import { shopIdForReference } from "@/features/shops/data";
+import { ShopListLogo } from "@/features/shops/components/shop-logo";
 import { DecisionPanel } from "@/features/review/components/decision-panel";
 import { DocumentsCard } from "@/features/review/components/documents-card";
 import { HistoryCard } from "@/features/review/components/history-card";
@@ -43,11 +46,15 @@ export default async function ApplicationPage({ params }: PageProps<"/queues/[ty
   const detail = await applicationDetail(id);
   if (detail === "not_found" || detail.application.partner_type !== type) forbidden();
 
-  const [applicant, checks, pendingPins] = await Promise.all([
+  const [applicant, checks, pendingPins, logoShopId] = await Promise.all([
     applicantAccount(id),
     documentChecks(id),
     // L2: a pending pin change for this application (shown on the location card, decided on its own page).
     type === "independent_doctor" ? Promise.resolve(null) : locationRequests(),
+    // S-UI1c follow-up: an approved shop shows its shop record's logo in the header.
+    type === "shop" && detail.application.status === "approved"
+      ? listingStatus(id).then((status) => shopIdForReference(status?.reference))
+      : Promise.resolve(null),
   ]);
   const pendingPin = pendingPins?.find((row) => row.application_id === id) ?? null;
   // P3: staff verify or reject documents while the application is with HCQ; L1.1/L1.2 §16.3, §16.6:
@@ -75,7 +82,12 @@ export default async function ApplicationPage({ params }: PageProps<"/queues/[ty
         {t("detail.back", { type: typeLabel })}
       </Link>
       <div className="mt-2">
-        <ApplicationHeader detail={detail} applicant={applicant} typeLabel={typeLabel} />
+        <ApplicationHeader
+          detail={detail}
+          applicant={applicant}
+          typeLabel={typeLabel}
+          logo={logoShopId ? <ShopListLogo shopId={logoShopId} size="lg" /> : undefined}
+        />
       </div>
       <ReviewProvider>
         <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">

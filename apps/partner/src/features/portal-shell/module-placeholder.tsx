@@ -1,5 +1,7 @@
 import { getTranslations } from "next-intl/server";
-import type { NavKey } from "@/portal/nav";
+import { ArrowRight } from "lucide-react";
+import { Link } from "@/i18n/navigation";
+import { workspaceHref, type NavKey } from "@/portal/nav";
 import { IdentityHeader } from "./identity-header";
 import { currentUser } from "./portal-shell";
 import type { Workspace } from "@/portal/types";
@@ -26,7 +28,7 @@ export async function ModulePlaceholder({
   );
 }
 
-/** A dashboard before its modules are built (or in production): identity header + empty state. */
+/** A dashboard before its modules are built: identity header + empty state (samples) or an appointments link (real). */
 export async function DashboardPlaceholder({
   ws,
   illustration,
@@ -42,9 +44,25 @@ export async function DashboardPlaceholder({
     <>
       <IdentityHeader ws={ws} userName={user.name || null} />
       {before && <div className="mt-6">{before}</div>}
-      <div className="panel mt-6">
-        <EmptyState illustration={illustration} title={t("empty.title")} body={t("empty.body")} />
-      </div>
+      {ws.sample ? (
+        <div className="panel mt-6">
+          <EmptyState illustration={illustration} title={t("empty.title")} body={t("empty.body")} />
+        </div>
+      ) : (
+        // BP0a B3 (OD-6): a real account sees no placeholder panel, only a way to its appointments.
+        ws.type !== "shop" && (
+          <Link
+            href={workspaceHref(
+              ws.id,
+              ws.type === "clinic" ? "clinic/appointments" : "doctor/consultations",
+            )}
+            className="mt-6 inline-flex min-h-11 items-center gap-2 font-semibold text-brand-blue underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none"
+          >
+            {t("dashboardSeeAppointments")}
+            <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
+        )
+      )}
     </>
   );
 }

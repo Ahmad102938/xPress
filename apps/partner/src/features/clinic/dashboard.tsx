@@ -12,6 +12,7 @@ import {
   Accessibility,
   UserPlus,
 } from "lucide-react";
+import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { ClinicDashboardVM } from "@/portal/data";
@@ -22,6 +23,7 @@ import { IdentityHeader } from "@/features/portal-shell/identity-header";
 import { currentUser } from "@/features/portal-shell/portal-shell";
 import { Card } from "@/features/portal-shell/ui/card";
 import { ListingBanner } from "@/features/portal-shell/ui/listing-banner";
+import { FOLD_COOKIE, foldOpen, parseFoldPrefs } from "@/features/portal-shell/fold-pref";
 import { SetupChecklist } from "@/features/portal-shell/ui/setup-checklist";
 import {
   DocumentsSummaryCard,
@@ -60,7 +62,8 @@ export async function ClinicDashboard({
   vm: ClinicDashboardVM;
   illustrative: boolean;
 }) {
-  const [tp, user] = await Promise.all([getTranslations("portal"), currentUser()]);
+  const [tp, user, jar] = await Promise.all([getTranslations("portal"), currentUser(), cookies()]);
+  const folds = parseFoldPrefs(jar.get(FOLD_COOKIE)?.value);
   const t = f.loose(tp);
   const done = vm.checklist.filter((c) => c.state === "done").length;
   const firstOpen = vm.checklist.find((c) => c.state !== "done");
@@ -141,21 +144,28 @@ export async function ClinicDashboard({
           )}
         </div>
       </div>
-      <SetupChecklist
-        title={t("dash.checklistTitle.clinic")}
-        subtitle={t("dash.checklistSubtitle")}
-        progressLabel={t("dash.checklistProgress", {
-          percent: Math.round((done / vm.checklist.length) * 100),
-        })}
-        items={vm.checklist.map((c) => ({
-          key: c.key,
-          label: t(`checklist.${c.key}.label`),
-          description: t(`checklist.${c.key}.description`),
-          done: c.state === "done",
-          href: workspaceHref(ws.id, c.href),
-          icon: CHECK_ICONS[c.key as keyof typeof CHECK_ICONS] ?? Building2,
-        }))}
-      />
+      {done < vm.checklist.length && (
+        <SetupChecklist
+          title={t("dash.checklistTitle.clinic")}
+          subtitle={t("dash.checklistSubtitle")}
+          fold={{
+            id: "setup",
+            initialOpen: foldOpen(folds, "setup", true),
+            summary: t("dash.checklistSome", { done, total: vm.checklist.length }),
+          }}
+          progressLabel={t("dash.checklistProgress", {
+            percent: Math.round((done / vm.checklist.length) * 100),
+          })}
+          items={vm.checklist.map((c) => ({
+            key: c.key,
+            label: t(`checklist.${c.key}.label`),
+            description: t(`checklist.${c.key}.description`),
+            done: c.state === "done",
+            href: workspaceHref(ws.id, c.href),
+            icon: CHECK_ICONS[c.key as keyof typeof CHECK_ICONS] ?? Building2,
+          }))}
+        />
+      )}
       <div className="grid gap-5 lg:grid-cols-3">
         <MessagesCard messages={vm.messages} ws={ws} />
         <DocumentsSummaryCard documents={vm.documents} ws={ws} />

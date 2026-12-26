@@ -1,4 +1,4 @@
-import { readdirSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import en from "@/i18n/messages/en.json";
@@ -7,6 +7,8 @@ import {
   bottomItems,
   moreItems,
   NAV,
+  navFor,
+  sampleOnlyItem,
   SHARED_SEGMENTS,
   UTILITY_SEGMENTS,
   workspaceSegment,
@@ -36,7 +38,9 @@ describe("portal nav config (spec §8)", () => {
   });
 
   it("every route file is reachable from the config", () => {
-    for (const route of routes) expect([...configured], route).toContain(route);
+    // C7c: a detail page (`<item>/[param]`) is reached from its list item, so its parent must be configured.
+    for (const route of routes)
+      expect([...configured], route).toContain(route.replace(/\/\[[^\]/]+\]$/, ""));
   });
 
   it.each(WORKSPACE_TYPES)("%s: bottom nav has four items plus More (five)", (type) => {
@@ -137,5 +141,50 @@ describe("portal nav config (spec §8)", () => {
     expect(workspaceSegment("/w/abc/shop/profile")).toEqual({ id: "abc", segment: "shop/profile" });
     expect(workspaceSegment("/w/abc")).toEqual({ id: "abc", segment: "" });
     expect(workspaceSegment("/workspaces")).toBeNull();
+  });
+});
+
+describe("sample-only items (BP0a B3)", () => {
+  const PAGES = join(__dirname, "..", "app", "[locale]", "(portal)", "w", "[workspaceId]");
+  const sampleOnly = WORKSPACE_TYPES.flatMap((t) =>
+    NAV[t].items.filter((i) => i.sampleOnly).map((i) => ({ type: t, item: i })),
+  );
+
+  it("clinic services, doctor fees and clinic/doctor documents are sample-only; shop documents are real", () => {
+    expect(sampleOnly.map(({ type, item }) => `${type}:${item.key}`).sort()).toEqual(
+      ["clinic:clinicServices", "clinic:documents", "doctor:doctorFees", "doctor:documents"].sort(),
+    );
+    expect(sampleOnlyItem("shop", "documents")).toBeNull();
+    expect(sampleOnlyItem("clinic", "clinicServices")?.realFallback).toBe("clinic/profile");
+    expect(sampleOnlyItem("doctor", "doctorFees")?.realFallback).toBe("doctor/availability");
+    expect(sampleOnlyItem("doctor", "documents")?.realFallback).toBeUndefined();
+  });
+
+  it.each(WORKSPACE_TYPES)("%s: a bottom-bar item is never sample-only", (type) => {
+    for (const item of bottomItems(type)) expect(item.sampleOnly, item.key).toBeUndefined();
+  });
+
+  it.each(WORKSPACE_TYPES)("%s: real accounts lose exactly the sample-only items", (type) => {
+    const real = navFor(type, false).map((i) => i.key);
+    for (const item of NAV[type].items)
+      expect(real.includes(item.key), item.key).toBe(!item.sampleOnly);
+    expect(navFor(type, true)).toEqual(NAV[type].items);
+    for (const item of moreItems(type, false)) expect(item.sampleOnly).toBeUndefined();
+  });
+
+  it("every fallback is a real item of the same type", () => {
+    for (const { type, item } of sampleOnly) {
+      if (!item.realFallback) continue;
+      const target = navFor(type, false).find((i) => i.segment === item.realFallback);
+      expect(target, item.realFallback).toBeDefined();
+    }
+  });
+
+  it("every sample-only page passes its navKey to PortalPage (the one place it is enforced)", () => {
+    for (const segment of new Set(sampleOnly.map(({ item }) => item.segment))) {
+      const key = sampleOnly.find(({ item }) => item.segment === segment)!.item.key;
+      const source = readFileSync(join(PAGES, ...segment.split("/"), "page.tsx"), "utf8");
+      expect(source, segment).toMatch(new RegExp(`<PortalPage[^>]*navKey="${key}"`));
+    }
   });
 });

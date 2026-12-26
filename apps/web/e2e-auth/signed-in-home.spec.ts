@@ -41,7 +41,7 @@ test("signed in, / is the signed-in home at the same URL, private and noindex", 
   ).toBeVisible();
 });
 
-test("a new account sees greeting, Booking for, Up next 'Book a visit', Near you and Complete your profile only", async ({
+test("a new account sees greeting, Booking for, Up next 'Find a doctor', Near you and Complete your profile only", async ({
   page,
 }) => {
   await signUpWithPhone(page, TEST_PHONES[1], "Fresh Patient");
@@ -49,7 +49,12 @@ test("a new account sees greeting, Booking for, Up next 'Book a visit', Near you
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { name: /Fresh$/ })).toBeVisible();
   await expect(main.getByRole("heading", { name: "No upcoming appointments" })).toBeVisible();
-  await expect(main.getByRole("link", { name: "Book a visit" })).toBeVisible();
+  // BP0a: booking is closed in this suite, so Up next offers "Find a doctor"; Consult online stays (OWN-5).
+  await expect(main.getByRole("link", { name: "Find a doctor" }).first()).toBeVisible();
+  await expect(main.getByRole("link", { name: "Consult online" }).first()).toHaveAttribute(
+    "href",
+    /\/consult$/,
+  );
   // Up next is compact: the heading opens My appointments, details expand on demand.
   await expect(
     main.getByRole("heading", { name: "No upcoming appointments" }).getByRole("link"),

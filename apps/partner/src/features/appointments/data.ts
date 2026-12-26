@@ -9,6 +9,9 @@ export interface PartnerAppointment {
   patientPhone: string | null;
   doctorName: string;
   clinicName: string;
+  /** D2 redesign: the public references, to group visits by clinic or doctor. */
+  doctorReference?: string;
+  clinicReference?: string;
   startsAt: string;
   endsAt: string;
   feePaise: number;
@@ -16,6 +19,11 @@ export interface PartnerAppointment {
   cancelledSide: string | null;
   cancelCode: string | null;
   needsAttention: boolean;
+  /**
+   * BP0a B6: what the clinic or doctor may do now, decided by the database (`appointment_status_allowed`,
+   * windows from settings). The list shows only these buttons; a missing key means no (fail closed).
+   */
+  can: { checkIn: boolean; complete: boolean; noShow: boolean; cancel: boolean };
 }
 
 type Obj = Record<string, unknown>;
@@ -36,6 +44,8 @@ export function parsePartnerAppointments(raw: unknown): PartnerAppointment[] {
         patientPhone: str(a.patient_phone),
         doctorName: str(obj(a.doctor).name) ?? "",
         clinicName: str(obj(a.clinic).name) ?? "",
+        doctorReference: str(obj(a.doctor).reference) ?? "",
+        clinicReference: str(obj(a.clinic).reference) ?? "",
         startsAt: str(a.starts_at) ?? "",
         endsAt: str(a.ends_at) ?? "",
         feePaise: typeof a.fee_paise === "number" ? a.fee_paise : 0,
@@ -43,33 +53,158 @@ export function parsePartnerAppointments(raw: unknown): PartnerAppointment[] {
         cancelledSide: str(a.cancelled_side),
         cancelCode: str(a.cancel_code),
         needsAttention: a.needs_attention === true,
+        can: {
+          checkIn: a.can_check_in === true,
+          complete: a.can_complete === true,
+          noShow: a.can_no_show === true,
+          cancel: a.can_cancel === true,
+        },
       },
     ];
   });
 }
 
-export async function loadPartnerAppointments(
-  side: "clinic" | "doctor",
+type Rpc = (
+  fn: string,
+  args: Record<string, unknown>,
+) => PromiseLike<{ data: unknown; error: { message?: string } | null }>;
+
+/** C7c: errors that mean "this list or visit is not available to you" (shown in the shell, never an error page). */
+function notAvailable(message: string | undefined): boolean {
+  return message === "not_found" || (message ?? "").startsWith("invalid_field:");
+}
+
+/** C7c (docs/specs/clinic-c7c-appointment-detail.md §4): one list view, decided by the database. */
+export type AppointmentView = "upcoming" | "past" | "cancelled";
+export type WorkspaceRole = "owner" | "clinic_admin" | "clinic_staff" | "doctor";
+const ROLES = new Set<WorkspaceRole>(["owner", "clinic_admin", "clinic_staff", "doctor"]);
+const VIEWS = new Set<AppointmentView>(["upcoming", "past", "cancelled"]);
+
+export interface AppointmentList {
+  view: AppointmentView;
+  from: string;
+  to: string;
+  role: WorkspaceRole;
+  truncated: boolean;
+  rows: PartnerAppointment[];
+}
+
+export function parseAppointmentList(raw: unknown): AppointmentList | null {
+  const o = obj(raw);
+  const view = str(o.view);
+  const role = str(o.role);
+  if (!view || !VIEWS.has(view as AppointmentView) || !role || !ROLES.has(role as WorkspaceRole))
+    return null;
+  return {
+    view: view as AppointmentView,
+    from: str(o.from) ?? "",
+    to: str(o.to) ?? "",
+    role: role as WorkspaceRole,
+    truncated: o.truncated === true,
+    rows: parsePartnerAppointments(o.rows),
+  };
+}
+
+/** C7c: a clinic's or doctor's visits for one view; null when the view or week is not available to the caller. */
+export async function loadAppointmentList(
   workspaceId: string,
-  from: string,
-  days: number,
-): Promise<PartnerAppointment[] | null> {
+  view: AppointmentView,
+  from: string | null,
+): Promise<AppointmentList | null> {
   const supabase = await createClient();
-  const { data, error } = await (
-    supabase.rpc as unknown as (
-      fn: string,
-      args: Record<string, unknown>,
-    ) => PromiseLike<{ data: unknown; error: { message?: string } | null }>
-  )(side === "clinic" ? "my_clinic_appointments" : "my_doctor_appointments", {
+  const { data, error } = await (supabase.rpc as unknown as Rpc)("my_workspace_appointment_list", {
     p_workspace: workspaceId,
+    p_view: view,
     p_from: from,
-    p_days: days,
   });
   if (error) {
-    if (error.message === "not_found") return null;
+    if (notAvailable(error.message)) return null;
     throw new GateUnavailableError();
   }
-  return parsePartnerAppointments(data);
+  return parseAppointmentList(data);
+}
+
+/** C7c §5.5: one event of a visit's history. `at` is null for things the patient did (date only). */
+export interface AppointmentEvent {
+  event:
+    "booked" | "rescheduled" | "checked_in" | "completed" | "no_show" | "cancelled" | "moved_away";
+  on: string | null;
+  at: string | null;
+  side: "patient" | "clinic" | "doctor" | null;
+  code: string | null;
+}
+const EVENTS = new Set([
+  "booked",
+  "rescheduled",
+  "checked_in",
+  "completed",
+  "no_show",
+  "cancelled",
+  "moved_away",
+]);
+const SIDES = new Set(["patient", "clinic", "doctor"]);
+
+export interface AppointmentDetail extends PartnerAppointment {
+  createdOn: string | null;
+  paymentMode: string | null;
+  doctorSpeciality: string | null;
+  clinicAddress: string | null;
+  role: WorkspaceRole;
+  history: AppointmentEvent[];
+  unreadNoticeIds: string[];
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function parseAppointmentDetail(raw: unknown): AppointmentDetail | null {
+  const row = parsePartnerAppointments([raw])[0];
+  const o = obj(raw);
+  const role = str(o.role);
+  if (!row || !row.reference || !role || !ROLES.has(role as WorkspaceRole)) return null;
+  const history = (Array.isArray(o.history) ? o.history : []).flatMap((x): AppointmentEvent[] => {
+    const e = obj(x);
+    const event = str(e.event);
+    if (!event || !EVENTS.has(event)) return [];
+    const side = str(e.side);
+    return [
+      {
+        event: event as AppointmentEvent["event"],
+        on: str(e.on),
+        at: str(e.at),
+        side: side && SIDES.has(side) ? (side as AppointmentEvent["side"]) : null,
+        code: str(e.code),
+      },
+    ];
+  });
+  return {
+    ...row,
+    createdOn: str(o.created_on),
+    paymentMode: str(o.payment_mode),
+    doctorSpeciality: str(obj(o.doctor).speciality),
+    clinicAddress: str(obj(o.clinic).address),
+    role: role as WorkspaceRole,
+    history,
+    unreadNoticeIds: (Array.isArray(o.unread_notice_ids) ? o.unread_notice_ids : []).filter(
+      (id): id is string => typeof id === "string" && UUID.test(id),
+    ),
+  };
+}
+
+/** C7c: one visit by reference; null when the caller cannot open it (unknown, another party, outside the window). */
+export async function loadAppointmentDetail(
+  workspaceId: string,
+  reference: string,
+): Promise<AppointmentDetail | null> {
+  const supabase = await createClient();
+  const { data, error } = await (supabase.rpc as unknown as Rpc)("my_workspace_appointment", {
+    p_workspace: workspaceId,
+    p_reference: reference,
+  });
+  if (error) {
+    if (notAvailable(error.message)) return null;
+    throw new GateUnavailableError();
+  }
+  return parseAppointmentDetail(data);
 }
 
 /** C7b-2 (docs/specs/clinic-c7b2-booking-notices.md §6): booking notices for a clinic member or the doctor. */
@@ -105,6 +240,19 @@ const NOTICE_KINDS = new Set([
   "owner_transfer_done",
   "owner_transfer_declined",
 ]);
+
+/** C7b-2: the shell's bell and Appointments badge for a real clinic or doctor (latest 50 notices). */
+export async function workspaceNoticeCounts(ws: {
+  id: string;
+}): Promise<{ unread: number; appointmentUpdates: number } | null> {
+  const notices = await loadWorkspaceNotices(ws.id);
+  if (!notices) return null;
+  const unread = notices.filter((n) => n.unread);
+  return {
+    unread: unread.length,
+    appointmentUpdates: unread.filter((n) => n.kind.startsWith("appointment_")).length,
+  };
+}
 
 export async function loadWorkspaceNotices(workspaceId: string): Promise<WorkspaceNotice[] | null> {
   const supabase = await createClient();

@@ -30,7 +30,8 @@ import type { WorkspaceType } from "./types";
 export type NavKey = Exclude<keyof (typeof en)["portal"]["nav"], "notifications">;
 export type BottomKey = Exclude<keyof (typeof en)["portal"]["navShort"], "more">;
 
-export type NavBadge = "newRequests" | "pendingDoctors" | "consultationsToday";
+export type NavBadge =
+  "newRequests" | "pendingDoctors" | "consultationsToday" | "appointmentUpdates";
 
 export interface NavItem {
   /** Message key under portal.nav (label) and portal.navShort (bottom-nav label). */
@@ -41,6 +42,13 @@ export interface NavItem {
   badge?: NavBadge;
   /** D3: staff roles later. Every item requires nothing in Seed 1. */
   requiredCapability?: string;
+  /**
+   * BP0a B3: the page exists only as a labelled example (sample workspaces). Real accounts never see the
+   * item, and opening its URL sends them to `realFallback` (or not found). Enforced once in PortalPage.
+   */
+  sampleOnly?: true;
+  /** Path after /w/{id} that a real account is sent to instead; none = not found. */
+  realFallback?: string;
 }
 
 export interface NavConfig {
@@ -60,6 +68,11 @@ const SHARED: readonly NavItem[] = [
 export const UTILITY_SEGMENTS = ["notifications"] as const;
 
 export const SHARED_SEGMENTS: readonly string[] = SHARED.map((item) => item.segment);
+
+/** BP0a B3: clinics and doctors have no real documents page yet (shops do). */
+const SHARED_NO_REAL_DOCUMENTS: readonly NavItem[] = SHARED.map((item) =>
+  item.key === "documents" ? { ...item, sampleOnly: true } : item,
+);
 
 export const NAV: Record<WorkspaceType, NavConfig> = {
   shop: {
@@ -86,9 +99,20 @@ export const NAV: Record<WorkspaceType, NavConfig> = {
         badge: "pendingDoctors",
       },
       { key: "clinicSchedule", segment: "clinic/schedule", icon: CalendarClock },
-      { key: "clinicAppointments", segment: "clinic/appointments", icon: CalendarCheck },
-      { key: "clinicServices", segment: "clinic/services", icon: BriefcaseMedical },
-      ...SHARED,
+      {
+        key: "clinicAppointments",
+        segment: "clinic/appointments",
+        icon: CalendarCheck,
+        badge: "appointmentUpdates",
+      },
+      {
+        key: "clinicServices",
+        segment: "clinic/services",
+        icon: BriefcaseMedical,
+        sampleOnly: true,
+        realFallback: "clinic/profile",
+      },
+      ...SHARED_NO_REAL_DOCUMENTS,
     ],
     bottom: ["dashboard", "clinicAppointments", "clinicDoctors", "earnings"],
   },
@@ -101,11 +125,17 @@ export const NAV: Record<WorkspaceType, NavConfig> = {
         key: "doctorConsultations",
         segment: "doctor/consultations",
         icon: Video,
-        badge: "consultationsToday",
+        badge: "appointmentUpdates",
       },
-      { key: "doctorFees", segment: "doctor/fees", icon: IndianRupee },
+      {
+        key: "doctorFees",
+        segment: "doctor/fees",
+        icon: IndianRupee,
+        sampleOnly: true,
+        realFallback: "doctor/availability",
+      },
       { key: "doctorClinics", segment: "doctor/clinics", icon: Building2 },
-      ...SHARED,
+      ...SHARED_NO_REAL_DOCUMENTS,
     ],
     bottom: ["dashboard", "doctorConsultations", "doctorAvailability", "earnings"],
   },
@@ -122,6 +152,16 @@ export function activeItem(type: WorkspaceType, segment: string): NavItem | null
   return best;
 }
 
+/** BP0a B3: the menu a workspace sees; real accounts lose the sample-only items. */
+export function navFor(type: WorkspaceType, sample: boolean): readonly NavItem[] {
+  return sample ? NAV[type].items : NAV[type].items.filter((item) => !item.sampleOnly);
+}
+
+/** BP0a B3: the sample-only item for a nav key in this type, or null (real pages need no redirect). */
+export function sampleOnlyItem(type: WorkspaceType, key: NavKey): NavItem | null {
+  return NAV[type].items.find((item) => item.key === key && item.sampleOnly) ?? null;
+}
+
 export function bottomItems(type: WorkspaceType): (NavItem & { key: BottomKey })[] {
   const { items, bottom } = NAV[type];
   return bottom.map((key) => {
@@ -131,10 +171,10 @@ export function bottomItems(type: WorkspaceType): (NavItem & { key: BottomKey })
   });
 }
 
-/** Items for the mobile More sheet: everything not in the bottom bar. */
-export function moreItems(type: WorkspaceType): NavItem[] {
-  const { items, bottom } = NAV[type];
-  return items.filter((item) => !(bottom as readonly string[]).includes(item.key));
+/** Items for the mobile More sheet: everything not in the bottom bar (sample-only items only for samples). */
+export function moreItems(type: WorkspaceType, sample = true): NavItem[] {
+  const { bottom } = NAV[type];
+  return navFor(type, sample).filter((item) => !(bottom as readonly string[]).includes(item.key));
 }
 
 /** The path after /w/{id} from a locale-free pathname, or null when it is not a workspace path. */

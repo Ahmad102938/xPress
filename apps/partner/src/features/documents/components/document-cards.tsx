@@ -111,7 +111,7 @@ function Card({
     setError(null);
     setBusy(true);
     try {
-      const prepared = await prepareFile(file, mimes);
+      const prepared = await prepareFile(file, mimes, docType === "logo" ? "display" : "evidence");
       if (!prepared.ok) return setError(t(prepared.reason));
       const started = await startUpload({
         applicationId,

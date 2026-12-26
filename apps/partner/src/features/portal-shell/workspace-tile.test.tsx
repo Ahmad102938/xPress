@@ -8,6 +8,7 @@ const base: ShellWorkspace = {
   id: "w-1",
   type: "shop",
   doctorMode: null,
+  consultMode: null,
   name: "Test1 Pharmacy",
   reference: "SHP-ABC234",
   restricted: false,

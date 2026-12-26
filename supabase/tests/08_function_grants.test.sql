@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(19);
+select plan(20);
 
 create temporary view called_functions as
 select distinct p.oid, n.nspname, p.proname
@@ -203,5 +203,15 @@ select is(
      and not has_function_privilege('service_role', p.oid, 'execute')),
   array['admin_revoke_doctor_verification', 'admin_set_doctor_booking', 'admin_verify_doctor'],
   'C3b-1: exactly the 3 staff verification functions are executable by authenticated; 5 helpers are internal');
+-- BP0a grant table (docs/specs/booking-bp0a.md §7): the booking-open check (signed-in users and the web server) and the
+-- staff doctor booking state; the window helper is internal.
+select is(
+  (select array_agg(p.proname::text || ':' || has_function_privilege('authenticated', p.oid, 'execute')::text || ':'
+     || has_function_privilege('service_role', p.oid, 'execute')::text || ':' || has_function_privilege('anon', p.oid, 'execute')::text
+     order by p.proname::text)
+   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.proname in ('booking_open', 'admin_doctor_booking_state', 'appointment_status_allowed')),
+  array['admin_doctor_booking_state:true:false:false', 'appointment_status_allowed:false:false:false', 'booking_open:true:true:false'],
+  'BP0a: booking_open for authenticated and service_role, admin_doctor_booking_state for authenticated (staff check inside), the window helper internal; never anon');
 select * from finish();
 rollback;

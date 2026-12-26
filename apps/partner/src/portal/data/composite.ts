@@ -26,6 +26,11 @@ export const REAL_SHOP_METHODS = [
   "getNotifications",
 ] as const;
 
+/** Unread counts from a real clinic's or doctor's booking notices (C7b-2), or null when it has none to read. */
+export type WorkspaceNoticeCounts = (
+  ws: Workspace,
+) => Promise<{ unread: number; appointmentUpdates: number } | null>;
+
 export function isRealShop(ws: Workspace): boolean {
   return !ws.sample && ws.type === "shop";
 }
@@ -44,6 +49,7 @@ export function compositeData(
   sampleBase: PartnerPortalData | null,
   empty: PartnerPortalData,
   real: RealShopSource,
+  noticeCounts?: WorkspaceNoticeCounts,
 ): PartnerPortalData {
   const fromBase = <K extends keyof PartnerPortalData>(method: K): PartnerPortalData[K] =>
     ((ws: Workspace, ...rest: unknown[]) => {
@@ -59,6 +65,17 @@ export function compositeData(
   return {
     ...composite,
     async getShellSummary(ws) {
+      if (!ws.sample && ws.type !== "shop" && noticeCounts) {
+        // A real clinic or doctor: the bell and the Appointments badge count its unread booking notices.
+        const base = await composite.getShellSummary(ws);
+        const n = await noticeCounts(ws).catch(() => null);
+        if (!n) return base;
+        return {
+          ...base,
+          counts: { ...base.counts, appointmentUpdates: n.appointmentUpdates },
+          unreadNotifications: n.unread,
+        };
+      }
       if (!isRealShop(ws)) return composite.getShellSummary(ws);
       recordSource("real");
       return real.getShellSummary(ws);

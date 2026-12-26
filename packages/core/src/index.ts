@@ -8,6 +8,7 @@ export {
 } from "./auth-limits";
 export { flagDefinitions, getFlags, parseFlags, type FlagName, type Flags } from "./flags";
 export { formatInr } from "./format";
+export { BUSY_CODES, isBusy, withOneRetry, type RpcResult } from "./db-retry";
 export {
   PARTNER_TYPE_SLUGS,
   STAFF_PERMISSIONS,

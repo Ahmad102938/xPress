@@ -233,6 +233,8 @@ export const PARTNER_ERROR = [
   "has_own_application",
   "deletion_requested",
   "no_email",
+  // BP0a B5: a rare lock race; the action was rolled back and can be tried again
+  "busy",
 ] as const;
 export type PartnerErrorKey = (typeof PARTNER_ERROR)[number];
 

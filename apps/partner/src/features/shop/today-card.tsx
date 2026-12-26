@@ -1,17 +1,16 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId } from "react";
 import { CalendarClock } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useFeedback } from "@acurexpress/ui";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { useNotConnected } from "@/features/portal-shell/not-connected";
 import { Card, buttonClass } from "@/features/portal-shell/ui/card";
 import { ConfirmDialog } from "@/features/portal-shell/ui/confirm-dialog";
 import { Switch } from "@/features/portal-shell/ui/fields";
 import { StatusBadge } from "@/features/portal-shell/ui/status-badge";
 import { time12 } from "@/features/portal-shell/ui/time";
-import { setTodayClosure } from "./actions";
+import { useTodayClosure } from "./use-today-closure";
 
 /**
  * Today card: open or closed, today's hours, and the "Temporarily closed today" switch. Seed 1:
@@ -36,27 +35,10 @@ export function ShopTodayCard({
   real?: { shopId: string; today: string };
 }) {
   const t = useTranslations("portal.shop.dashboard");
-  const tErr = useTranslations("portal.shop.errors");
   const notConnected = useNotConnected();
-  const router = useRouter();
-  const { toast } = useFeedback();
-  const [closed, setClosed] = useState(temporarilyClosed);
+  const { closed, setClosed, confirm: confirmClosure } = useTodayClosure(temporarilyClosed, real);
   const id = useId();
   const isOpen = open && !closed;
-  const confirmClosure = async (): Promise<boolean> => {
-    if (!real) return true;
-    const next = !closed;
-    const result = await setTodayClosure({ shopId: real.shopId, on: next, date: real.today });
-    if (!result.ok) {
-      const key = tErr.has(result.error as never) ? result.error : "unavailable";
-      toast({ variant: "error", title: tErr("title"), description: tErr(key as never) });
-      return false;
-    }
-    setClosed(next);
-    toast({ variant: "success", title: next ? t("closedToday") : t("reopened") });
-    router.refresh();
-    return true;
-  };
   return (
     <Card
       title={t("today")}

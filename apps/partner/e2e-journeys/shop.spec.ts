@@ -167,7 +167,10 @@ test("J-P5: HCQ approves the profile and a name change; the owner is told", asyn
   );
   asStaff(`select public.admin_decide_shop_profile('${ids.A}', 'approve', null)`);
   await owner.goto(shop());
-  await expect(owner.getByRole("heading", { name: "Your profile is approved" })).toBeVisible();
+  // Setup finished: the status strip ("Profile approved") replaces the approved banner.
+  await expect(
+    owner.getByRole("heading", { name: /^(Your profile is approved|Profile approved)$/ }),
+  ).toBeVisible();
   await expect(owner.getByText(/^Verified on /).first()).toBeVisible();
   await expect(owner.getByText("E2E Owner Store Renamed").first()).toBeVisible();
   await owner.goto(`/w/${ids.A}/notifications`);
