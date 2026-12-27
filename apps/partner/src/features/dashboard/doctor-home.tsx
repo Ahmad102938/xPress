@@ -27,11 +27,14 @@ import {
   appointmentHref,
   appointmentListHref,
   normaliseReference,
+  type AppointmentSide,
 } from "@/features/appointments/links";
+import { bookingOpen } from "@/features/booking/open";
 import { reasonKey } from "@/features/portal-shell/directory-status-card";
 import { CardError, ist } from "./cards";
 import { CalendarTile } from "./calendar-tile";
 import { MarkAllRead, ScheduleTabs } from "./doctor-home-client";
+import type { Workspace } from "@/portal/types";
 import * as loaders from "./loaders";
 import {
   addDays,
@@ -39,6 +42,8 @@ import {
   dayPart,
   doctorNeeds,
   feesThisWeek,
+  needsYou,
+  summariseTeam,
   istDay,
   nextVisit,
   percentChange,
@@ -46,9 +51,11 @@ import {
   scheduleFor,
   agendaOrder,
   doctorUpdates,
+  todayHours,
   type DoctorUpdate,
   hourGrid,
   type DoctorNeed,
+  type Need,
   type ScheduleDay,
 } from "./summary";
 
@@ -58,6 +65,14 @@ import {
  */
 
 type Props = { ws: string };
+/**
+ * UI-R2 (docs/specs/partner-ui-r2-clinic.md §6): every part serves the doctor (default) or a clinic. The side picks
+ * the reads, the words and the links; the doctor's output is unchanged.
+ */
+type SideProps = Props & { side?: AppointmentSide };
+/** The other party on a visit: the clinic for a doctor, the doctor for a clinic. */
+const otherParty = (side: AppointmentSide, a: PartnerAppointment) =>
+  side === "clinic" ? a.doctorName : a.clinicName;
 type Format = Awaited<ReturnType<typeof getFormatter>>;
 
 const panel = "min-w-0 rounded-2xl bg-panel ring-1 ring-line";
@@ -138,25 +153,35 @@ async function StatusPill({ status }: { status: PartnerAppointment["status"] }) 
 
 export async function DoctorHero({
   ws,
+  side = "doctor",
   userName,
   reference,
-}: Props & { userName: string | null; reference: string }) {
-  const [up, profile, clinics, timings, t, tPortal, format] = await Promise.all([
-    loaders.upcoming(ws),
-    loaders.doctorProfile(ws),
-    loaders.clinics(ws),
-    loaders.doctorTimings(ws),
-    getTranslations("portal.doctorHome"),
-    getTranslations("portal"),
-    getFormatter(),
-  ]);
+  role,
+}: SideProps & { userName: string | null; reference: string; role?: Workspace["role"] }) {
+  const clinicSide = side === "clinic";
+  // Each side reads only its own facts (the other side's reads resolve to nothing).
+  const none = Promise.resolve(null);
+  const [up, profile, clinics, timings, hours, doctors, listing, open, t, tPortal, format] =
+    await Promise.all([
+      loaders.upcoming(ws),
+      clinicSide ? none : loaders.doctorProfile(ws),
+      clinicSide ? none : loaders.clinics(ws),
+      clinicSide ? none : loaders.doctorTimings(ws),
+      clinicSide ? loaders.hours(ws) : none,
+      clinicSide ? loaders.doctors(ws) : none,
+      clinicSide ? loaders.listing(ws) : none,
+      clinicSide ? bookingOpen() : none,
+      getTranslations("portal.doctorHome"),
+      getTranslations("portal"),
+      getFormatter(),
+    ]);
   const now = new Date();
   const today = istDay(now);
   const part = dayPart(now);
   const first = userName ? (firstName(userName) ?? userName) : null;
   const next = up.ok ? nextVisit(up.data.rows, now) : null;
-  const mode = timings.ok ? timings.data.consultMode : null;
-  const verification = profile.ok ? profile.data.verification : null;
+  const mode = timings?.ok ? timings.data.consultMode : null;
+  const verification = profile?.ok ? profile.data.verification : null;
   const dateLine = format.dateTime(now, {
     weekday: "long",
     day: "numeric",
@@ -164,10 +189,23 @@ export async function DoctorHero({
     ...ist,
   });
   // Phones show the date only: the clinic count and online status are on the cards below.
-  const extra = [
-    clinics.ok ? t("clinicsCount", { count: clinics.data.active }) : null,
-    mode === "online" || mode === "both" ? t("onlineNotOpen") : null,
-  ].filter(Boolean);
+  const opening = hours?.ok ? todayHours(hours.data, now) : null;
+  const extra = clinicSide
+    ? [
+        opening === null
+          ? null
+          : opening.kind === "open"
+            ? tPortal("clinicDashboard.setup.openToday", { from: opening.from, to: opening.to })
+            : opening.kind === "closedTemporarily"
+              ? tPortal("clinicDashboard.setup.closedTemporarily")
+              : tPortal("clinicDashboard.setup.closedToday"),
+        doctors?.ok ? t("doctorsCount", { count: doctors.data.active }) : null,
+        open === false ? t("onlineNotOpen") : null,
+      ].filter(Boolean)
+    : [
+        clinics?.ok ? t("clinicsCount", { count: clinics.data.active }) : null,
+        mode === "online" || mode === "both" ? t("onlineNotOpen") : null,
+      ].filter(Boolean);
   const nextDay = next
     ? istDay(next.startsAt) === today
       ? t("today")
@@ -200,7 +238,9 @@ export async function DoctorHero({
               id="doctor-hero-title"
               className="text-xl leading-tight font-bold tracking-tight text-white sm:text-2xl"
             >
-              {first ? t(`greeting.${part}`, { name: first }) : t(`greetingNoName.${part}`)}
+              {first
+                ? t(clinicSide ? `greetingClinic.${part}` : `greeting.${part}`, { name: first })
+                : t(`greetingNoName.${part}`)}
             </h1>
             <p className="mt-1 text-sm text-blue-50">
               {dateLine}
@@ -209,7 +249,18 @@ export async function DoctorHero({
           </div>
         </div>
         <p className="hidden flex-wrap items-center gap-2 sm:flex sm:justify-end">
-          {verification?.state === "verified" ? (
+          {clinicSide && listing && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[13px] leading-5 font-semibold text-deep-blue">
+              {listing.listed ? (
+                <CircleCheck aria-hidden="true" className="size-3.5 text-green-ink" />
+              ) : (
+                <TriangleAlert aria-hidden="true" className="size-3.5 text-amber-800" />
+              )}
+              {listing.listed ? t("listed") : t("notListed")}
+            </span>
+          )}
+          {/* A clinic is a registered partner (never "Verified"); a doctor shows HCQ's verification. */}
+          {!clinicSide && verification?.state === "verified" ? (
             <VerifiedBadge />
           ) : (
             <RegisteredPartnerBadge
@@ -220,6 +271,12 @@ export async function DoctorHero({
           {reference && (
             <span className="inline-flex rounded-full bg-white/15 px-2.5 py-0.5 text-[13px] leading-5 font-semibold ring-1 ring-white/25">
               {reference}
+            </span>
+          )}
+          {/* C2a: a clinic admin or front-desk member sees their role (owners do not). */}
+          {clinicSide && (role === "clinic_admin" || role === "clinic_staff") && (
+            <span className="inline-flex rounded-full bg-white/15 px-2.5 py-0.5 text-[13px] leading-5 font-semibold ring-1 ring-white/25">
+              {tPortal(`teamRoles.${role}`)}
             </span>
           )}
         </p>
@@ -241,13 +298,13 @@ export async function DoctorHero({
                   {next.patientName}
                 </span>
                 <span className="block truncate text-sm text-blue-50">
-                  {[nextDay, time(format, next.startsAt), next.clinicName].join(" · ")}
+                  {[nextDay, time(format, next.startsAt), otherParty(side, next)].join(" · ")}
                   <span className="hidden sm:inline"> · {next.reference}</span>
                 </span>
               </p>
             </div>
             <Link
-              href={appointmentHref(ws, "doctor", next.reference)}
+              href={appointmentHref(ws, side, next.reference)}
               className={cn(
                 "inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-white px-4 text-sm font-semibold text-deep-blue hover:bg-tint-blue focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-deep-blue focus-visible:outline-none sm:w-auto",
               )}
@@ -260,7 +317,7 @@ export async function DoctorHero({
           <>
             <p className="text-sm text-blue-50">{up.ok ? t("noNext") : t("noNextUnknown")}</p>
             <Link
-              href={appointmentListHref(ws, "doctor")}
+              href={appointmentListHref(ws, side)}
               className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-white/15 px-4 text-sm font-semibold ring-1 ring-white/30 hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none sm:w-auto"
             >
               {t("seeConsultations")}
@@ -275,7 +332,7 @@ export async function DoctorHero({
 
 // ---------------------------------------------------------------- Stat cards
 
-export async function DoctorStats({ ws }: Props) {
+export async function DoctorStats({ ws, side = "doctor" }: SideProps) {
   const [up, past, t, format] = await Promise.all([
     loaders.upcoming(ws),
     loaders.past(ws),
@@ -300,7 +357,7 @@ export async function DoctorStats({ ws }: Props) {
   const ahead = live.filter((a) => a.status === "confirmed" && new Date(a.startsAt) > now).length;
   const lastNoShow = [...live].reverse().find((a) => a.status === "no_show");
   const more = up.data.truncated ? "+" : "";
-  const list = appointmentListHref(ws, "doctor");
+  const list = appointmentListHref(ws, side);
   const diff = lastWeek === null ? null : d.total - lastWeek;
   const cards = [
     {
@@ -324,10 +381,11 @@ export async function DoctorStats({ ws }: Props) {
       Icon: UserCheck,
       chip: "bg-teal-50 text-teal-800",
       foot: (() => {
+        // One clinic for a doctor reads "At <clinic>"; a clinic always gets the waiting count.
         const places = [
           ...new Set(live.filter((a) => a.status === "checked_in").map((a) => a.clinicName)),
         ];
-        return places.length === 1 && places[0]
+        return side === "doctor" && places.length === 1 && places[0]
           ? t("atClinic", { clinic: places[0] })
           : t("waiting", { count: count("checked_in") });
       })(),
@@ -352,7 +410,7 @@ export async function DoctorStats({ ws }: Props) {
       foot: lastNoShow
         ? t("lastNoShow", {
             time: time(format, lastNoShow.startsAt),
-            clinic: lastNoShow.clinicName,
+            clinic: otherParty(side, lastNoShow),
           })
         : t("noneToday"),
       footTone: lastNoShow ? "text-amber-800" : "text-body",
@@ -399,12 +457,17 @@ export async function DoctorStats({ ws }: Props) {
 // ---------------------------------------------------------------- Today's schedule
 
 /** One visit on the calendar: its time, patient, clinic, fee and status, opening the visit. */
-async function VisitCard({ ws, a, isNext }: Props & { a: PartnerAppointment; isNext: boolean }) {
+async function VisitCard({
+  ws,
+  side = "doctor",
+  a,
+  isNext,
+}: SideProps & { a: PartnerAppointment; isNext: boolean }) {
   const format = await getFormatter();
   const s = STATUS[a.status];
   return (
     <Link
-      href={appointmentHref(ws, "doctor", a.reference)}
+      href={appointmentHref(ws, side, a.reference)}
       className={cn(
         "group flex min-h-14 min-w-0 items-center gap-3 rounded-xl border border-l-4 border-line bg-panel px-3 py-2 hover:bg-page",
         s.edge,
@@ -434,7 +497,7 @@ async function VisitCard({ ws, a, isNext }: Props & { a: PartnerAppointment; isN
           <span className={cn("font-semibold", isNext ? "text-brand-blue" : "text-ink")}>
             {time(format, a.startsAt)}
           </span>
-          {` · ${a.clinicName} · ${a.reference}`}
+          {` · ${otherParty(side, a)} · ${a.reference}`}
         </span>
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
@@ -454,12 +517,17 @@ async function VisitCard({ ws, a, isNext }: Props & { a: PartnerAppointment; isN
 }
 
 /** The phone version of a visit (owner mockup): time and clinic over the patient, status top right. */
-async function AgendaCard({ ws, a, isNext }: Props & { a: PartnerAppointment; isNext: boolean }) {
+async function AgendaCard({
+  ws,
+  side = "doctor",
+  a,
+  isNext,
+}: SideProps & { a: PartnerAppointment; isNext: boolean }) {
   const format = await getFormatter();
   const s = STATUS[a.status];
   return (
     <Link
-      href={appointmentHref(ws, "doctor", a.reference)}
+      href={appointmentHref(ws, side, a.reference)}
       className={cn(
         "grid gap-2 rounded-xl border border-l-4 border-line bg-panel px-3.5 py-3 hover:bg-page",
         s.edge,
@@ -471,7 +539,7 @@ async function AgendaCard({ ws, a, isNext }: Props & { a: PartnerAppointment; is
         <span
           className={cn("truncate text-sm", isNext ? "font-semibold text-brand-blue" : "text-body")}
         >
-          {time(format, a.startsAt)} · {a.clinicName}
+          {time(format, a.startsAt)} · {otherParty(side, a)}
         </span>
         <StatusPill status={a.status} />
       </span>
@@ -510,7 +578,7 @@ async function AgendaCard({ ws, a, isNext }: Props & { a: PartnerAppointment; is
 }
 
 /** Phones: the day as a short agenda instead of hour rows (owner mockup). */
-async function DayAgenda({ ws, day }: Props & { day: ScheduleDay }) {
+async function DayAgenda({ ws, side = "doctor", day }: SideProps & { day: ScheduleDay }) {
   const [t, format] = await Promise.all([
     getTranslations("portal.doctorHome.schedule"),
     getFormatter(),
@@ -521,7 +589,7 @@ async function DayAgenda({ ws, day }: Props & { day: ScheduleDay }) {
   if (day.rows.length === 0) return null;
   const card = (a: PartnerAppointment) => (
     <li key={a.id}>
-      <AgendaCard ws={ws} a={a} isNext={a.id === nextId} />
+      <AgendaCard ws={ws} side={side} a={a} isNext={a.id === nextId} />
     </li>
   );
   return (
@@ -547,7 +615,12 @@ async function DayAgenda({ ws, day }: Props & { day: ScheduleDay }) {
  * A day as calendar hours (8 AM to 8 PM, stretched for visits outside), empty hours included. On today the hours
  * already gone fold into one "Earlier today" row with its counts; it opens to show those visits.
  */
-async function DayCalendar({ ws, day, label }: Props & { day: ScheduleDay; label: string }) {
+async function DayCalendar({
+  ws,
+  side = "doctor",
+  day,
+  label,
+}: SideProps & { day: ScheduleDay; label: string }) {
   const [t, format] = await Promise.all([
     getTranslations("portal.doctorHome.schedule"),
     getFormatter(),
@@ -608,7 +681,7 @@ async function DayCalendar({ ws, day, label }: Props & { day: ScheduleDay; label
               <ol className="grid gap-2 px-2 pb-2">
                 {earlier.map((a) => (
                   <li key={a.id}>
-                    <VisitCard ws={ws} a={a} isNext={false} />
+                    <VisitCard ws={ws} side={side} a={a} isNext={false} />
                   </li>
                 ))}
               </ol>
@@ -637,11 +710,11 @@ async function DayCalendar({ ws, day, label }: Props & { day: ScheduleDay; label
               </span>
               <div className="grid content-start gap-1.5 py-1.5">
                 {rows.slice(0, at).map((a) => (
-                  <VisitCard key={a.id} ws={ws} a={a} isNext={a.id === nextId} />
+                  <VisitCard key={a.id} ws={ws} side={side} a={a} isNext={a.id === nextId} />
                 ))}
                 {nowHere && nowLine}
                 {rows.slice(at).map((a) => (
-                  <VisitCard key={a.id} ws={ws} a={a} isNext={a.id === nextId} />
+                  <VisitCard key={a.id} ws={ws} side={side} a={a} isNext={a.id === nextId} />
                 ))}
               </div>
             </li>
@@ -652,7 +725,7 @@ async function DayCalendar({ ws, day, label }: Props & { day: ScheduleDay; label
   );
 }
 
-export async function DoctorSchedule({ ws }: Props) {
+export async function DoctorSchedule({ ws, side = "doctor" }: SideProps) {
   const [up, cancelled, t] = await Promise.all([
     loaders.upcoming(ws),
     loaders.cancelled(ws),
@@ -668,7 +741,7 @@ export async function DoctorSchedule({ ws }: Props) {
   const footer = (
     <div className="flex justify-end border-t border-line px-4 py-1 sm:px-5">
       <Link
-        href={appointmentListHref(ws, "doctor")}
+        href={appointmentListHref(ws, side)}
         className="inline-flex min-h-11 items-center gap-1 rounded-md text-sm font-semibold text-brand-blue underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
       >
         {t("seeAll")}
@@ -731,10 +804,10 @@ export async function DoctorSchedule({ ws }: Props) {
               <p className="px-4 pb-3 text-sm text-body sm:px-5">{t("emptyToday")}</p>
             )}
             <div className="sm:hidden">
-              <DayAgenda ws={ws} day={d0} />
+              <DayAgenda ws={ws} side={side} day={d0} />
             </div>
             <div className="hidden sm:block lg:flex lg:flex-1 lg:flex-col">
-              <DayCalendar ws={ws} day={d0} label={t("today")} />
+              <DayCalendar ws={ws} side={side} day={d0} label={t("today")} />
             </div>
             {footer}
           </div>,
@@ -743,10 +816,10 @@ export async function DoctorSchedule({ ws }: Props) {
               <p className="px-4 pb-3 text-sm text-body sm:px-5">{t("emptyTomorrow")}</p>
             )}
             <div className="sm:hidden">
-              <DayAgenda ws={ws} day={d1} />
+              <DayAgenda ws={ws} side={side} day={d1} />
             </div>
             <div className="hidden sm:block lg:flex lg:flex-1 lg:flex-col">
-              <DayCalendar ws={ws} day={d1} label={t("tomorrow")} />
+              <DayCalendar ws={ws} side={side} day={d1} label={t("tomorrow")} />
             </div>
             {footer}
           </div>,
@@ -758,33 +831,82 @@ export async function DoctorSchedule({ ws }: Props) {
 
 // ---------------------------------------------------------------- Needs attention
 
-export async function DoctorAttention({ ws }: Props) {
-  const [profile, visits, clinics] = await Promise.all([
-    loaders.doctorProfile(ws),
-    loaders.visits(ws),
-    loaders.clinics(ws),
-  ]);
-  const t = await getTranslations("portal.doctorDashboard.needs");
+export async function DoctorAttention({ ws, side = "doctor" }: SideProps) {
   const tHome = await getTranslations("portal.doctorHome.attention");
-  const { items, complete } = doctorNeeds({ profile, visits, clinics });
-  if (items.length === 0)
+  type Row = { key: string; text: string; fix: string; segment: string };
+  let rows: Row[];
+  let complete: boolean;
+  let allSet: string;
+  let moreText: (count: number) => string;
+  if (side === "clinic") {
+    // The clinic's own list (D1 `needsYou`), shown in the same card as the doctor's.
+    const [profile, visits, doctors, transfer, setupOpen, t] = await Promise.all([
+      loaders.profile(ws),
+      loaders.visits(ws),
+      loaders.doctors(ws),
+      loaders.transfer(ws),
+      clinicSetupItems(ws),
+      getTranslations("portal.clinicDashboard.needs"),
+    ]);
+    const r = needsYou({ profile, visits, doctors, transfer });
+    const text = (n: Need) =>
+      n.kind === "doctorNotBookable"
+        ? t("doctorNotBookable", {
+            name: n.name ?? "",
+            reason: t(`reasons.${n.reason ?? "other"}`),
+          })
+        : visits.ok && visits.data.truncated && n.kind === "visitsAttention"
+          ? t("visitsAttentionMore", { count: n.count ?? 0 })
+          : t(n.kind, { count: n.count ?? 0 });
+    rows = r.items.map((n, i) => ({
+      key: `${n.kind}-${i}`,
+      text: text(n),
+      fix: t(`fix.${n.kind}`),
+      segment: n.segment,
+    }));
+    // "All set" only when setup is finished too, so it never sits above open setup items.
+    complete = r.complete && setupOpen.length === 0;
+    allSet = t("allSet");
+    moreText = (count) => t("more", { count });
+  } else {
+    const [profile, visits, clinics, t] = await Promise.all([
+      loaders.doctorProfile(ws),
+      loaders.visits(ws),
+      loaders.clinics(ws),
+      getTranslations("portal.doctorDashboard.needs"),
+    ]);
+    const r = doctorNeeds({ profile, visits, clinics });
+    const text = (n: DoctorNeed) =>
+      n.kind === "clinicNotBookable"
+        ? t("clinicNotBookable", {
+            name: n.name ?? "",
+            reason: t(`reasons.${n.reason ?? "other"}`),
+          })
+        : n.kind === "timingsProposed"
+          ? t("timingsProposed", { name: n.name ?? "" })
+          : n.kind === "verification"
+            ? t(`verification.${n.state ?? "expired"}`)
+            : visits.ok && visits.data.truncated && n.kind === "visitsAttention"
+              ? t("visitsAttentionMore", { count: n.count ?? 0 })
+              : t(n.kind, { count: n.count ?? 0 });
+    rows = r.items.map((n, i) => ({
+      key: `${n.kind}-${i}`,
+      text: text(n),
+      fix: t(`fix.${n.kind}`),
+      segment: n.segment,
+    }));
+    complete = r.complete;
+    allSet = t("allSet");
+    moreText = (count) => t("more", { count });
+  }
+  if (rows.length === 0)
     return complete ? (
       <p className="flex items-center gap-2 rounded-2xl border border-green-accent/40 bg-tint-green px-4 py-3 text-sm font-semibold text-green-ink">
         <CheckCircle2 aria-hidden="true" className="size-5 shrink-0" />
-        {t("allSet")}
+        {allSet}
       </p>
     ) : null;
-  const text = (n: DoctorNeed) =>
-    n.kind === "clinicNotBookable"
-      ? t("clinicNotBookable", { name: n.name ?? "", reason: t(`reasons.${n.reason ?? "other"}`) })
-      : n.kind === "timingsProposed"
-        ? t("timingsProposed", { name: n.name ?? "" })
-        : n.kind === "verification"
-          ? t(`verification.${n.state ?? "expired"}`)
-          : visits.ok && visits.data.truncated && n.kind === "visitsAttention"
-            ? t("visitsAttentionMore", { count: n.count ?? 0 })
-            : t(n.kind, { count: n.count ?? 0 });
-  const shown = items.slice(0, 3);
+  const shown = rows.slice(0, 3);
   return (
     <section aria-labelledby="attention-title" className={cn(panel, "p-4")}>
       <div className="flex gap-3">
@@ -798,28 +920,28 @@ export async function DoctorAttention({ ws }: Props) {
           <h2 id="attention-title" className="flex items-center gap-2 text-base font-bold text-ink">
             {tHome("title")}
             <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">
-              {items.length}
+              {rows.length}
             </span>
           </h2>
           <ul className="mt-1 divide-y divide-line">
-            {shown.map((n, i) => (
-              <li key={`${n.kind}-${i}`} className="grid gap-2 py-2.5">
-                <p className="text-[15px] leading-snug text-body">{text(n)}</p>
+            {shown.map((n) => (
+              <li key={n.key} className="grid gap-2 py-2.5">
+                <p className="text-[15px] leading-snug text-body">{n.text}</p>
                 <Link
                   href={workspaceHref(ws, n.segment)}
-                  aria-label={`${t(`fix.${n.kind}`)}: ${text(n)}`}
+                  aria-label={`${n.fix}: ${n.text}`}
                   className={cn(
                     "inline-flex min-h-11 w-fit items-center rounded-lg bg-amber-100 px-4 text-sm font-semibold text-amber-800 hover:bg-amber-200",
                     focusRing,
                   )}
                 >
-                  {t(`fix.${n.kind}`)}
+                  {n.fix}
                 </Link>
               </li>
             ))}
           </ul>
-          {items.length > shown.length && (
-            <p className="text-sm text-body">{t("more", { count: items.length - shown.length })}</p>
+          {rows.length > shown.length && (
+            <p className="text-sm text-body">{moreText(rows.length - shown.length)}</p>
           )}
         </div>
       </div>
@@ -829,7 +951,7 @@ export async function DoctorAttention({ ws }: Props) {
 
 // ---------------------------------------------------------------- Next 7 days (desk-calendar pages)
 
-export async function DoctorWeek({ ws }: Props) {
+export async function DoctorWeek({ ws, side = "doctor" }: SideProps) {
   const [v, t, format] = await Promise.all([
     loaders.visits(ws),
     getTranslations("portal.doctorHome.week"),
@@ -865,7 +987,7 @@ export async function DoctorWeek({ ws }: Props) {
           return (
             <li key={d.day} className="min-w-0">
               <Link
-                href={appointmentListHref(ws, "doctor", "upcoming", today ? null : d.day)}
+                href={appointmentListHref(ws, side, "upcoming", today ? null : d.day)}
                 aria-label={t("dayLabel", {
                   day: format.dateTime(date, {
                     weekday: "long",
@@ -917,21 +1039,29 @@ export async function DoctorWeek({ ws }: Props) {
 
 // ---------------------------------------------------------------- Your clinics
 
-export async function DoctorClinics({ ws }: Props) {
+export async function DoctorClinics({ ws, side = "doctor" }: SideProps) {
+  // A doctor sees their clinics; a clinic sees its doctors (same summary shape, D1 `summariseDoctors`).
+  const clinicSide = side === "clinic";
   const [c, up, t, tReasons, format] = await Promise.all([
-    loaders.clinics(ws),
+    clinicSide ? loaders.doctors(ws) : loaders.clinics(ws),
     loaders.upcoming(ws),
-    getTranslations("portal.doctorHome.clinics"),
-    getTranslations("portal.doctorDashboard.clinics.reasons"),
+    getTranslations(clinicSide ? "portal.doctorHome.doctors" : "portal.doctorHome.clinics"),
+    getTranslations(
+      clinicSide
+        ? "portal.clinicDashboard.needs.reasons"
+        : "portal.doctorDashboard.clinics.reasons",
+    ),
     getFormatter(),
   ]);
+  const manageSeg = clinicSide ? "clinic/doctors" : "doctor/clinics";
+  const fixSeg = clinicSide ? "clinic/schedule" : "doctor/availability";
   const head = (
     <div className="flex items-center justify-between gap-2 px-4 pt-3">
       <h2 id="clinics-title" className="text-base font-semibold text-ink">
         {t("title")}
       </h2>
       <Link
-        href={workspaceHref(ws, "doctor/clinics")}
+        href={workspaceHref(ws, manageSeg)}
         className="inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-brand-blue underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
       >
         {t("manage")}
@@ -945,7 +1075,9 @@ export async function DoctorClinics({ ws }: Props) {
         <CardError ws={ws} />
       </section>
     );
-  const counts = up.ok ? countByReference(up.data.rows, "clinicReference") : null;
+  const counts = up.ok
+    ? countByReference(up.data.rows, clinicSide ? "doctorReference" : "clinicReference")
+    : null;
   const rows = c.data.rows;
   return (
     <section aria-labelledby="clinics-title" className={cn(panel, "pb-2")}>
@@ -967,10 +1099,7 @@ export async function DoctorClinics({ ws }: Props) {
           {rows.slice(0, 5).map((r, i) => (
             <li key={r.linkId}>
               <Link
-                href={workspaceHref(
-                  ws,
-                  r.reason && r.reason !== "other" ? "doctor/availability" : "doctor/clinics",
-                )}
+                href={workspaceHref(ws, r.reason && r.reason !== "other" ? fixSeg : manageSeg)}
                 className={cn(
                   "flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-page",
                   focusRing,
@@ -990,6 +1119,7 @@ export async function DoctorClinics({ ws }: Props) {
                   <span className="truncate font-semibold text-ink">{r.name}</span>
                   <span className="text-xs leading-snug text-body">
                     {[
+                      clinicSide ? r.speciality : null,
                       r.feePaise !== null
                         ? t("perVisit", { fee: rupees(format, r.feePaise) })
                         : null,
@@ -1035,13 +1165,32 @@ export async function DoctorClinics({ ws }: Props) {
 
 // ---------------------------------------------------------------- Visit fees this week
 
-export async function DoctorFees({ ws }: Props) {
-  const [up, past, t, format] = await Promise.all([
+export async function DoctorFees({ ws, side = "doctor" }: SideProps) {
+  const clinicSide = side === "clinic";
+  const [up, past, st, t, tMoney, format] = await Promise.all([
     loaders.upcoming(ws),
     loaders.past(ws),
+    clinicSide ? loaders.statements(ws) : Promise.resolve(null),
     getTranslations("portal.doctorHome.fees"),
+    getTranslations("portal.clinicDashboard.money"),
     getFormatter(),
   ]);
+  // A clinic's note is its latest weekly statement when there is one (D1 money card facts).
+  const latest =
+    st?.ok === true
+      ? [...st.data].sort((a, b) => b.weekStart.localeCompare(a.weekStart))[0]
+      : undefined;
+  const note = !clinicSide
+    ? t("note")
+    : latest
+      ? `${tMoney("week", {
+          date: format.dateTime(dayDate(latest.weekStart), {
+            day: "numeric",
+            month: "short",
+            ...ist,
+          }),
+        })} · ${tMoney(`status.${latest.status}`)}`
+      : t("noteClinic");
   const title = (
     <h2 id="fees-title" className="text-base font-semibold text-ink">
       {t("title")}
@@ -1128,7 +1277,7 @@ export async function DoctorFees({ ws }: Props) {
         )}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-1 sm:px-5">
-        <p className="text-xs text-body">{t("note")}</p>
+        <p className="text-xs text-body">{note}</p>
         <Link
           href={workspaceHref(ws, "earnings")}
           className="inline-flex min-h-11 items-center gap-1 rounded-md text-sm font-semibold text-brand-blue underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
@@ -1149,11 +1298,13 @@ const NOTICE_LOOK: Record<string, { Icon: typeof Bell; tone: string }> = {
   appointment_attention: { Icon: TriangleAlert, tone: "bg-warning-bg text-amber-800" },
 };
 
-export async function DoctorUpdates({ ws }: Props) {
+export async function DoctorUpdates({ ws, side = "doctor" }: SideProps) {
+  const clinicSide = side === "clinic";
   const [n, up, profile, t, tk, format] = await Promise.all([
     loaders.notices(ws),
     loaders.upcoming(ws),
-    loaders.doctorProfile(ws),
+    // HCQ's decisions on this side's change requests (doctor credentials or clinic details).
+    clinicSide ? loaders.profile(ws) : loaders.doctorProfile(ws),
     getTranslations("portal.doctorHome.updates"),
     getTranslations("portal.notices.kinds"),
     getFormatter(),
@@ -1185,13 +1336,14 @@ export async function DoctorUpdates({ ws }: Props) {
   const line = (x: WorkspaceNotice) => {
     const a = x.reference ? byRef.get(x.reference) : undefined;
     if (a)
-      return `${a.patientName} · ${format.dateTime(new Date(a.startsAt), { weekday: "short", hour: "numeric", minute: "2-digit", ...ist })} · ${a.clinicName}`;
+      return `${a.patientName} · ${format.dateTime(new Date(a.startsAt), { weekday: "short", hour: "numeric", minute: "2-digit", ...ist })} · ${otherParty(side, a)}`;
     return x.reference ?? "";
   };
   const row = (x: DoctorUpdate) => {
     if (x.source === "hcq") {
       const c = x.change;
-      const what = t(`hcqKinds.${c.kind}`);
+      const kindKey = `hcqKinds.${c.kind}`;
+      const what = t.has(kindKey as never) ? t(kindKey as never) : t("hcqKinds.other");
       const head =
         c.status === "approved"
           ? t("hcqApproved", { what })
@@ -1199,7 +1351,7 @@ export async function DoctorUpdates({ ws }: Props) {
             ? t("hcqRejected", { what })
             : t("hcqPending", { what });
       return {
-        href: workspaceHref(ws, "doctor/profile"),
+        href: workspaceHref(ws, clinicSide ? "clinic/profile" : "doctor/profile"),
         Icon: c.status === "rejected" ? CircleX : c.status === "approved" ? CircleCheck : Clock,
         tone:
           c.status === "rejected"
@@ -1221,7 +1373,7 @@ export async function DoctorUpdates({ ws }: Props) {
       : null;
     const look = NOTICE_LOOK[x.notice.kind] ?? { Icon: Bell, tone: "bg-page text-body" };
     return {
-      href: ref ? appointmentHref(ws, "doctor", ref) : workspaceHref(ws, "notifications"),
+      href: ref ? appointmentHref(ws, side, ref) : workspaceHref(ws, "notifications"),
       Icon: look.Icon,
       tone: look.tone,
       source: t("fromPatient"),
@@ -1304,7 +1456,8 @@ export async function DoctorUpdates({ ws }: Props) {
 
 // ---------------------------------------------------------------- Setup strip
 
-export async function DoctorSetupStrip({ ws }: Props) {
+export async function DoctorSetupStrip({ ws, side = "doctor" }: SideProps) {
+  if (side === "clinic") return <ClinicSetupStrip ws={ws} />;
   const [profile, timings, listing, t, tDir, format] = await Promise.all([
     loaders.doctorProfile(ws),
     loaders.doctorTimings(ws),
@@ -1322,8 +1475,7 @@ export async function DoctorSetupStrip({ ws }: Props) {
       year: "numeric",
       ...ist,
     });
-  type Item = { key: string; text: string; seg: string; notes?: string[] };
-  const todo: Item[] = [];
+  const todo: SetupItem[] = [];
   const v = p.verification;
   if (v.state !== "verified")
     todo.push({ key: "verification", text: t(`verification.${v.state}`), seg: "doctor/profile" });
@@ -1364,36 +1516,62 @@ export async function DoctorSetupStrip({ ws }: Props) {
   const done = todo.filter((x) => x.key !== "leave").length === 0;
   // Complete setup needs no card (owner, 2026-12-27); an upcoming leave still shows on its own.
   if (done && todo.length === 0) return null;
-  const profileLink = (
-    <Link
-      href={workspaceHref(ws, "doctor/profile")}
-      className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md text-sm font-semibold text-brand-blue underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
-    >
-      {t("viewProfile")}
-    </Link>
+  return (
+    <SetupStripView
+      ws={ws}
+      todo={todo}
+      done={done}
+      title={done ? t("upcoming") : t("title")}
+      note={
+        v.state === "verified"
+          ? v.validUntil
+            ? t("verifiedUntil", { date: day(v.validUntil) })
+            : t("verified")
+          : null
+      }
+      linkSeg="doctor/profile"
+      linkLabel={t("viewProfile")}
+    />
   );
+}
+
+type SetupItem = { key: string; text: string; seg: string; notes?: string[] };
+
+/** The setup card's look, shared by both sides: a title line with its link, then the open items. */
+function SetupStripView({
+  ws,
+  todo,
+  done,
+  title,
+  note,
+  linkSeg,
+  linkLabel,
+}: Props & {
+  todo: SetupItem[];
+  done: boolean;
+  title: string;
+  note: string | null;
+  linkSeg: string;
+  linkLabel: string;
+}) {
   return (
     <section aria-labelledby="setup-title" className={cn(panel, "px-4 py-1 sm:px-5")}>
       <div className="flex flex-wrap items-center justify-between gap-x-4">
         <h2 id="setup-title" className="flex min-h-11 flex-wrap items-center gap-x-2 text-sm">
           {done ? (
-            <>
-              <CalendarClock aria-hidden="true" className="size-5 shrink-0 text-brand-blue" />
-              <span className="font-semibold text-ink">{t("upcoming")}</span>
-            </>
+            <CalendarClock aria-hidden="true" className="size-5 shrink-0 text-brand-blue" />
           ) : (
-            <>
-              <ClipboardList aria-hidden="true" className="size-5 shrink-0 text-brand-blue" />
-              <span className="font-semibold text-ink">{t("title")}</span>
-            </>
+            <ClipboardList aria-hidden="true" className="size-5 shrink-0 text-brand-blue" />
           )}
-          {v.state === "verified" && (
-            <span className="text-body">
-              · {v.validUntil ? t("verifiedUntil", { date: day(v.validUntil) }) : t("verified")}
-            </span>
-          )}
+          <span className="font-semibold text-ink">{title}</span>
+          {note && <span className="text-body">· {note}</span>}
         </h2>
-        {profileLink}
+        <Link
+          href={workspaceHref(ws, linkSeg)}
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md text-sm font-semibold text-brand-blue underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
+        >
+          {linkLabel}
+        </Link>
       </div>
       {todo.length > 0 && (
         <ul className="grid gap-x-4 gap-y-1 border-t border-line py-2 sm:grid-cols-2 lg:grid-cols-1">
@@ -1427,4 +1605,97 @@ export async function DoctorSetupStrip({ ws }: Props) {
       )}
     </section>
   );
+}
+
+/**
+ * UI-R2: a clinic's open setup items (from the D1 setup card's facts): HCQ review, changes with HCQ, the licence,
+ * opening hours, a one-person team, and the patient directory with its reasons. Gone once nothing is open.
+ */
+async function ClinicSetupStrip({ ws }: Props) {
+  const [todo, t] = await Promise.all([
+    clinicSetupItems(ws),
+    getTranslations("portal.doctorHome.setup"),
+  ]);
+  if (todo.length === 0) return null;
+  return (
+    <SetupStripView
+      ws={ws}
+      todo={todo}
+      done={false}
+      title={t("title")}
+      note={null}
+      linkSeg="clinic/profile"
+      linkLabel={t("viewClinicProfile")}
+    />
+  );
+}
+
+/** The clinic's open setup items; the reads are per-request cached, so Needs attention can ask too. */
+async function clinicSetupItems(ws: string): Promise<SetupItem[]> {
+  const [profile, hours, team, listing, t, tSetup, tDir, format] = await Promise.all([
+    loaders.profile(ws),
+    loaders.hours(ws),
+    loaders.team(ws),
+    loaders.listing(ws),
+    getTranslations("portal.doctorHome.setup"),
+    getTranslations("portal.clinicDashboard.setup"),
+    getTranslations("portal.directoryStatus"),
+    getFormatter(),
+  ]);
+  const day = (iso: string) =>
+    format.dateTime(dayDate(iso.slice(0, 10)), {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      ...ist,
+    });
+  const todo: SetupItem[] = [];
+  if (profile.ok) {
+    const p = profile.data;
+    if (p.review.state !== "approved")
+      todo.push({
+        key: "review",
+        text: `${tSetup("profile")}: ${tSetup(`review.${p.review.state}`)}`,
+        seg: "clinic/profile",
+      });
+    const pending = p.changes.filter((c) => c.status === "pending").length;
+    if (pending > 0)
+      todo.push({
+        key: "changes",
+        text: tSetup("changesWithHcq", { count: pending }),
+        seg: "clinic/profile",
+      });
+    const l = p.licence;
+    if (l.status === "expired" || l.status === "due_soon" || l.status === "unknown")
+      todo.push({
+        key: "licence",
+        text: `${tSetup("licence")}: ${
+          l.status === "due_soon" && l.expiresOn
+            ? tSetup("licenceDueSoon", { date: day(l.expiresOn) })
+            : tSetup(`licenceStatus.${l.status}`)
+        }`,
+        seg: "clinic/profile",
+      });
+  }
+  if (hours.ok) {
+    const h = todayHours(hours.data, new Date());
+    const anyOpenDay = hours.data.weekly.some((d) => d.open);
+    if (h.kind === "closedTemporarily")
+      todo.push({ key: "hours", text: tSetup("closedTemporarily"), seg: "clinic/schedule" });
+    else if (!anyOpenDay)
+      todo.push({ key: "hours", text: t("hoursNotSet"), seg: "clinic/schedule" });
+  }
+  if (team.ok) {
+    const s = summariseTeam(team.data);
+    if (s.active <= 1 && s.invited === 0)
+      todo.push({ key: "team", text: t("inviteTeam"), seg: "clinic/team" });
+  }
+  if (listing && !listing.listed)
+    todo.push({
+      key: "directory",
+      text: t("directoryHidden"),
+      seg: "clinic/profile",
+      notes: [...new Set(listing.reasons.map(reasonKey))].map((r) => tDir(`reasons.${r}`)),
+    });
+  return todo;
 }

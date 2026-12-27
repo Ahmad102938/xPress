@@ -42,6 +42,8 @@ export const LIMITS = {
   directoryPerIp: { kind: "dir-ip", windowSeconds: 60, max: 120 },
   // C2b-3c: clinic logo images on directory pages (many per page), per visitor IP.
   directoryLogoPerIp: { kind: "dir-logo-ip", windowSeconds: 60, max: 600 },
+  // C11: clinic photos on directory pages (docs/specs/clinic-c11-tags-and-photos.md §6.3), per visitor IP.
+  directoryPhotoPerIp: { kind: "dir-photo-ip", windowSeconds: 60, max: 600 },
   // L2 partner pin: "place pin from my address" geocodes per partner user (docs/specs/listing-l2-partner-pins.md §8).
   partnerGeocodePerUser: { kind: "geo-user", windowSeconds: 3600, max: 20 },
 } as const;

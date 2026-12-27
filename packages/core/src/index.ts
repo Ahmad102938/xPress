@@ -107,3 +107,6 @@ export { showDevDiagnostics } from "./diagnostics";
 
 // L1 directory and pins (docs/specs/listing-l1-public-directory.md §5.1, §16.1)
 export { geocodeIndia, GeocodeError, type GeocodeInput } from "./geocode";
+
+// UI-R1 doctor verification period (docs/specs/partner-ui-r1-doctor-profile.md §9)
+export { verificationPeriod, type VerificationPeriod } from "./verification-period";

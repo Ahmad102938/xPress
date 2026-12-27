@@ -548,7 +548,17 @@ export function hourGrid(day: ScheduleDay, now: Date, from = 8, to = 20): HourGr
 /** One line of the doctor's Updates: a booking notice, or HCQ's answer to a profile change request. */
 export type DoctorUpdate =
   | { source: "notice"; id: string; at: string; unread: boolean; notice: WorkspaceNotice }
-  | { source: "hcq"; id: string; at: string; unread: false; change: DoctorChange };
+  | { source: "hcq"; id: string; at: string; unread: false; change: UpdateChange };
+
+/** UI-R2: a change request with HCQ, from either side (doctor credentials or clinic details). */
+export interface UpdateChange {
+  id: string;
+  kind: string;
+  status: DoctorChange["status"];
+  decisionReason: string | null;
+  requestedAt?: string | null;
+  decidedAt?: string | null;
+}
 
 /**
  * Booking notices and HCQ's decisions (or a request still with HCQ), newest first. Changes without a date are
@@ -556,7 +566,7 @@ export type DoctorUpdate =
  */
 export function doctorUpdates(
   notices: WorkspaceNotice[],
-  changes: DoctorChange[],
+  changes: UpdateChange[],
   limit = 8,
 ): DoctorUpdate[] {
   const items: DoctorUpdate[] = [

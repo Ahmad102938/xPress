@@ -1,5 +1,6 @@
 import { createClient } from "@acurexpress/db/server";
 import { loadAppointments, type PatientAppointment } from "@/features/appointments/data";
+import { directionsUrl } from "@/features/directory/links";
 import { sampleClinics, sampleDoctors } from "@/lib/mock";
 import type { HomeSource, UpNext } from "../contract";
 
@@ -12,6 +13,7 @@ export function upNextFrom(upcoming: readonly PatientAppointment[] | null): UpNe
     .filter((a) => a.status === "confirmed" || a.status === "checked_in")
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
   if (!next) return null;
+  const directions = directionsUrl({ address: next.clinic.address });
   return {
     bookingId: next.id,
     // `speciality` is the sample-data slug field; real visits carry their text in specialityText.
@@ -21,6 +23,10 @@ export function upNextFrom(upcoming: readonly PatientAppointment[] | null): UpNe
     mode: "clinic",
     action: "get_directions",
     clinicName: next.clinic.name || null,
+    ...(directions ? { directionsHref: directions } : {}),
+    ...(next.canReschedule
+      ? { changeHref: `/book/${next.clinic.reference}/${next.doctor.reference}?change=${next.id}` }
+      : {}),
   };
 }
 

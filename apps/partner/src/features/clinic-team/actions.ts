@@ -121,6 +121,9 @@ export async function saveClinicProfile(input: unknown): Promise<ShopActionResul
       email: v.email,
       facilities: [...new Set(v.facilities)],
       accessibility: [...new Set(v.accessibility)],
+      // C11: sent only when the form has them (absent keeps the stored tags); the database checks the content.
+      ...(v.customFacilities ? { custom_facilities: v.customFacilities } : {}),
+      ...(v.customAccessibility ? { custom_accessibility: v.customAccessibility } : {}),
     },
   });
 }

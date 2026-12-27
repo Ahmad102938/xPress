@@ -166,6 +166,17 @@ describe("logo image bytes (S-UI1c)", async () => {
     expect(await downloadLogoImage(c, "../etc/passwd")).toBeNull();
     expect(c.download).not.toHaveBeenCalled();
   });
+  it("C11: honours a smaller cap for clinic photos", async () => {
+    const { PHOTO_IMAGE_MAX_BYTES } = await import("./storage");
+    const over = new Uint8Array(PHOTO_IMAGE_MAX_BYTES + 1);
+    over.set(jpg);
+    expect(
+      await downloadLogoImage(client(new Blob([over])), logoPath, PHOTO_IMAGE_MAX_BYTES),
+    ).toBeNull();
+    expect(await downloadLogoImage(client(new Blob([over])), logoPath)).toMatchObject({
+      mime: "image/jpeg",
+    });
+  });
   it("serves with safe headers, and a bare no-store 404 otherwise", async () => {
     const res = logoImageResponse({ bytes: png.buffer, mime: "image/png" }, "private, no-store");
     expect(res.status).toBe(200);

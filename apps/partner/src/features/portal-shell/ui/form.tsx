@@ -25,6 +25,8 @@ export type FormError = { field: string; message: string };
 export interface PortalFormOptions<T> {
   onSave?: (values: T) => Promise<ShopActionResult>;
   fieldNames?: Record<string, string>;
+  /** C11: a clearer message for a database field error on these form fields (else the generic one). */
+  fieldMessages?: Record<string, string>;
 }
 
 export function usePortalForm<T>(
@@ -41,7 +43,7 @@ export function usePortalForm<T>(
   const notConnected = useNotConnected();
   const tErr = useTranslations("portal.shop.errors");
   const { toast } = useFeedback();
-  const { onSave, fieldNames } = options;
+  const { onSave, fieldNames, fieldMessages } = options;
   const dirty = JSON.stringify(values) !== JSON.stringify(base);
   const update = useCallback((patch: Partial<T>) => {
     setValues((v) => ({ ...v, ...patch }));
@@ -77,7 +79,7 @@ export function usePortalForm<T>(
         }
         if (result.error === "invalid_field" && result.field) {
           const field = fieldNames?.[result.field] ?? result.field;
-          setErrors([{ field, message: tErr("invalid_field") }]);
+          setErrors([{ field, message: fieldMessages?.[field] ?? tErr("invalid_field") }]);
           setAttempt((n) => n + 1);
           return;
         }
@@ -109,9 +111,15 @@ export function usePortalForm<T>(
 export function PortalForm({
   id,
   form,
+  className,
+  inlineActions,
   children,
 }: {
   id: string;
+  /** UI-R1: the form's own Save/Discard row; the sticky bar hides while it is on screen. */
+  inlineActions?: React.RefObject<HTMLElement | null>;
+  /** UI-R1: replaces the default bottom room for the sticky save bar (a page can reserve it itself). */
+  className?: string;
   form: Pick<
     ReturnType<typeof usePortalForm>,
     "onSubmit" | "errors" | "submitted" | "dirty" | "reset" | "attempt"
@@ -125,12 +133,18 @@ export function PortalForm({
     if (attempt > 0) summary.current?.querySelector<HTMLElement>("[role=alert]")?.focus();
   }, [attempt]);
   return (
-    <form id={id} noValidate onSubmit={onSubmit} className="pb-24 md:pb-20">
+    <form id={id} noValidate onSubmit={onSubmit} className={className ?? "pb-24 md:pb-20"}>
       <div ref={summary}>
         {submitted && <ErrorSummary title={t("errorSummary")} errors={errors} />}
       </div>
       {children}
-      <StickySaveBar dirty={dirty} onDiscard={reset} formId={id} pending={pending} />
+      <StickySaveBar
+        dirty={dirty}
+        onDiscard={reset}
+        formId={id}
+        pending={pending}
+        inlineActions={inlineActions}
+      />
     </form>
   );
 }

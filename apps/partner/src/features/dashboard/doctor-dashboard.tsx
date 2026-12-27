@@ -1,7 +1,7 @@
 import { Suspense } from "react";
+import type { AppointmentSide } from "@/features/appointments/links";
 import type { Workspace } from "@/portal/types";
 import { currentUser } from "@/features/portal-shell/portal-shell";
-import { Skeleton } from "./dashboard";
 import {
   DoctorAttention,
   DoctorClinics,
@@ -21,6 +21,24 @@ import {
  * Phones get one column in reading order; wide screens two thirds / one third.
  */
 export async function RealDoctorDashboard({ ws }: { ws: Workspace }) {
+  return <PartnerDashboard ws={ws} side="doctor" />;
+}
+
+/** A card-shaped placeholder while a part streams in. */
+export function Skeleton({ className }: { className: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`panel animate-pulse bg-panel motion-reduce:animate-none ${className}`}
+    />
+  );
+}
+
+/**
+ * UI-R2 (docs/specs/partner-ui-r2-clinic.md §6): the one dashboard layout. A doctor and a clinic get the same
+ * parts, each told its side; a clinic's quick overview links on to every detail page.
+ */
+export async function PartnerDashboard({ ws, side }: { ws: Workspace; side: AppointmentSide }) {
   const user = await currentUser();
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
@@ -30,37 +48,43 @@ export async function RealDoctorDashboard({ ws }: { ws: Workspace }) {
             <div className="h-44 animate-pulse rounded-2xl bg-brand-blue/80 motion-reduce:animate-none" />
           }
         >
-          <DoctorHero ws={ws.id} userName={user.name || null} reference={ws.reference} />
+          <DoctorHero
+            ws={ws.id}
+            side={side}
+            userName={user.name || null}
+            reference={ws.reference}
+            role={ws.role}
+          />
         </Suspense>
         <Suspense fallback={<Skeleton className="relative z-10 mt-3 h-28 sm:mx-4 sm:-mt-9" />}>
-          <DoctorStats ws={ws.id} />
+          <DoctorStats ws={ws.id} side={side} />
         </Suspense>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-3 lg:grid-rows-[auto_auto_auto_1fr]">
         <div className="min-w-0 lg:col-start-3 lg:row-start-1">
           <Suspense fallback={<Skeleton className="h-24" />}>
-            <DoctorAttention ws={ws.id} />
+            <DoctorAttention ws={ws.id} side={side} />
           </Suspense>
         </div>
         <div className="min-w-0 lg:col-span-2 lg:col-start-1 lg:row-span-4 lg:row-start-1 lg:flex lg:flex-col">
           <Suspense fallback={<Skeleton className="h-96" />}>
-            <DoctorSchedule ws={ws.id} />
+            <DoctorSchedule ws={ws.id} side={side} />
           </Suspense>
         </div>
         <div className="min-w-0 lg:col-start-3 lg:row-start-2">
           <Suspense fallback={<Skeleton className="h-40" />}>
-            <DoctorWeek ws={ws.id} />
+            <DoctorWeek ws={ws.id} side={side} />
           </Suspense>
         </div>
         <div className="min-w-0 lg:col-start-3 lg:row-start-3">
           <Suspense fallback={<Skeleton className="h-48" />}>
-            <DoctorClinics ws={ws.id} />
+            <DoctorClinics ws={ws.id} side={side} />
           </Suspense>
         </div>
         {/* Updates fill the rest of the right column, beside the schedule. */}
         <div className="relative min-w-0 lg:col-start-3 lg:row-start-4 lg:min-h-72">
           <Suspense fallback={<Skeleton className="h-48" />}>
-            <DoctorUpdates ws={ws.id} />
+            <DoctorUpdates ws={ws.id} side={side} />
           </Suspense>
         </div>
       </div>
@@ -68,12 +92,12 @@ export async function RealDoctorDashboard({ ws }: { ws: Workspace }) {
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:auto-cols-fr lg:grid-flow-col">
         <div className="min-w-0">
           <Suspense fallback={<Skeleton className="h-48" />}>
-            <DoctorFees ws={ws.id} />
+            <DoctorFees ws={ws.id} side={side} />
           </Suspense>
         </div>
         <div className="min-w-0 empty:hidden">
           <Suspense fallback={<Skeleton className="h-12" />}>
-            <DoctorSetupStrip ws={ws.id} />
+            <DoctorSetupStrip ws={ws.id} side={side} />
           </Suspense>
         </div>
       </div>

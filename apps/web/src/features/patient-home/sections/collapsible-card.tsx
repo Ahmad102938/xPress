@@ -17,7 +17,10 @@ export function CollapsibleCard({
   collapseLabel,
   labelledBy,
   className,
+  header,
 }: {
+  /** Optional line above the summary row (e.g. a label pill); the toggle then centres on the summary row. */
+  header?: ReactNode;
   summary: ReactNode;
   details: ReactNode;
   expandLabel: string;
@@ -30,7 +33,8 @@ export function CollapsibleCard({
   const detailsId = useId();
   return (
     <section aria-labelledby={labelledBy} className={className}>
-      <div className="flex items-start gap-3">
+      {header ? <div className="mb-3">{header}</div> : null}
+      <div className={cn("flex gap-3", header ? "items-start md:items-center" : "items-start")}>
         <div className="min-w-0 flex-1">{summary}</div>
         <button
           type="button"

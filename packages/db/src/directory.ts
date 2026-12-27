@@ -114,6 +114,14 @@ export const directoryEntrySchema = z.discriminatedUnion("type", [
     facilities: z.array(text).optional(),
     accessibility: z.array(text).optional(),
     appointment_instructions: text.optional(),
+    // C11 (docs/specs/clinic-c11-tags-and-photos.md §5.4, §6.5): the clinic's own tags and its visible photos, in
+    // order (absent when there are none, and from databases before C11).
+    custom_facilities: z.array(text).max(10).optional(),
+    custom_accessibility: z.array(text).max(10).optional(),
+    photos: z
+      .array(z.object({ id: z.string().uuid() }))
+      .max(8)
+      .optional(),
   }),
   // C3a: the doctor's own biography (optional; older databases send none).
   doctorRow.extend({ biography: text.optional() }),
@@ -200,6 +208,50 @@ export async function directoryLogoAllowed(
 ): Promise<boolean | "error"> {
   const ip = clientIp(headers);
   return within([{ limit: "directoryLogoPerIp", key: limiterKey("directoryLogoPerIp", ip) }]);
+}
+
+/** C11: one counted photo request for this visitor (its own limit, like logos). */
+export async function directoryPhotoAllowed(
+  headers: Pick<Headers, "get">,
+): Promise<boolean | "error"> {
+  const ip = clientIp(headers);
+  return within([{ limit: "directoryPhotoPerIp", key: limiterKey("directoryPhotoPerIp", ip) }]);
+}
+
+/** C11: clinic references and photo ids (the clinic_photos id, never the file id) the web serves. */
+export const PHOTO_REFERENCE = /^CLN-[A-Z2-9]{6}$/;
+export const PHOTO_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// C11 §6.3: photos are re-encoded to at most 2 MB before upload.
+export const PHOTO_MAX_BYTES = 2_097_152;
+
+/**
+ * C11: a visible photo of a listed clinic as JPEG bytes, or null (unknown, unlisted, hidden, removed, or any
+ * failure). The path comes only from the database (directory_clinic_photo).
+ */
+export async function directoryPhoto(
+  reference: string,
+  photoId: string,
+): Promise<{ bytes: ArrayBuffer; mime: "image/jpeg" } | null> {
+  if (!PHOTO_REFERENCE.test(reference) || !PHOTO_ID.test(photoId)) return null;
+  try {
+    const admin = createAdminClient();
+    const { data, error } = await admin.rpc("directory_clinic_photo", {
+      p_reference: reference,
+      p_photo: photoId,
+    });
+    if (error || !data || typeof data !== "object") return null;
+    const { path, mime } = data as { path?: unknown; mime?: unknown };
+    if (typeof path !== "string" || mime !== "image/jpeg") return null;
+    const file = await admin.storage.from("partner-documents").download(path);
+    if (file.error || !file.data || file.data.size > PHOTO_MAX_BYTES) return null;
+    const bytes = await file.data.arrayBuffer();
+    // JPEG signature: never serve stored bytes that are not what the database says.
+    const head = new Uint8Array(bytes, 0, Math.min(3, bytes.byteLength));
+    if (head[0] !== 0xff || head[1] !== 0xd8 || head[2] !== 0xff) return null;
+    return { bytes, mime };
+  } catch {
+    return null;
+  }
 }
 
 // S-UI1c: shop logos may be up to 5 MB (start_shop_file); clinic logos stay capped at 2 MB on upload.

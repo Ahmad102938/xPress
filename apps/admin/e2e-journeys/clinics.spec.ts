@@ -245,3 +245,64 @@ test("C4: Doctor links tab, approve a link both sides accepted, then end it", as
     page.getByRole("region", { name: "Doctor links" }).getByText("Dr E2E Roster"),
   ).toBeVisible();
 });
+
+/** C11 (docs/specs/clinic-c11-tags-and-photos.md §5.5, §6.6): new photos alert, audited open, hide, tag removal. */
+test("C11: new clinic photos reach the alerts; staff open one, hide one and remove a tag", async () => {
+  const owner = localSql(`select owner_user_id from public.partners where id = '${clinicId}'`);
+  localSql(`update public.clinic_profiles set custom_facilities = array['Dental chair', 'Best clinic in town']
+    where partner_id = '${clinicId}'`);
+  // A minimal JPEG prefix is enough: staff open the stored object, they never see a thumbnail.
+  const JPEG = new Uint8Array([
+    0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff,
+    0xd9,
+  ]);
+  for (const position of [1, 2]) {
+    const file = await seedShopFile(clinicId, "clinic_photo", "image/jpeg", JPEG);
+    localSql(`insert into public.clinic_photos (partner_id, file_id, position, confirmed_at, created_by)
+      values ('${clinicId}', '${file.id}', ${position}, now(), '${owner}')`);
+  }
+
+  await page.goto("/alerts");
+  const alert = page.getByRole("link", { name: /New clinic photos to look at/ });
+  await expect(alert).toBeVisible();
+  await alert.click();
+  await expect(page).toHaveURL(new RegExp(`/clinics/${clinicId}#clinic-photos$`));
+  const photos = page.getByRole("region", { name: "Clinic photos" });
+  await expect(photos.getByText("New, not looked at")).toHaveCount(2);
+  expect(await axe()).toEqual([]);
+
+  // Open is audited and gives a short signed link.
+  const popup = page.waitForEvent("popup");
+  await photos.getByRole("button", { name: "Open photo 1" }).click();
+  expect((await popup).url()).toContain("/storage/v1/object/sign/partner-documents/");
+
+  await confirmWith(/^Hide photo 2/, "Hide", "A patient's face is visible");
+  await expect(
+    photos.getByText("Reason shown to the clinic: A patient's face is visible"),
+  ).toBeVisible();
+  await photos.getByRole("button", { name: "Mark 1 photo reviewed" }).click();
+  await expect(photos.getByText("New, not looked at")).toHaveCount(0);
+
+  const facilities = page.getByRole("region", { name: "Facilities and accessibility" });
+  await confirmWith(
+    /^Remove tag Best clinic in town/,
+    "Remove tag",
+    "Claims about the clinic are not allowed",
+  );
+  await expect(facilities.getByText(/Claims about the clinic are not allowed/)).toBeVisible();
+  await expect(facilities.getByText("Dental chair")).toBeVisible();
+  expect(await axe()).toEqual([]);
+
+  expect(
+    localSql(`select string_agg(kind::text, ',' order by kind::text) from public.partner_notifications
+      where partner_id = '${clinicId}' and kind in ('clinic_photo_hidden', 'clinic_custom_tag_removed')`),
+  ).toBe("clinic_custom_tag_removed,clinic_photo_hidden");
+  // Reasons stay in the rows, never in the audit.
+  expect(
+    localSql(`select count(*) from public.audit_log where subject_id = '${clinicId}'
+      and action in ('clinic_profile.photo_hidden', 'clinic_profile.photos_reviewed', 'clinic_profile.tag_removed')
+      and metadata::text not ilike '%face%' and metadata::text not ilike '%claims%'`),
+  ).toBe("3");
+  await page.goto("/alerts");
+  await expect(page.getByRole("link", { name: /New clinic photos to look at/ })).toHaveCount(0);
+});

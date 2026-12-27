@@ -26,3 +26,15 @@
     border: 1px solid var(--line);
   }
 }
+
+/* UI-R1 (docs/specs/partner-ui-r1-doctor-profile.md §5): the partner page background and card look.
+   The patient web app and admin keep the shared values. Muted text on this background uses text-body. */
+:root {
+  --page-bg: var(--page-bg-partner);
+}
+@layer utilities {
+  .panel {
+    border-radius: var(--card-radius);
+    box-shadow: var(--card-shadow);
+  }
+}

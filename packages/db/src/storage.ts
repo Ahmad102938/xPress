@@ -121,6 +121,8 @@ export async function readFileHead(
 
 /** S-UI1c: the largest logo any image route serves (shop logos may be up to 5 MB on upload). */
 export const LOGO_IMAGE_MAX_BYTES = 5_242_880;
+/** C11: clinic photos are resized in the browser to at most 2 MB; image routes refuse anything larger. */
+export const PHOTO_IMAGE_MAX_BYTES = 2_097_152;
 
 export interface LogoImage {
   bytes: ArrayBuffer;
@@ -143,11 +145,13 @@ interface DownloadClientLike {
 export async function downloadLogoImage(
   client: DownloadClientLike,
   path: string,
+  maxBytes: number = LOGO_IMAGE_MAX_BYTES,
 ): Promise<LogoImage | null> {
   if (!PRIVATE_PATH.test(path)) return null;
   try {
     const { data, error } = await client.storage.from(PARTNER_DOCUMENTS_BUCKET).download(path);
-    if (error || !data || data.size < 4 || data.size > LOGO_IMAGE_MAX_BYTES) return null;
+    if (error || !data || data.size < 4 || data.size > Math.min(maxBytes, LOGO_IMAGE_MAX_BYTES))
+      return null;
     const bytes = await data.arrayBuffer();
     const b = new Uint8Array(bytes, 0, 4);
     if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47)

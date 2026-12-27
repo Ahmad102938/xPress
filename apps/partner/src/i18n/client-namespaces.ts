@@ -18,4 +18,6 @@ export const CLIENT_NAMESPACES = [
   "feedback",
   // L2 partner map pin (docs/specs/listing-l2-partner-pins.md §4.1)
   "mapLocation",
+  // UI-R1: the shared VerifiedBadge / RegisteredBadge (@acurexpress/ui) in the doctor profile's client components.
+  "badges",
 ] as const;

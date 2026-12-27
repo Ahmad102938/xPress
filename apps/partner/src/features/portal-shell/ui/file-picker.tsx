@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { FileUp } from "lucide-react";
+import { FileText, FileUp, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@acurexpress/ui";
 import { useNotConnected } from "../not-connected";
@@ -41,7 +41,7 @@ export function FilePickerDrop({
         }}
         className={cn(
           "flex flex-col items-center gap-2 rounded-xl border-2 border-dashed p-5 text-center",
-          over ? "border-brand-blue bg-tint-blue" : "border-[#cbd5e1] bg-tint-blue-soft",
+          over ? "border-brand-blue bg-tint-blue" : "border-input bg-tint-blue-soft",
         )}
       >
         <FileUp aria-hidden="true" className="size-7 text-brand-blue" />
@@ -85,6 +85,101 @@ export function FilePickerDrop({
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * UI-R1 (docs/specs/partner-ui-r1-doctor-profile.md §8): a controlled drop area for a real upload. The caller
+ * keeps the chosen file and uploads it with its own flow; this only picks it (button, or drag and drop on
+ * desktop), shows its name and size, and offers Remove. `id`, `describedBy` and `invalid` come from `Field`, so
+ * the field's label names the button and its hint and error describe it.
+ */
+export function FileDrop({
+  id,
+  file,
+  onChange,
+  accept,
+  describedBy,
+  invalid,
+}: {
+  id: string;
+  file: File | null;
+  onChange: (file: File | null) => void;
+  accept: string;
+  describedBy?: string;
+  invalid?: boolean;
+}) {
+  const t = useTranslations("portal.ui.drop");
+  const input = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);
+  if (file) {
+    return (
+      <div className="flex items-center gap-3 rounded-xl border border-line bg-panel p-3 text-sm">
+        <FileText aria-hidden="true" className="size-5 shrink-0 text-brand-blue" />
+        <p className="min-w-0 flex-1">
+          <span className="sr-only">{t("chosen")}: </span>
+          <span className="block font-semibold [overflow-wrap:anywhere] text-ink">{file.name}</span>
+          <span className="text-xs text-body">
+            {Math.max(1, Math.round(file.size / 1024)).toLocaleString("en-IN")} KB
+          </span>
+        </p>
+        <button
+          type="button"
+          aria-label={t("remove", { name: file.name })}
+          onClick={() => {
+            onChange(null);
+            // The picker returns, so put focus back on it.
+            requestAnimationFrame(() => document.getElementById(id)?.focus());
+          }}
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-body hover:bg-page hover:text-ink focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
+        >
+          <X aria-hidden="true" className="size-5" />
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div
+      onDragOver={(e) => {
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setOver(false);
+        const dropped = e.dataTransfer.files[0];
+        if (dropped) onChange(dropped);
+      }}
+      className={cn(
+        "flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 rounded-xl border-2 border-dashed px-4 py-5 text-center text-sm",
+        invalid
+          ? "border-error bg-danger-bg-soft"
+          : over
+            ? "border-brand-blue bg-tint-blue"
+            : "border-brand-line bg-tint-blue-soft",
+      )}
+    >
+      <FileUp aria-hidden="true" className="size-5 text-brand-blue" />
+      <span className="text-body">{t("prompt")}</span>
+      <input
+        ref={input}
+        id={id}
+        type="file"
+        accept={accept}
+        className="peer sr-only"
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
+        aria-required="true"
+        onChange={(e) => onChange(e.target.files?.[0] ?? null)}
+      />
+      <label
+        htmlFor={id}
+        className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-1 font-semibold text-brand-blue underline underline-offset-4 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-blue"
+      >
+        {t("choose")}
+      </label>
     </div>
   );
 }

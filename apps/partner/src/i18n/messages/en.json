@@ -345,7 +345,10 @@
     "has_own_application": "You already have your own partner application, so you can't take over this clinic. Contact HCQ support.",
     "deletion_requested": "You asked to delete your account, so you can't take over this clinic.",
     "no_email": "The current owner has no sign-in email to stay on the team. HCQ needs to propose the transfer again.",
-    "busy": "Many changes arrived at the same moment. Nothing was saved. Please try again."
+    "busy": "Many changes arrived at the same moment. Nothing was saved. Please try again.",
+    "confirm_required": "Please confirm that no patients, other people's faces or documents are visible.",
+    "too_many_photos": "Your clinic already has 8 photos. Remove one to add another.",
+    "file_unavailable": "This file is no longer available."
   },
   "documents": {
     "types": {
@@ -815,7 +818,7 @@
       "clinicServices": "Services and booking rules",
       "doctorProfile": "My profile",
       "doctorAvailability": "Availability and leave",
-      "doctorConsultations": "Consultations",
+      "doctorConsultations": "Appointments",
       "doctorFees": "Fees and modes",
       "doctorClinics": "Linked clinics",
       "earnings": "Earnings and settlements",
@@ -832,7 +835,7 @@
       "earnings": "Earnings",
       "clinicAppointments": "Appointments",
       "clinicDoctors": "Doctors",
-      "doctorConsultations": "Consultations",
+      "doctorConsultations": "Appointments",
       "doctorAvailability": "Availability",
       "more": "More"
     },
@@ -981,7 +984,19 @@
       "required": "Required",
       "emergency": "This is not an emergency service. In an emergency, call your local emergency number.",
       "examplePill": "Example — not your shop's data",
-      "exampleNote": "This section fills in when the feature goes live."
+      "exampleNote": "This section fills in when the feature goes live.",
+      "leave": {
+        "title": "Leave without saving?",
+        "body": "Your changes on this page are not saved yet. If you leave now, they are lost.",
+        "stay": "Stay on this page",
+        "leave": "Leave without saving"
+      },
+      "drop": {
+        "prompt": "Drag a file here, or",
+        "choose": "choose a file",
+        "remove": "Remove {name}",
+        "chosen": "Chosen file"
+      }
     },
     "verification": {
       "verified": "A-CureXpress Verified",
@@ -1091,7 +1106,7 @@
       "appointmentsToday": "Appointments today",
       "upcomingWeek": "Upcoming this week",
       "doctorsLinked": "Doctors linked",
-      "consultationsToday": "Consultations today",
+      "consultationsToday": "Appointments today",
       "earningsWeek": "Earnings this week",
       "thisWeek": "This week",
       "pendingSettlement": "Pending settlement",
@@ -1550,7 +1565,10 @@
         "has_own_application": "You already have your own partner application, so you can't take over this clinic. Contact HCQ support.",
         "deletion_requested": "You asked to delete your account, so you can't take over this clinic.",
         "no_email": "The current owner has no sign-in email to stay on the team. HCQ needs to propose the transfer again.",
-        "busy": "Many changes arrived at the same moment. Nothing was saved. Please try again."
+        "busy": "Many changes arrived at the same moment. Nothing was saved. Please try again.",
+        "confirm_required": "Please confirm that no patients, other people's faces or documents are visible.",
+        "too_many_photos": "Your clinic already has 8 photos. Remove one to add another.",
+        "file_unavailable": "This file is no longer available."
       },
       "directory": {
         "listed": "Your shop is listed in the A-CureXpress patient directory. HCQ adds its map pin after checking the address.",
@@ -1727,7 +1745,7 @@
     },
     "doctor": {
       "context": {
-        "label": "Show consultations for",
+        "label": "Show appointments for",
         "all": "All clinics",
         "online": "Online"
       },
@@ -1735,12 +1753,12 @@
         "statusTitle": "Your status",
         "bookingsEnabled": "Bookings: enabled",
         "bookingsDisabled": "Bookings: not yet enabled",
-        "todayTitle": "Today's consultations",
+        "todayTitle": "Today's appointments",
         "todaySub": "Patients are shown by first name and initial only.",
-        "noneToday": "No consultations today.",
+        "noneToday": "No appointments today.",
         "join": "Join",
         "joinHint": "Join opens shortly before the start time.",
-        "viewAll": "View all consultations",
+        "viewAll": "View all appointments",
         "weekTitle": "This week's availability",
         "noHours": "No hours",
         "editAvailability": "Edit availability",
@@ -1833,16 +1851,16 @@
         "removeLeave": "Remove leave {from} – {to}"
       },
       "consultations": {
-        "title": "Consultations",
-        "intro": "Your booked consultations. Patients are shown by first name and initial only.",
-        "tabs": "Consultation period",
+        "title": "Appointments",
+        "intro": "Your booked appointments. Patients are shown by first name and initial only.",
+        "tabs": "Appointment period",
         "today": "Today",
         "upcoming": "Upcoming",
         "past": "Past",
         "empty": {
-          "today": "No consultations today.",
-          "upcoming": "No upcoming consultations.",
-          "past": "No past consultations."
+          "today": "No appointments today.",
+          "upcoming": "No upcoming appointments.",
+          "past": "No past appointments."
         },
         "patient": "Patient",
         "mode": "Mode",
@@ -1854,7 +1872,7 @@
           "done": "Consultation finished"
         },
         "shared": "Shared by the patient with consent",
-        "sharedEmpty": "Nothing has been shared for this consultation.",
+        "sharedEmpty": "Nothing has been shared for this appointment.",
         "notes": "Notes and follow-up",
         "prescription": "Prescription",
         "prescriptionNote": "Switched on after review",
@@ -2170,7 +2188,7 @@
       }
     },
     "clinicProfile": {
-      "realIntro": "What patients will see about your clinic. Name, phone and address need HCQ review and cannot be changed here yet.",
+      "realIntro": "What patients see about your clinic. Name, phone, address, logo and licence change through HCQ review.",
       "readOnlyTitle": "Registered details",
       "readOnlyNote": "Changes to these come with HCQ review (coming soon).",
       "name": "Clinic name",
@@ -2209,7 +2227,64 @@
         "sign_language": "Sign language",
         "hindi_speaking_staff": "Hindi-speaking staff"
       },
-      "tooLong": "Keep this under {max} characters."
+      "tooLong": "Keep this under {max} characters.",
+      "aboutIntro": "Your own details. They need no HCQ review.",
+      "saveNote": "Saved changes appear on your public page when your clinic is listed.",
+      "loadError": "Your clinic profile could not be loaded.",
+      "strip": {
+        "label": "Your clinic status",
+        "bookings": "Bookings",
+        "review": "HCQ review",
+        "directory": "Patient directory",
+        "licence": "Licence",
+        "reference": "Ref. {reference}",
+        "ready": "{count} of 4 ready",
+        "listed": "Visible to patients",
+        "notListed": "Not visible to patients",
+        "openPublic": "Open public page",
+        "opensNewTab": "(opens in a new tab)"
+      },
+      "preview": {
+        "title": "How patients see your clinic",
+        "intro": "Updates as you type.",
+        "show": "Show the preview",
+        "hide": "Hide the preview",
+        "noDescription": "No description yet.",
+        "facilities": "Facilities and accessibility",
+        "doctors": "Doctors here",
+        "doctorsUnavailable": "Your doctors could not be loaded right now.",
+        "noDoctors": "No doctors here yet.",
+        "inviteDoctors": "Doctors",
+        "feeNotSet": "Fee not set",
+        "hoursNotSet": "Opening hours not set",
+        "addLogo": "Add your logo",
+        "photos": "Clinic photos",
+        "photoAlt": "Photo {n} of {name}"
+      },
+      "table": {
+        "detail": "Detail",
+        "current": "Current value",
+        "status": "Status",
+        "action": "Action",
+        "noPending": "No change pending",
+        "underReview": "Under review",
+        "underReviewOn": "Under review since {date}",
+        "asked": "Asked: {value}",
+        "dialogTitle": "Change {detail}"
+      },
+      "custom": {
+        "facilitiesLabel": "Add your own facilities",
+        "accessibilityLabel": "Add your own accessibility features",
+        "hint": "Type one and press Enter. 2–30 characters. No phone numbers, links or claims like \"best\" or \"verified\". Patients see them at once.",
+        "placeholder": "For example: Physiotherapy room",
+        "full": "10 added. Remove one to add another.",
+        "remove": "Remove {value}",
+        "count": "{count} of {max}",
+        "invalidLength": "Each tag needs 2 to 30 characters, and up to 10 tags.",
+        "refused": "One of these tags can't be shown. Remove phone numbers, links, emails or claims like \"best\", \"verified\" or \"free consultation\".",
+        "removedByHcq": "HCQ removed \"{tag}\": {reason}",
+        "placeholderAccessibility": "For example: Braille signs"
+      }
     },
     "invitations": {
       "title": "Invitations",
@@ -2283,7 +2358,9 @@
       "logoUploading": "Uploading…",
       "logoHint": "JPEG or PNG, up to 2 MB. HCQ checks it before patients see it.",
       "logoWaiting": "A new logo is waiting for HCQ.",
-      "logoInvalid": "Choose a JPEG or PNG image up to 2 MB."
+      "logoInvalid": "Choose a JPEG or PNG image up to 2 MB.",
+      "sending": "Sending…",
+      "logoFile": "Logo image"
     },
     "clinicReview": {
       "title": "Profile review",
@@ -2306,7 +2383,7 @@
       "goHours": "Open opening hours"
     },
     "doctorProfile": {
-      "title": "Your profile",
+      "title": "My profile",
       "intro": "What patients see about you. Your credentials change only after HCQ checks them.",
       "aboutTitle": "About you",
       "biography": "Biography",
@@ -2332,7 +2409,55 @@
         "both": "Online and at a clinic"
       },
       "registrationChecked": "HCQ checked your registration certificate.",
-      "registrationNotChecked": "HCQ has not checked your registration certificate yet."
+      "registrationNotChecked": "HCQ has not checked your registration certificate yet.",
+      "publicTitle": "Public profile",
+      "publicIntro": "Shown on your public doctor page.",
+      "saveNote": "Patients see your changes after you save.",
+      "languagesChipsHint": "Type a language, then press Enter or a comma. Up to 10.",
+      "languagesAdd": "Add a language",
+      "languageRemove": "Remove {language}",
+      "languageSuggestions": "Suggestions",
+      "experienceHint": "0 to 70",
+      "stepDown": "One year less",
+      "stepUp": "One year more",
+      "strip": {
+        "label": "Your status",
+        "doctor": "Doctor",
+        "verification": "Verification",
+        "bookings": "Bookings",
+        "agreement": "Agreement",
+        "reference": "Ref. {reference}"
+      },
+      "preview": {
+        "title": "How patients see you",
+        "intro": "Updates as you type.",
+        "where": "Where you consult",
+        "notLinked": "You are not linked to a clinic yet.",
+        "linkClinics": "Linked clinics",
+        "online": "Online",
+        "onlineFee": "{fee} · not bookable yet",
+        "onlineNoFee": "Not bookable yet",
+        "feeNotSet": "Fee not set",
+        "openPublic": "Open public page",
+        "opensNewTab": "(opens in a new tab)",
+        "noBiography": "No biography yet.",
+        "years": "{years, plural, one {# year} other {# years}} of experience",
+        "unavailable": "Your clinics could not be loaded right now.",
+        "show": "Show the preview",
+        "hide": "Hide the preview"
+      },
+      "credentials": {
+        "credential": "Credential",
+        "current": "Current value",
+        "status": "Status",
+        "action": "Action",
+        "noPending": "No change pending",
+        "underReview": "Under review · {date}",
+        "asked": "Asked for: {value}",
+        "certChecked": "Certificate checked by HCQ",
+        "certNotChecked": "Certificate not checked yet"
+      },
+      "loadError": "Could not load your profile"
     },
     "doctorVerification": {
       "title": "Verification",
@@ -2349,13 +2474,22 @@
       "explain": {
         "registered": "HCQ approved your registration. To become A-CureXpress Verified, HCQ checks your registration, qualifications and identity and you sign the A-CureXpress agreement.",
         "verified": "Patients see the A-CureXpress Verified badge on your profile.",
-        "expired": "Your verification period ended. Contact partner support to renew it.",
-        "revoked": "Patients see you as a Registered Doctor.",
+        "expired": "Patients now see you as a Registered Doctor. Your listing and bookings do not change. Contact partner support to renew.",
+        "revoked": "Patients see you as a Registered Doctor. Your listing and bookings do not change.",
         "checks_lapsed": "One of your checked documents needs checking again after a change. HCQ will review it.",
         "credentials_changed": "Your credentials changed. HCQ will check them before restoring the Verified badge. Bookings stay off until HCQ switches them on again."
       },
       "bookingOn": "Bookings: switched on by HCQ",
-      "bookingOff": "Bookings: not switched on yet (HCQ decides)"
+      "bookingOff": "Bookings: not switched on yet (HCQ decides)",
+      "monthsLeft": "{count, plural, one {# month left} other {# months left}}",
+      "daysLeft": "{count, plural, =0 {Last valid day} one {# day left} other {# days left}}",
+      "renewSoon": "Renewal due soon",
+      "renewHint": "Contact partner support to renew.",
+      "expiredOn": "Expired on {date}",
+      "bookingsOn": "Switched on by HCQ",
+      "bookingsOff": "Not switched on (HCQ decides)",
+      "bookingsInfoLabel": "About bookings",
+      "bookingsInfo": "HCQ switches bookings on after checking you. Patients book you at clinics where you are linked and your timings are set."
     },
     "doctorChanges": {
       "intro": "These details change only after HCQ checks them. Send a request with proof; HCQ approves or rejects it.",
@@ -2378,7 +2512,7 @@
       "proofHint": "PDF, JPEG or PNG, up to 5 MB.",
       "fileInvalid": "Use a PDF, JPEG or PNG file up to 5 MB.",
       "reviewHint": "HCQ reviews this change before patients see it.",
-      "endsVerified": "HCQ reviews this change before patients see it. Once approved, your Verified badge and bookings pause until HCQ checks your details again.",
+      "endsVerified": "When HCQ approves this change, your A-CureXpress Verified badge is paused and bookings are switched off until HCQ checks your details again.",
       "fields": {
         "full_name": "New full name",
         "registration_number": "New registration number",
@@ -2397,7 +2531,14 @@
       "agreementUpload": "Upload signed agreement",
       "agreementReplace": "Upload a new copy",
       "agreementHint": "PDF only, up to 5 MB.",
-      "uploading": "Uploading…"
+      "uploading": "Uploading…",
+      "onFile": "On file",
+      "notOnFile": "Not on file",
+      "uploadedShort": "Uploaded {date}",
+      "dialogTitle": "Request a change: {credential}",
+      "dialogIntro": "Send the new details. HCQ approves or rejects the request.",
+      "currentValue": "Current value",
+      "newValue": "New value"
     },
     "links": {
       "pageTitle": {
@@ -2593,7 +2734,7 @@
     "appointments": {
       "pageTitle": {
         "clinic": "Appointments",
-        "doctor": "Consultations"
+        "doctor": "Appointments"
       },
       "pageIntro": "Times in IST. Patients pay at the clinic.",
       "ref": "Ref {reference}",
@@ -2647,7 +2788,7 @@
       "detail": {
         "back": {
           "clinic": "Back to appointments",
-          "doctor": "Back to consultations"
+          "doctor": "Back to appointments"
         },
         "copy": "Copy reference",
         "copied": "Reference copied",
@@ -2711,7 +2852,9 @@
         "clinic_reopened": "HCQ reopened your clinic",
         "owner_transfer_proposed": "HCQ proposed an ownership transfer",
         "owner_transfer_done": "Clinic ownership was transferred",
-        "owner_transfer_declined": "The ownership transfer was declined"
+        "owner_transfer_declined": "The ownership transfer was declined",
+        "clinic_photo_hidden": "HCQ hid one of your clinic photos. Open Clinic profile → Clinic photos to see why.",
+        "clinic_custom_tag_removed": "HCQ removed one of your facility tags. Open Clinic profile to see why."
       }
     },
     "statements": {
@@ -2735,7 +2878,7 @@
       "stateOpen": "Open",
       "statePaused": "Paused",
       "stateClosed": "Closed",
-      "openText": "Patients can book your clinic. They pay securely online, or at your clinic if you allow it. Pause bookings for a holiday; booked visits stay.",
+      "openText": "Patients can book your clinic and pay at the clinic. Pause bookings for a holiday; booked visits stay.",
       "pausedByClinic": "Bookings are paused: your clinic is hidden from search. Booked visits stay; manage them under Appointments.",
       "pausedByHcq": "HCQ has paused bookings: {reason}. Contact HCQ support to resume.",
       "closed": "HCQ has closed this clinic: {reason}. You can still manage the remaining visits under Appointments.",
@@ -2743,7 +2886,8 @@
       "resume": "Resume bookings",
       "pausedDone": "Bookings paused",
       "resumed": "Bookings resumed",
-      "openTextClosed": "Your clinic is listed. Patients see your timings and can call you. Online booking is not open yet."
+      "openTextClosed": "Your clinic is listed. Patients see your timings and can call you. Online booking is not open yet.",
+      "openTextNotListed": "Patients cannot find your clinic yet. See Patient directory for what is left."
     },
     "ownerTransfer": {
       "title": "Ownership transfer",
@@ -2827,7 +2971,7 @@
         "weekTitle": "Next 7 days",
         "weekTotal": "{count, plural, one {#{more} visit} other {#{more} visits}}",
         "dayLabel": "{day}: {count, plural, one {# visit} other {# visits}}",
-        "seeAllDoctor": "See all consultations"
+        "seeAllDoctor": "See all appointments"
       },
       "doctors": {
         "title": "Doctors",
@@ -2937,7 +3081,7 @@
         },
         "fix": {
           "verification": "See profile",
-          "visitsAttention": "See consultations",
+          "visitsAttention": "See appointments",
           "clinicRequests": "Answer",
           "timingsProposed": "Review",
           "clinicNotBookable": "Fix",
@@ -2986,7 +3130,7 @@
       "viewAppointment": "View appointment",
       "noNext": "No upcoming visits booked yet.",
       "noNextUnknown": "We couldn't load your visits.",
-      "seeConsultations": "See consultations",
+      "seeConsultations": "See appointments",
       "stats": {
         "labels": {
           "total": "Visits today",
@@ -3013,7 +3157,7 @@
         "progress": "{done} of {total} completed",
         "emptyToday": "No visits today.",
         "emptyTomorrow": "No visits tomorrow.",
-        "seeAll": "See all consultations",
+        "seeAll": "See all appointments",
         "nowAt": "Now · {time}",
         "earlier": "Earlier today: {count, plural, one {# visit} other {# visits}} before {until}",
         "earlierNone": "No visits earlier today (before {until})",
@@ -3049,7 +3193,8 @@
         "collected": "Collected at the clinic · {count, plural, one {# completed visit} other {# completed visits}}",
         "chart": "Fees by day this week: {list}",
         "note": "Information only: you and your clinics settle between yourselves.",
-        "seeAll": "See earnings"
+        "seeAll": "See earnings",
+        "noteClinic": "Fees patients paid at your clinic. Weekly statements are on Earnings."
       },
       "updates": {
         "title": "Updates",
@@ -3065,7 +3210,12 @@
           "name": "name",
           "registration": "registration",
           "qualifications": "qualifications",
-          "consult_mode": "consultation mode"
+          "consult_mode": "consultation mode",
+          "phone": "phone",
+          "licence": "licence",
+          "address": "address",
+          "logo": "logo",
+          "other": "details"
         },
         "hcqApproved": "HCQ approved your {what} change",
         "hcqRejected": "HCQ declined your {what} change",
@@ -3092,8 +3242,62 @@
         "onlineNoTimings": "Set your online consultation timings",
         "leaveOn": "On leave {date}",
         "leaveFrom": "On leave {from} to {to}",
-        "upcoming": "Coming up"
+        "upcoming": "Coming up",
+        "hoursNotSet": "Set your opening hours",
+        "inviteTeam": "Invite your team",
+        "viewClinicProfile": "View clinic profile"
+      },
+      "greetingClinic": {
+        "morning": "Good morning, {name}",
+        "afternoon": "Good afternoon, {name}",
+        "evening": "Good evening, {name}"
+      },
+      "doctorsCount": "{count, plural, =0 {No doctors yet} one {# doctor} other {# doctors}}",
+      "listed": "Visible to patients",
+      "notListed": "Not visible to patients",
+      "doctors": {
+        "title": "Your doctors",
+        "manage": "Manage",
+        "perVisit": "{fee} per visit",
+        "weekVisits": "{count, plural, =0 {no visits} one {# visit} other {# visits}} in 7 days",
+        "ready": "Ready for bookings",
+        "waitingForYou": "{count, plural, one {# doctor waiting for your answer} other {# doctors waiting for your answer}}",
+        "waitingForHcq": "{count} with HCQ",
+        "empty": "No doctors linked yet. Invite a doctor from Doctors.",
+        "more": "and {count} more"
       }
+    },
+    "clinicPhotos": {
+      "title": "Clinic photos",
+      "intro": "Show patients your entrance, waiting area and rooms. Photos appear on your clinic page as soon as you add them. HCQ may hide a photo that breaks the rules.",
+      "count": "{count} of {max}",
+      "fullHint": "You have 8 photos. Remove one to add another.",
+      "empty": "No photos yet. Patients see these on your clinic page.",
+      "hiddenTitle": "Hidden by HCQ",
+      "unavailableTitle": "Photo not available",
+      "hiddenReason": "Reason: {reason}",
+      "alt": "Photo {n} of {name}",
+      "position": "Photo {n}",
+      "moveEarlier": "Move photo {n} earlier",
+      "moveLater": "Move photo {n} later",
+      "remove": "Remove photo {n}",
+      "removeTitle": "Remove photo {n}?",
+      "removeText": "It disappears from your clinic page now and is deleted within a day. This can't be undone.",
+      "removeConfirm": "Remove photo",
+      "add": "Add a photo",
+      "dialogTitle": "Add a clinic photo",
+      "dialogIntro": "It is shown to patients on your clinic page straight away.",
+      "file": "Photo",
+      "fileHint": "JPG or PNG, up to 15 MB. We make it smaller before upload and remove hidden location data.",
+      "fileRequired": "Choose a photo.",
+      "fileTooLarge": "This photo is over 15 MB. Choose a smaller one.",
+      "fileInvalid": "This photo couldn't be used. Choose a JPG or PNG photo.",
+      "confirm": "No patients, other people's faces or documents (prescriptions, reports, ID cards) are visible in this photo.",
+      "confirmRequired": "Please confirm before uploading.",
+      "cancel": "Cancel",
+      "upload": "Upload photo",
+      "uploading": "Uploading…",
+      "added": "Photo added to your clinic page"
     }
   },
   "mapLocation": {

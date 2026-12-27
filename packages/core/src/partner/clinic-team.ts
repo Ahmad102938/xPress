@@ -3,7 +3,8 @@ import { INDIAN_STATE_CODES } from "./config";
 
 /**
  * C2a clinic team and profile (docs/specs/clinic-c2a-record-and-team.md §6.1, §6.4). Shapes only; access,
- * roles, caps and value rules are the database's.
+ * roles, caps and value rules are the database's. C11 custom tags: only count and length here, for instant
+ * feedback; the content rules (claims, phone numbers, links) live in the database (clinic_tags_clean).
  */
 export const CLINIC_FACILITIES = [
   "parking",
@@ -62,6 +63,15 @@ const optionalText = z
   .max(1000)
   .transform((v) => (v === "" ? null : v));
 
+/** C11 (docs/specs/clinic-c11-tags-and-photos.md §5): the clinic's own tags, per group. */
+export const CLINIC_CUSTOM_TAG_MAX = 10;
+export const CLINIC_CUSTOM_TAG_MIN_CHARS = 2;
+export const CLINIC_CUSTOM_TAG_MAX_CHARS = 30;
+export const clinicCustomTag = z
+  .string()
+  .transform((v) => v.normalize("NFKC").replace(/\s+/g, " ").trim())
+  .pipe(z.string().min(CLINIC_CUSTOM_TAG_MIN_CHARS).max(CLINIC_CUSTOM_TAG_MAX_CHARS));
+
 export const clinicProfileInput = z.strictObject({
   workspaceId: uuid,
   description: optionalText,
@@ -75,6 +85,9 @@ export const clinicProfileInput = z.strictObject({
     .transform((v) => (v === "" ? null : v)),
   facilities: z.array(z.enum(CLINIC_FACILITIES)).max(CLINIC_FACILITIES.length),
   accessibility: z.array(z.enum(CLINIC_ACCESSIBILITY)).max(CLINIC_ACCESSIBILITY.length),
+  /** C11: absent keeps the stored tags (older forms). */
+  customFacilities: z.array(clinicCustomTag).max(CLINIC_CUSTOM_TAG_MAX).optional(),
+  customAccessibility: z.array(clinicCustomTag).max(CLINIC_CUSTOM_TAG_MAX).optional(),
 });
 export type ClinicProfileInput = z.input<typeof clinicProfileInput>;
 
@@ -304,4 +317,24 @@ export const rescheduleInput = z.strictObject({
   id: uuid,
   startsAt: z.string().datetime({ offset: true }),
   expectedFeePaise: z.number().int().positive(),
+});
+
+/**
+ * C11 clinic photos (docs/specs/clinic-c11-tags-and-photos.md §6): the browser resizes every photo to a JPEG of
+ * at most 2 MB before upload; the uploader confirms the content rule first. Limits are the database's.
+ */
+export const CLINIC_PHOTO_MAX = 8;
+export const CLINIC_PHOTO_MAX_BYTES = 2_097_152;
+export const CLINIC_PHOTO_SOURCE_MAX_BYTES = 15_728_640;
+export const clinicPhotoStartInput = z.strictObject({
+  workspaceId: uuid,
+  size: z.number().int().min(1).max(CLINIC_PHOTO_MAX_BYTES),
+  confirmed: z.literal(true),
+});
+export const clinicPhotoFileInput = z.strictObject({ workspaceId: uuid, fileId: uuid });
+export const clinicPhotoInput = z.strictObject({ workspaceId: uuid, photoId: uuid });
+export const clinicPhotoMoveInput = z.strictObject({
+  workspaceId: uuid,
+  photoId: uuid,
+  direction: z.enum(["earlier", "later"]),
 });

@@ -19,6 +19,8 @@ export interface DoctorProfileData {
     state:
       "registered" | "verified" | "expired" | "revoked" | "checks_lapsed" | "credentials_changed";
     validUntil: string | null;
+    /** UI-R1: the day HCQ verified (start of the period), for the progress bar. */
+    verifiedOn: string | null;
     revokeReason: string | null;
   };
   bookingEnabled: boolean;
@@ -107,6 +109,7 @@ export function parseDoctorProfile(raw: unknown): DoctorProfileData | null {
             ? (v.state as DoctorProfileData["verification"]["state"])
             : "registered",
         validUntil: typeof v.valid_until === "string" ? v.valid_until : null,
+        verifiedOn: typeof v.verified_on === "string" ? v.verified_on : null,
         revokeReason: typeof v.revoke_reason === "string" ? v.revoke_reason : null,
       };
     })(),
@@ -132,4 +135,14 @@ export async function loadDoctorProfile(workspaceId: string): Promise<DoctorProf
     throw new GateUnavailableError();
   }
   return parseDoctorProfile(data);
+}
+
+/** UI-R1: what the preview shows about where the doctor consults (from C5a/C5b timings and L1 listing). */
+export interface DoctorPreviewPlaces {
+  /** Live clinic links, with the doctor's fee there (null: not set yet). */
+  clinics: { reference: string; name: string; feePaise: number | null }[];
+  /** Online, only when the doctor offers it (no online booking exists yet). */
+  online: { feePaise: number | null } | null;
+  /** The doctor's page on the patient site; null when unlisted or the site URL is not configured. */
+  publicUrl: string | null;
 }

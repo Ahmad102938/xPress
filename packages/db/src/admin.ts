@@ -16,6 +16,9 @@ import { getSupabasePublicEnv } from "./env";
  *   6. the public directory reads (directory_search, directory_entry, directory_cities), which are
  *      granted to service_role only so browsers cannot scrape them (docs/specs/listing-l1-public-directory.md
  *      L-8); reached only through @acurexpress/db/directory, behind a per-visitor limit.
+ *   7. the daily clinic photo purge (claimClinicPhotoPurge, removePhotoObjects, completeClinicPhotoPurge;
+ *      docs/specs/clinic-c11-tags-and-photos.md §6.2): deletes the bytes of removed or "hidden and deleted"
+ *      photos, only at the paths the database's lease returns. It belongs to the patient site's cron job.
  * Never use it to serve a signed-in user's own data (docs/SUPABASE.md §8 rule 9).
  * Uses 1, 4 and 5 are reached only through @acurexpress/db/auth (src/auth/limiter.ts,
  * src/auth/step-up.ts and src/auth/staff-login.ts, docs/specs/partner-t2-shared-auth.md §7); the
@@ -107,4 +110,28 @@ export async function registerStaffSession(
   });
   if (error) throw new Error("register_staff_session failed");
   return data === "registered" || data === "not_staff" ? data : "stale";
+}
+
+/** C11: lease up to `limit` photos whose bytes must be deleted (5 minutes); their storage paths. Throws on failure. */
+export async function claimClinicPhotoPurge(limit: number) {
+  const { data, error } = await createAdminClient().rpc("claim_clinic_photo_purge", {
+    p_limit: Math.max(1, Math.min(200, Math.floor(limit))),
+  });
+  if (error) throw new Error("claim_clinic_photo_purge failed");
+  return (data ?? []).map((r) => ({ photoId: r.photo_id, path: r.storage_path }));
+}
+
+/** C11: delete these objects from the private bucket. Throws on failure (the lease then expires and a later run retries). */
+export async function removePhotoObjects(paths: string[]) {
+  if (paths.length === 0) return;
+  const { error } = await createAdminClient().storage.from("partner-documents").remove(paths);
+  if (error) throw new Error("storage remove failed");
+}
+
+/** C11: record that a photo's bytes are gone (bytes_deleted_at, the file soft-deleted, audit shop_file.purged). */
+export async function completeClinicPhotoPurge(photoId: string) {
+  const { error } = await createAdminClient().rpc("complete_clinic_photo_purge", {
+    p_photo: photoId,
+  });
+  if (error) throw new Error("complete_clinic_photo_purge failed");
 }

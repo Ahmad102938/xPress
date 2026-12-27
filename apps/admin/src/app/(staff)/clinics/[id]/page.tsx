@@ -9,8 +9,10 @@ import { StaffShell } from "@/components/staff-shell";
 import { requireStaff } from "@/features/gate/require-staff";
 import { PartnerLinks } from "@/features/links/components/partner-links";
 import { ClinicChanges, VerifyLicenceButton } from "@/features/clinics/components/clinic-changes";
+import { ClinicFacilities } from "@/features/clinics/components/clinic-facilities";
 import { ClinicLifecycle } from "@/features/clinics/components/clinic-lifecycle";
 import { ClinicOwnership } from "@/features/clinics/components/clinic-ownership";
+import { ClinicPhotos } from "@/features/clinics/components/clinic-photos";
 import { ClinicReview } from "@/features/clinics/components/clinic-review";
 import { ClinicsTabs } from "@/features/clinics/components/clinics-tabs";
 import { clinicDetail } from "@/features/clinics/data";
@@ -97,6 +99,18 @@ export default async function ClinicPage({ params }: PageProps<"/clinics/[id]">)
           <ClinicChanges
             clinicId={detail.id}
             changes={detail.changes}
+            canDecide={detail.canDecide}
+            reasonMinChars={staff.reasonMinChars}
+          />
+          <ClinicPhotos
+            clinicId={detail.id}
+            photos={detail.photos}
+            canDecide={detail.canDecide}
+            reasonMinChars={staff.reasonMinChars}
+          />
+          <ClinicFacilities
+            clinicId={detail.id}
+            detail={detail}
             canDecide={detail.canDecide}
             reasonMinChars={staff.reasonMinChars}
           />

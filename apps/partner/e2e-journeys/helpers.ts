@@ -268,6 +268,13 @@ export function purgeJourneyUsers(): void {
     delete from public.doctor_verifications where partner_id in (select id from doomed_shops) or verified_by in (select id from doomed);
     alter table public.doctor_verifications enable trigger doctor_verifications_no_delete;
     update public.clinic_profiles set logo_file_id = null where partner_id in (select id from doomed_shops);  -- C2b-3c
+    -- C11: clinic photos reference their files; tag removals reference the clinic (guards paused here).
+    alter table public.clinic_photos disable trigger clinic_photos_no_delete;
+    delete from public.clinic_photos where partner_id in (select id from doomed_shops) or created_by in (select id from doomed);
+    alter table public.clinic_photos enable trigger clinic_photos_no_delete;
+    alter table public.clinic_tag_removals disable trigger clinic_tag_removals_append_only;
+    delete from public.clinic_tag_removals where partner_id in (select id from doomed_shops) or removed_by in (select id from doomed);
+    alter table public.clinic_tag_removals enable trigger clinic_tag_removals_append_only;
     delete from public.shop_files where partner_id in (select id from doomed_shops);
     -- L1: listing rows reference the application and the shop record (no-delete guard paused here).
     -- L2: location change requests reference the application (no-delete guard paused here).

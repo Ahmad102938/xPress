@@ -113,6 +113,8 @@ export function FoldBody({
       className={className}
       style={{
         display: "grid",
+        // One column that may shrink below its content (otherwise a long row pushes the page sideways at 375px).
+        gridTemplateColumns: "minmax(0, 1fr)",
         gridTemplateRows: open ? "1fr" : "0fr",
         opacity: open ? 1 : 0,
         transition: "grid-template-rows 200ms ease-out, opacity 200ms ease-out",
@@ -121,7 +123,7 @@ export function FoldBody({
         if (e.target === e.currentTarget) setSettled(true);
       }}
     >
-      <div style={{ minHeight: 0, overflow: open && settled ? "visible" : "hidden" }}>
+      <div style={{ minHeight: 0, minWidth: 0, overflow: open && settled ? "visible" : "hidden" }}>
         {children}
       </div>
     </div>

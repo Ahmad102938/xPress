@@ -2,10 +2,18 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { bookingOpen } from "@/features/booking/open";
-import { loadClinicLogoPreviews, loadClinicProfile } from "@/features/clinic-team/data";
+import {
+  loadClinicLogoPreviews,
+  loadClinicPhotos,
+  loadClinicProfile,
+} from "@/features/clinic-team/data";
+import { ClinicPhotosPanel } from "@/features/clinic-team/photos-panel";
 import { ClinicProfileEditor } from "@/features/clinic-team/profile-editor";
-import { LifecycleCard } from "@/features/clinic-team/lifecycle-card";
-import { ProfileReview } from "@/features/clinic-team/profile-review";
+import type { ClinicPreviewFacts } from "@/features/clinic-team/preview";
+import { ClinicProfileSkeleton } from "@/features/clinic-team/skeleton";
+import { ClinicStatusStrip } from "@/features/clinic-team/status-strip";
+import * as loaders from "@/features/dashboard/loaders";
+import { todayHours } from "@/features/dashboard/summary";
 import { RegisteredDetails } from "@/features/clinic-team/registered-details";
 import { ClinicProfileForm } from "@/features/clinic/profile-form";
 import { ModulePlaceholder } from "@/features/portal-shell/module-placeholder";
@@ -19,47 +27,92 @@ export const generateMetadata = portalMetadata("clinicProfile");
 
 export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/clinic/profile">) {
   return (
-    <PortalPage params={params} expectedType="clinic">
+    <PortalPage params={params} expectedType="clinic" skeleton={<ClinicProfileSkeleton />}>
       {async (ws) => {
         if (!ws.sample) {
-          // C2a: a real clinic edits its own profile fields; the map card (C1) stays on top.
-          const [data, t, logoPreview, open] = await Promise.all([
-            loadClinicProfile(ws.id),
-            getTranslations("portal.clinicProfile"),
-            loadClinicLogoPreviews(ws.id),
-            bookingOpen(),
-          ]);
+          // C2a: a real clinic edits its own profile fields. UI-R2 (docs/specs/partner-ui-r2-clinic.md §7): the
+          // status strip, the form beside a live preview and the map card, then the registered details.
+          const [data, t, logoPreview, open, listing, hours, doctors, tDash, nonce, photos] =
+            await Promise.all([
+              loadClinicProfile(ws.id),
+              getTranslations("portal.clinicProfile"),
+              loadClinicLogoPreviews(ws.id),
+              bookingOpen(),
+              loaders.listing(ws.id),
+              loaders.hours(ws.id),
+              loaders.doctors(ws.id),
+              getTranslations("portal.clinicDashboard.setup"),
+              headers().then((h) => h.get("x-nonce") ?? undefined),
+              loadClinicPhotos(ws.id), // C11
+            ]);
           if (!data) notFound();
           const tPage = await getTranslations("portal.clinic.profile");
+          const base = process.env.NEXT_PUBLIC_PATIENT_URL?.trim().replace(/\/+$/, "");
+          const publicUrl =
+            base && listing?.listed
+              ? `${base}/clinics/${encodeURIComponent(data.reference)}`
+              : null;
+          // Today's line for the preview, from the same hours the dashboard reads.
+          let hoursText: string | null = null;
+          if (hours.ok) {
+            const h = todayHours(hours.data, new Date());
+            hoursText = !hours.data.weekly.some((d) => d.open)
+              ? t("preview.hoursNotSet")
+              : h.kind === "open"
+                ? tDash("openToday", { from: h.from, to: h.to })
+                : h.kind === "closedTemporarily"
+                  ? tDash("closedTemporarily")
+                  : tDash("closedToday");
+          }
+          const facts: ClinicPreviewFacts = {
+            name: data.name,
+            address: data.address,
+            logoUrl: logoPreview.current,
+            hoursText,
+            doctors: doctors.ok
+              ? doctors.data.rows.map((d) => ({
+                  key: d.linkId,
+                  name: d.name,
+                  speciality: d.speciality,
+                  feePaise: d.feePaise,
+                }))
+              : null,
+          };
           return (
-            <>
-              <PageHeader title={tPage("title")} description={t("realIntro")} />
-              {/* C10a: pause or resume bookings; HCQ pauses and closures with their reason. */}
-              <div className="mb-5">
-                <LifecycleCard workspaceId={ws.id} lifecycle={data.lifecycle} bookingOpen={open} />
-              </div>
-              {/* C2b-3b: the HCQ review state and checklist first. */}
-              <div className="mb-5">
-                <ProfileReview workspaceId={ws.id} review={data.review} />
-              </div>
-              <div className="mb-5">
-                <LocationPanel workspaceId={ws.id} />
-              </div>
-              {/* C2b-2: the reviewed details have their own forms, so they sit beside (not inside) the profile form. */}
-              <div className="grid gap-5 lg:grid-cols-12">
-                <div className="min-w-0 lg:col-span-8">
-                  <ClinicProfileEditor workspaceId={ws.id} data={data} />
-                </div>
-                <div className="min-w-0 lg:col-span-4">
-                  <RegisteredDetails
-                    workspaceId={ws.id}
-                    data={data}
-                    nonce={(await headers()).get("x-nonce") ?? undefined}
-                    logoPreview={logoPreview}
-                  />
-                </div>
-              </div>
-            </>
+            <div className="grid gap-6">
+              <PageHeader
+                title={tPage("title")}
+                description={t("realIntro")}
+                badges={
+                  <span className="rounded-md bg-panel px-2 py-0.5 text-xs font-medium tracking-wide text-ink ring-1 ring-line">
+                    {t("strip.reference", { reference: data.reference })}
+                  </span>
+                }
+              />
+              <ClinicStatusStrip
+                workspaceId={ws.id}
+                data={data}
+                bookingOpen={open}
+                listing={listing}
+                publicUrl={publicUrl}
+              />
+              <ClinicProfileEditor
+                workspaceId={ws.id}
+                data={data}
+                facts={facts}
+                map={<LocationPanel workspaceId={ws.id} />}
+                photos={(photos ?? []).filter((p) => p.available).map((p) => p.id)}
+              />
+              {photos && (
+                <ClinicPhotosPanel workspaceId={ws.id} clinicName={data.name} photos={photos} />
+              )}
+              <RegisteredDetails
+                workspaceId={ws.id}
+                data={data}
+                nonce={nonce}
+                logoPreview={logoPreview}
+              />
+            </div>
           );
         }
         const profile = await (await getPartnerData()).getProfile(ws);

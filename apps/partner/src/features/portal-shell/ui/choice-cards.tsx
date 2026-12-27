@@ -28,7 +28,7 @@ export function ToggleCard({
       className={cn(
         "flex gap-3 rounded-xl border px-3.5 py-3",
         description || note ? "items-start" : "items-center",
-        checked ? "border-[#bfd3fe] bg-tint-blue-soft" : "border-line bg-panel",
+        checked ? "border-brand-line bg-tint-blue-soft" : "border-line bg-panel",
       )}
     >
       {icon && (

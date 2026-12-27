@@ -27,6 +27,7 @@ import { doctorPlace } from "../doctor-place";
 import { cachedEntry, cachedPlaces, directoryGate } from "../server";
 import { ClinicDoctors, DoctorPlaces } from "./places";
 import { DirectoryMap } from "./directory-map";
+import { PhotoGallery } from "./photo-gallery";
 import { WeekHours } from "./week-hours";
 
 const action =
@@ -219,6 +220,8 @@ async function Details({
         )}
       </header>
 
+      {entry.type === "clinic" && (entry.photos ?? []).length > 0 && <ClinicPhotos entry={entry} />}
+
       {(entry.type === "shop" || (entry.type === "clinic" && entry.has_hours === true)) && (
         <section
           aria-labelledby="hours-title"
@@ -303,11 +306,46 @@ async function Details({
   );
 }
 
+const DEVANAGARI = /[\u0900-\u097F]/;
+
+/** C11 (docs/specs/clinic-c11-tags-and-photos.md §6.5): the clinic's photos, labels translated here. */
+async function ClinicPhotos({ entry }: { entry: Extract<DirectoryEntry, { type: "clinic" }> }) {
+  const t = await getTranslations("directory.gallery");
+  const ids = (entry.photos ?? []).map((p) => p.id);
+  const total = ids.length;
+  return (
+    <PhotoGallery
+      reference={entry.reference}
+      photoIds={ids}
+      labels={{
+        title: t("title"),
+        alts: ids.map((_, i) => t("alt", { n: i + 1, name: entry.name })),
+        opens: ids.map((_, i) => t("open", { n: i + 1, total })),
+        counters: ids.map((_, i) => t("counter", { n: i + 1, total })),
+        previous: t("previous"),
+        next: t("next"),
+        close: t("close"),
+      }}
+    />
+  );
+}
+
 /** C2b-1: the clinic's own profile (description, appointment instructions, facilities, accessibility). */
 async function ClinicAbout({ entry }: { entry: Extract<DirectoryEntry, { type: "clinic" }> }) {
   const t = await getTranslations("directory.clinicAbout");
-  const facilities = (entry.facilities ?? []).filter((k) => t.has(`facilities.${k}` as never));
-  const access = (entry.accessibility ?? []).filter((k) => t.has(`accessibility.${k}` as never));
+  // C11 §5.4: the clinic's own tags follow the fixed options in the same lists.
+  const facilities = [
+    ...(entry.facilities ?? [])
+      .filter((k) => t.has(`facilities.${k}` as never))
+      .map((k) => ({ key: k, label: t(`facilities.${k}` as never) })),
+    ...(entry.custom_facilities ?? []).map((tag) => ({ key: `custom:${tag}`, label: tag })),
+  ];
+  const access = [
+    ...(entry.accessibility ?? [])
+      .filter((k) => t.has(`accessibility.${k}` as never))
+      .map((k) => ({ key: k, label: t(`accessibility.${k}` as never) })),
+    ...(entry.custom_accessibility ?? []).map((tag) => ({ key: `custom:${tag}`, label: tag })),
+  ];
   if (!entry.description && !entry.appointment_instructions && !facilities.length && !access.length)
     return null;
   return (
@@ -327,9 +365,13 @@ async function ClinicAbout({ entry }: { entry: Extract<DirectoryEntry, { type: "
         <div className="mt-3">
           <h3 className="text-sm font-bold text-ink">{t("facilitiesTitle")}</h3>
           <ul className="mt-1 flex flex-wrap gap-2 text-sm">
-            {facilities.map((k) => (
-              <li key={k} className="rounded-md bg-tint-blue px-2 py-1 text-deep-blue">
-                {t(`facilities.${k}` as never)}
+            {facilities.map((c) => (
+              <li
+                key={c.key}
+                lang={DEVANAGARI.test(c.label) ? "hi" : undefined}
+                className="rounded-md bg-tint-blue px-2 py-1 text-deep-blue"
+              >
+                {c.label}
               </li>
             ))}
           </ul>
@@ -339,9 +381,13 @@ async function ClinicAbout({ entry }: { entry: Extract<DirectoryEntry, { type: "
         <div className="mt-3">
           <h3 className="text-sm font-bold text-ink">{t("accessibilityTitle")}</h3>
           <ul className="mt-1 flex flex-wrap gap-2 text-sm">
-            {access.map((k) => (
-              <li key={k} className="rounded-md bg-tint-blue px-2 py-1 text-deep-blue">
-                {t(`accessibility.${k}` as never)}
+            {access.map((c) => (
+              <li
+                key={c.key}
+                lang={DEVANAGARI.test(c.label) ? "hi" : undefined}
+                className="rounded-md bg-tint-blue px-2 py-1 text-deep-blue"
+              >
+                {c.label}
               </li>
             ))}
           </ul>

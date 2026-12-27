@@ -1,108 +1,184 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { useFormatter, useTranslations } from "next-intl";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-  Button,
-} from "@acurexpress/ui";
-import { Link, useRouter } from "@/i18n/navigation";
-import { cancelAppointment } from "./actions";
-import type { PatientAppointment } from "./data";
+  ChevronRight,
+  Clock,
+  ExternalLink,
+  IndianRupee,
+  MapPin,
+  Stethoscope,
+  User,
+} from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
+import { Button } from "@acurexpress/ui";
+import { directionsUrl } from "@/features/directory/links";
+import { Link } from "@/i18n/navigation";
+import { CancelButton } from "./cancel-button";
+import type { AppointmentTab, PatientAppointment } from "./data";
+import { ClinicLogo } from "./detail-client";
+import { StatusSeal, type BadgeKind } from "./status-badge";
 
-/** C7a: the account's appointments with Cancel (up to the clinic's notice). */
-export function AppointmentList({ items }: { items: PatientAppointment[] }) {
+const ist = { timeZone: "Asia/Kolkata" } as const;
+
+/**
+ * C7a, PA1: the account's appointments as records: a date tile, the doctor, the clinic, the visit facts, the status,
+ * and the actions the server allows (Change time, Cancel), plus details and directions. Renders only.
+ */
+export function AppointmentList({
+  items,
+  tab,
+  bookingOn,
+}: {
+  items: PatientAppointment[];
+  tab: AppointmentTab;
+  /** The clinicBooking flag (read on the server): Change time needs it as well as `canReschedule`. */
+  bookingOn: boolean;
+}) {
   const t = useTranslations("appointments");
   const format = useFormatter();
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<{ id: string; message: string } | null>(null);
   const when = (iso: string) =>
-    format.dateTime(new Date(iso), {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZone: "Asia/Kolkata",
-    });
+    format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short", ...ist });
   const rupees = (p: number) =>
     format.number(p / 100, { style: "currency", currency: "INR", maximumFractionDigits: 0 });
+
   return (
-    <ul className="grid gap-3">
-      {items.map((a) => (
-        <li key={a.id} className="panel grid gap-1.5 border border-line p-4">
-          <p className="font-bold text-ink">{when(a.startsAt)}</p>
-          <p className="text-ink">
-            {a.doctor.name}
-            {a.doctor.speciality ? ` · ${a.doctor.speciality}` : ""}
-          </p>
-          <p className="text-sm text-body">
-            {a.clinic.name}
-            {a.clinic.address ? `, ${a.clinic.address}` : ""}
-          </p>
-          <p className="text-sm text-body">
-            {t("for", { name: a.patientName })} · {t("feePayAtClinic", { fee: rupees(a.feePaise) })}{" "}
-            · {t("ref", { reference: a.reference })}
-          </p>
-          <p className="text-sm font-semibold text-ink">
-            {a.cancelCode === "rescheduled" ? t("movedStatus") : t(`status.${a.status}`)}
-          </p>
-          {a.canReschedule && (
-            <Link
-              href={`/book/${a.clinic.reference}/${a.doctor.reference}?change=${a.id}`}
-              className="inline-flex min-h-11 items-center self-start font-semibold text-brand-blue underline-offset-4 hover:underline"
+    <ul className="grid gap-3.5">
+      {items.map((a) => {
+        const start = new Date(a.startsAt);
+        const moved = a.cancelCode === "rescheduled";
+        // The server put it in Past; a visit still "Booked" there had its time pass with nothing recorded (an arrival stays "Arrived").
+        const passed = tab === "past" && a.status === "confirmed";
+        const kind: BadgeKind = moved ? "moved" : passed ? "passed" : a.status;
+        const badge = moved
+          ? t("movedStatus")
+          : passed
+            ? t("detail.passed")
+            : t(`status.${a.status}`);
+        const maps = tab === "upcoming" ? directionsUrl({ address: a.clinic.address }) : null;
+        const href = `/appointments/${a.id}`;
+        return (
+          <li
+            key={a.id}
+            aria-labelledby={`appt-${a.id}`}
+            className="relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-3 rounded-xl border border-line bg-panel p-4 shadow-sm transition-shadow [grid-template-areas:'tile_info'_'actions_actions'] hover:shadow-md sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:gap-x-4 sm:px-5 sm:[grid-template-areas:'tile_info_actions'] lg:gap-x-6"
+          >
+            {/* Date tile */}
+            <div
+              aria-hidden="true"
+              className="flex w-12 shrink-0 flex-col items-center self-start overflow-hidden rounded-lg border border-line text-center [grid-area:tile] lg:self-center"
             >
-              {t("changeTime")}
-              <span className="sr-only">: {when(a.startsAt)}</span>
-            </Link>
-          )}
-          {a.canCancel && (
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button type="button" variant="outline" className="min-h-11 self-start">
-                  {t("cancel")}
-                  <span className="sr-only">: {when(a.startsAt)}</span>
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogTitle>{t("cancelTitle")}</AlertDialogTitle>
-                <AlertDialogDescription>{t("cancelBody")}</AlertDialogDescription>
-                <div className="mt-4 flex flex-wrap justify-end gap-2">
-                  <AlertDialogCancel>{t("keep")}</AlertDialogCancel>
-                  <AlertDialogAction
-                    disabled={pending}
-                    onClick={() =>
-                      start(async () => {
-                        const r = await cancelAppointment({ id: a.id });
-                        if (!r.ok)
-                          return setError({
-                            id: a.id,
-                            message: t.has(`errors.${r.error}` as never)
-                              ? t(`errors.${r.error}` as never)
-                              : t("errors.unavailable"),
-                          });
-                        setError(null);
-                        router.refresh();
-                      })
-                    }
+              <span className="w-full bg-brand-blue py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">
+                {format.dateTime(start, { month: "short", ...ist })}
+              </span>
+              <span className="pt-0.5 text-xl leading-none font-extrabold text-ink">
+                {format.dateTime(start, { day: "numeric", ...ist })}
+              </span>
+              <span className="pb-1 text-[11px] font-medium text-body">
+                {format.dateTime(start, { weekday: "short", ...ist })}
+              </span>
+            </div>
+
+            <div className="grid min-w-0 gap-1.5 self-center [grid-area:info]">
+              <div className="flex items-start justify-between gap-2">
+                <p className="min-w-0 leading-snug">
+                  <Link
+                    id={`appt-${a.id}`}
+                    href={href}
+                    className="rounded-sm font-bold text-ink underline-offset-4 hover:text-brand-blue hover:underline focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
                   >
-                    {t("cancelConfirm")}
-                  </AlertDialogAction>
-                </div>
-              </AlertDialogContent>
-            </AlertDialog>
-          )}
-          {error?.id === a.id && (
-            <p role="alert" className="text-sm font-semibold text-error">
-              {error.message}
-            </p>
-          )}
-        </li>
-      ))}
+                    {a.doctor.name}
+                    <span className="sr-only"> · {when(a.startsAt)}</span>
+                  </Link>
+                  {a.doctor.speciality && (
+                    <>
+                      <span aria-hidden="true" className="text-sm text-body">
+                        {" · "}
+                      </span>
+                      {/* Icon and words stay together when the line wraps. */}
+                      <span className="inline-flex items-center gap-1 text-sm whitespace-nowrap text-body">
+                        <Stethoscope
+                          aria-hidden="true"
+                          className="size-3.5 shrink-0 text-brand-blue"
+                        />
+                        {a.doctor.speciality}
+                      </span>
+                    </>
+                  )}
+                </p>
+              </div>
+              <p className="flex min-w-0 items-center gap-2 text-sm">
+                <ClinicLogo reference={a.clinic.reference} logo={null} name={a.clinic.name} small />
+                <span className="truncate">
+                  <span className="font-semibold text-ink">{a.clinic.name}</span>
+                  {a.clinic.address && <span className="text-body"> · {a.clinic.address}</span>}
+                </span>
+              </p>
+              <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-body">
+                <li className="inline-flex items-center gap-1">
+                  <Clock aria-hidden="true" className="size-3.5 shrink-0" />
+                  <time dateTime={a.startsAt}>
+                    {format.dateTime(start, { timeStyle: "short", ...ist })}
+                  </time>
+                </li>
+                <li className="inline-flex min-w-0 items-center gap-1">
+                  <User aria-hidden="true" className="size-3.5 shrink-0" />
+                  <span className="break-words">{t("for", { name: a.patientName })}</span>
+                </li>
+                <li className="inline-flex items-center gap-1">
+                  <IndianRupee aria-hidden="true" className="size-3.5 shrink-0" />
+                  {t("feePayAtClinic", { fee: rupees(a.feePaise) })}
+                </li>
+                <li className="font-mono tracking-wide">{t("ref", { reference: a.reference })}</li>
+              </ul>
+            </div>
+
+            {/* The status as a seal on the record's corner (icon + colour; the words for screen readers and on hover). */}
+            <StatusSeal kind={kind} text={badge} />
+            <div className="flex flex-wrap items-center gap-2 [grid-area:actions] sm:max-w-md sm:justify-end lg:max-w-none">
+              <Button
+                asChild
+                size="sm"
+                className="min-h-9 px-3 text-[13px] pointer-coarse:min-h-11"
+              >
+                <Link href={href}>
+                  {t("openDetail")}
+                  <ChevronRight aria-hidden="true" className="size-4" />
+                  <span className="sr-only">: {when(a.startsAt)}</span>
+                </Link>
+              </Button>
+              {maps && (
+                <Button
+                  asChild
+                  size="sm"
+                  variant="amber"
+                  className="min-h-9 px-3 text-[13px] pointer-coarse:min-h-11"
+                >
+                  <a href={maps} target="_blank" rel="noopener noreferrer">
+                    <MapPin aria-hidden="true" className="size-4" />
+                    {t("detail.directions")}
+                    <ExternalLink aria-hidden="true" className="size-3.5" />
+                    <span className="sr-only"> {t("detail.opensMaps")}</span>
+                  </a>
+                </Button>
+              )}
+              {a.canReschedule && bookingOn && (
+                <Button
+                  asChild
+                  size="sm"
+                  variant="outline"
+                  className="min-h-9 px-3 text-[13px] pointer-coarse:min-h-11"
+                >
+                  <Link href={`/book/${a.clinic.reference}/${a.doctor.reference}?change=${a.id}`}>
+                    {t("changeTime")}
+                    <span className="sr-only">: {when(a.startsAt)}</span>
+                  </Link>
+                </Button>
+              )}
+              {a.canCancel && <CancelButton id={a.id} when={when(a.startsAt)} small />}
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }

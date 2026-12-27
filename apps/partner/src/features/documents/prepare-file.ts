@@ -13,14 +13,20 @@ import { stripJpegMetadata, stripPngMetadata } from "./image-bytes";
  *   which also removes all metadata. If the original is already small and the right size, the smaller of
  *   it (metadata stripped) and the re-encode wins.
  *
+ * - "photo" (C11 clinic photos, docs/specs/clinic-c11-tags-and-photos.md §6.3): always a JPEG, long side at most
+ *   1600 px, quality 0.82 (then 0.7) within 2 MB; metadata (GPS) removed by the re-encode or the strip.
+ *
  * PDFs are never changed. The server still checks type (magic bytes) and size: the browser is not trusted.
  * No library: createImageBitmap applies the EXIF orientation and decodes off the main thread.
  */
 
-export type ImageProfile = "evidence" | "display";
+export type ImageProfile = "evidence" | "display" | "photo";
 
 export const DISPLAY_MAX_SIDE = 1024;
 const DISPLAY_QUALITY = 0.82;
+export const PHOTO_MAX_SIDE = 1600;
+export const PHOTO_MAX_BYTES = 2_097_152;
+const PHOTO_QUALITIES = [0.82, 0.7] as const;
 /** Re-encode steps for evidence that can't be kept as is: largest and sharpest first. */
 const EVIDENCE_STEPS = [
   { side: 4000, quality: 0.92 },
@@ -103,6 +109,21 @@ export async function prepareFile(
     for (const step of EVIDENCE_STEPS) {
       const out = await encode(file, fitWithin(width, height, step.side), mime, step.quality);
       if (out && out.size <= MAX_DOCUMENT_BYTES) return { ok: true, ...out };
+    }
+    return { ok: false, reason: "too_large" };
+  }
+
+  if (profile === "photo") {
+    if (mime !== "image/jpeg" && mime !== "image/png") return { ok: false, reason: "wrong_type" };
+    const box = fitWithin(width, height, PHOTO_MAX_SIDE);
+    const original =
+      stripped && stripped.mime === "image/jpeg" && Math.max(width, height) <= PHOTO_MAX_SIDE
+        ? stripped
+        : null;
+    for (const quality of PHOTO_QUALITIES) {
+      const out = await encode(file, box, "image/jpeg", quality);
+      const best = smallestWithin([out, original], PHOTO_MAX_BYTES);
+      if (best) return { ok: true, ...best };
     }
     return { ok: false, reason: "too_large" };
   }

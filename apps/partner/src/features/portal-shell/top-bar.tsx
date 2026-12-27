@@ -31,7 +31,7 @@ function Bell_({ ws, unread }: { ws: ShellWorkspace; unread: number }) {
       {unread > 0 && (
         <span
           aria-hidden="true"
-          className="absolute -top-0.5 -right-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#b91c1c] px-1 text-[10px] leading-[18px] font-bold text-white ring-2 ring-panel"
+          className="absolute -top-0.5 -right-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] leading-[18px] font-bold text-white ring-2 ring-panel"
         >
           {badgeText(unread)}
         </span>

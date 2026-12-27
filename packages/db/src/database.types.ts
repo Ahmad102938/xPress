@@ -444,10 +444,92 @@ export type Database = {
           },
         ];
       };
+      clinic_photos: {
+        Row: {
+          bytes_deleted_at: string | null;
+          confirm_version: number;
+          confirmed_at: string;
+          created_at: string;
+          created_by: string;
+          file_id: string;
+          hidden_at: string | null;
+          hidden_by: string | null;
+          hidden_reason: string | null;
+          id: string;
+          partner_id: string;
+          position: number;
+          purge_claimed_until: string | null;
+          purge_requested_at: string | null;
+          removed_at: string | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          updated_at: string;
+          clinic_photo_visible: boolean | null;
+        };
+        ComputedFields: "clinic_photo_visible";
+        Insert: {
+          bytes_deleted_at?: string | null;
+          confirm_version?: number;
+          confirmed_at: string;
+          created_at?: string;
+          created_by: string;
+          file_id: string;
+          hidden_at?: string | null;
+          hidden_by?: string | null;
+          hidden_reason?: string | null;
+          id?: string;
+          partner_id: string;
+          position: number;
+          purge_claimed_until?: string | null;
+          purge_requested_at?: string | null;
+          removed_at?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          bytes_deleted_at?: string | null;
+          confirm_version?: number;
+          confirmed_at?: string;
+          created_at?: string;
+          created_by?: string;
+          file_id?: string;
+          hidden_at?: string | null;
+          hidden_by?: string | null;
+          hidden_reason?: string | null;
+          id?: string;
+          partner_id?: string;
+          position?: number;
+          purge_claimed_until?: string | null;
+          purge_requested_at?: string | null;
+          removed_at?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "clinic_photos_file_id_fkey";
+            columns: ["file_id"];
+            isOneToOne: true;
+            referencedRelation: "shop_files";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "clinic_photos_partner_id_fkey";
+            columns: ["partner_id"];
+            isOneToOne: false;
+            referencedRelation: "partners";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       clinic_profiles: {
         Row: {
           accessibility: string[];
           appointment_instructions: string | null;
+          custom_accessibility: string[];
+          custom_facilities: string[];
           description: string | null;
           display_name: string | null;
           email: string | null;
@@ -467,6 +549,8 @@ export type Database = {
         Insert: {
           accessibility?: string[];
           appointment_instructions?: string | null;
+          custom_accessibility?: string[];
+          custom_facilities?: string[];
           description?: string | null;
           display_name?: string | null;
           email?: string | null;
@@ -485,6 +569,8 @@ export type Database = {
         Update: {
           accessibility?: string[];
           appointment_instructions?: string | null;
+          custom_accessibility?: string[];
+          custom_facilities?: string[];
           description?: string | null;
           display_name?: string | null;
           email?: string | null;
@@ -519,6 +605,45 @@ export type Database = {
             foreignKeyName: "clinic_profiles_partner_id_fkey";
             columns: ["partner_id"];
             isOneToOne: true;
+            referencedRelation: "partners";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      clinic_tag_removals: {
+        Row: {
+          created_at: string;
+          id: string;
+          partner_id: string;
+          reason: string;
+          removed_by: string;
+          tag: string;
+          tag_group: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          partner_id: string;
+          reason: string;
+          removed_by: string;
+          tag: string;
+          tag_group: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          partner_id?: string;
+          reason?: string;
+          removed_by?: string;
+          tag?: string;
+          tag_group?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "clinic_tag_removals_partner_id_fkey";
+            columns: ["partner_id"];
+            isOneToOne: false;
             referencedRelation: "partners";
             referencedColumns: ["id"];
           },
@@ -2738,6 +2863,7 @@ export type Database = {
         Returns: string[];
       };
       active_dependent_count: { Args: { p_account: string }; Returns: number };
+      add_clinic_photo: { Args: { p_file: string; p_workspace: string }; Returns: string };
       add_doctor_leave: {
         Args: { p_ends_on: string; p_starts_on: string; p_workspace: string };
         Returns: string;
@@ -2835,6 +2961,10 @@ export type Database = {
         Args: { p_partner: string; p_reason: string };
         Returns: undefined;
       };
+      admin_hide_clinic_photo: {
+        Args: { p_delete: boolean; p_photo: string; p_reason: string };
+        Returns: undefined;
+      };
       admin_hide_listing: { Args: { p_application: string; p_reason: string }; Returns: undefined };
       admin_issue_settlements: {
         Args: { p_expected_fee_bps: number; p_week_start: string };
@@ -2857,7 +2987,12 @@ export type Database = {
       };
       admin_location_request_get: { Args: { p_id: string }; Returns: Json };
       admin_location_requests: { Args: { p_after?: Json; p_limit?: number }; Returns: Json };
+      admin_mark_clinic_photos_reviewed: {
+        Args: { p_ids: string[]; p_partner: string };
+        Returns: number;
+      };
       admin_open_clinic_logo: { Args: { p_request: string }; Returns: string };
+      admin_open_clinic_photo: { Args: { p_photo: string }; Returns: string };
       admin_open_doctor_file: { Args: { p_file: string }; Returns: string };
       admin_open_partner_document: {
         Args: { p_id: string };
@@ -2933,6 +3068,10 @@ export type Database = {
           p_partner: string;
           p_reason: string;
         };
+        Returns: undefined;
+      };
+      admin_remove_clinic_custom_tag: {
+        Args: { p_group: string; p_partner: string; p_reason: string; p_tag: string };
         Returns: undefined;
       };
       admin_reveal_partner_tax_ids: {
@@ -3034,6 +3173,7 @@ export type Database = {
           user_id: string;
         }[];
       };
+      admin_unhide_clinic_photo: { Args: { p_photo: string }; Returns: undefined };
       admin_verify_clinic_licence: { Args: { p_partner: string }; Returns: undefined };
       admin_verify_doctor: {
         Args: { p_agreement_version: string; p_partner: string; p_signed_on: string };
@@ -3144,6 +3284,13 @@ export type Database = {
       };
       cancel_account_deletion: { Args: Record<PropertyKey, never>; Returns: undefined };
       cancel_my_appointment: { Args: { p_id: string }; Returns: undefined };
+      claim_clinic_photo_purge: {
+        Args: { p_limit: number };
+        Returns: {
+          photo_id: string;
+          storage_path: string;
+        }[];
+      };
       clinic_cancel_invite: { Args: { p_member: string; p_workspace: string }; Returns: undefined };
       clinic_change_value: { Args: { p_kind: string; p_proposed: Json }; Returns: Json };
       clinic_checklist: { Args: { p_partner: string }; Returns: string[] };
@@ -3225,6 +3372,17 @@ export type Database = {
       };
       clinic_owner_transfer_expire: { Args: { p_partner: string }; Returns: undefined };
       clinic_owner_transfer_json: { Args: { p_partner: string }; Returns: Json };
+      clinic_photo_readable: { Args: { p_name: string }; Returns: boolean };
+      clinic_photo_visible: {
+        Args: {
+          p_photo: Omit<
+            Database["public"]["Tables"]["clinic_photos"]["Row"],
+            Database["public"]["Tables"]["clinic_photos"]["ComputedFields"]
+          >;
+        };
+        Returns: boolean;
+      };
+      clinic_photos_compact: { Args: { p_partner: string }; Returns: undefined };
       clinic_remove_member: { Args: { p_member: string; p_workspace: string }; Returns: undefined };
       clinic_set_paused: { Args: { p_paused: boolean; p_workspace: string }; Returns: Json };
       clinic_staff_record: {
@@ -3258,10 +3416,12 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      clinic_tags_clean: { Args: { p_group: string; p_value: Json }; Returns: string[] };
       clinic_team: { Args: { p_workspace: string }; Returns: Json };
       clinic_team_rate: { Args: { p_partner: string }; Returns: undefined };
       clinic_visits_off: { Args: { p_link: string }; Returns: boolean };
       clinic_write_cap: { Args: { p_partner: string }; Returns: undefined };
+      complete_clinic_photo_purge: { Args: { p_photo: string }; Returns: undefined };
       complete_step_up: { Args: Record<PropertyKey, never>; Returns: undefined };
       complete_step_up_server: {
         Args: { p_session_id: string; p_user_id: string };
@@ -3296,6 +3456,7 @@ export type Database = {
         }[];
       };
       directory_city_key: { Args: { p_city: string }; Returns: string };
+      directory_clinic_photo: { Args: { p_photo: string; p_reference: string }; Returns: Json };
       directory_entry: { Args: { p_reference: string }; Returns: Json };
       directory_free_slots: {
         Args: {
@@ -3333,6 +3494,7 @@ export type Database = {
         Returns: Json;
       };
       discard_clinic_logo: { Args: { p_file: string; p_workspace: string }; Returns: undefined };
+      discard_clinic_photo: { Args: { p_file: string; p_workspace: string }; Returns: undefined };
       discard_doctor_file: { Args: { p_file: string; p_workspace: string }; Returns: undefined };
       discard_partner_document: { Args: { p_id: string; p_reason?: string }; Returns: undefined };
       discard_shop_file: { Args: { p_id: string }; Returns: undefined };
@@ -3536,6 +3698,7 @@ export type Database = {
       end_shop_closure: { Args: { p_partner: string }; Returns: undefined };
       ensure_self_profile: { Args: { p_account: string }; Returns: undefined };
       finalize_clinic_logo: { Args: { p_file: string; p_workspace: string }; Returns: undefined };
+      finalize_clinic_photo: { Args: { p_file: string; p_workspace: string }; Returns: undefined };
       finalize_doctor_file: { Args: { p_file: string; p_workspace: string }; Returns: undefined };
       finalize_partner_document: { Args: { p_id: string }; Returns: undefined };
       finalize_shop_file: { Args: { p_id: string }; Returns: undefined };
@@ -3640,6 +3803,11 @@ export type Database = {
         Args: { p_ids?: string[]; p_workspace: string };
         Returns: undefined;
       };
+      move_clinic_photo: {
+        Args: { p_direction: string; p_photo: string; p_workspace: string };
+        Returns: undefined;
+      };
+      my_appointment_detail: { Args: { p_id: string }; Returns: Json };
       my_appointments: { Args: { p_tab: string }; Returns: Json };
       my_auth_state: { Args: Record<PropertyKey, never>; Returns: Json };
       my_clinic_appointments: {
@@ -3655,6 +3823,8 @@ export type Database = {
       my_clinic_hours: { Args: { p_workspace: string }; Returns: Json };
       my_clinic_logo_files: { Args: { p_workspace: string }; Returns: Json };
       my_clinic_owner_transfer: { Args: { p_workspace: string }; Returns: Json };
+      my_clinic_photo_file: { Args: { p_photo: string; p_workspace: string }; Returns: Json };
+      my_clinic_photos: { Args: { p_workspace: string }; Returns: Json };
       my_clinic_profile: { Args: { p_workspace: string }; Returns: Json };
       my_clinic_statement: { Args: { p_id: string; p_workspace: string }; Returns: Json };
       my_clinic_statements: { Args: { p_workspace: string }; Returns: Json };
@@ -4003,6 +4173,7 @@ export type Database = {
         Args: { p_previous_session_id?: string; p_session_id: string; p_user_id: string };
         Returns: string;
       };
+      remove_clinic_photo: { Args: { p_photo: string; p_workspace: string }; Returns: undefined };
       remove_clinic_special_day: {
         Args: { p_id: string; p_workspace: string };
         Returns: undefined;
@@ -4433,6 +4604,10 @@ export type Database = {
         Args: { p_mime: string; p_size: number; p_workspace: string };
         Returns: Json;
       };
+      start_clinic_photo: {
+        Args: { p_confirmed: boolean; p_size: number; p_workspace: string };
+        Returns: Json;
+      };
       start_doctor_file: {
         Args: { p_mime: string; p_purpose: string; p_size: number; p_workspace: string };
         Returns: Json;
@@ -4579,7 +4754,9 @@ export type Database = {
         | "clinic_reopened"
         | "owner_transfer_proposed"
         | "owner_transfer_done"
-        | "owner_transfer_declined";
+        | "owner_transfer_declined"
+        | "clinic_photo_hidden"
+        | "clinic_custom_tag_removed";
       partner_profile_state: "draft" | "in_review" | "changes_requested" | "approved" | "paused";
       partner_review_target: "section" | "document";
       partner_type: "shop" | "clinic" | "independent_doctor";
@@ -4596,7 +4773,8 @@ export type Database = {
         | "drug_licence"
         | "shop_registration";
       shop_change_status: "pending" | "approved" | "rejected" | "withdrawn";
-      shop_file_purpose: "logo" | "licence" | "address_proof" | "credential_proof" | "agreement";
+      shop_file_purpose:
+        "logo" | "licence" | "address_proof" | "credential_proof" | "agreement" | "clinic_photo";
       shop_licence_kind: "drug_licence" | "shop_registration";
       staff_status: "active" | "deactivated";
     };
@@ -4770,6 +4948,8 @@ export const Constants = {
         "owner_transfer_proposed",
         "owner_transfer_done",
         "owner_transfer_declined",
+        "clinic_photo_hidden",
+        "clinic_custom_tag_removed",
       ],
       partner_profile_state: ["draft", "in_review", "changes_requested", "approved", "paused"],
       partner_review_target: ["section", "document"],
@@ -4795,7 +4975,14 @@ export const Constants = {
         "shop_registration",
       ],
       shop_change_status: ["pending", "approved", "rejected", "withdrawn"],
-      shop_file_purpose: ["logo", "licence", "address_proof", "credential_proof", "agreement"],
+      shop_file_purpose: [
+        "logo",
+        "licence",
+        "address_proof",
+        "credential_proof",
+        "agreement",
+        "clinic_photo",
+      ],
       shop_licence_kind: ["drug_licence", "shop_registration"],
       staff_status: ["active", "deactivated"],
     },

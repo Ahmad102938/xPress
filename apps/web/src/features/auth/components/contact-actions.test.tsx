@@ -29,6 +29,13 @@ const { ContactActions } = await import("./contact-actions");
 // Generous wait: the dialog chain is slow when every workspace runs its tests in parallel.
 const slow = { timeout: 10_000 };
 
+/** Clicks a submit button once it is enabled: a step's fields show before its transition ends. */
+async function clickWhenEnabled(name: string) {
+  const button = screen.getByRole("button", { name });
+  await waitFor(() => expect(button).toBeEnabled(), slow);
+  fireEvent.click(button);
+}
+
 const base = {
   phone: null,
   email: "a@example.test",
@@ -39,7 +46,16 @@ const base = {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  // mockReset, not clearAllMocks: queued mockResolvedValueOnce answers left by a test that stopped early must never
+  // reach the next test. Then restore the re-verify defaults.
+  for (const fn of Object.values(actions)) fn.mockReset();
+  refresh.mockReset();
+  actions.reverifyOptions.mockImplementation(async () => ({
+    ok: true,
+    channels: [{ channel: "email", masked: "a•••@example.test" }],
+  }));
+  actions.sendReverifyCode.mockImplementation(async () => ({ ok: true }));
+  actions.verifyReverifyCode.mockImplementation(async () => ({ ok: true }));
 });
 
 // The slow steps wait up to 10 s (`slow`), so the test itself needs more than the default 5 s.
@@ -90,7 +106,7 @@ describe("ContactActions", { timeout: 15_000 }, () => {
       slow,
     );
     fireEvent.change(code, { target: { value: "123456" } });
-    fireEvent.click(screen.getByRole("button", { name: "Verify code" }));
+    await clickWhenEnabled("Verify code");
     expect(await screen.findByRole("status", undefined, slow)).toHaveTextContent(
       "Mobile number added.",
     );
@@ -128,10 +144,15 @@ describe("ContactActions", { timeout: 15_000 }, () => {
       fireEvent.change(screen.getByLabelText("Email"), { target: { value: "new@example.test" } });
       fireEvent.click(screen.getByRole("button", { name: "Send codes" }));
       await screen.findByLabelText(/\(new email\)/, undefined, slow);
+      // The fields show before the send finishes; the submit button stays disabled until it does.
+      await waitFor(
+        () => expect(screen.getByRole("button", { name: "Verify codes" })).toBeEnabled(),
+        slow,
+      );
     }
     const newField = () => screen.getByLabelText(/\(new email\)/);
     const currentField = () => screen.getByLabelText(/\(current email\)/);
-    const verify = () => fireEvent.click(screen.getByRole("button", { name: "Verify codes" }));
+    const verify = () => clickWhenEnabled("Verify codes");
 
     it("shows two fields, one per address, and the support line", async () => {
       await openChange();
@@ -149,7 +170,7 @@ describe("ContactActions", { timeout: 15_000 }, () => {
       await openChange();
       actions.verifyAddEmail.mockResolvedValueOnce({ ok: true, emailChange: "waiting" });
       fireEvent.change(newField(), { target: { value: "111111" } });
-      verify();
+      await verify();
       expect(
         await screen.findByText("One code confirmed. Enter the other code.", undefined, slow),
       ).toBeInTheDocument();
@@ -172,7 +193,7 @@ describe("ContactActions", { timeout: 15_000 }, () => {
         .mockResolvedValueOnce({ ok: true, emailChange: "done" });
       fireEvent.change(newField(), { target: { value: "111111" } });
       fireEvent.change(currentField(), { target: { value: "222222" } });
-      verify();
+      await verify();
       expect(
         await screen.findByText(
           "Email changed. Use n•••@example.test to log in from now on.",
@@ -194,7 +215,7 @@ describe("ContactActions", { timeout: 15_000 }, () => {
         .mockResolvedValueOnce({ ok: false, error: "invalid_or_expired" });
       fireEvent.change(newField(), { target: { value: "111111" } });
       fireEvent.change(currentField(), { target: { value: "999999" } });
-      verify();
+      await verify();
       await waitFor(() => expect(currentField()).toHaveAttribute("aria-invalid", "true"), slow);
       expect(newField()).toHaveAttribute("readonly");
       expect(currentField()).not.toHaveAttribute("readonly");
@@ -202,7 +223,7 @@ describe("ContactActions", { timeout: 15_000 }, () => {
 
     it("sends nothing for empty fields", async () => {
       await openChange();
-      verify();
+      await verify();
       expect(await screen.findAllByText("Enter the 6-digit code.", undefined, slow)).toHaveLength(
         2,
       );
@@ -213,7 +234,7 @@ describe("ContactActions", { timeout: 15_000 }, () => {
       await openChange();
       actions.verifyAddEmail.mockResolvedValueOnce({ ok: false, error: "restart" });
       fireEvent.change(newField(), { target: { value: "111111" } });
-      verify();
+      await verify();
       expect(await screen.findByRole("alert", undefined, slow)).toHaveTextContent(
         "Those codes can't be used any more. Send new codes.",
       );
@@ -226,7 +247,7 @@ describe("ContactActions", { timeout: 15_000 }, () => {
       actions.verifyAddEmail.mockResolvedValue({ ok: true, emailChange: "waiting" });
       fireEvent.change(newField(), { target: { value: "111111" } });
       fireEvent.change(currentField(), { target: { value: "222222" } });
-      verify();
+      await verify();
       expect(await screen.findByRole("alert", undefined, slow)).toHaveTextContent(
         "Those codes can't be used any more.",
       );
@@ -236,7 +257,7 @@ describe("ContactActions", { timeout: 15_000 }, () => {
       await openChange();
       actions.verifyAddEmail.mockResolvedValueOnce({ ok: false, error: "reauth_required" });
       fireEvent.change(newField(), { target: { value: "111111" } });
-      verify();
+      await verify();
       await screen.findByRole("dialog", undefined, slow);
       fireEvent.click(await screen.findByRole("button", { name: "Send code" }, slow));
       fireEvent.change(await screen.findByLabelText("6-digit code", undefined, slow), {
@@ -270,7 +291,7 @@ describe("ContactActions", { timeout: 15_000 }, () => {
         target: { value: "123456" },
       });
       expect(screen.queryByLabelText(/\(current email\)/)).not.toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "Verify code" }));
+      await clickWhenEnabled("Verify code");
       expect(await screen.findByText(/Email added/, undefined, slow)).toBeInTheDocument();
     });
 

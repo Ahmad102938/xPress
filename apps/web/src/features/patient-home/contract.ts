@@ -45,6 +45,10 @@ export interface UpNext {
   clinicName: string | null;
   /** BP0a B1-H: a real visit's speciality as the doctor wrote it (sample data uses `doctor.speciality`). */
   specialityText?: string | null;
+  /** PA1 §5.4: Google Maps directions to the clinic (by its address); absent when there is no address. */
+  directionsHref?: string;
+  /** PA1 §5.4: the change-time link, only while the server allows a reschedule. */
+  changeHref?: string;
 }
 
 export interface PaymentPendingItem {

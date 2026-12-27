@@ -219,7 +219,7 @@ describe("AppointmentDetail", () => {
     });
     expect(screen.getByText("12 Test Street, Bhopal, 462001")).toBeInTheDocument();
     expect(screen.getByText("by the clinic")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Back to consultations/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Back to appointments/ })).toHaveAttribute(
       "href",
       `/w/${WS}/doctor/consultations`,
     );

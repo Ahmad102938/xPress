@@ -87,18 +87,19 @@ for (const [type, segment] of [
     await page.waitForURL(`**/w/${id}/${segment}`);
     await expect(page.getByText(`E2E Portal ${type}`).first()).toBeVisible();
     await expect(page.getByText("Registered partner").first()).toBeVisible();
-    if (type === "independent_doctor") {
-      // D2 redesign: the doctor's hero greets by time of day; an unverified doctor never shows the Verified badge.
-      const hero = page.getByRole("region", { name: /^Good (morning|afternoon|evening)/ });
-      await expect(hero).toContainText("Registered partner");
-      await expect(hero).not.toContainText("Verified");
+    if (type === "shop") {
+      // Shops keep the identity header; the real workspace never shows the Verified badge.
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("Hello");
+      await expect(page.locator("h1 + p")).toContainText("Registered partner");
+      await expect(page.locator("h1 + p")).not.toContainText("Verified");
       return;
     }
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Hello");
-    // The real workspace's own identity never shows the Verified badge in Seed 1 (sample rows such as
-    // a sample clinic roster may, in preview only).
-    await expect(page.locator("h1 + p")).toContainText("Registered partner");
-    await expect(page.locator("h1 + p")).not.toContainText("Verified");
+    // D2 / UI-R2: doctor and clinic heroes greet by time of day; a real workspace never shows Verified.
+    const hero = page.getByRole("region", { name: /^Good (morning|afternoon|evening)/ });
+    await expect(hero).toContainText("Registered partner");
+    await expect(hero).not.toContainText("Verified");
+    // A clinic's greeting has no "Dr."; a doctor's does.
+    if (type === "clinic") await expect(hero.getByRole("heading")).not.toContainText("Dr.");
   });
 }
 
@@ -207,12 +208,13 @@ test("C1: a real clinic sees its own directory status and map card, never sample
   clinicRecord(id);
   await page.goto("/dashboard");
   await page.waitForURL(`**/w/${id}/clinic`);
-  // D1: directory status is a line in Clinic setup, with the reasons under it; the reference is in the header.
+  // UI-R2: directory status is an item in "Finish your setup", with the reasons under it; the hero says it too.
   const directory = page
-    .getByRole("region", { name: "Clinic setup" })
-    .getByRole("link", { name: /Patient directory/ });
-  await expect(directory).toContainText("Not visible to patients");
+    .getByRole("region", { name: "Finish your setup" })
+    .getByRole("link", { name: /Not visible to patients/ });
   await expect(directory).toContainText(/You have not agreed to be listed/);
+  // Setup is open, so the dashboard never says "All set" above it.
+  await expect(page.getByText("All set. Nothing needs you right now.")).toHaveCount(0);
   await expect(page.getByText(/CLN-[A-Z2-9]{6}/).first()).toBeVisible();
   await expect(page.getByText(/Sample data/)).toHaveCount(0);
   await expect(page.getByText("Patients can find you")).toHaveCount(0);
@@ -220,6 +222,12 @@ test("C1: a real clinic sees its own directory status and map card, never sample
 
   await page.goto(`/w/${id}/clinic/profile`);
   await expect(page.getByText("Your location on the map").first()).toBeVisible();
+  // UI-R2 §7.1: a clinic not in the directory is never told it is listed.
+  const strip = page.getByRole("region", { name: "Your clinic status" });
+  await expect(strip).toContainText("Patients cannot find your clinic yet.");
+  await expect(strip).not.toContainText("Your clinic is listed");
+  await expect(strip).toContainText("Not visible to patients");
+  await expect(page.getByText(/^Ref\. CLN-[A-Z2-9]{6}$/)).toBeVisible();
   await expect(page.getByText(/Sample data/)).toHaveCount(0);
   // C4: the Doctors page is real (links from the database); Appointments is still to come.
   await page.goto(`/w/${id}/clinic/doctors`);
@@ -310,7 +318,7 @@ test("C2a: a clinic team with two people signed in at the same time", async ({ b
   await admin.goto(`/w/${id}/clinic/profile`);
   await admin.getByLabel(/Short description/).fill("Family clinic with a small laboratory.");
   await admin.getByLabel("Laboratory").check();
-  await admin.getByRole("button", { name: "Save changes" }).click();
+  await admin.getByRole("button", { name: "Save changes" }).first().click();
   await expect(admin.getByRole("status").filter({ hasText: /saved/i }).first()).toBeVisible();
   expect(await axe(admin)).toEqual([]);
 
@@ -374,7 +382,9 @@ test("C2b-2: a clinic asks for a new name; HCQ approves; the new name shows", as
   await page.getByRole("button", { name: /Request a change\s*: Clinic name/ }).click();
   await page.getByLabel(/New Clinic name/).fill("E2E Renamed Clinic");
   await page.getByRole("button", { name: "Send to HCQ" }).click();
-  await expect(page.getByText("Waiting for HCQ: E2E Renamed Clinic")).toBeVisible();
+  // UI-R2: the request is a dialog; the table row then shows it under review.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText("Asked: E2E Renamed Clinic")).toBeVisible();
   expect(await axe(page)).toEqual([]);
 
   const requestId =
@@ -383,7 +393,7 @@ test("C2b-2: a clinic asks for a new name; HCQ approves; the new name shows", as
   asStaff(`select public.admin_decide_clinic_change('${requestId}', 'approve', null)`);
   await page.reload();
   await expect(page.getByText("E2E Renamed Clinic").first()).toBeVisible();
-  await expect(page.getByText(/Waiting for HCQ/)).toHaveCount(0);
+  await expect(page.getByText(/Under review/)).toHaveCount(0);
 });
 
 /** C2b-3a (docs/specs/clinic-c2b3a-address-change.md §3): a new address with its pin, approved together. */
@@ -396,7 +406,7 @@ test("C2b-3a: a clinic asks for a new address with its pin; HCQ approves; the cl
     pincode = '462001' where id = '${id}'`);
   clinicRecord(id);
   await page.goto(`/w/${id}/clinic/profile`);
-  await page.getByRole("button", { name: "Request an address change" }).click();
+  await page.getByRole("button", { name: /Request a change\s*: Address/ }).click();
   await page.getByLabel(/^Address line 1/).fill("5 New Market Road");
   await page.getByLabel(/^City/).fill("Indore");
   await page.getByLabel(/^State/).selectOption("MP");
@@ -406,7 +416,7 @@ test("C2b-3a: a clinic asks for a new address with its pin; HCQ approves; the cl
   await page.getByRole("button", { name: "Use my current location" }).click();
   await expect(page.getByText("Pin at 22.719600, 75.857700.")).toBeVisible();
   await page.getByRole("button", { name: "Send to HCQ" }).click();
-  await expect(page.getByText(/Waiting for HCQ: 5 New Market Road, Indore, 452001/)).toBeVisible();
+  await expect(page.getByText(/Asked: 5 New Market Road, Indore, 452001/)).toBeVisible();
   expect(await axe(page)).toEqual([]);
 
   const requestId =
@@ -424,7 +434,8 @@ test("C2b-3b: a clinic completes its checklist and submits; HCQ approves", async
   const id = approve(email, "clinic");
   clinicRecord(id);
   await page.goto(`/w/${id}/clinic/profile`);
-  await expect(page.getByRole("heading", { name: "Profile review" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "HCQ review" })).toBeVisible();
+  await expect(page.getByText(/· [0-4] of 4 ready/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Submit for HCQ review" })).toBeDisabled();
   // The steps done through SQL here are each covered by their own journeys.
   localSql(`
@@ -457,10 +468,17 @@ test("C2b-3c: a clinic uploads a logo; HCQ approves it", async ({ page }) => {
   clinicRecord(id);
   await page.goto(`/w/${id}/clinic/profile`);
   await expect(page.getByText("No logo yet.")).toBeVisible();
-  await page
+  // UI-R2 T3: the logo is chosen in a dialog (drop area), then sent to HCQ.
+  await page.getByRole("button", { name: "Upload a new logo" }).click();
+  const logoDialog = page.getByRole("dialog", { name: "Change Logo" });
+  await logoDialog
     .locator(`input[type="file"][accept="image/jpeg,image/png"]`)
     .setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: PNG });
-  await expect(page.getByText("A new logo is waiting for HCQ.")).toBeVisible();
+  await expect(logoDialog.getByText("logo.png")).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await logoDialog.getByRole("button", { name: "Send to HCQ" }).click();
+  await expect(logoDialog).toHaveCount(0);
+  await expect(page.getByText(/^Under review/)).toBeVisible();
   await expect(page.getByRole("img", { name: "Logo waiting for HCQ" })).toBeVisible();
   expect(await axe(page)).toEqual([]);
 
@@ -478,6 +496,83 @@ test("C2b-3c: a clinic uploads a logo; HCQ approves it", async ({ page }) => {
   ).toBeGreaterThan(0);
 });
 
+/** C11 (docs/specs/clinic-c11-tags-and-photos.md §5-§6): custom tags and clinic photos, shown at once. */
+test("C11: a clinic adds custom tags and a photo; HCQ hides it; the clinic sees why", async ({
+  page,
+}) => {
+  // A 4x3 PNG: the browser re-encodes it as a JPEG without metadata before upload.
+  const PNG = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAEElEQVR4nGM4UaEBRww4OQBQxhDhqjivfwAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  const email = await signUp(page, "c11-photos");
+  const id = approve(email, "clinic");
+  clinicRecord(id);
+  await page.goto(`/w/${id}/clinic/profile`);
+
+  // Tags: one saves and shows in the preview; a claim is refused by the database.
+  const tags = page.getByLabel(/^Add your own facilities/);
+  await tags.fill("Dental chair");
+  await tags.press("Enter");
+  await expect(page.getByText("1 of 10")).toBeVisible();
+  await page.getByRole("button", { name: "Save changes" }).first().click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Changes saved." }).first(),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("region", { name: "How patients see your clinic" }).getByText("Dental chair"),
+  ).toBeAttached();
+  await tags.fill("Best clinic in Bhopal");
+  await tags.press("Enter");
+  await page.getByRole("button", { name: "Save changes" }).first().click();
+  await expect(page.getByText(/One of these tags can't be shown/).first()).toBeVisible();
+  await page.getByRole("button", { name: "Discard" }).first().click();
+
+  // Photos: the confirmation is required, then the photo is live.
+  const photos = page.getByRole("region", { name: "Clinic photos" });
+  await expect(photos.getByText("No photos yet.", { exact: false })).toBeVisible();
+  await photos.getByRole("button", { name: "Add a photo" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add a clinic photo" });
+  await dialog
+    .locator(`input[type="file"][accept="image/jpeg,image/png"]`)
+    .setInputFiles({ name: "waiting-area.png", mimeType: "image/png", buffer: PNG });
+  await dialog.getByRole("button", { name: "Upload photo" }).click();
+  await expect(dialog.getByText("Please confirm before uploading.")).toBeVisible();
+  await dialog.getByLabel(/No patients, other people's faces or documents/).check();
+  expect(await axe(page)).toEqual([]);
+  await dialog.getByRole("button", { name: "Upload photo" }).click();
+  await expect(dialog).toHaveCount(0);
+  const img = photos.getByRole("img", { name: /^Photo 1 of / });
+  await expect(img).toBeVisible();
+  expect(await img.evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await expect(photos.getByText("1 of 8")).toBeVisible();
+  // What reached storage is a JPEG (re-encoded in the browser).
+  expect(
+    localSql(`select f.declared_mime from public.clinic_photos c join public.shop_files f on f.id = c.file_id
+      join public.partners p on p.id = c.partner_id where p.application_id = '${id}'`),
+  ).toBe("image/jpeg");
+  expect(await axe(page)).toEqual([]);
+
+  // HCQ hides it: the clinic sees the reason, not the image.
+  const photoId =
+    localSql(`select c.id from public.clinic_photos c join public.partners p on p.id = c.partner_id
+    where p.application_id = '${id}'`);
+  asStaff(
+    `select public.admin_hide_clinic_photo('${photoId}', 'A patient face is visible', false)`,
+  );
+  await page.reload();
+  await expect(photos.getByText("Hidden by HCQ")).toBeVisible();
+  await expect(photos.getByText("Reason: A patient face is visible")).toBeVisible();
+  await expect(photos.getByRole("img", { name: /^Photo 1 of / })).toHaveCount(0);
+  expect((await page.request.get(`/api/photo/clinic/${id}/${photoId}`)).status()).toBe(404);
+
+  // The clinic removes it, which frees the slot.
+  await photos.getByRole("button", { name: "Remove photo 1" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Remove photo" }).click();
+  await expect(photos.getByText("No photos yet.", { exact: false })).toBeVisible();
+});
+
 /** C3a (docs/specs/doctor-c3a-record-and-profile.md §4): a doctor edits their own profile. */
 test("C3a: a doctor writes a biography; verification wording is refused", async ({ page }) => {
   const email = await signUp(page, "c3a-doctor");
@@ -486,14 +581,21 @@ test("C3a: a doctor writes a biography; verification wording is refused", async 
     select public.partner_listing_ensure('${id}');
     select public.partner_create_doctor_record('${id}');`);
   await page.goto(`/w/${id}/doctor/profile`);
-  await expect(page.getByRole("heading", { level: 1, name: "Your profile" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "My profile" })).toBeVisible();
   await expect(page.getByText("E2E-REG-9")).toBeVisible();
   await page.getByLabel(/^Biography/).fill("A-CureXpress verified physician.");
-  await page.getByRole("button", { name: "Save changes" }).click();
+  // UI-R1 T3: unsaved changes ask before an in-app link leaves the page; Stay keeps them.
+  await page.getByRole("link", { name: "Dashboard" }).first().click();
+  const leave = page.getByRole("alertdialog", { name: "Leave without saving?" });
+  await expect(leave).toBeVisible();
+  await leave.getByRole("button", { name: "Stay on this page" }).click();
+  await expect(page).toHaveURL(new RegExp(`/w/${id}/doctor/profile$`));
+  await expect(page.getByLabel(/^Biography/)).toHaveValue("A-CureXpress verified physician.");
+  await page.getByRole("button", { name: "Save changes" }).first().click();
   await expect(page.getByText(/Remove the words/).first()).toBeVisible();
   await page.getByLabel(/^Biography/).fill("Physician focused on diabetes and thyroid care.");
   await page.getByLabel(/^Languages you consult in/).fill("Hindi, English");
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Save changes" }).first().click();
   await expect(
     page.getByRole("status").filter({ hasText: "Changes saved." }).first(),
   ).toBeVisible();
@@ -501,6 +603,28 @@ test("C3a: a doctor writes a biography; verification wording is refused", async 
   await expect(page.getByLabel(/^Biography/)).toHaveValue(
     "Physician focused on diabetes and thyroid care.",
   );
+  // UI-R1: languages are chips, years use the stepper, and the preview follows the form.
+  await expect(page.getByRole("button", { name: "Remove Hindi" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove English" })).toBeVisible();
+  await page.getByRole("button", { name: "One year more" }).click();
+  const preview = page.getByRole("region", { name: "How patients see you" });
+  await expect(preview).toContainText("0 years of experience");
+  await page.getByRole("button", { name: "Save changes" }).first().click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Changes saved." }).first(),
+  ).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel(/^Years of experience/)).toHaveValue("0");
+  await expect(page.getByRole("region", { name: "Your status" })).toContainText(
+    "Registered Doctor",
+  );
+  expect(await axe(page)).toEqual([]);
+  for (const width of [375, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+  }
   expect(await axe(page)).toEqual([]);
 });
 
@@ -518,7 +642,7 @@ test("C3b-2: a doctor requests a credential change with proof and uploads the ag
     select public.partner_listing_ensure('${id}');
     select public.partner_create_doctor_record('${id}');`);
   await page.goto(`/w/${id}/doctor/profile`);
-  await expect(page.getByRole("heading", { level: 1, name: "Your profile" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "My profile" })).toBeVisible();
 
   await page
     .getByRole("button", { name: /Request a change\s*: Qualifications and speciality/ })
@@ -530,16 +654,22 @@ test("C3b-2: a doctor requests a credential change with proof and uploads the ag
   await page
     .getByLabel(/^Qualification certificate/)
     .setInputFiles({ name: "md.pdf", mimeType: "application/pdf", buffer: PDF });
+  // UI-R1 T3: the request is a dialog; the chosen proof shows by name, and the D3 note says what approval changes.
+  const request = page.getByRole("dialog", { name: /Request a change: Qualifications/ });
+  await expect(request.getByText("md.pdf")).toBeVisible();
+  await expect(request.getByText(/badge is paused and bookings are switched off/)).toBeVisible();
+  expect(await axe(page)).toEqual([]);
   await page.getByRole("button", { name: "Send to HCQ" }).click();
   await expect(
-    page.getByText("Waiting for HCQ: MBBS, MD (Medicine) · Internal medicine"),
+    // UI-R1: the credentials table shows the request as "Under review" with what was asked for.
+    page.getByText("Asked for: MBBS, MD (Medicine) · Internal medicine"),
   ).toBeVisible();
 
   await page
     .locator(`input[type="file"][accept="application/pdf"]`)
     .setInputFiles({ name: "agreement.pdf", mimeType: "application/pdf", buffer: PDF });
   await expect(
-    page.getByText(/^Uploaded on .*HCQ confirms it when verifying you\.$/),
+    page.getByRole("region", { name: "Your status" }).getByText(/^Uploaded /),
   ).toBeVisible();
   expect(await axe(page)).toEqual([]);
 
@@ -553,7 +683,7 @@ test("C3b-2: a doctor requests a credential change with proof and uploads the ag
     select public.admin_decide_doctor_change('${requestId}', 'approve', null)`);
   await page.reload();
   await expect(page.getByText("MBBS, MD (Medicine) · Internal medicine")).toBeVisible();
-  await expect(page.getByText(/^Waiting for HCQ/)).toHaveCount(0);
+  await expect(page.getByText(/^Asked for:/)).toHaveCount(0);
 });
 
 /**
@@ -876,16 +1006,16 @@ test("C7a: a clinic marks a patient arrived and the visit completed", async ({ p
   }
   expect(await axe(page)).toEqual([]);
 
-  // The doctor's Consultations: same visit, their own words for who did what.
+  // The doctor's Appointments (UI-R1: was "Consultations"): same visit, their own words for who did what.
   await doctorPage.goto(`/w/${doctorApp}/doctor/consultations`);
-  await expect(doctorPage.getByRole("heading", { level: 1, name: "Consultations" })).toBeVisible();
+  await expect(doctorPage.getByRole("heading", { level: 1, name: "Appointments" })).toBeVisible();
   await expect(doctorPage.getByRole("link", { name: /E2E Visit Patient/ })).toContainText(
     "Completed",
   );
   await doctorPage.getByRole("link", { name: /E2E Visit Patient/ }).click();
   await doctorPage.waitForURL(`**/w/${doctorApp}/doctor/consultations/APT-E2EVISIT`);
   await expect(doctorPage.getByText("by the clinic").first()).toBeVisible();
-  await expect(doctorPage.getByRole("link", { name: /Back to consultations/ })).toBeVisible();
+  await expect(doctorPage.getByRole("link", { name: /Back to appointments/ })).toBeVisible();
   expect(await axe(doctorPage)).toEqual([]);
 
   // Hindi and a 360 px phone: the visit page has no sideways scroll.
@@ -1097,26 +1227,42 @@ test("D1: a clinic's dashboard shows today, doctors, setup and updates, and link
     select public.appointment_notify(id, 'booked') from public.appointments where reference = 'APT-DASHVST2';`);
 
   await page.goto(`/w/${clinicApp}/clinic`);
-  // Needs you: the doctor without timings, linked to Schedule.
-  const needs = page.getByRole("region", { name: /need/ });
+  // UI-R2: the doctor dashboard's parts with the clinic's facts.
+  const hero = page.getByRole("region", { name: /^Good (morning|afternoon|evening)/ });
+  await expect(hero).toContainText("1 doctor");
+  await expect(hero).toContainText("E2E Dash Patient");
+  await expect(hero).toContainText("Dr E2E Dash");
+  await expect(hero.getByRole("link", { name: /View appointment/ })).toHaveAttribute(
+    "href",
+    new RegExp(`/clinic/appointments/APT-DASHVST2$`),
+  );
+  // Needs attention: the doctor without timings, linked to Schedule.
+  const needs = page.getByRole("region", { name: /Needs attention/ });
   const fix = needs.getByRole("link", { name: /Dr E2E Dash: No timings yet/ });
   await expect(fix).toHaveAttribute("href", new RegExp(`/w/${clinicApp}/clinic/schedule$`));
-  // Today: the visit counts, is next up, and sits on today's bar.
-  const today = page.getByRole("region", { name: /^Today · / });
-  await expect(today.getByRole("link", { name: /^\d+ visits? today$/ })).toBeVisible();
-  const next = today.getByRole("link", { name: /E2E Dash Patient/ });
-  await expect(next).toHaveAttribute("href", new RegExp(`/clinic/appointments/APT-DASHVST2$`));
-  await expect(today.getByRole("list").nth(2).getByRole("link").first()).toHaveAccessibleName(
-    /: [1-9]\d* visits?$/,
-  );
-  // Doctors, setup, money and updates.
-  const doctors = page.getByRole("region", { name: "Doctors" });
+  // Counts and the schedule: the visit counts, and its row names the doctor (never the clinic).
+  await expect(page.getByRole("link", { name: /^Visits today\s*1\b/ })).toBeVisible();
+  const schedule = page.getByRole("region", { name: "Today's schedule" });
+  const row = schedule.getByRole("link", { name: /E2E Dash Patient/ });
+  await expect(row).toHaveAttribute("href", new RegExp(`/clinic/appointments/APT-DASHVST2$`));
+  await expect(row).toContainText("Dr E2E Dash");
+  await expect(
+    page.getByRole("region", { name: "Next 7 days" }).getByRole("link").first(),
+  ).toHaveAccessibleName(/: [1-9]\d* visits?$/);
+  // Doctors, setup, fees and updates.
+  const doctors = page.getByRole("region", { name: "Your doctors" });
   await expect(doctors.getByRole("link", { name: /Dr E2E Dash/ })).toContainText("No timings yet");
-  const setup = page.getByRole("region", { name: "Clinic setup" });
-  await expect(setup.getByRole("link", { name: /Opening hours/ })).toBeVisible();
-  await expect(setup.getByRole("link", { name: /Team\s*1 member/ })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Latest statement" })).toContainText(
-    "Your first weekly statement appears",
+  await expect(doctors.getByRole("link", { name: "Manage" })).toHaveAttribute(
+    "href",
+    new RegExp(`/w/${clinicApp}/clinic/doctors$`),
+  );
+  const setup = page.getByRole("region", { name: "Finish your setup" });
+  await expect(setup.getByRole("link", { name: "Invite your team" })).toHaveAttribute(
+    "href",
+    new RegExp(`/w/${clinicApp}/clinic/team$`),
+  );
+  await expect(page.getByRole("region", { name: "Visit fees this week" })).toContainText(
+    "Fees patients paid at your clinic",
   );
   const updates = page.getByRole("region", { name: /^Updates/ });
   await expect(updates.getByRole("link", { name: /New booking/ })).toHaveAttribute(
@@ -1129,7 +1275,7 @@ test("D1: a clinic's dashboard shows today, doctors, setup and updates, and link
   for (const width of [320, 360, 375, 768, 1024, 1280, 1536]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`/w/${clinicApp}/clinic`);
-    await expect(page.getByRole("region", { name: /^Today · / })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Next 7 days" })).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       `${width}px`,
@@ -1142,15 +1288,16 @@ test("D1: a clinic's dashboard shows today, doctors, setup and updates, and link
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`/w/${clinicApp}/clinic`);
   await page
-    .getByRole("region", { name: /^Today · / })
+    .getByRole("region", { name: "Today's schedule" })
     .getByRole("link", { name: /E2E Dash Patient/ })
+    .first()
     .click();
   await page.waitForURL(`**/w/${clinicApp}/clinic/appointments/APT-DASHVST2`);
   await expect(page.getByRole("heading", { level: 1, name: "E2E Dash Patient" })).toBeVisible();
   // Hindi on a phone (last: it sets the language cookie).
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto(`/hi/w/${clinicApp}/clinic`);
-  await expect(page.getByRole("heading", { name: "डॉक्टर" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "आपके डॉक्टर" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );

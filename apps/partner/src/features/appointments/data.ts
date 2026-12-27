@@ -221,7 +221,9 @@ export interface WorkspaceNotice {
     | "clinic_reopened"
     | "owner_transfer_proposed"
     | "owner_transfer_done"
-    | "owner_transfer_declined";
+    | "owner_transfer_declined"
+    | "clinic_photo_hidden"
+    | "clinic_custom_tag_removed";
   createdAt: string;
   unread: boolean;
   reference: string | null;
@@ -239,6 +241,8 @@ const NOTICE_KINDS = new Set([
   "owner_transfer_proposed", // C10b
   "owner_transfer_done",
   "owner_transfer_declined",
+  "clinic_photo_hidden", // C11
+  "clinic_custom_tag_removed",
 ]);
 
 /** C7b-2: the shell's bell and Appointments badge for a real clinic or doctor (latest 50 notices). */

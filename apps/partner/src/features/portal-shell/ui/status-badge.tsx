@@ -23,7 +23,7 @@ export type Tone = "success" | "warning" | "danger" | "info" | "neutral";
 const TONE: Record<Tone, string> = {
   success: "bg-tint-green text-green-ink",
   warning: "bg-warning-bg text-warning",
-  danger: "bg-[#fdecec] text-[#a1121a]",
+  danger: "bg-danger-bg text-danger-ink",
   info: "bg-tint-blue text-deep-blue",
   neutral: "bg-panel text-body ring-1 ring-line",
 };

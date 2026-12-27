@@ -375,6 +375,13 @@ export async function purgeReviewData(): Promise<void> {
     delete from public.doctor_verifications where partner_id in (select id from doomed_shops) or verified_by in (select id from doomed);
     alter table public.doctor_verifications enable trigger doctor_verifications_no_delete;
     update public.clinic_profiles set logo_file_id = null where partner_id in (select id from doomed_shops);  -- C2b-3c
+    -- C11: clinic photos reference their files; tag removals reference the clinic (guards paused here).
+    alter table public.clinic_photos disable trigger clinic_photos_no_delete;
+    delete from public.clinic_photos where partner_id in (select id from doomed_shops);
+    alter table public.clinic_photos enable trigger clinic_photos_no_delete;
+    alter table public.clinic_tag_removals disable trigger clinic_tag_removals_append_only;
+    delete from public.clinic_tag_removals where partner_id in (select id from doomed_shops);
+    alter table public.clinic_tag_removals enable trigger clinic_tag_removals_append_only;
     delete from public.shop_files where partner_id in (select id from doomed_shops);
     -- L1: listing rows reference the application and the shop record (no-delete guard paused here).
     -- L2: location change requests reference the application (no-delete guard paused here).
@@ -468,14 +475,15 @@ export function seedShopRecord(
 /** Uploads bytes and records an uploaded shop file with the stored object's version and size. */
 export async function seedShopFile(
   shopId: string,
-  purpose: "logo" | "licence" | "address_proof" | "credential_proof" | "agreement",
-  mime: "application/pdf" | "image/png",
+  purpose: "logo" | "licence" | "address_proof" | "credential_proof" | "agreement" | "clinic_photo",
+  mime: "application/pdf" | "image/png" | "image/jpeg",
   bytes: Uint8Array,
 ): Promise<{ id: string; path: string }> {
   const { url, key } = storageBase();
   const owner = localSql(`select owner_user_id from public.partners where id = '${shopId}'`);
   const id = localSql("select gen_random_uuid()");
-  const path = `${owner}/${id}.${mime === "application/pdf" ? "pdf" : "png"}`;
+  const ext = mime === "application/pdf" ? "pdf" : mime === "image/jpeg" ? "jpg" : "png";
+  const path = `${owner}/${id}.${ext}`;
   const response = await fetch(`${url}/storage/v1/object/partner-documents/${path}`, {
     method: "POST",
     headers: {

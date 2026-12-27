@@ -52,6 +52,7 @@ export const AUDIT_ACTIONS = [
   "shop_file.uploaded",
   "shop_file.discarded",
   "shop_file.opened",
+  "shop_file.purged", // C11: the photo purge job (no actor)
   "listing.pin_suggest_requested",
   "listing.pin_suggested",
   "listing.pin_confirmed",
@@ -84,6 +85,14 @@ export const AUDIT_ACTIONS = [
   "clinic_profile.submitted",
   "clinic_profile.profile_approved",
   "clinic_profile.profile_changes_requested",
+  // C11 clinic photos and custom tags (docs/specs/clinic-c11-tags-and-photos.md §6.2).
+  "clinic_profile.photo_added",
+  "clinic_profile.photo_moved",
+  "clinic_profile.photo_removed",
+  "clinic_profile.photos_reviewed",
+  "clinic_profile.photo_hidden",
+  "clinic_profile.photo_unhidden",
+  "clinic_profile.tag_removed",
   // C3a doctor profile.
   "doctor_profile.saved",
   // C3b-1 doctor verification.

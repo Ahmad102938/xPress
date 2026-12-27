@@ -1,14 +1,21 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { BadgeCheck, FileBadge, Lock } from "lucide-react";
+import { createContext, useContext, useRef, useState } from "react";
+import { Check, Clock, Lock, Pencil } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useFeedback } from "@acurexpress/ui";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+  useFeedback,
+} from "@acurexpress/ui";
 import { useRouter } from "@/i18n/navigation";
-import { Card, buttonClass } from "@/features/portal-shell/ui/card";
+import { buttonClass } from "@/features/portal-shell/ui/card";
 import { ConfirmDialog } from "@/features/portal-shell/ui/confirm-dialog";
 import { Field, inputClass } from "@/features/portal-shell/ui/fields";
-import { StatusBadge, type Tone } from "@/features/portal-shell/ui/status-badge";
+import { FileDrop } from "@/features/portal-shell/ui/file-picker";
 import type { ShopActionResult } from "@/features/shop/result";
 import { INDIAN_STATE_CODES, type IndianStateCode } from "@acurexpress/core";
 import type { LatLng } from "@acurexpress/ui/maps";
@@ -19,18 +26,55 @@ import { requestClinicChange, withdrawClinicChange } from "./actions";
 import { finalizeClinicLogo, startClinicLogo } from "./logo-actions";
 import type { ClinicProfileData } from "./data";
 
+/** UI-R2 T3: a dialog stays open while its form is sending (one send at a time; Escape and outside clicks wait). */
+const BusyContext = createContext<((busy: boolean) => void) | null>(null);
+function useBusy() {
+  const report = useContext(BusyContext);
+  const [busy, set] = useState(false);
+  return [
+    busy,
+    (next: boolean) => {
+      set(next);
+      report?.(next);
+    },
+  ] as const;
+}
+
 type Kind = "name" | "phone" | "licence" | "address" | "logo";
-const LICENCE_TONE: Record<ClinicProfileData["licence"]["status"], Tone> = {
-  valid: "success",
-  no_expiry: "neutral",
-  due_soon: "warning",
-  expired: "danger",
-  unknown: "neutral",
+type Change = ClinicProfileData["changes"][number];
+
+/** The C2b-2 result handling shared by every request and withdrawal: an error toast, or a success toast and a refresh. */
+function useChangeDone() {
+  const tErr = useTranslations("portal.shop.errors");
+  const router = useRouter();
+  const { toast } = useFeedback();
+  return (result: ShopActionResult, success: string): boolean => {
+    if (!result.ok) {
+      const key = result.error === "invalid_field" ? "invalid_input" : result.error;
+      toast({
+        variant: "error",
+        title: tErr("title"),
+        description: tErr((tErr.has(key as never) ? key : "unavailable") as never),
+      });
+      return false;
+    }
+    toast({ variant: "success", title: success });
+    router.refresh();
+    return true;
+  };
+}
+
+const pendingIn = (changes: Change[], kind: Kind) =>
+  changes.find((c) => c.kind === kind && c.status === "pending");
+const lastRejectedIn = (changes: Change[], kind: Kind) => {
+  const last = changes.find((c) => c.kind === kind && c.status !== "pending");
+  return last?.status === "rejected" ? last : null;
 };
 
 /**
- * C2b-2: name, main phone and licence details change only through HCQ review. Each row shows the current
- * value, a pending request (Withdraw) or the last rejection reason, and "Request a change".
+ * UI-R2 (docs/specs/partner-ui-r2-clinic.md §7.3): logo, name, phone and address in one table. Each change goes
+ * through HCQ review with the C2b-2 forms and actions, unchanged, opened in a dialog; a pending request can be
+ * withdrawn. The licence has its own cell in the status strip (`LicenceAction`).
  */
 export function RegisteredDetails({
   workspaceId,
@@ -47,223 +91,354 @@ export function RegisteredDetails({
 }) {
   const t = useTranslations("portal.clinicChanges");
   const tP = useTranslations("portal.clinicProfile");
-  const tErr = useTranslations("portal.shop.errors");
+  const tT = useTranslations("portal.clinicProfile.table");
   const format = useFormatter();
-  const router = useRouter();
-  const { toast } = useFeedback();
+  const done = useChangeDone();
   const [editing, setEditing] = useState<Kind | null>(null);
-
-  const done = (result: ShopActionResult, success: string): boolean => {
-    if (!result.ok) {
-      const key = result.error === "invalid_field" ? "invalid_input" : result.error;
-      toast({
-        variant: "error",
-        title: tErr("title"),
-        description: tErr((tErr.has(key as never) ? key : "unavailable") as never),
-      });
-      return false;
-    }
-    toast({ variant: "success", title: success });
-    setEditing(null);
-    router.refresh();
-    return true;
-  };
-  const pendingOf = (kind: Kind) =>
-    data.changes.find((c) => c.kind === kind && c.status === "pending");
-  const lastRejected = (kind: Kind) => {
-    const last = data.changes.find((c) => c.kind === kind && c.status !== "pending");
-    return last?.status === "rejected" ? last : null;
+  const finish = (result: ShopActionResult) => {
+    const ok = done(result, t("sent"));
+    if (ok) setEditing(null);
+    return ok;
   };
   const withdraw = async (id: string) =>
     done(await withdrawClinicChange({ workspaceId, id }), t("withdrawn"));
+  const preview = logoPreview ?? { current: null, pending: null };
 
-  const row = (kind: "name" | "phone", label: string, value: string) => {
-    const pending = pendingOf(kind);
-    const rejected = lastRejected(kind);
-    return (
-      <div className="grid gap-2 border-b border-line pb-4 last:border-b-0 last:pb-0">
-        <p className="text-sm font-semibold text-ink">{label}</p>
-        <p className="[overflow-wrap:anywhere] text-ink">{value || "—"}</p>
-        {pending ? (
-          <PendingLine
-            text={t("pendingValue", { value: pending.proposed[kind] ?? "" })}
-            onWithdraw={() => withdraw(pending.id)}
-          />
-        ) : editing === kind ? (
-          <ChangeForm
-            kind={kind}
-            label={label}
-            onCancel={() => setEditing(null)}
-            onSend={async (v) =>
-              done(
-                await requestClinicChange(
-                  kind === "name"
-                    ? { workspaceId, kind, name: v.value }
-                    : { workspaceId, kind, phone: v.value },
-                ),
-                t("sent"),
-              )
-            }
-          />
-        ) : (
-          <button type="button" className={buttonClass.outline} onClick={() => setEditing(kind)}>
-            {t("request")}
-            <span className="sr-only">: {label}</span>
-          </button>
-        )}
-        {rejected?.decisionReason && !pending && (
-          <p className="text-sm text-body">{t("rejected", { reason: rejected.decisionReason })}</p>
-        )}
-      </div>
-    );
-  };
+  const cellLabel = "text-xs font-medium text-body md:sr-only";
+  const cell = "max-md:block md:px-4 md:py-3.5 md:align-middle";
+  const rows: { kind: Exclude<Kind, "licence">; label: string }[] = [
+    { kind: "logo", label: t("logoTitle") },
+    { kind: "name", label: tP("name") },
+    { kind: "phone", label: tP("phone") },
+    { kind: "address", label: tP("address") },
+  ];
+  const valueOf = (kind: Exclude<Kind, "licence" | "logo">) =>
+    kind === "name" ? data.name : kind === "phone" ? data.phone : data.address;
+  const proposedText = (kind: Kind, c: Change) =>
+    kind === "address"
+      ? addressText(c.proposed)
+      : kind === "logo"
+        ? t("logoWaiting")
+        : (c.proposed[kind] ?? "");
 
-  const addressPending = pendingOf("address");
-  const addressRejected = lastRejected("address");
-  const l = data.licence;
-  const licencePending = pendingOf("licence");
-  const licenceRejected = lastRejected("licence");
   return (
-    <div className="grid gap-5">
-      <Card title={tP("readOnlyTitle")} icon={Lock} description={t("intro")}>
-        <div className="grid gap-4 px-4 pb-5 sm:px-5">
-          <LogoRow
-            workspaceId={workspaceId}
-            preview={logoPreview ?? { current: null, pending: null }}
-            pending={pendingOf("logo")}
-            rejected={lastRejected("logo")}
-            onWithdraw={withdraw}
-            onRequest={async (fileId) =>
-              done(await requestClinicChange({ workspaceId, kind: "logo", fileId }), t("sent"))
+    <section aria-labelledby={`${workspaceId}-registered`} className="panel bg-panel p-5 xl:p-6">
+      <h2
+        id={`${workspaceId}-registered`}
+        className="flex items-center gap-2 text-lg font-semibold text-ink"
+      >
+        <Lock aria-hidden="true" className="size-5 text-brand-blue" />
+        {tP("readOnlyTitle")}
+      </h2>
+      <p className="mt-1 text-sm text-body">{t("intro")}</p>
+      <table className="mt-4 w-full border-collapse text-sm max-md:block">
+        <thead className="max-md:sr-only">
+          <tr className="border-b border-line text-left text-xs font-medium text-body">
+            <th scope="col" className="px-4 py-2 font-medium">
+              {tT("detail")}
+            </th>
+            <th scope="col" className="px-4 py-2 font-medium">
+              {tT("current")}
+            </th>
+            <th scope="col" className="px-4 py-2 font-medium">
+              {tT("status")}
+            </th>
+            <th scope="col" className="px-4 py-2 text-right font-medium">
+              {tT("action")}
+            </th>
+          </tr>
+        </thead>
+        <tbody className="max-md:grid max-md:gap-3">
+          {rows.map(({ kind, label }) => {
+            const pending = pendingIn(data.changes, kind);
+            const rejected = lastRejectedIn(data.changes, kind);
+            return (
+              <tr
+                key={kind}
+                id={kind === "logo" ? "clinic-logo" : undefined}
+                className="scroll-mt-24 border-line max-md:grid max-md:gap-2 max-md:rounded-xl max-md:border max-md:p-4 md:border-b md:last:border-b-0"
+              >
+                <th scope="row" className={`${cell} text-left font-semibold text-ink`}>
+                  {label}
+                </th>
+                <td className={`${cell} text-ink`}>
+                  <span className={cellLabel}>{tT("current")}: </span>
+                  {kind === "logo" ? (
+                    preview.current ? (
+                      <LogoImg src={preview.current} alt={t("logoCurrent")} />
+                    ) : (
+                      <span className="text-body">{t("logoNone")}</span>
+                    )
+                  ) : (
+                    <span className="[overflow-wrap:anywhere]">{valueOf(kind) || "—"}</span>
+                  )}
+                </td>
+                <td className={cell}>
+                  <span className={cellLabel}>{tT("status")}: </span>
+                  {pending ? (
+                    <span className="grid gap-1">
+                      <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-tint-amber px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-warning">
+                        <Clock aria-hidden="true" className="size-3.5" />
+                        {pending.requestedAt
+                          ? tT("underReviewOn", {
+                              date: format.dateTime(new Date(pending.requestedAt), {
+                                dateStyle: "medium",
+                              }),
+                            })
+                          : tT("underReview")}
+                      </span>
+                      {kind === "logo" && preview.pending ? (
+                        <LogoImg src={preview.pending} alt={t("logoPending")} />
+                      ) : (
+                        <span className="text-xs [overflow-wrap:anywhere] text-body">
+                          {tT("asked", { value: proposedText(kind, pending) })}
+                        </span>
+                      )}
+                    </span>
+                  ) : (
+                    <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-page px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-ink">
+                      <Check aria-hidden="true" className="size-3.5" />
+                      {tT("noPending")}
+                    </span>
+                  )}
+                  {rejected?.decisionReason && !pending && (
+                    <span className="mt-1 block text-xs text-body">
+                      {t("rejected", { reason: rejected.decisionReason })}
+                    </span>
+                  )}
+                </td>
+                <td className={`${cell} md:text-right`}>
+                  {pending ? (
+                    <WithdrawButton label={label} onWithdraw={() => withdraw(pending.id)} />
+                  ) : kind === "logo" ? (
+                    <ChangeDialog
+                      label={label}
+                      trigger={t("logoUpload")}
+                      current={
+                        preview.current ? (
+                          <LogoImg src={preview.current} alt={t("logoCurrent")} />
+                        ) : (
+                          t("logoNone")
+                        )
+                      }
+                      open={editing === "logo"}
+                      onOpenChange={(next) => setEditing(next ? "logo" : null)}
+                    >
+                      <LogoForm
+                        workspaceId={workspaceId}
+                        onCancel={() => setEditing(null)}
+                        onRequest={async (fileId) =>
+                          finish(await requestClinicChange({ workspaceId, kind: "logo", fileId }))
+                        }
+                      />
+                    </ChangeDialog>
+                  ) : (
+                    <ChangeDialog
+                      label={label}
+                      current={valueOf(kind) || "—"}
+                      wide={kind === "address"}
+                      open={editing === kind}
+                      onOpenChange={(next) => setEditing(next ? kind : null)}
+                    >
+                      {kind === "address" ? (
+                        <AddressForm
+                          workspaceId={workspaceId}
+                          initial={data.addressParts}
+                          pin={data.pin}
+                          nonce={nonce}
+                          onCancel={() => setEditing(null)}
+                          onSend={async (v) =>
+                            finish(
+                              await requestClinicChange({ workspaceId, kind: "address", ...v }),
+                            )
+                          }
+                        />
+                      ) : (
+                        <ChangeForm
+                          kind={kind}
+                          label={label}
+                          onCancel={() => setEditing(null)}
+                          onSend={async (v) =>
+                            finish(
+                              await requestClinicChange(
+                                kind === "name"
+                                  ? { workspaceId, kind, name: v.value }
+                                  : { workspaceId, kind, phone: v.value },
+                              ),
+                            )
+                          }
+                        />
+                      )}
+                    </ChangeDialog>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+/** The licence's change request (status strip): Withdraw while one is pending, otherwise the C2b-2 form in a dialog. */
+export function LicenceAction({
+  workspaceId,
+  data,
+}: {
+  workspaceId: string;
+  data: ClinicProfileData;
+}) {
+  const t = useTranslations("portal.clinicChanges");
+  const done = useChangeDone();
+  const [open, setOpen] = useState(false);
+  const pending = pendingIn(data.changes, "licence");
+  const rejected = lastRejectedIn(data.changes, "licence");
+  const l = data.licence;
+  return (
+    <div className="grid gap-2">
+      {pending ? (
+        <div className="grid gap-2 rounded-xl bg-tint-blue-soft p-3 text-sm ring-1 ring-line">
+          <p className="text-ink">{t("pendingLicence")}</p>
+          <WithdrawButton
+            label={t("licenceTitle")}
+            onWithdraw={async () =>
+              done(await withdrawClinicChange({ workspaceId, id: pending.id }), t("withdrawn"))
             }
           />
-          {row("name", tP("name"), data.name)}
-          {row("phone", tP("phone"), data.phone)}
-          <div className="grid gap-2">
-            <p className="text-sm font-semibold text-ink">{tP("address")}</p>
-            <p className="[overflow-wrap:anywhere] text-ink">{data.address || "—"}</p>
-            {addressPending ? (
-              <PendingLine
-                text={t("pendingValue", { value: addressText(addressPending.proposed) })}
-                onWithdraw={() => withdraw(addressPending.id)}
-              />
-            ) : editing === "address" ? (
-              <AddressForm
-                workspaceId={workspaceId}
-                initial={data.addressParts}
-                pin={data.pin}
-                nonce={nonce}
-                onCancel={() => setEditing(null)}
-                onSend={async (v) =>
-                  done(await requestClinicChange({ workspaceId, kind: "address", ...v }), t("sent"))
-                }
-              />
-            ) : (
-              <button
-                type="button"
-                className={buttonClass.outline}
-                onClick={() => setEditing("address")}
-              >
-                {t("requestAddress")}
-              </button>
-            )}
-            {addressRejected?.decisionReason && !addressPending && (
-              <p className="text-sm text-body">
-                {t("rejected", { reason: addressRejected.decisionReason })}
-              </p>
-            )}
-          </div>
-          <p className="text-xs text-body">
-            {tP("reference")}: {data.reference}
-          </p>
         </div>
-      </Card>
-      <Card
-        title={t("licenceTitle")}
-        icon={FileBadge}
-        action={
-          <StatusBadge tone={LICENCE_TONE[l.status]} label={t(`licenceStatus.${l.status}`)} />
-        }
-      >
-        <div className="grid gap-3 px-4 pb-5 text-sm sm:px-5">
-          <dl className="grid gap-2">
-            <div>
-              <dt className="text-body">{t("licenceNumber")}</dt>
-              <dd className="text-ink">{l.number ?? "—"}</dd>
-            </div>
-            <div>
-              <dt className="text-body">{t("licenceAuthority")}</dt>
-              <dd className="text-ink">{l.authority ?? "—"}</dd>
-            </div>
-            <div>
-              <dt className="text-body">{t("licenceExpiry")}</dt>
-              <dd className="text-ink">
-                {l.expiresOn
-                  ? format.dateTime(new Date(l.expiresOn), { dateStyle: "medium" })
-                  : t("noExpiry")}
-              </dd>
-            </div>
-          </dl>
-          <p className="flex items-center gap-1.5 text-ink">
-            {l.verifiedOn ? (
-              <>
-                <BadgeCheck aria-hidden="true" className="size-4 text-green-ink" />
-                {t("verifiedOn", {
-                  date: format.dateTime(new Date(l.verifiedOn), { dateStyle: "medium" }),
-                })}
-              </>
-            ) : (
-              t("notVerified")
-            )}
-          </p>
-          {licencePending ? (
-            <PendingLine
-              text={t("pendingLicence")}
-              onWithdraw={() => withdraw(licencePending.id)}
-            />
-          ) : editing === "licence" ? (
-            <LicenceForm
-              initial={l}
-              onCancel={() => setEditing(null)}
-              onSend={async (v) =>
-                done(await requestClinicChange({ workspaceId, kind: "licence", ...v }), t("sent"))
-              }
-            />
-          ) : (
-            <button
-              type="button"
-              className={buttonClass.outline}
-              onClick={() => setEditing("licence")}
-            >
-              {t("updateLicence")}
-            </button>
-          )}
-          {licenceRejected?.decisionReason && !licencePending && (
-            <p className="text-body">{t("rejected", { reason: licenceRejected.decisionReason })}</p>
-          )}
-        </div>
-      </Card>
+      ) : (
+        <ChangeDialog
+          label={t("licenceTitle")}
+          trigger={t("updateLicence")}
+          current={[l.number, l.authority].filter(Boolean).join(" · ") || "—"}
+          open={open}
+          onOpenChange={setOpen}
+        >
+          <LicenceForm
+            initial={l}
+            onCancel={() => setOpen(false)}
+            onSend={async (v) => {
+              const ok = done(
+                await requestClinicChange({ workspaceId, kind: "licence", ...v }),
+                t("sent"),
+              );
+              if (ok) setOpen(false);
+              return ok;
+            }}
+          />
+        </ChangeDialog>
+      )}
+      {rejected?.decisionReason && !pending && (
+        <p className="text-xs text-body">{t("rejected", { reason: rejected.decisionReason })}</p>
+      )}
     </div>
   );
 }
 
-function PendingLine({ text, onWithdraw }: { text: string; onWithdraw: () => Promise<boolean> }) {
+/** A change request in a dialog: the current value in a tinted panel above the (unchanged) form. */
+function ChangeDialog({
+  label,
+  trigger,
+  current,
+  wide = false,
+  open,
+  onOpenChange,
+  children,
+}: {
+  label: string;
+  /** The button text; "Request a change" by default. */
+  trigger?: string;
+  current: React.ReactNode;
+  /** The address form has a map: a wider dialog. */
+  wide?: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  children: React.ReactNode;
+}) {
+  const t = useTranslations("portal.clinicChanges");
+  const tT = useTranslations("portal.clinicProfile.table");
+  const tUi = useTranslations("portal.ui");
+  const [busy, setBusy] = useState(false);
+  const body = useRef<HTMLDivElement>(null);
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (busy) return;
+        onOpenChange(next);
+      }}
+    >
+      <DialogTrigger asChild>
+        <button type="button" className={`${buttonClass.outline} max-md:w-full`}>
+          <Pencil aria-hidden="true" className="size-4" />
+          {trigger ?? t("request")}
+          {!trigger && <span className="sr-only">: {label}</span>}
+        </button>
+      </DialogTrigger>
+      <DialogContent
+        closeLabel={tUi("close")}
+        className={`${wide ? "max-w-[640px]" : "max-w-[520px]"} max-h-[90dvh] gap-4 overflow-y-auto p-5 sm:p-6`}
+        onOpenAutoFocus={(e) => {
+          // Start on the first field, not the close button.
+          const first = body.current?.querySelector<HTMLElement>("input, select, textarea");
+          if (first) {
+            e.preventDefault();
+            first.focus();
+          }
+        }}
+      >
+        <div className="grid gap-1 pr-10">
+          <DialogTitle>{tT("dialogTitle", { detail: label })}</DialogTitle>
+          <DialogDescription>{t("reviewHint")}</DialogDescription>
+        </div>
+        <div className="rounded-xl border border-line bg-page px-4 py-3 text-sm">
+          <p className="text-xs font-medium text-body">{tT("current")}</p>
+          <div className="mt-0.5 font-semibold [overflow-wrap:anywhere] text-ink">{current}</div>
+        </div>
+        <div ref={body}>
+          <BusyContext.Provider value={setBusy}>{children}</BusyContext.Provider>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function WithdrawButton({
+  label,
+  onWithdraw,
+}: {
+  label: string;
+  onWithdraw: () => Promise<boolean>;
+}) {
   const t = useTranslations("portal.clinicChanges");
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl bg-tint-blue-soft p-3 text-sm ring-1 ring-line">
-      <p className="min-w-0 flex-1 [overflow-wrap:anywhere] text-ink">{text}</p>
-      <ConfirmDialog
-        trigger={
-          <button type="button" className={buttonClass.outline}>
-            {t("withdraw")}
-          </button>
-        }
-        title={t("withdrawTitle")}
-        description={t("withdrawBody")}
-        confirmLabel={t("withdraw")}
-        onConfirm={() => onWithdraw()}
-      />
-    </div>
+    <ConfirmDialog
+      trigger={
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-sm font-semibold text-danger-ink hover:bg-danger-bg focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none max-md:w-full max-md:border max-md:border-danger-line"
+        >
+          {t("withdraw")}
+          <span className="sr-only">: {label}</span>
+        </button>
+      }
+      title={t("withdrawTitle")}
+      description={t("withdrawBody")}
+      confirmLabel={t("withdraw")}
+      onConfirm={() => onWithdraw()}
+    />
+  );
+}
+
+function LogoImg({ src, alt }: { src: string; alt: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- a 60 s signed link; next/image cannot optimise it
+    <img
+      src={src}
+      alt={alt}
+      className="size-16 rounded-lg border border-line bg-panel object-contain"
+    />
   );
 }
 
@@ -281,7 +456,7 @@ function ChangeForm({
   const t = useTranslations("portal.clinicChanges");
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useBusy();
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const v = value.trim();
@@ -297,7 +472,7 @@ function ChangeForm({
   };
   return (
     <form noValidate onSubmit={submit} className="grid gap-3">
-      <Field label={t("newValue", { field: label })} required error={error} hint={t("reviewHint")}>
+      <Field label={t("newValue", { field: label })} required error={error}>
         {({ id, describedBy, invalid }) => (
           <input
             id={id}
@@ -312,12 +487,17 @@ function ChangeForm({
           />
         )}
       </Field>
-      <div className="flex flex-wrap gap-2">
-        <button type="submit" className={buttonClass.primary} disabled={busy}>
-          {t("send")}
-        </button>
-        <button type="button" className={buttonClass.outline} onClick={onCancel}>
+      <div className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end">
+        <button type="button" className={buttonClass.outline} disabled={busy} onClick={onCancel}>
           {t("cancel")}
+        </button>
+        <button
+          type="submit"
+          className={buttonClass.primary}
+          disabled={busy}
+          aria-busy={busy || undefined}
+        >
+          {busy ? t("sending") : t("send")}
         </button>
       </div>
     </form>
@@ -340,7 +520,7 @@ function LicenceForm({
     expiresOn: initial.expiresOn ?? "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useBusy();
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const next: Record<string, string> = {};
@@ -381,13 +561,17 @@ function LicenceForm({
       {input("number", t("licenceNumber"), true)}
       {input("authority", t("licenceAuthority"), true)}
       {input("expiresOn", t("licenceExpiryOptional"), false)}
-      <p className="text-xs text-body">{t("reviewHint")}</p>
-      <div className="flex flex-wrap gap-2">
-        <button type="submit" className={buttonClass.primary} disabled={busy}>
-          {t("send")}
-        </button>
-        <button type="button" className={buttonClass.outline} onClick={onCancel}>
+      <div className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end">
+        <button type="button" className={buttonClass.outline} disabled={busy} onClick={onCancel}>
           {t("cancel")}
+        </button>
+        <button
+          type="submit"
+          className={buttonClass.primary}
+          disabled={busy}
+          aria-busy={busy || undefined}
+        >
+          {busy ? t("sending") : t("send")}
         </button>
       </div>
     </form>
@@ -431,7 +615,7 @@ function AddressForm({
   const [v, setV] = useState({ ...initial });
   const [point, setPoint] = useState<LatLng | null>(pin);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useBusy();
   const set = (k: keyof typeof v, value: string) => setV({ ...v, [k]: value });
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -524,49 +708,47 @@ function AddressForm({
           </p>
         )}
       </div>
-      <p className="text-xs text-body">{t("reviewHint")}</p>
-      <div className="flex flex-wrap gap-2">
-        <button type="submit" className={buttonClass.primary} disabled={busy}>
-          {t("send")}
-        </button>
-        <button type="button" className={buttonClass.outline} onClick={onCancel}>
+      <div className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end">
+        <button type="button" className={buttonClass.outline} disabled={busy} onClick={onCancel}>
           {t("cancel")}
+        </button>
+        <button
+          type="submit"
+          className={buttonClass.primary}
+          disabled={busy}
+          aria-busy={busy || undefined}
+        >
+          {busy ? t("sending") : t("send")}
         </button>
       </div>
     </form>
   );
 }
 
-type Change = ClinicProfileData["changes"][number];
-
-/** C2b-3c: the clinic logo: current and pending previews, upload, request, withdraw. */
-function LogoRow({
+/** C2b-3c: choose a logo (JPEG or PNG up to 2 MB), upload it and send it for HCQ review; same flow as before. */
+function LogoForm({
   workspaceId,
-  preview,
-  pending,
-  rejected,
-  onWithdraw,
+  onCancel,
   onRequest,
 }: {
   workspaceId: string;
-  preview: { current: string | null; pending: string | null };
-  pending: Change | undefined;
-  rejected: Change | null;
-  onWithdraw: (id: string) => Promise<boolean>;
+  onCancel: () => void;
   onRequest: (fileId: string) => Promise<boolean>;
 }) {
   const t = useTranslations("portal.clinicChanges");
   const tErr = useTranslations("portal.shop.errors");
-  const input = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useBusy();
   const [error, setError] = useState<string | null>(null);
   const message = (key: string) =>
     tErr.has(key as never) ? tErr(key as never) : tErr("unavailable");
-  const upload = async (chosen: File) => {
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!file) return setError(t("logoInvalid"));
     setBusy(true);
     setError(null);
     try {
-      const prepared = await prepareFile(chosen, ["image/jpeg", "image/png"], "display");
+      const prepared = await prepareFile(file, ["image/jpeg", "image/png"], "display");
       if (!prepared.ok || prepared.size > 2_097_152) return setError(t("logoInvalid"));
       const mime = prepared.mime as "image/jpeg" | "image/png";
       const started = await startClinicLogo({ workspaceId, mime, size: prepared.size });
@@ -583,63 +765,38 @@ function LogoRow({
       await onRequest(started.fileId);
     } finally {
       setBusy(false);
-      if (input.current) input.current.value = "";
     }
   };
-  const img = (src: string, alt: string) => (
-    // eslint-disable-next-line @next/next/no-img-element -- a 60 s signed link; next/image cannot optimise it
-    <img
-      src={src}
-      alt={alt}
-      className="size-16 rounded-lg border border-line bg-panel object-contain"
-    />
-  );
   return (
-    <div className="grid gap-2 border-b border-line pb-4">
-      <p className="text-sm font-semibold text-ink">{t("logoTitle")}</p>
-      <div className="flex flex-wrap items-center gap-3">
-        {preview.current ? (
-          img(preview.current, t("logoCurrent"))
-        ) : (
-          <p className="text-body">{t("logoNone")}</p>
-        )}
-      </div>
-      {pending ? (
-        <div className="grid gap-2">
-          {preview.pending && img(preview.pending, t("logoPending"))}
-          <PendingLine text={t("logoWaiting")} onWithdraw={() => onWithdraw(pending.id)} />
-        </div>
-      ) : (
-        <div>
-          <input
-            ref={input}
-            id={`${workspaceId}-logo`}
-            type="file"
-            accept="image/jpeg,image/png"
-            className="sr-only"
-            onChange={(e) => {
-              const chosen = e.target.files?.[0];
-              if (chosen) void upload(chosen);
+    <form noValidate onSubmit={submit} className="grid gap-3">
+      <Field label={t("logoFile")} required hint={t("logoHint")} error={error}>
+        {({ id, describedBy, invalid }) => (
+          <FileDrop
+            id={id}
+            file={file}
+            onChange={(next) => {
+              setFile(next);
+              setError(null);
             }}
+            accept="image/jpeg,image/png"
+            describedBy={describedBy}
+            invalid={invalid}
           />
-          <label
-            htmlFor={`${workspaceId}-logo`}
-            className={`${buttonClass.outline} cursor-pointer has-[:focus-visible]:ring-2`}
-            aria-disabled={busy || undefined}
-          >
-            {busy ? t("logoUploading") : t("logoUpload")}
-          </label>
-          <p className="mt-1 text-xs text-body">{t("logoHint")}</p>
-        </div>
-      )}
-      {error && (
-        <p role="alert" className="text-sm font-semibold text-error">
-          {error}
-        </p>
-      )}
-      {rejected?.decisionReason && !pending && (
-        <p className="text-sm text-body">{t("rejected", { reason: rejected.decisionReason })}</p>
-      )}
-    </div>
+        )}
+      </Field>
+      <div className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end">
+        <button type="button" className={buttonClass.outline} disabled={busy} onClick={onCancel}>
+          {t("cancel")}
+        </button>
+        <button
+          type="submit"
+          className={buttonClass.primary}
+          disabled={busy}
+          aria-busy={busy || undefined}
+        >
+          {busy ? t("logoUploading") : t("send")}
+        </button>
+      </div>
+    </form>
   );
 }

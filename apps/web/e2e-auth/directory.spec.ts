@@ -32,6 +32,13 @@ function cleanup(): void {
     delete from public.shop_hours_versions where partner_id in (select id from doomed_shops);
     delete from public.shop_licences where partner_id in (select id from doomed_shops);
     delete from public.shop_profiles where partner_id in (select id from doomed_shops);
+    -- C11: clinic photos reference their files; tag removals reference the clinic.
+    alter table public.clinic_photos disable trigger clinic_photos_no_delete;
+    delete from public.clinic_photos where partner_id in (select id from doomed_shops);
+    alter table public.clinic_photos enable trigger clinic_photos_no_delete;
+    alter table public.clinic_tag_removals disable trigger clinic_tag_removals_append_only;
+    delete from public.clinic_tag_removals where partner_id in (select id from doomed_shops);
+    alter table public.clinic_tag_removals enable trigger clinic_tag_removals_append_only;
     delete from public.shop_files where partner_id in (select id from doomed_shops);  -- S-UI1c logo test
     delete from public.partner_listings where application_id in (select id from doomed_apps);
     -- C2a: clinic profiles and clinic team rows (no-delete guard paused here).
@@ -171,7 +178,8 @@ function seed(): void {
     from public.partners p join public.partner_applications a on a.id = p.application_id join auth.users u on u.id = a.owner_user_id
     where u.email = '${email("clinic")}';
     update public.clinic_profiles c set description = 'A test family clinic.', facilities = '{parking}',
-      appointment_instructions = 'Bring earlier reports.'
+      appointment_instructions = 'Bring earlier reports.',
+      custom_facilities = '{"Dental chair"}', custom_accessibility = '{"व्हीलचेयर रैंप"}'  -- C11
     from public.partners p join public.partner_applications a on a.id = p.application_id join auth.users u on u.id = a.owner_user_id
     where c.partner_id = p.id and u.email = '${email("clinic")}';
     -- Listing consent for everyone except the "quiet" shop.
@@ -217,9 +225,58 @@ async function blockMaps(page: Page): Promise<void> {
   await page.route("https://maps.googleapis.com/**", (route) => route.abort());
 }
 
+// A real 1x1 JPEG (C11 photos are always JPEG).
+const JPEG = Buffer.from(
+  "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=",
+  "base64",
+);
+const clinicPhotos: string[] = [];
+
+/** C11: two visible photos of the listed clinic, stored as the partner upload would leave them. */
+async function seedClinicPhotos(): Promise<void> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
+  if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(url) || !key)
+    throw new Error("Run scripts/auth-e2e-env.sh first (local stack only).");
+  const [clinicId, owner] = localSql(`select p.id || '|' || p.owner_user_id from public.partners p
+    join public.partner_applications a on a.id = p.application_id join auth.users u on u.id = a.owner_user_id
+    where u.email = '${email("clinic")}'`)
+    .trim()
+    .split("|") as [string, string];
+  for (const position of [1, 2]) {
+    const fileId = localSql("select gen_random_uuid()").trim();
+    const path = `${owner}/${fileId}.jpg`;
+    const upload = await fetch(`${url}/storage/v1/object/partner-documents/${path}`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${key}`,
+        apikey: key,
+        "content-type": "image/jpeg",
+        "x-upsert": "true",
+      },
+      body: JPEG,
+    });
+    if (!upload.ok) throw new Error(`upload failed: ${upload.status}`);
+    clinicPhotos.push(
+      localSql(`insert into public.shop_files (id, partner_id, owner_user_id, purpose, storage_path, declared_mime,
+          declared_size, size_bytes, object_version, state, pending_expires_at, uploaded_at)
+        select '${fileId}', '${clinicId}', '${owner}', 'clinic_photo', '${path}', 'image/jpeg', ${JPEG.length}, ${JPEG.length},
+          o.version, 'uploaded', now(), now()
+        from storage.objects o where o.bucket_id = 'partner-documents' and o.name = '${path}';
+        insert into public.clinic_photos (partner_id, file_id, position, confirmed_at, created_by)
+        values ('${clinicId}', '${fileId}', ${position}, now(), '${owner}') returning id;`)
+        .trim()
+        .split("\n")
+        .pop()!
+        .trim(),
+    );
+  }
+}
+
 test.beforeAll(async () => {
   cleanup();
   seed();
+  await seedClinicPhotos();
   // The suite counts against the per-visitor directory limit; earlier spec files may have used it up.
   await resetLimits();
 });
@@ -366,6 +423,56 @@ test("clinic details: opening hours and the clinic's own profile (C2b-1)", async
   await expect(page.getByText("Bring earlier reports.")).toBeVisible();
   await expect(page.getByText("Call the clinic to check timings.")).toHaveCount(0);
   await expect(page.getByText(/medicine availability/i)).toHaveCount(0);
+
+  // C11: the clinic's own tags follow the fixed ones; a Hindi tag is marked as Hindi.
+  await expect(page.getByText("Dental chair")).toBeVisible();
+  await expect(page.locator('li[lang="hi"]', { hasText: "व्हीलचेयर रैंप" })).toBeVisible();
+  // C11: the photos, from the photo route; one opens large and steps to the next.
+  const gallery = page.getByRole("region", { name: "Photos of the clinic" });
+  const first = gallery.getByRole("img", { name: "Photo 1 of Directory Test Clinic" });
+  await expect(first).toBeVisible();
+  await expect
+    .poll(() => first.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  expect(
+    await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+      .analyze()
+      .then((r) =>
+        r.violations
+          .filter((v) => v.impact === "critical" || v.impact === "serious")
+          .map((v) => v.id),
+      ),
+  ).toEqual([]);
+  await gallery.getByRole("button", { name: "Open photo 1 of 2" }).click();
+  const dialog = page.getByRole("dialog", { name: "Photo 1 of Directory Test Clinic" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: /Next/ }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Photo 2 of Directory Test Clinic" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(gallery.getByRole("button", { name: "Open photo 1 of 2" })).toBeFocused();
+
+  // C11: HCQ hides photo 2. Its route answers 404 at once; the cached page drops the tile that no longer loads.
+  const [, second] = clinicPhotos as [string, string];
+  const reference = page.url().split("/").pop()!;
+  expect((await page.request.get(`/api/directory/photo/${reference}/${second}`)).status()).toBe(
+    200,
+  );
+  localSql(`update public.clinic_photos set hidden_at = now(), hidden_by = created_by, hidden_reason = 'E2E hide'
+    where id = '${second}'`);
+  expect((await page.request.get(`/api/directory/photo/${reference}/${second}`)).status()).toBe(
+    404,
+  );
+  await page.reload();
+  await expect(
+    gallery.getByRole("img", { name: "Photo 1 of Directory Test Clinic" }),
+  ).toBeVisible();
+  await expect(gallery.getByRole("img", { name: "Photo 2 of Directory Test Clinic" })).toHaveCount(
+    0,
+  );
 });
 
 test("a verified doctor shows the Verified badge with what was checked (C3b-1)", async ({
@@ -524,6 +631,16 @@ test("a patient books a visit, moves it, and sees the clinic cancel it (C7a, C7b
     );
     await page.reload();
     await expect(page.locator("main").getByText("Completed", { exact: true })).toBeVisible();
+    await page
+      .locator("main ul")
+      .last()
+      .screenshot({ path: "test-results/pa1-completed-1280.png" });
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page
+      .locator("main li[aria-labelledby]")
+      .first()
+      .screenshot({ path: "test-results/pa1-completed-360.png" });
+    await page.setViewportSize({ width: 1280, height: 800 });
     await expect(page.locator("main").getByText("Missed", { exact: true })).toBeVisible();
     await page.goto("/appointments");
     // C7b-2: the clinic cancels (written as the clinic would, with its notice); the patient sees an update.

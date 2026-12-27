@@ -59,7 +59,7 @@ export function VerificationBadge({
   return (
     <span
       className={cn(
-        "inline-flex w-fit items-center rounded-full border border-[#94a3b8] bg-panel px-2 py-0.5 text-[13px] font-medium text-body",
+        "inline-flex w-fit items-center rounded-full border border-line-strong bg-panel px-2 py-0.5 text-[13px] font-medium text-body",
         className,
       )}
     >

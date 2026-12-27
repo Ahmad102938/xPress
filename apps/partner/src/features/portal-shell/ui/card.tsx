@@ -77,10 +77,13 @@ export const buttonClass = {
   primary:
     "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm pointer-fine:min-h-10 bg-brand-blue px-4 font-semibold text-white hover:bg-deep-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
   secondary:
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm pointer-fine:min-h-10 bg-tint-blue px-4 font-semibold text-deep-blue hover:bg-[#dbe7ff] focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm pointer-fine:min-h-10 bg-tint-blue px-4 font-semibold text-deep-blue hover:bg-tint-blue-strong focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
   outline:
     "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm pointer-fine:min-h-10 border border-line bg-panel px-4 font-semibold text-ink hover:bg-page focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
   danger:
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm pointer-fine:min-h-10 bg-[#fdecec] px-4 font-semibold text-[#a1121a] hover:bg-[#fbdcdc] focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm pointer-fine:min-h-10 bg-danger-bg px-4 font-semibold text-danger-ink hover:bg-danger-bg-hover focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+  // UI-R1: a quiet text button (for example Discard beside Save).
+  ghost:
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm pointer-fine:min-h-10 px-4 font-semibold text-ink hover:bg-page focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
   link: "inline-flex min-h-11 items-center gap-1 rounded-md text-sm font-semibold text-brand-blue underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none",
 } as const;

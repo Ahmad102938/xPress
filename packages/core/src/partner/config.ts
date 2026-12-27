@@ -235,6 +235,10 @@ export const PARTNER_ERROR = [
   "no_email",
   // BP0a B5: a rare lock race; the action was rolled back and can be tried again
   "busy",
+  // C11 clinic photos (docs/specs/clinic-c11-tags-and-photos.md §6.4)
+  "confirm_required",
+  "too_many_photos",
+  "file_unavailable",
 ] as const;
 export type PartnerErrorKey = (typeof PARTNER_ERROR)[number];
 

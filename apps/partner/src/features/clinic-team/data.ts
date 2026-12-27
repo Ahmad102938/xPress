@@ -55,6 +55,15 @@ export interface ClinicProfileData {
   email: string;
   facilities: string[];
   accessibility: string[];
+  /** C11: the clinic's own tags, and the ones HCQ removed in the last 30 days (with the reason). */
+  customFacilities: string[];
+  customAccessibility: string[];
+  tagRemovals: {
+    group: "facilities" | "accessibility";
+    tag: string;
+    reason: string;
+    removedAt: string;
+  }[];
   appointmentInstructions: string;
   /** C2b-2 */
   licence: {
@@ -139,6 +148,9 @@ export function parseClinicProfile(raw: unknown): ClinicProfileData | null {
     email: str(r.email) ?? "",
     facilities: strings(r.facilities),
     accessibility: strings(r.accessibility),
+    customFacilities: strings(r.custom_facilities),
+    customAccessibility: strings(r.custom_accessibility),
+    tagRemovals: parseTagRemovals(r.tag_removals),
     appointmentInstructions: str(r.appointment_instructions) ?? "",
     licence: parseLicence(r.licence),
     lifecycle: parseLifecycle(r.lifecycle),
@@ -147,6 +159,17 @@ export function parseClinicProfile(raw: unknown): ClinicProfileData | null {
     pin: parsePin(r.pin),
     changes: parseChanges(r.changes),
   };
+}
+
+function parseTagRemovals(raw: unknown): ClinicProfileData["tagRemovals"] {
+  return (Array.isArray(raw) ? raw : []).flatMap((x) => {
+    const t = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
+    const group = t.group === "facilities" || t.group === "accessibility" ? t.group : null;
+    const tag = str(t.tag);
+    const reason = str(t.reason);
+    const removedAt = str(t.removed_at);
+    return group && tag && reason && removedAt ? [{ group, tag, reason, removedAt }] : [];
+  });
 }
 
 const LICENCE = new Set(["valid", "due_soon", "expired", "no_expiry", "unknown"]);
@@ -314,4 +337,51 @@ export async function loadOwnerTransfer(workspaceId: string): Promise<OwnerTrans
     agreementVersion: typeof t.agreement_version === "string" ? t.agreement_version : null,
     listingVersion: typeof t.listing_version === "string" ? t.listing_version : null,
   };
+}
+
+/** C11 (docs/specs/clinic-c11-tags-and-photos.md §6.4): one gallery photo as the clinic sees it. */
+export interface ClinicPhoto {
+  id: string;
+  position: number;
+  /** Hidden by HCQ: the image is never served to the clinic; the reason is shown instead. */
+  hidden: boolean;
+  hiddenReason: string | null;
+  /** False when hidden, deleted, or the stored file is gone: no image to show. */
+  available: boolean;
+  createdAt: string | null;
+}
+
+export function parseClinicPhotos(raw: unknown): ClinicPhoto[] {
+  return (Array.isArray(raw) ? raw : [])
+    .flatMap((x) => {
+      const p = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
+      if (typeof p.id !== "string" || typeof p.position !== "number") return [];
+      return [
+        {
+          id: p.id,
+          position: p.position,
+          hidden: p.hidden === true,
+          hiddenReason: str(p.hidden_reason),
+          available: p.available === true,
+          createdAt: str(p.created_at),
+        },
+      ];
+    })
+    .sort((a, b) => a.position - b.position);
+}
+
+/** C11: the clinic's photos for its owner and clinic admins; null when the list can't be read (panel hidden). */
+export async function loadClinicPhotos(workspaceId: string): Promise<ClinicPhoto[] | null> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await (
+      supabase.rpc as unknown as (
+        fn: string,
+        args: Record<string, unknown>,
+      ) => PromiseLike<{ data: unknown; error: unknown }>
+    )("my_clinic_photos", { p_workspace: workspaceId });
+    return error ? null : parseClinicPhotos(data);
+  } catch {
+    return null;
+  }
 }

@@ -63,7 +63,12 @@ export function BottomNav({
                     isActive ? "text-brand-blue" : "text-body",
                   )}
                 >
-                  <span className="relative">
+                  <span
+                    className={cn(
+                      "relative inline-flex items-center justify-center rounded-full px-4 py-0.5",
+                      isActive && "bg-tint-blue",
+                    )}
+                  >
                     <Icon
                       aria-hidden="true"
                       className="size-6"
@@ -72,7 +77,7 @@ export function BottomNav({
                     {count > 0 && (
                       <span
                         aria-hidden="true"
-                        className="absolute -top-1.5 -right-2.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#b91c1c] px-1 text-[10px] leading-[18px] font-bold text-white ring-2 ring-panel"
+                        className="absolute -top-1.5 right-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] leading-[18px] font-bold text-white ring-2 ring-panel"
                       >
                         {badgeText(count)}
                       </span>
@@ -165,7 +170,7 @@ export function BottomNav({
               setOpen(false);
               void signOut();
             }}
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#fdecec] font-semibold text-[#a1121a] hover:bg-[#fbdcdc] focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-danger-bg font-semibold text-danger-ink hover:bg-danger-bg-hover focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
           >
             <LogOut aria-hidden="true" className="size-5" />
             {t("shell.signOut")}

@@ -2,7 +2,14 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { ChevronRight, GitPullRequestArrow, Hourglass, ShieldAlert, Store } from "lucide-react";
+import {
+  ChevronRight,
+  GitPullRequestArrow,
+  Hourglass,
+  Images,
+  ShieldAlert,
+  Store,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@acurexpress/ui";
 import { waitingAge } from "@/lib/age";
@@ -16,6 +23,7 @@ const ICONS: Record<AlertKind, typeof Store> = {
   profile_submitted: Store,
   change_escalated: ShieldAlert,
   profile_escalated: ShieldAlert,
+  clinic_photos_new: Images,
 };
 
 /**

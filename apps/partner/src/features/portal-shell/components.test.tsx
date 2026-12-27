@@ -210,7 +210,6 @@ describe("Sidebar (BP0a B3, B9.2)", () => {
     consultationsToday: 0,
     appointmentUpdates: 0,
   };
-  const support = { email: null, phone: null };
 
   it("hides sample-only items for a real clinic and keeps them for a sample", async () => {
     const { Sidebar, navItemsFor } = await import("./sidebar");
@@ -219,13 +218,7 @@ describe("Sidebar (BP0a B3, B9.2)", () => {
     expect(navItemsFor(clinic(true)).map((i) => i.key)).toContain("clinicServices");
     const { container } = renderWithIntl(
       <FeedbackProvider>
-        <Sidebar
-          ws={clinic(false)}
-          real={[clinic(false)]}
-          samples={[]}
-          counts={counts}
-          support={support}
-        />
+        <Sidebar ws={clinic(false)} real={[clinic(false)]} samples={[]} counts={counts} />
       </FeedbackProvider>,
     );
     expect(container.querySelector('a[href="/w/c1/clinic/services"]')).toBeNull();
@@ -233,22 +226,24 @@ describe("Sidebar (BP0a B3, B9.2)", () => {
     expect(container.querySelector('a[href="/w/c1/clinic/profile"]')).not.toBeNull();
   });
 
-  it("lets the logo shrink and keeps the Partners pill whole in a narrow bar", async () => {
+  it("UI-R1: keeps the logo on one line, drops the help box, and marks the page with a filled pill", async () => {
     const { Sidebar } = await import("./sidebar");
     const { container } = renderWithIntl(
       <FeedbackProvider>
-        <Sidebar
-          ws={clinic(false)}
-          real={[clinic(false)]}
-          samples={[]}
-          counts={counts}
-          support={support}
-        />
+        <Sidebar ws={clinic(false)} real={[clinic(false)]} samples={[]} counts={counts} />
       </FeedbackProvider>,
     );
-    const bar = container.querySelector("aside > div")!;
-    expect(bar.className).toContain("min-w-0");
-    expect(bar.querySelector("a")!.className).toMatch(/\bmin-w-0\b.*\bshrink\b/);
+    const aside = container.querySelector("aside")!;
+    expect(aside.className).toContain("bg-sidebar");
+    const bar = aside.querySelector("div")!;
+    // The logo link never shrinks and its name never wraps; the Partners pill stays whole.
+    expect(bar.querySelector("a")!.className).toContain("shrink-0");
+    expect(
+      bar.querySelector("a span span:last-child, a > span > span + span")!.className,
+    ).toContain("whitespace-nowrap");
     expect(bar.querySelector("span.rounded-full")!.className).toContain("shrink-0");
+    // The large "Need help?" box is gone; Help and support stays a menu item.
+    expect(aside.textContent).not.toMatch(/Need help\?/);
+    expect(container.querySelector('a[href="/w/c1/help"]')).not.toBeNull();
   });
 });

@@ -37,9 +37,9 @@ export function SidebarToggle() {
   const t = useTranslations("portal.shell");
   const choose = useContext(SidebarContext);
   const base =
-    "min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-body hover:bg-page hover:text-ink focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none";
+    "min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-white/75 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none";
   return (
-    <div className="border-t border-line p-3">
+    <div className="border-t border-white/10 p-3">
       <button
         type="button"
         aria-expanded="true"

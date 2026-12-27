@@ -177,3 +177,113 @@ export async function openClinicLogo(input: {
   adminLog("admin.action", { outcome: "ok" });
   return { ok: true, url };
 }
+
+/** C11 §6.2 (Q1 b): an audited open of one clinic photo; a 60-second link for a new tab. */
+export async function openClinicPhoto(input: {
+  photoId: string;
+}): Promise<{ ok: true; url: string } | { ok: false; error: ClinicErrorKey }> {
+  const photoId = String(input.photoId ?? "");
+  if (!UUID.test(photoId)) return { ok: false, error: "invalid_input" };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_open_clinic_photo", { p_photo: photoId });
+  if (error || typeof data !== "string") {
+    adminLog("admin.action", { outcome: error ? toClinicError(error) : "unavailable" });
+    return { ok: false, error: error ? toClinicError(error) : "unavailable" };
+  }
+  const url = await createSignedFileUrl(supabase, PARTNER_DOCUMENTS_BUCKET, data);
+  if (!url) return { ok: false, error: "unavailable" };
+  adminLog("admin.action", { outcome: "ok" });
+  return { ok: true, url };
+}
+
+/** C11 §6.6: mark the listed photos of one clinic as looked at (clears its staff alert). */
+export async function markClinicPhotosReviewed(input: {
+  clinicId: string;
+  photoIds: string[];
+}): Promise<Result> {
+  const clinicId = String(input.clinicId ?? "");
+  const ids = Array.isArray(input.photoIds) ? input.photoIds.map(String) : [];
+  if (!UUID.test(clinicId) || ids.length < 1 || ids.length > 50 || !ids.every((x) => UUID.test(x)))
+    return fail("invalid_input");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_mark_clinic_photos_reviewed", {
+    p_partner: clinicId,
+    p_ids: ids,
+  });
+  if (error) return fail(toClinicError(error));
+  adminLog("admin.action", { outcome: "ok" });
+  revalidatePath(`/clinics/${clinicId}`);
+  return { ok: true };
+}
+
+/** C11 §6.2: hide a photo with a reason the clinic sees; with `deleteBytes` its file is also purged. */
+export async function hideClinicPhoto(input: {
+  clinicId: string;
+  photoId: string;
+  reason: string;
+  deleteBytes: boolean;
+}): Promise<Result> {
+  const clinicId = String(input.clinicId ?? "");
+  const photoId = String(input.photoId ?? "");
+  const reason = String(input.reason ?? "").trim();
+  if (!UUID.test(clinicId) || !UUID.test(photoId) || reason.length > 500)
+    return fail("invalid_input");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_hide_clinic_photo", {
+    p_photo: photoId,
+    p_reason: reason,
+    p_delete: input.deleteBytes === true,
+  });
+  if (error) return fail(toClinicError(error));
+  adminLog("admin.action", { outcome: "ok" });
+  revalidatePath(`/clinics/${clinicId}`);
+  return { ok: true };
+}
+
+/** C11 §6.2: show a hidden photo again (not once it is marked for deletion). */
+export async function unhideClinicPhoto(input: {
+  clinicId: string;
+  photoId: string;
+}): Promise<Result> {
+  const clinicId = String(input.clinicId ?? "");
+  const photoId = String(input.photoId ?? "");
+  if (!UUID.test(clinicId) || !UUID.test(photoId)) return fail("invalid_input");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_unhide_clinic_photo", { p_photo: photoId });
+  if (error) return fail(toClinicError(error));
+  adminLog("admin.action", { outcome: "ok" });
+  revalidatePath(`/clinics/${clinicId}`);
+  return { ok: true };
+}
+
+/** C11 §5.5: remove one of the clinic's own tags (by its exact text) with a reason the clinic sees. */
+export async function removeClinicCustomTag(input: {
+  clinicId: string;
+  group: string;
+  tag: string;
+  reason: string;
+}): Promise<Result> {
+  const clinicId = String(input.clinicId ?? "");
+  const group = String(input.group ?? "");
+  const tag = String(input.tag ?? "");
+  const reason = String(input.reason ?? "").trim();
+  if (
+    !UUID.test(clinicId) ||
+    (group !== "facilities" && group !== "accessibility") ||
+    tag.length < 1 ||
+    tag.length > 60 ||
+    reason.length > 500
+  )
+    return fail("invalid_input");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_remove_clinic_custom_tag", {
+    p_partner: clinicId,
+    p_group: group,
+    p_tag: tag,
+    p_reason: reason,
+  });
+  if (error) return fail(toClinicError(error));
+  adminLog("admin.action", { outcome: "ok" });
+  revalidatePath(`/clinics/${clinicId}`);
+  return { ok: true };
+}

@@ -14,12 +14,18 @@ describe("alerts (P2 §5.1)", () => {
     );
     expect(alertHref({ kind: "profile_submitted", partner_id: "p" })).toBe("/shops/p");
   });
-  it("knows exactly the four kinds", () => {
+  it("knows the four shop kinds", () => {
     expect(
       ["change_requested", "profile_submitted", "change_escalated", "profile_escalated"].every(
         isAlertKind,
       ),
     ).toBe(true);
     expect(isAlertKind("anything_else")).toBe(false);
+  });
+  it("C11: new clinic photos lead to the clinic's photos card", () => {
+    expect(isAlertKind("clinic_photos_new")).toBe(true);
+    expect(alertHref({ kind: "clinic_photos_new", partner_id: "p" })).toBe(
+      "/clinics/p#clinic-photos",
+    );
   });
 });

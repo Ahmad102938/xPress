@@ -25,6 +25,7 @@ export function PortalPage({
   frontDeskAllowed = false,
   navKey,
   preload,
+  skeleton,
   children,
 }: {
   params: PortalParams;
@@ -44,10 +45,12 @@ export function PortalPage({
    * a foreign id just fails. Must be request-cached so the page reuses the same promise.
    */
   preload?: (workspaceId: string) => void;
+  /** UI-R1: a loading skeleton shaped like the page (default: the generic one). */
+  skeleton?: React.ReactNode;
   children: (ws: Workspace) => Promise<React.ReactNode> | React.ReactNode;
 }) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={skeleton ?? <PageSkeleton />}>
       <Guarded
         params={params}
         expectedType={expectedType}
@@ -114,7 +117,7 @@ export async function RestrictedNotice({ ws }: { ws: Workspace }) {
     <section className="panel mx-auto max-w-2xl p-6 sm:p-8" aria-labelledby="restricted-title">
       <span
         aria-hidden="true"
-        className="inline-flex size-10 items-center justify-center rounded-2xl bg-[#fdecec] text-[#a1121a]"
+        className="inline-flex size-10 items-center justify-center rounded-2xl bg-danger-bg text-danger-ink"
       >
         <PauseCircle className="size-6" />
       </span>

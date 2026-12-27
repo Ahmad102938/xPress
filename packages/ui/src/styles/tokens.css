@@ -44,6 +44,27 @@
   --navy: #0b1f5c; /* dark trust section and promo strips */
   --tint-blue-soft: #f5f8ff;
 
+  /* UI-R1 (docs/specs/partner-ui-r1-doctor-profile.md §5): partner shell and status colours. Additive. */
+  --page-bg-partner: #f3f6fc; /* partner app page background (apps/partner globals.css) */
+  --sidebar: #0b1b4d; /* dark sidebar; white text 16:1, 70% white about 9.7:1 */
+  --tint-teal: #e0f7f6;
+  --tint-amber: #fef3c7; /* text on it uses --warning (#b45309, 4.8:1) */
+  --tint-blue-strong: #dbe7ff;
+  --brand-line: #bfd3fe; /* border of a selected brand-blue choice */
+  --line-strong: #94a3b8;
+  --slate: #334155; /* sample workspace tile (white text 10:1) */
+  --danger: #b91c1c; /* count badges (white text 6.5:1) */
+  --danger-ink: #a1121a;
+  --danger-bg: #fdecec;
+  --danger-bg-soft: #fdf2f2;
+  --danger-bg-hover: #fbdcdc;
+  --danger-line: #f5c2c2;
+  --warning-ink: #7c3d06;
+  --warning-line: #f3d8a0;
+  --success-line: #bbe5c8;
+  --card-radius: 1rem;
+  --card-shadow: 0 1px 2px rgb(15 27 51 / 0.04), 0 2px 8px rgb(15 27 51 / 0.04);
+
   /* shadcn semantic tokens */
   --radius: 0.75rem; /* 12px panels */
   --background: var(--page-bg);
@@ -94,6 +115,24 @@
   --color-line: var(--line);
   --color-navy: var(--navy);
   --color-tint-blue-soft: var(--tint-blue-soft);
+  --color-sidebar: var(--sidebar);
+  --color-tint-teal: var(--tint-teal);
+  --color-tint-amber: var(--tint-amber);
+  --color-tint-blue-strong: var(--tint-blue-strong);
+  --color-brand-line: var(--brand-line);
+  --color-line-strong: var(--line-strong);
+  --color-slate: var(--slate);
+  --color-danger: var(--danger);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-bg-soft: var(--danger-bg-soft);
+  --color-danger-bg-hover: var(--danger-bg-hover);
+  --color-danger-line: var(--danger-line);
+  --color-warning-ink: var(--warning-ink);
+  --color-warning-line: var(--warning-line);
+  --color-success-line: var(--success-line);
+  --radius-card: var(--card-radius);
+  --shadow-card: var(--card-shadow);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);

@@ -111,6 +111,33 @@ export interface ClinicDetail {
   ownerDeletionRequested: boolean;
   team: { name: string | null; role: "owner" | "clinic_admin" | "clinic_staff"; status: string }[];
   changes: ClinicChange[];
+  /** C11 (docs/specs/clinic-c11-tags-and-photos.md §5.5, §6.6): fixed option keys, the clinic's own tags, HCQ removals. */
+  facilities: string[];
+  accessibility: string[];
+  customFacilities: string[];
+  customAccessibility: string[];
+  tagRemovals: ClinicTagRemoval[];
+  photos: ClinicPhotoRow[];
+}
+
+export type ClinicPhotoState = "new" | "reviewed" | "hidden" | "deleting" | "removed" | "deleted";
+export interface ClinicPhotoRow {
+  id: string;
+  position: number;
+  state: ClinicPhotoState;
+  uploadedBy: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+  hiddenAt: string | null;
+  hiddenReason: string | null;
+  removedAt: string | null;
+}
+export interface ClinicTagRemoval {
+  group: "facilities" | "accessibility";
+  tag: string;
+  reason: string;
+  removedAt: string;
+  removedBy: string | null;
 }
 
 type Obj = Record<string, unknown>;
@@ -136,6 +163,48 @@ const strMap = (v: unknown): Record<string, string | null> =>
 const STATUSES = new Set(["valid", "due_soon", "expired", "no_expiry", "unknown"]);
 const licenceStatus = (v: unknown): LicenceStatus =>
   typeof v === "string" && STATUSES.has(v) ? (v as LicenceStatus) : "unknown";
+
+const strings = (v: unknown): string[] =>
+  (Array.isArray(v) ? v : []).filter((x): x is string => typeof x === "string");
+const PHOTO_STATES = new Set(["new", "reviewed", "hidden", "deleting", "removed", "deleted"]);
+
+/** C11: the photo rows of admin_clinic_get; unknown states and malformed rows are dropped. */
+export function parseClinicPhotos(raw: unknown): ClinicPhotoRow[] {
+  return (Array.isArray(raw) ? raw : []).flatMap((x) => {
+    const p = obj(x);
+    if (typeof p.id !== "string" || !PHOTO_STATES.has(String(p.state))) return [];
+    return [
+      {
+        id: p.id,
+        position: Number(p.position ?? 0),
+        state: p.state as ClinicPhotoState,
+        uploadedBy: str(p.uploaded_by),
+        createdAt: str(p.created_at) ?? "",
+        reviewedAt: str(p.reviewed_at),
+        hiddenAt: str(p.hidden_at),
+        hiddenReason: str(p.hidden_reason),
+        removedAt: str(p.removed_at),
+      },
+    ];
+  });
+}
+
+function parseTagRemovals(raw: unknown): ClinicTagRemoval[] {
+  return (Array.isArray(raw) ? raw : []).flatMap((x) => {
+    const r = obj(x);
+    if ((r.group !== "facilities" && r.group !== "accessibility") || typeof r.tag !== "string")
+      return [];
+    return [
+      {
+        group: r.group,
+        tag: r.tag,
+        reason: str(r.reason) ?? "",
+        removedAt: str(r.removed_at) ?? "",
+        removedBy: str(r.removed_by),
+      },
+    ];
+  });
+}
 
 export function parseClinicList(raw: unknown): ClinicListRow[] {
   return (Array.isArray(raw) ? raw : []).flatMap((x) => {
@@ -234,6 +303,12 @@ export function parseClinicDetail(raw: unknown): ClinicDetail | null {
         },
       ];
     }),
+    facilities: strings(r.facilities),
+    accessibility: strings(r.accessibility),
+    customFacilities: strings(r.custom_facilities),
+    customAccessibility: strings(r.custom_accessibility),
+    tagRemovals: parseTagRemovals(r.tag_removals),
+    photos: parseClinicPhotos(r.photos),
   };
 }
 

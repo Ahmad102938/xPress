@@ -10,7 +10,7 @@ import { useNotConnected } from "../not-connected";
  * Form primitives for the portal: visible labels, hints, inline errors wired with aria-describedby,
  * 44px+ targets, 16px text on phones (no iOS zoom). No network: forms submit through notConnected().
  */
-export const inputClass = `block min-h-11 w-full rounded-lg border border-[#cbd5e1] bg-panel px-3 text-base text-ink pointer-fine:min-h-10 pointer-fine:text-sm placeholder:text-muted focus-visible:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue/30 focus-visible:outline-none disabled:bg-page disabled:text-body ${invalidFieldClass}`;
+export const inputClass = `block min-h-11 w-full rounded-lg border border-input bg-panel px-3 text-base text-ink pointer-fine:min-h-10 pointer-fine:text-sm placeholder:text-muted focus-visible:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue/30 focus-visible:outline-none disabled:bg-page disabled:text-body ${invalidFieldClass}`;
 
 export function Field({
   label,
@@ -114,7 +114,7 @@ export function Switch({
         className={cn(
           "relative inline-flex items-center rounded-full transition-colors motion-reduce:transition-none",
           size === "md" ? "h-5 w-9" : "h-4 w-7",
-          checked ? "bg-brand-green" : "bg-[#94a3b8]",
+          checked ? "bg-brand-green" : "bg-line-strong",
         )}
       >
         <span
@@ -186,7 +186,7 @@ export function ErrorSummary({
     <div
       role="alert"
       tabIndex={-1}
-      className="rounded-xl border border-[#f5b5b5] bg-[#fdecec] p-4 text-[#7f1d1d]"
+      className="rounded-xl border border-danger-line bg-danger-bg p-4 text-danger-ink"
     >
       <p className="flex items-center gap-2 font-bold">
         <CircleAlert aria-hidden="true" className="size-5" />

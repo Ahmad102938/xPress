@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { greetingFor, type Flags } from "@acurexpress/core";
+import { getFlags, greetingFor, type Flags } from "@acurexpress/core";
 import { Button, cn } from "@acurexpress/ui";
 import { ModeChip } from "@/components/brand/mode-chip";
 import { AiPromo } from "@/components/home/promo-bands";
@@ -29,6 +29,7 @@ import { ShopMapTeaser } from "@/components/home/shop-map-teaser";
 import { SectionHeader } from "@/components/ui/section-header";
 import { company, isPlaceholder } from "@/config/company";
 import { bookingOpen } from "@/features/booking/open";
+
 import { Link } from "@/i18n/navigation";
 import type { HomeContext, HomeSource } from "../contract";
 import { CollapsibleCard } from "./collapsible-card";
@@ -207,15 +208,17 @@ export async function UpNextSection({ source, ctx }: { source: HomeSource; ctx: 
       expandLabel={t("expand")}
       collapseLabel={t("collapse")}
       className={cn(homeCard, "h-full")}
+      header={
+        <h2
+          id="home-up-next"
+          className="inline-flex w-fit items-center gap-1.5 rounded-full bg-tint-green px-3 py-1 text-[13px] font-bold tracking-wide text-green-ink uppercase"
+        >
+          <span aria-hidden="true" className="size-2 rounded-full bg-brand-green" />
+          <UpNextHeadingLink>{t("title")}</UpNextHeadingLink>
+        </h2>
+      }
       summary={
         <div className="flex flex-col gap-3">
-          <h2
-            id="home-up-next"
-            className="inline-flex w-fit items-center gap-1.5 rounded-full bg-tint-green px-3 py-1 text-[13px] font-bold tracking-wide text-green-ink uppercase"
-          >
-            <span aria-hidden="true" className="size-2 rounded-full bg-brand-green" />
-            <UpNextHeadingLink>{t("title")}</UpNextHeadingLink>
-          </h2>
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div className="flex min-w-0 items-center gap-4">
               <IconTile icon={Stethoscope} />
@@ -250,10 +253,19 @@ export async function UpNextSection({ source, ctx }: { source: HomeSource; ctx: 
               variant={next.action === "join_call" ? "book" : "amber"}
               className="w-fit md:shrink-0"
             >
-              <Link href={`/appointments/${next.bookingId}`}>
-                <ActionIcon aria-hidden="true" />
-                {action}
-              </Link>
+              {next.action === "get_directions" && next.directionsHref ? (
+                // PA1 §5.4: straight to Google Maps, in a new tab (only the clinic's address goes there).
+                <a href={next.directionsHref} target="_blank" rel="noopener noreferrer">
+                  <ActionIcon aria-hidden="true" />
+                  {action}
+                  <span className="sr-only"> {t("opensMaps")}</span>
+                </a>
+              ) : (
+                <Link href={`/appointments/${next.bookingId}`}>
+                  <ActionIcon aria-hidden="true" />
+                  {action}
+                </Link>
+              )}
             </Button>
           </div>
         </div>
@@ -270,9 +282,11 @@ export async function UpNextSection({ source, ctx }: { source: HomeSource; ctx: 
             ) : null}
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Button asChild variant="outline">
-              <Link href={`/appointments/${next.bookingId}`}>{t("reschedule")}</Link>
-            </Button>
+            {next.changeHref && getFlags().clinicBooking ? (
+              <Button asChild variant="outline">
+                <Link href={next.changeHref}>{t("reschedule")}</Link>
+              </Button>
+            ) : null}
             <Link
               href={`/appointments/${next.bookingId}`}
               className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-sm font-semibold text-brand-blue hover:underline"

@@ -341,7 +341,8 @@
         "upload_started": "Shop file upload started",
         "uploaded": "Shop file uploaded",
         "discarded": "Shop file discarded",
-        "opened": "Shop file opened"
+        "opened": "Shop file opened",
+        "purged": "File deleted from storage"
       },
       "listing": {
         "pin_suggest_requested": "Map pin lookup requested",
@@ -371,6 +372,15 @@
         "resumed": "Clinic bookings resumed",
         "closed": "Clinic closed",
         "reopened": "Clinic reopened"
+      },
+      "clinic_profile": {
+        "photo_added": "Clinic photo added",
+        "photo_moved": "Clinic photo moved",
+        "photo_removed": "Clinic photo removed",
+        "photos_reviewed": "Clinic photos marked reviewed",
+        "photo_hidden": "Clinic photo hidden",
+        "photo_unhidden": "Clinic photo shown again",
+        "tag_removed": "Clinic tag removed by HCQ"
       }
     },
     "patient": "Patient",
@@ -1047,7 +1057,7 @@
   },
   "alerts": {
     "title": "Alerts",
-    "subtitle": "Shop requests waiting for a reviewer, newest first.",
+    "subtitle": "Shop requests and new clinic photos waiting for a reviewer, newest first.",
     "bell": "Alerts, {count} new",
     "bellNone": "Alerts",
     "new": "New",
@@ -1058,7 +1068,8 @@
       "change_requested": "Change request: {field}",
       "profile_submitted": "Profile submitted for review",
       "change_escalated": "Escalated change: {field}",
-      "profile_escalated": "Escalated profile review"
+      "profile_escalated": "Escalated profile review",
+      "clinic_photos_new": "New clinic photos to look at"
     }
   },
   "listings": {
@@ -1399,6 +1410,89 @@
       "withdraw": "Withdraw",
       "withdrawTitle": "Withdraw this proposal?",
       "withdrawBody": "The proposed person can no longer accept it."
+    },
+    "photos": {
+      "title": "Clinic photos",
+      "intro": "{count, plural, =0 {No photos are live.} one {# photo is live on the clinic page.} other {# photos are live on the clinic page.}} Clinics add photos without review: look at new ones within one working day and hide any that show patients, faces or documents.",
+      "none": "This clinic has not added any photos.",
+      "photo": "Photo {n}",
+      "states": {
+        "new": "New, not looked at",
+        "reviewed": "Looked at",
+        "hidden": "Hidden",
+        "deleting": "Hidden, file being deleted",
+        "removed": "Removed by the clinic",
+        "deleted": "File deleted"
+      },
+      "added": "Added by {by} · {when}",
+      "someone": "a team member",
+      "waiting": "waiting {age}",
+      "hiddenReason": "Reason shown to the clinic: {reason}",
+      "open": "Open",
+      "markReviewed": "{count, plural, one {Mark # photo reviewed} other {Mark # photos reviewed}}",
+      "hide": "Hide",
+      "hideTitle": "Hide photo {n}?",
+      "hideBody": "Patients stop seeing it within about a minute. The clinic sees your reason and is told by a notice. The file is kept, so you can show it again.",
+      "hideAndDelete": "Hide and delete",
+      "deleteTitle": "Hide and delete photo {n}?",
+      "deleteBody": "Patients stop seeing it within about a minute and the file is deleted within a day. This can't be undone. The clinic sees your reason.",
+      "unhide": "Show again",
+      "unhideTitle": "Show photo {n} again?",
+      "unhideBody": "Patients see it again on the clinic page. The clinic is not sent a notice.",
+      "errors": {
+        "invalid_transition": "This photo has already changed. Reload the page.",
+        "file_unavailable": "This photo's file is no longer available.",
+        "not_found": "This photo no longer exists. Reload the page."
+      },
+      "openPhoto": "Open photo {n}",
+      "hidePhoto": "Hide photo {n}",
+      "deletePhoto": "Hide and delete photo {n}",
+      "unhidePhoto": "Show again: photo {n}"
+    },
+    "facilities": {
+      "title": "Facilities and accessibility",
+      "intro": "What patients see on the clinic page. The clinic's own tags show at once; remove one that is misleading or breaks the rules.",
+      "groups": {
+        "facilities": "Facilities",
+        "accessibility": "Accessibility"
+      },
+      "none": "None listed.",
+      "customBadge": "added by the clinic",
+      "remove": "Remove tag {tag}",
+      "removeTitle": "Remove the tag \"{tag}\"?",
+      "removeBody": "Patients stop seeing it. The clinic sees your reason and is told by a notice. They can add a different tag.",
+      "removeConfirm": "Remove tag",
+      "removalsTitle": "Tags HCQ removed",
+      "removal": "\"{tag}\" · {reason} · {by}, {when}",
+      "someone": "HCQ",
+      "options": {
+        "facilities": {
+          "parking": "Parking",
+          "pharmacy": "Pharmacy on site",
+          "laboratory": "Laboratory",
+          "xray": "X-ray",
+          "ultrasound": "Ultrasound",
+          "ecg": "ECG",
+          "wheelchair_access": "Wheelchair access",
+          "waiting_area": "Waiting area",
+          "drinking_water": "Drinking water",
+          "toilet": "Toilet",
+          "card_payment": "Card payment",
+          "upi_payment": "UPI payment"
+        },
+        "accessibility": {
+          "step_free_entry": "Step-free entry",
+          "ramp": "Ramp",
+          "lift": "Lift",
+          "accessible_toilet": "Accessible toilet",
+          "ground_floor": "Ground floor",
+          "sign_language": "Sign language",
+          "hindi_speaking_staff": "Hindi-speaking staff"
+        }
+      },
+      "errors": {
+        "not_found": "The clinic no longer has this tag. Reload the page."
+      }
     }
   },
   "doctors": {

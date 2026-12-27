@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 export function SampleDataStrip() {
   const t = useTranslations("portal.shell");
   return (
-    <p className="flex items-center justify-center gap-2 border-b border-[#f3d8a0] bg-warning-bg px-4 py-1.5 text-center text-[13px] font-medium text-[#7c3d06]">
+    <p className="flex items-center justify-center gap-2 border-b border-warning-line bg-warning-bg px-4 py-1.5 text-center text-[13px] font-medium text-warning-ink">
       <FlaskConical aria-hidden="true" className="size-3.5 shrink-0" />
       {t("sampleStrip")}
     </p>

@@ -1,32 +1,56 @@
 "use client";
 
-import { BadgeCheck, ShieldCheck, UserRound } from "lucide-react";
-import { useFormatter } from "next-intl";
+import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@acurexpress/ui";
-import { Card } from "@/features/portal-shell/ui/card";
+import { buttonClass } from "@/features/portal-shell/ui/card";
+import { ChipsInput } from "@/features/portal-shell/ui/chips-input";
+import { ContentGrid } from "@/features/portal-shell/ui/content-grid";
 import { Field, inputClass } from "@/features/portal-shell/ui/fields";
+import { LeaveGuard } from "@/features/portal-shell/ui/leave-guard";
 import { PortalForm, usePortalForm, type FormError } from "@/features/portal-shell/ui/form";
+import { NumberStepper } from "@/features/portal-shell/ui/number-stepper";
 import { saveDoctorProfile } from "./actions";
-import { AgreementUpload, CredentialChanges } from "./credential-changes";
-import type { DoctorProfileData } from "./data";
+import { CredentialChanges } from "./credential-changes";
+import type { DoctorPreviewPlaces, DoctorProfileData } from "./data";
+import { ProfilePreview } from "./preview";
+import { DoctorStatusStrip } from "./status-cells";
 
-type Values = { biography: string; languages: string; yearsExperience: string };
+type Values = { biography: string; languages: string[]; yearsExperience: string };
 const MAX = 1500;
+const MAX_LANGUAGES = 10;
+/** D6: suggestions only; any language the server accepts today stays allowed. */
+const LANGUAGE_SUGGESTIONS = [
+  "Hindi",
+  "English",
+  "Bengali",
+  "Marathi",
+  "Telugu",
+  "Tamil",
+  "Gujarati",
+  "Urdu",
+  "Kannada",
+  "Odia",
+  "Malayalam",
+  "Punjabi",
+  "Assamese",
+  "Maithili",
+  "Bhojpuri",
+] as const;
 
-const splitLanguages = (v: string) =>
-  v
-    .split(",")
-    .map((x) => x.trim())
-    .filter(Boolean);
-
-/** C3a: the doctor's own profile (biography, languages, experience); C3b-2: credentials change through HCQ review. */
+/**
+ * C3a: the doctor's own profile (biography, languages, experience); C3b-2: credentials change through HCQ review.
+ * UI-R1 (docs/specs/partner-ui-r1-doctor-profile.md §7): status strip, the public-profile form beside a live
+ * preview, then the credentials table. Same validation, same save action, same messages.
+ */
 export function DoctorProfileEditor({
   workspaceId,
   data,
+  places,
 }: {
   workspaceId: string;
   data: DoctorProfileData;
+  places: DoctorPreviewPlaces | null;
 }) {
   const t = useTranslations("portal.doctorProfile");
   const tUi = useTranslations("portal.ui");
@@ -37,8 +61,10 @@ export function DoctorProfileEditor({
       out.push({ field: "biography", message: t("biographyTooLong", { max: MAX }) });
     else if (/(verified|a-curexpress)/i.test(bio))
       out.push({ field: "biography", message: t("biographyWording") });
-    const langs = splitLanguages(v.languages);
-    if (langs.length > 10 || langs.some((l) => l.length < 2 || l.length > 40))
+    if (
+      v.languages.length > MAX_LANGUAGES ||
+      v.languages.some((l) => l.length < 2 || l.length > 40)
+    )
       out.push({ field: "languages", message: t("languagesInvalid") });
     if (v.yearsExperience.trim() && !/^(\d|[1-6]\d|70)$/.test(v.yearsExperience.trim()))
       out.push({ field: "yearsExperience", message: t("experienceInvalid") });
@@ -47,7 +73,7 @@ export function DoctorProfileEditor({
   const form = usePortalForm<Values>(
     {
       biography: data.biography,
-      languages: data.languages.join(", "),
+      languages: data.languages,
       yearsExperience: data.yearsExperience === null ? "" : String(data.yearsExperience),
     },
     validate,
@@ -56,7 +82,7 @@ export function DoctorProfileEditor({
         saveDoctorProfile({
           workspaceId,
           biography: v.biography,
-          languages: splitLanguages(v.languages),
+          languages: v.languages,
           yearsExperience: v.yearsExperience.trim() ? Number(v.yearsExperience.trim()) : null,
         }),
       fieldNames: {
@@ -67,111 +93,148 @@ export function DoctorProfileEditor({
     },
   );
   const v = form.values;
-  return (
-    <div className="grid gap-5 lg:grid-cols-12">
-      <div className="min-w-0 lg:col-span-8">
-        <PortalForm id="doctor-profile" form={form}>
-          <Card title={t("aboutTitle")} icon={UserRound}>
-            <div className="grid gap-5 px-4 pb-5 sm:px-5">
-              <Field
-                label={t("biography")}
-                hint={t("biographyHint")}
-                optionalLabel={tUi("optional")}
-                error={form.errorFor("biography")}
-                counter={tUi("characters", { count: v.biography.length, max: MAX })}
-              >
-                {({ id, describedBy, invalid }) => (
-                  <textarea
-                    id={id}
-                    rows={5}
-                    className={cn(inputClass, "py-3")}
-                    value={v.biography}
-                    aria-invalid={invalid || undefined}
-                    aria-describedby={describedBy}
-                    onChange={(e) => form.update({ biography: e.target.value })}
-                  />
-                )}
-              </Field>
-              <Field
-                label={t("languages")}
-                hint={t("languagesHint")}
-                optionalLabel={tUi("optional")}
-                error={form.errorFor("languages")}
-              >
-                {({ id, describedBy, invalid }) => (
-                  <input
-                    id={id}
-                    className={inputClass}
-                    value={v.languages}
-                    aria-invalid={invalid || undefined}
-                    aria-describedby={describedBy}
-                    onChange={(e) => form.update({ languages: e.target.value })}
-                  />
-                )}
-              </Field>
-              <Field
-                label={t("experience")}
-                optionalLabel={tUi("optional")}
-                error={form.errorFor("yearsExperience")}
-              >
-                {({ id, describedBy, invalid }) => (
-                  <input
-                    id={id}
-                    inputMode="numeric"
-                    maxLength={2}
-                    className={cn(inputClass, "max-w-32")}
-                    value={v.yearsExperience}
-                    aria-invalid={invalid || undefined}
-                    aria-describedby={describedBy}
-                    onChange={(e) => form.update({ yearsExperience: e.target.value })}
-                  />
-                )}
-              </Field>
-            </div>
-          </Card>
-        </PortalForm>
-      </div>
-      <div className="grid min-w-0 content-start gap-5 lg:col-span-4">
-        <VerificationCard workspaceId={workspaceId} data={data} />
-        <CredentialChanges workspaceId={workspaceId} data={data} />
-        <p className="flex items-center gap-1.5 px-1 text-sm text-ink">
-          {data.registrationVerified ? (
-            <>
-              <BadgeCheck aria-hidden="true" className="size-4 text-green-ink" />
-              {t("registrationChecked")}
-            </>
-          ) : (
-            t("registrationNotChecked")
-          )}
-        </p>
-      </div>
-    </div>
-  );
-}
+  const actions = useRef<HTMLDivElement>(null);
+  const years = /^\d+$/.test(v.yearsExperience.trim()) ? Number(v.yearsExperience.trim()) : null;
 
-/** C3b-1: the doctor's verification state (set by HCQ) and whether bookings are switched on. */
-function VerificationCard({ workspaceId, data }: { workspaceId: string; data: DoctorProfileData }) {
-  const t = useTranslations("portal.doctorVerification");
-  const format = useFormatter();
-  const v = data.verification;
   return (
-    <Card title={t("title")} icon={ShieldCheck}>
-      <div className="grid gap-2 px-4 pb-5 text-sm sm:px-5">
-        <p className="font-semibold text-ink">{t(`states.${v.state}`)}</p>
-        {v.state === "verified" && v.validUntil && (
-          <p className="text-body">
-            {t("validUntil", {
-              date: format.dateTime(new Date(v.validUntil), { dateStyle: "medium" }),
-            })}
-          </p>
-        )}
-        {v.state === "revoked" && v.revokeReason && (
-          <p className="text-ink">{t("reason", { reason: v.revokeReason })}</p>
-        )}
-        <p className="text-body">{t(`explain.${v.state}`)}</p>
-        <p className="text-ink">{data.bookingEnabled ? t("bookingOn") : t("bookingOff")}</p>
-        <AgreementUpload workspaceId={workspaceId} uploadedOn={data.agreementUploadedOn} />
-      </div>
-    </Card>
+    // The sticky save bar needs room at the end of the page only while there are unsaved changes.
+    <div className={cn("grid gap-6", form.dirty && "pb-24 md:pb-20")}>
+      <LeaveGuard dirty={form.dirty} />
+      <DoctorStatusStrip workspaceId={workspaceId} data={data} />
+      <ContentGrid>
+        <div className="min-w-0 lg:col-span-7">
+          <PortalForm
+            id="doctor-profile"
+            form={form}
+            inlineActions={actions}
+            className="flex h-full flex-col gap-4"
+          >
+            <section
+              aria-labelledby="doctor-public-profile"
+              className="panel flex flex-1 flex-col bg-panel p-5 xl:p-6"
+            >
+              <h2 id="doctor-public-profile" className="text-lg font-semibold text-ink">
+                {t("publicTitle")}
+              </h2>
+              <p className="text-sm text-body">{t("publicIntro")}</p>
+              <div className="mt-4 grid gap-5 border-t border-line pt-4">
+                <Field
+                  label={t("biography")}
+                  hint={t("biographyHint")}
+                  optionalLabel={tUi("optional")}
+                  error={form.errorFor("biography")}
+                  counter={tUi("characters", { count: v.biography.length, max: MAX })}
+                >
+                  {({ id, describedBy, invalid }) => (
+                    <textarea
+                      id={id}
+                      rows={5}
+                      className={cn(inputClass, "py-3")}
+                      value={v.biography}
+                      aria-invalid={invalid || undefined}
+                      aria-describedby={describedBy}
+                      onChange={(e) => form.update({ biography: e.target.value })}
+                    />
+                  )}
+                </Field>
+                <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+                  <Field
+                    label={t("languages")}
+                    hint={t("languagesChipsHint")}
+                    optionalLabel={tUi("optional")}
+                    error={form.errorFor("languages")}
+                  >
+                    {({ id, describedBy, invalid }) => (
+                      <ChipsInput
+                        id={id}
+                        values={v.languages}
+                        onChange={(languages) => form.update({ languages })}
+                        max={MAX_LANGUAGES}
+                        placeholder={t("languagesAdd")}
+                        removeLabel={(language) => t("languageRemove", { language })}
+                        suggestions={LANGUAGE_SUGGESTIONS}
+                        describedBy={describedBy}
+                        invalid={invalid}
+                      />
+                    )}
+                  </Field>
+                  <Field
+                    label={t("experience")}
+                    hint={t("experienceHint")}
+                    optionalLabel={tUi("optional")}
+                    error={form.errorFor("yearsExperience")}
+                  >
+                    {({ id, describedBy, invalid }) => (
+                      <NumberStepper
+                        id={id}
+                        value={v.yearsExperience}
+                        onChange={(yearsExperience) => form.update({ yearsExperience })}
+                        min={0}
+                        max={70}
+                        decreaseLabel={t("stepDown")}
+                        increaseLabel={t("stepUp")}
+                        describedBy={describedBy}
+                        invalid={invalid}
+                      />
+                    )}
+                  </Field>
+                </div>
+              </div>
+              <div
+                ref={actions}
+                className="mt-auto flex flex-wrap items-center gap-3 border-t border-line pt-4 max-sm:mt-5 sm:mt-6"
+              >
+                {form.dirty ? (
+                  <p
+                    role="status"
+                    className="flex min-w-0 basis-full items-center gap-2 text-sm font-semibold text-ink sm:flex-1 sm:basis-48"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="size-2.5 shrink-0 rounded-full bg-warning"
+                    />
+                    {tUi("unsaved")}
+                  </p>
+                ) : (
+                  <p className="min-w-0 basis-full text-xs text-body sm:flex-1 sm:basis-48">
+                    {t("saveNote")}
+                  </p>
+                )}
+                {/* The buttons stay together; a long note wraps instead of pushing Save onto its own line. */}
+                <div className="ml-auto flex shrink-0 items-center gap-3">
+                  <button
+                    type="button"
+                    className={buttonClass.ghost}
+                    disabled={!form.dirty || form.pending}
+                    onClick={form.reset}
+                  >
+                    {tUi("discard")}
+                  </button>
+                  <button type="submit" className={buttonClass.primary} disabled={form.pending}>
+                    {tUi("save")}
+                  </button>
+                </div>
+              </div>
+            </section>
+          </PortalForm>
+        </div>
+        <div className="min-w-0 lg:col-span-5">
+          <ProfilePreview
+            workspaceId={workspaceId}
+            name={data.fullName}
+            speciality={data.speciality}
+            qualifications={data.qualifications}
+            verified={data.verification.state === "verified"}
+            biography={v.biography}
+            languages={v.languages}
+            years={years}
+            places={places}
+          />
+        </div>
+        <div className="min-w-0 lg:col-span-12">
+          <CredentialChanges workspaceId={workspaceId} data={data} />
+        </div>
+      </ContentGrid>
+    </div>
   );
 }

@@ -111,6 +111,19 @@ describe("upNextFrom (BP0a B1-H)", () => {
     expect(JSON.stringify(next)).not.toContain("Test Patient");
   });
 
+  it("PA1: links Get directions to Google Maps by the clinic's address, and Change time only when allowed", () => {
+    const next = upNextFrom([
+      visit({ clinic: { reference: "CLN-AAAAAA", name: "C", address: "1 Road, Jamui, 811314" } }),
+    ]);
+    expect(next?.directionsHref).toBe(
+      "https://www.google.com/maps/dir/?api=1&destination=1%20Road%2C%20Jamui%2C%20811314",
+    );
+    expect(next?.changeHref).toBe("/book/CLN-AAAAAA/DOC-AAAAAA?change=a1");
+    const fixed = upNextFrom([visit({ canReschedule: false })]);
+    expect(fixed?.directionsHref).toBeUndefined();
+    expect(fixed?.changeHref).toBeUndefined();
+  });
+
   it("is null without a live visit or when the read failed", () => {
     expect(upNextFrom([visit({ status: "cancelled" })])).toBeNull();
     expect(upNextFrom(null)).toBeNull();

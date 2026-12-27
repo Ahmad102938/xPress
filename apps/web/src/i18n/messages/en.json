@@ -593,6 +593,45 @@
         "cancelled_by_doctor": "You can book another time or another doctor.",
         "needs_attention": "Please call the clinic before you go. You can also cancel it."
       }
+    },
+    "openDetail": "View details",
+    "detail": {
+      "timeline": "What happened",
+      "doctor": "Doctor",
+      "booking": "Booking",
+      "for": "For",
+      "fee": "Fee",
+      "booked": "Booked",
+      "movedHere": "Moved here",
+      "copy": "Copy booking reference",
+      "copied": "Reference copied",
+      "directions": "Get directions",
+      "opensMaps": "(opens Google Maps)",
+      "passed": "Visit time passed",
+      "unavailable": "We couldn't load this appointment right now.",
+      "retry": "Try again",
+      "next": "Next",
+      "done": "done",
+      "note": "note",
+      "events": {
+        "booked": "Booked",
+        "rescheduled": "Moved here from an earlier time",
+        "checked_in": "Arrived at the clinic",
+        "completed": "Visit completed",
+        "no_show": "Marked as not attended",
+        "moved_away": "Moved to a new time",
+        "cancelled_patient": "Cancelled from a patient account",
+        "cancelled_clinic": "Cancelled by the clinic",
+        "cancelled_doctor": "Cancelled by the doctor",
+        "cancelled_hcq": "Cancelled by A-CureXpress",
+        "cancelled": "Cancelled"
+      },
+      "steps": {
+        "arrive": "Arrive at the clinic",
+        "visit": "Visit with the doctor",
+        "awaiting": "The clinic hasn't recorded this visit yet",
+        "unrecorded": "No outcome was recorded for this visit"
+      }
     }
   },
   "location": {
@@ -839,7 +878,8 @@
       "collapse": "Show less",
       "allAppointments": "My appointments",
       "findCta": "Find a doctor",
-      "findBody": "See doctors near you and their clinic timings."
+      "findBody": "See doctors near you and their clinic timings.",
+      "opensMaps": "(opens Google Maps)"
     },
     "attention": {
       "title": "Needs your attention",
@@ -1104,6 +1144,15 @@
       "clinics": "At clinics in {cities}",
       "registered": "Registered address: {city}",
       "online": "Online consultation"
+    },
+    "gallery": {
+      "title": "Photos of the clinic",
+      "alt": "Photo {n} of {name}",
+      "open": "Open photo {n} of {total}",
+      "counter": "Photo {n} of {total}",
+      "previous": "Previous",
+      "next": "Next",
+      "close": "Close"
     }
   },
   "booking": {

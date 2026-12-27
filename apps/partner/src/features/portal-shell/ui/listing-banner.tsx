@@ -27,10 +27,10 @@ export function ListingBanner({
       className={cn(
         "flex flex-col gap-3 rounded-xl border px-4 py-3 sm:flex-row sm:items-center",
         state === "live"
-          ? "border-[#bbe5c8] bg-tint-green"
+          ? "border-success-line bg-tint-green"
           : state === "paused"
-            ? "border-[#f5c2c2] bg-[#fdf2f2]"
-            : "border-[#f3d8a0] bg-warning-bg",
+            ? "border-danger-line bg-danger-bg-soft"
+            : "border-warning-line bg-warning-bg",
       )}
     >
       <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
@@ -67,7 +67,7 @@ export function ListingBanner({
       {state === "paused" && (
         <Link
           href={helpHref}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-panel px-4 text-sm font-semibold text-[#a1121a] ring-1 ring-[#f5c2c2] hover:bg-[#fdecec] focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none pointer-fine:min-h-10"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-panel px-4 text-sm font-semibold text-danger-ink ring-1 ring-danger-line hover:bg-danger-bg focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none pointer-fine:min-h-10"
         >
           <Headset aria-hidden="true" className="size-4" />
           {t("contactSupport")}

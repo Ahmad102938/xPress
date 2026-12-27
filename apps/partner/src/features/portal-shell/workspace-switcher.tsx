@@ -31,7 +31,7 @@ export function WorkspaceTile({ ws, size = "md" }: { ws: ShellWorkspace; size?: 
       aria-hidden="true"
       className={cn(
         "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-lg font-bold text-white",
-        ws.sample ? "bg-[#334155]" : "bg-deep-blue",
+        ws.sample ? "bg-slate" : "bg-brand-blue",
         size === "sm" ? "size-8 text-xs" : "size-9 text-sm",
       )}
     >
@@ -81,26 +81,29 @@ export function WorkspaceSwitcher({
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`${t("switcher.label")}: ${current.name}`}
+        // The full type (a doctor's consultation mode too) shows on hover and in the list.
+        title={`${current.name} · ${workspaceTypeLabel(t, current)} · ${current.reference}`}
         className={cn(
-          "flex items-center rounded-lg text-left focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none",
+          "flex items-center rounded-xl text-left focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none",
           variant === "card"
-            ? "min-h-14 w-full gap-2.5 border border-line bg-panel p-2 hover:border-[#cbd5e1] hover:bg-tint-blue-soft"
-            : "size-10 justify-center hover:bg-tint-blue",
+            ? "min-h-12 w-full gap-2.5 bg-white/[0.08] px-2.5 py-2 ring-1 ring-white/15 hover:bg-white/[0.12]"
+            : "size-10 justify-center hover:bg-white/10",
         )}
       >
         <WorkspaceTile ws={current} />
         {variant === "card" && (
           <>
+            {/* UI-R1: two compact lines, the name, then the reference. */}
             <span className="min-w-0 flex-1">
-              <span className="line-clamp-2 text-sm leading-snug font-semibold break-words text-ink">
+              <span className="block truncate text-sm leading-5 font-semibold text-white">
                 {current.name}
               </span>
-              <span className="block truncate text-xs text-body">
-                {workspaceTypeLabel(t, current)} ·{" "}
-                <span className="font-medium text-deep-blue">{current.reference}</span>
+              {/* The reference (its DOC-, CLN- or SHP- prefix names the type); the full type is in the title and list. */}
+              <span className="block text-xs leading-4 tracking-wide text-white/70 tabular-nums">
+                {current.reference}
               </span>
             </span>
-            <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-body" />
+            <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-white/60" />
           </>
         )}
       </DropdownMenuTrigger>

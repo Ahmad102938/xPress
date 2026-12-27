@@ -3,7 +3,7 @@ import { cache } from "react";
 import { getTranslations } from "next-intl/server";
 import { firstName } from "@acurexpress/core";
 import { createClient } from "@acurexpress/db/server";
-import { company, displayValue, hidesPlaceholders } from "@/config/company";
+import { company } from "@/config/company";
 import { partnerGate } from "@/features/gate/gate";
 import { Link } from "@/i18n/navigation";
 import { getPartnerData } from "@/portal/data";
@@ -65,11 +65,12 @@ export const currentUser = cache(
 );
 
 export async function PortalShell({ ws, children }: { ws: Workspace; children: React.ReactNode }) {
-  const [data, lists, user, tFooter, jar] = await Promise.all([
+  const [data, lists, user, tFooter, tShell, jar] = await Promise.all([
     getPartnerData(),
     listWorkspaces(),
     currentUser(),
     getTranslations("footer"),
+    getTranslations("portal.shell"),
     cookies(),
   ]);
   const sidebarPref = parseSidebarPref(jar.get(SIDEBAR_COOKIE)?.value);
@@ -80,39 +81,31 @@ export async function PortalShell({ ws, children }: { ws: Workspace; children: R
     Promise.all(lists.real.map(toShellWorkspace)),
     Promise.all(lists.samples.map(toShellWorkspace)),
   ]);
-  const support = {
-    email: displayValue(company.partnerSupport.email, process.env, {
-      realWorkspace: hidesPlaceholders(ws),
-    }),
-    phone: displayValue(company.partnerSupport.phone, process.env, {
-      realWorkspace: hidesPlaceholders(ws),
-    }),
-  };
   // C1: only sample workspaces show sample data, so only they carry the strip.
   const sampleMode = isSampleEnv() && ws.sample;
   return (
     <NotConnectedProvider>
       <SidebarRoot initial={sidebarPref}>
-        <Sidebar
-          ws={current}
-          real={real}
-          samples={samples}
-          counts={summary.counts}
-          support={support}
-        />
+        <Sidebar ws={current} real={real} samples={samples} counts={summary.counts} />
         <div className="sb-open:md:pl-[248px] flex min-h-dvh flex-col md:pl-[72px]">
           <TopBar ws={current} unread={summary.unreadNotifications} user={user} />
           {sampleMode && <SampleDataStrip />}
           <main
             id="main"
             tabIndex={-1}
-            className="flex-1 px-4 pt-4 pb-24 text-sm outline-none md:px-6 md:pt-6 md:pb-8 xl:px-8"
+            className="flex-1 px-4 pt-4 pb-24 text-sm outline-none md:px-6 md:pt-6 md:pb-8 xl:px-8 xl:pt-8"
           >
-            <div className="mx-auto w-full max-w-[1280px] min-w-0">{children}</div>
+            {/* UI-R1: left-aligned content, max 1280px (no centred column). */}
+            <div className="w-full max-w-[1280px] min-w-0">{children}</div>
           </main>
           <footer className="mb-16 border-t border-line px-4 py-4 text-[13px] text-body md:mb-0 md:px-6 xl:px-8">
-            <div className="mx-auto flex max-w-[1280px] flex-col items-center gap-2 md:flex-row md:justify-between">
-              <p>{tFooter("copyright", { company: company.legalName })}</p>
+            <div className="flex max-w-[1280px] flex-col items-center gap-2 md:flex-row md:justify-between">
+              {/* UI-R1: the "not an emergency service" notice lives here on every page (and in full on Help). */}
+              <p className="text-center md:text-left">
+                {tFooter("copyright", { company: company.legalName })}
+                <span aria-hidden="true"> · </span>
+                {tShell("notEmergency")}
+              </p>
               <nav aria-label={tFooter("legal")}>
                 <ul className="flex flex-wrap justify-center gap-x-5">
                   {(["terms", "privacy", "partnerAgreement"] as const).map((slug) => (
@@ -140,9 +133,9 @@ export async function PortalShell({ ws, children }: { ws: Workspace; children: R
 export function PortalShellSkeleton() {
   return (
     <div aria-busy="true" className="min-h-dvh md:pl-[72px] xl:pl-[248px]">
-      <div className="fixed inset-y-0 left-0 hidden w-[72px] border-r border-line bg-panel md:block xl:w-[248px]" />
+      <div className="fixed inset-y-0 left-0 hidden w-[72px] bg-sidebar md:block xl:w-[248px]" />
       <div className="h-14 border-b border-line bg-panel" />
-      <div className="mx-auto max-w-[1280px] space-y-4 px-4 pt-4 md:px-6 md:pt-6 xl:px-8">
+      <div className="max-w-[1280px] space-y-4 px-4 pt-4 md:px-6 md:pt-6 xl:px-8 xl:pt-8">
         <div className="h-8 w-64 animate-pulse rounded-lg bg-line motion-reduce:animate-none" />
         <div className="h-40 animate-pulse rounded-2xl bg-panel motion-reduce:animate-none" />
       </div>

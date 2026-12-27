@@ -7,6 +7,8 @@ import { BASE_AUTH_EVENTS, createLogger, type AuthLogFields } from "@acurexpress
 
 const PATIENT_EVENTS = [
   "auth.cleanup",
+  // C11 daily clinic photo purge (docs/specs/clinic-c11-tags-and-photos.md §6.2): counts only.
+  "photo.purge",
   // docs/specs/signed-in-home.md item 36
   "auth.sign_out_all",
   "account.deletion_request",

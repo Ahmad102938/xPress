@@ -1,6 +1,5 @@
 "use client";
 
-import { Headset } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn, Logo } from "@acurexpress/ui";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -40,32 +39,32 @@ export function Sidebar({
   real,
   samples,
   counts,
-  support,
 }: {
   ws: ShellWorkspace;
   real: ShellWorkspace[];
   samples: ShellWorkspace[];
   counts: ShellCounts;
-  support: { email: string | null; phone: string | null };
 }) {
   const t = useTranslations("portal");
   const tHeader = useTranslations("header");
   const active = useActiveKey(ws);
   return (
-    <aside className="sb-open:w-[248px] fixed inset-y-0 left-0 z-40 hidden w-[72px] flex-col border-r border-line bg-panel md:flex">
-      <div className="sb-open:justify-between sb-open:px-3 flex h-14 min-w-0 shrink-0 items-center justify-center gap-2 px-3">
+    <aside className="sb-open:w-[248px] fixed inset-y-0 left-0 z-40 hidden w-[72px] flex-col bg-sidebar text-white md:flex">
+      <div className="sb-open:justify-start sb-open:px-4 flex h-16 min-w-0 shrink-0 items-center justify-center gap-2 px-3">
         <Link
           href="/"
           aria-label={tHeader("logoLabel")}
-          className="inline-flex min-h-11 min-w-0 shrink items-center rounded-lg focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-lg focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
         >
+          {/* UI-R1: the light logo (mark on a white tile, white name) on one line; never squeezed. */}
           <Logo
-            className="gap-1"
-            markClassName="h-6"
-            textClassName="hidden sb-open:inline truncate text-base font-extrabold text-ink"
+            tone="light"
+            className="gap-2"
+            markClassName="h-5"
+            textClassName="hidden sb-open:inline text-base"
           />
         </Link>
-        <span className="sb-open:inline hidden shrink-0 rounded-full bg-tint-blue px-1.5 py-0.5 text-[10px] font-bold text-deep-blue uppercase">
+        <span className="sb-open:inline hidden shrink-0 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white">
           {tHeader("partners")}
         </span>
       </div>
@@ -77,17 +76,14 @@ export function Sidebar({
           <WorkspaceSwitcher current={ws} real={real} samples={samples} variant="tile" />
         </span>
       </div>
-      <nav
-        aria-label={t("shell.menu")}
-        className="flex-1 overflow-y-auto border-t border-line px-3 py-3"
-      >
+      <nav aria-label={t("shell.menu")} className="flex-1 overflow-y-auto px-3 py-3">
         <p
           aria-hidden="true"
-          className="sb-open:block mb-1.5 hidden px-3 text-xs font-semibold tracking-wider text-body uppercase"
+          className="sb-open:block mb-2 hidden px-3 text-[11px] font-semibold tracking-wider text-white/60 uppercase"
         >
           {t("shell.menu")}
         </p>
-        <ul className="flex flex-col gap-0.5">
+        <ul className="flex flex-col gap-1">
           {navItemsFor(ws).map((item) => {
             const Icon = item.icon;
             const isActive = item.key === active;
@@ -98,17 +94,17 @@ export function Sidebar({
                   href={workspaceHref(ws.id, item.segment)}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "sb-open:justify-start relative flex min-h-10 items-center justify-center gap-2.5 rounded-lg px-3 py-1.5 text-sm leading-snug font-medium focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none pointer-coarse:min-h-11",
+                    "sb-open:justify-start relative flex min-h-10 items-center justify-center gap-3 rounded-xl px-3 py-2 text-sm leading-snug font-medium focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none pointer-coarse:min-h-11",
                     isActive
-                      ? "bg-tint-blue font-semibold text-deep-blue before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-r before:bg-brand-blue"
-                      : "text-ink/85 hover:bg-page hover:text-ink",
+                      ? "bg-brand-blue font-semibold text-white shadow-sm"
+                      : "text-white/75 hover:bg-white/10 hover:text-white",
                   )}
                 >
                   <Icon
                     aria-hidden="true"
                     className={cn(
                       "size-[18px] shrink-0",
-                      isActive ? "text-brand-blue" : "text-body",
+                      isActive ? "text-white" : "text-white/70",
                     )}
                     strokeWidth={1.75}
                   />
@@ -116,7 +112,7 @@ export function Sidebar({
                     {t(`nav.${item.key}`)}
                   </span>
                   {count > 0 && (
-                    <span className="sb-open:static absolute top-1 right-1 inline-flex min-w-5 items-center justify-center rounded-full bg-[#b91c1c] px-1.5 text-[11px] leading-5 font-bold text-white">
+                    <span className="sb-open:static absolute top-1 right-1 inline-flex min-w-5 items-center justify-center rounded-full bg-danger px-1.5 text-[11px] leading-5 font-bold text-white ring-2 ring-sidebar">
                       <span aria-hidden="true">{badgeText(count)}</span>
                       <span className="sr-only">{t("shell.badgeCount", { count })}</span>
                     </span>
@@ -134,22 +130,6 @@ export function Sidebar({
           })}
         </ul>
       </nav>
-      <div className="sb-open:block hidden border-t border-line p-3">
-        <div className="rounded-lg bg-tint-blue-soft px-3 py-2.5 ring-1 ring-line">
-          <p className="flex items-center gap-2 text-[13px] font-semibold text-deep-blue">
-            <Headset aria-hidden="true" className="size-4" />
-            {t("shell.needHelp")}
-          </p>
-          {support.email || support.phone ? (
-            <p className="mt-1 text-xs break-words text-ink">
-              {[support.phone, support.email].filter(Boolean).join(" · ")}
-            </p>
-          ) : (
-            <p className="mt-1 text-xs text-body">{t("shell.supportPending")}</p>
-          )}
-          <p className="mt-1 text-[11px] text-body">{t("shell.notEmergency")}</p>
-        </div>
-      </div>
       <SidebarToggle />
     </aside>
   );

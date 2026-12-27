@@ -4,7 +4,11 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { uuidSchema } from "@acurexpress/core";
+import { createClient } from "@acurexpress/db/server";
+import { AppointmentDetail } from "@/features/appointments/appointment-detail";
+import { loadAppointmentDetail } from "@/features/appointments/data";
 import { requirePatient } from "@/features/auth/server/require-patient";
+import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 
 export async function generateMetadata({
@@ -16,23 +20,52 @@ export async function generateMetadata({
 }
 
 /**
- * One appointment (docs/specs/signed-in-home.md item 55). Sign-in is checked FIRST, so a signed-out
- * visitor goes to sign-in (with `next=/appointments`, never the id). Then the id must be a UUID,
- * and the booking is read through RLS once bookings exist. A missing booking and someone else's
- * booking give the same not-found page, never a 403. No booking table exists yet, so every id is
- * not found. Under cacheComponents the check runs after streaming starts, so the HTTP status is
- * 200 (known gap, docs/AUTH.md).
+ * One appointment (docs/specs/signed-in-home.md item 55; PA1, docs/specs/patient-appointment-detail.md §5.3). Sign-in is
+ * checked FIRST, so a signed-out visitor goes to sign-in (with `next=/appointments`, never the id). Then the id must
+ * be a UUID, and the visit is read with the user's own session (`my_appointment_detail`, the list's access rule).
+ * A missing visit and someone else's give the same not-found page, never a 403. Under cacheComponents the check runs
+ * after streaming starts, so the HTTP status is 200 (known gap, docs/AUTH.md).
  */
 async function AppointmentContent({
   params,
 }: {
   params: PageProps<"/[locale]/appointments/[id]">["params"];
-}): Promise<never> {
-  const { id } = await params;
+}) {
+  const { id, locale } = await params;
   await requirePatient(`/appointments/${id}`);
   if (!uuidSchema.safeParse(id).success) notFound();
-  // TODO(booking module): select the booking by id with the user's session; null -> notFound().
-  return notFound();
+  const detail = await loadAppointmentDetail(await createClient(), id);
+  if (detail === "not_found") notFound();
+  if (!detail) return <DetailUnavailable id={id} locale={locale as Locale} />;
+  return <AppointmentDetail d={detail} locale={locale as Locale} />;
+}
+
+/** PA1 §5.3: the read failed; nothing raw reaches the page. */
+async function DetailUnavailable({ id, locale }: { id: string; locale: Locale }) {
+  const t = await getTranslations({ locale, namespace: "appointments" });
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-8">
+      <div className="panel grid gap-3 border border-line p-5">
+        <p role="alert" className="font-semibold text-ink">
+          {t("detail.unavailable")}
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            href={`/appointments/${id}`}
+            className="inline-flex min-h-11 items-center rounded-lg bg-brand-blue px-4 text-sm font-semibold text-white focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none"
+          >
+            {t("detail.retry")}
+          </Link>
+          <Link
+            href="/appointments"
+            className="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-brand-blue underline-offset-4 hover:underline"
+          >
+            {t("back")}
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /** Fully per-request, like the rest of (patient), so the CSP nonce reaches every script (R2). */
