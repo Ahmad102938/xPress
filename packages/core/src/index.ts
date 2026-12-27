@@ -66,8 +66,10 @@ export {
   LEGAL_VERSIONS,
   PARTNER_LEGAL_DOCUMENTS,
   PATIENT_LEGAL_DOCUMENTS,
+  blocksSignInForDraftLegal,
   hasPlaceholderLegalVersions,
   isPlaceholderLegalVersion,
+  isStagingDeploy,
   type LegalDocument,
 } from "./legal";
 export {

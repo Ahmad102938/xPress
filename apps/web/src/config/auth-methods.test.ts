@@ -23,6 +23,19 @@ describe("getAuthMethods", () => {
     );
   });
 
+  it("keeps methods on a staging deploy built as production, never on acurexpress.com", () => {
+    const staging = {
+      AUTH_METHODS: "email,google",
+      VERCEL_ENV: "production",
+      NEXT_PUBLIC_APP_ENV: "staging",
+      NEXT_PUBLIC_SITE_URL: "https://acure.flucks.in",
+    };
+    expect(getAuthMethods(staging)).toEqual(["email", "google"]);
+    expect(getAuthMethods({ ...staging, NEXT_PUBLIC_SITE_URL: "https://acurexpress.com" })).toEqual(
+      [],
+    );
+  });
+
   it("keeps methods on preview deployments", () => {
     expect(getAuthMethods({ AUTH_METHODS: "email,google", VERCEL_ENV: "preview" })).toEqual([
       "email",

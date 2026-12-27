@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  blocksSignInForDraftLegal,
   hasPlaceholderLegalVersions,
   isPlaceholderLegalVersion,
+  isStagingDeploy,
   LEGAL_VERSIONS,
   PARTNER_LEGAL_DOCUMENTS,
   PATIENT_LEGAL_DOCUMENTS,
@@ -56,5 +58,62 @@ describe("placeholder detection", () => {
       partner_listing: FINAL,
     };
     expect(hasPlaceholderLegalVersions(PARTNER_LEGAL_DOCUMENTS, versions)).toBe(false);
+  });
+});
+
+describe("staging deploy and the draft-legal sign-in block", () => {
+  const prod = { VERCEL_ENV: "production" };
+  const staging = {
+    ...prod,
+    NEXT_PUBLIC_APP_ENV: "staging",
+    NEXT_PUBLIC_SITE_URL: "https://acure.flucks.in",
+  };
+
+  it("blocks sign-in on a Vercel production build while legal versions are drafts", () => {
+    expect(blocksSignInForDraftLegal(prod)).toBe(true);
+    expect(blocksSignInForDraftLegal(prod, PARTNER_LEGAL_DOCUMENTS)).toBe(true);
+  });
+
+  it("never blocks outside a Vercel production build", () => {
+    expect(blocksSignInForDraftLegal({})).toBe(false);
+    expect(blocksSignInForDraftLegal({ VERCEL_ENV: "preview" })).toBe(false);
+  });
+
+  it("opens sign-in on a staging deploy off the production domain", () => {
+    expect(isStagingDeploy(staging)).toBe(true);
+    expect(blocksSignInForDraftLegal(staging)).toBe(false);
+    expect(blocksSignInForDraftLegal(staging, PARTNER_LEGAL_DOCUMENTS)).toBe(false);
+  });
+
+  it("refuses the staging opening on acurexpress.com and its subdomains", () => {
+    for (const site of [
+      "https://acurexpress.com",
+      "https://www.acurexpress.com",
+      "https://partners.acurexpress.com",
+      "https://ADMIN.ACUREXPRESS.COM",
+    ]) {
+      const env = { ...staging, NEXT_PUBLIC_SITE_URL: site };
+      expect(isStagingDeploy(env)).toBe(false);
+      expect(blocksSignInForDraftLegal(env)).toBe(true);
+    }
+  });
+
+  it("fails closed on a missing or wrong app env or site URL", () => {
+    for (const env of [
+      { ...staging, NEXT_PUBLIC_APP_ENV: undefined },
+      { ...staging, NEXT_PUBLIC_APP_ENV: "production" },
+      { ...staging, NEXT_PUBLIC_APP_ENV: "Staging-ish" },
+      { ...staging, NEXT_PUBLIC_SITE_URL: undefined },
+      { ...staging, NEXT_PUBLIC_SITE_URL: "not a url" },
+    ]) {
+      expect(isStagingDeploy(env)).toBe(false);
+      expect(blocksSignInForDraftLegal(env)).toBe(true);
+    }
+  });
+
+  it("does not count a look-alike host as the production domain", () => {
+    expect(
+      isStagingDeploy({ ...staging, NEXT_PUBLIC_SITE_URL: "https://notacurexpress.com" }),
+    ).toBe(true);
   });
 });

@@ -1,18 +1,14 @@
-import {
-  hasPlaceholderLegalVersions,
-  parseAuthMethods,
-  type AuthMethodId,
-} from "@acurexpress/core";
+import { blocksSignInForDraftLegal, parseAuthMethods, type AuthMethodId } from "@acurexpress/core";
 
 /**
  * Sign-in methods for this deployment, read on the server only and passed to components as props
  * (docs/specs/auth.md G1, R1-B5, R2-M5). Production hides every method while any legal version is
- * a placeholder.
+ * a placeholder, except on a staging deploy (isStagingDeploy in @acurexpress/core).
  */
 export function getAuthMethods(
   env: Record<string, string | undefined> = process.env,
 ): AuthMethodId[] {
-  const blockAll = env.VERCEL_ENV === "production" && hasPlaceholderLegalVersions();
+  const blockAll = blocksSignInForDraftLegal(env);
   return parseAuthMethods(env.AUTH_METHODS, { blockAll });
 }
 

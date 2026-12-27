@@ -1,6 +1,6 @@
 import {
   PARTNER_LEGAL_DOCUMENTS,
-  hasPlaceholderLegalVersions,
+  blocksSignInForDraftLegal,
   parseAuthMethods,
 } from "@acurexpress/core";
 
@@ -12,7 +12,6 @@ import {
 export function isEmailSignInEnabled(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
-  const blockAll =
-    env.VERCEL_ENV === "production" && hasPlaceholderLegalVersions(PARTNER_LEGAL_DOCUMENTS);
+  const blockAll = blocksSignInForDraftLegal(env, PARTNER_LEGAL_DOCUMENTS);
   return parseAuthMethods(env.AUTH_METHODS, { blockAll }).includes("email");
 }
