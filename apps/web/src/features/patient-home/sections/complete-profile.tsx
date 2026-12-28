@@ -26,12 +26,12 @@ export function CompleteProfileCard({
   return (
     <section
       aria-labelledby="home-complete"
-      className="relative flex flex-col gap-4 rounded-xl border border-brand-blue/20 bg-tint-blue p-4 shadow-sm md:flex-row md:items-center md:justify-between md:p-5 md:pr-16"
+      className="relative flex flex-col gap-3 rounded-xl border border-brand-blue/20 bg-tint-blue p-3.5 shadow-sm md:flex-row md:items-center md:justify-between md:p-5 md:pr-16"
     >
       <div className="flex items-start gap-3 pr-10 md:pr-0">
         <span
           aria-hidden="true"
-          className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-blue text-white"
+          className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-blue text-white md:size-11"
         >
           <UserRoundCheck className="size-5" />
         </span>

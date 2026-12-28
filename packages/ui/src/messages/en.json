@@ -1,8 +1,10 @@
 {
   "badges": {
     "verified": "A-CureXpress Verified",
+    "verifiedShort": "Verified",
     "verifiedHint": "Registration number checked, documents checked, agreement signed",
     "registered": "Registered Doctor",
+    "registeredShort": "Registered",
     "registeredHint": "Approved profile. Full verification not yet complete"
   },
   "rating": {

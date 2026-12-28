@@ -73,7 +73,7 @@ export function VerificationPanel({
         <p className="text-sm text-ink">{t("revokeReason", { reason: v.revokeReason })}</p>
       )}
 
-      <h3 className="mt-4 text-sm font-bold text-ink">{t("checksTitle")}</h3>
+      <h3 className="mt-3 text-sm font-bold text-ink md:mt-4">{t("checksTitle")}</h3>
       <ul className="mt-1 grid gap-1 text-sm">
         {CHECKS.map((c) => {
           const missing = doctor.missingChecks.includes(c);
@@ -92,7 +92,7 @@ export function VerificationPanel({
         })}
       </ul>
 
-      <h3 className="mt-4 text-sm font-bold text-ink">{t("agreementTitle")}</h3>
+      <h3 className="mt-3 text-sm font-bold text-ink md:mt-4">{t("agreementTitle")}</h3>
       {doctor.agreement ? (
         <div className="mt-1 grid gap-2 text-sm">
           <p className="text-ink">
@@ -110,7 +110,7 @@ export function VerificationPanel({
       )}
 
       {doctor.canDecide && v.state !== "verified" && (
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 md:mt-4">
           <label className={fieldLabel}>
             {t("version")}
             <input
@@ -154,7 +154,7 @@ export function VerificationPanel({
         </div>
       )}
       {doctor.canDecide && v.state === "verified" && (
-        <div className="mt-4">
+        <div className="mt-3 md:mt-4">
           <ConfirmDialog
             trigger={
               <Button type="button" variant="outline" className="min-h-11 gap-2">
@@ -175,7 +175,7 @@ export function VerificationPanel({
         </div>
       )}
 
-      <h3 className="mt-5 text-sm font-bold text-ink">{t("bookingTitle")}</h3>
+      <h3 className="mt-3.5 text-sm font-bold text-ink md:mt-5">{t("bookingTitle")}</h3>
       <p className="text-sm text-ink">{doctor.bookingEnabled ? t("bookingOn") : t("bookingOff")}</p>
       <p className="text-xs text-body">{t("bookingHint")}</p>
       {doctor.canDecide && (

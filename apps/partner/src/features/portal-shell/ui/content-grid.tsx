@@ -11,5 +11,9 @@ export function ContentGrid({
   className?: string;
   children: React.ReactNode;
 }) {
-  return <div className={cn("grid grid-cols-1 gap-6 lg:grid-cols-12", className)}>{children}</div>;
+  return (
+    <div className={cn("grid grid-cols-1 gap-3.5 md:gap-6 lg:grid-cols-12", className)}>
+      {children}
+    </div>
+  );
 }

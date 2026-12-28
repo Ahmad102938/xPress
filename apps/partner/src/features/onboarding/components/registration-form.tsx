@@ -234,7 +234,7 @@ export function RegistrationForm({
       className="rounded-3xl border border-line bg-panel px-4 shadow-[0_8px_30px_rgb(15_27_51/0.05)] sm:px-6 md:px-8"
       aria-describedby="required-note"
     >
-      <p id="required-note" className="pt-4 text-sm text-body">
+      <p id="required-note" className="pt-3 text-sm text-body md:pt-4">
         {t("page.requiredNote")}
       </p>
 
@@ -345,21 +345,24 @@ export function RegistrationForm({
         })}
         {text("address", "address_line2", t("address.line2"), { autoComplete: "address-line2" })}
         {text("address", "landmark", t("address.landmark"))}
-        {text("address", "city", t("address.city"), {
-          required: true,
-          autoComplete: "address-level2",
-        })}
+        {/* Phones: city and PIN code share a row; the wide column keeps one field per row. */}
+        <div className="grid grid-cols-2 items-start gap-3 md:grid-cols-1 md:gap-4">
+          {text("address", "city", t("address.city"), {
+            required: true,
+            autoComplete: "address-level2",
+          })}
+          {text("address", "pincode", t("address.pincode"), {
+            required: true,
+            inputMode: "numeric",
+            maxLength: 6,
+            autoComplete: "postal-code",
+          })}
+        </div>
         <StateSelect
           value={String(values.address.state_code ?? "")}
           error={errors.address.state_code || null}
           onChange={(v) => set("address", "state_code", v)}
         />
-        {text("address", "pincode", t("address.pincode"), {
-          required: true,
-          inputMode: "numeric",
-          maxLength: 6,
-          autoComplete: "postal-code",
-        })}
       </SectionRow>
 
       <SectionRow

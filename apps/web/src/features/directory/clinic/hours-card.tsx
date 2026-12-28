@@ -26,25 +26,22 @@ export function HoursCard({
     format.dateTime(new Date(`${iso}T00:00:00+05:30`), { dateStyle: "medium" });
   const special = schedule.special_days ?? [];
   return (
-    <section aria-labelledby="hours-title" className={cn(cardClass, "p-4 md:p-5")}>
-      <h2
-        id="hours-title"
-        className="flex items-center gap-2 text-xl leading-7 font-bold text-ink lg:text-lg"
-      >
-        <Clock3 aria-hidden="true" className="size-5 text-brand-blue" />
-        {t("hoursTitle")}
-      </h2>
-      {state.kind === "unknown" ? (
-        <p className="mt-2 text-[15px] leading-6 text-body">{t("clinicTimings")}</p>
-      ) : (
-        <>
-          <OpenChip state={state} className="mt-3" />
+    <section aria-labelledby="hours-title" className={cn(cardClass, "p-3.5 md:p-5")}>
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <h2
+          id="hours-title"
+          className="flex items-center gap-2 text-[17px] leading-6 font-bold text-ink md:text-xl md:leading-7 lg:text-lg"
+        >
+          <Clock3 aria-hidden="true" className="size-5 text-brand-blue" />
+          {t("hoursTitle")}
+        </h2>
+        {state.kind !== "unknown" && (
           <Button
             variant="link"
             aria-expanded={open}
             aria-controls="hours-week"
             onClick={() => setOpen((v) => !v)}
-            className="mt-1 flex w-full justify-between px-0 md:hidden"
+            className="-my-2 px-0 md:hidden"
           >
             {open ? t("clinic.hideWeek") : t("clinic.showWeek")}
             <ChevronDown
@@ -52,6 +49,15 @@ export function HoursCard({
               className={cn("motion-safe:transition-transform", open && "rotate-180")}
             />
           </Button>
+        )}
+      </div>
+      {state.kind === "unknown" ? (
+        <p className="mt-2 text-sm leading-5 text-body md:text-[15px] md:leading-6">
+          {t("clinicTimings")}
+        </p>
+      ) : (
+        <>
+          <OpenChip state={state} className="mt-2 md:mt-3" />
           <div id="hours-week" className={cn("mt-3", !open && "max-md:hidden")}>
             <HoursTable
               week={schedule.hours ?? null}

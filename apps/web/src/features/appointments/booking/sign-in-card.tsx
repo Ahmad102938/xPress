@@ -26,15 +26,18 @@ export function SignInCard({
   const t = useTranslations("booking");
   const when = useVisitTime();
   return (
-    <section aria-labelledby="booking-sign-in" className={`${cardClass} max-w-2xl p-5 md:p-6`}>
-      <div className="flex items-center gap-3 border-b border-line pb-4">
+    <section aria-labelledby="booking-sign-in" className={`${cardClass} max-w-2xl p-4 md:p-6`}>
+      <div className="flex items-center gap-3 border-b border-line pb-3 md:pb-4">
         <DoctorAvatar name={doctor} className="size-12" />
         <div className="min-w-0">
           <p className="font-semibold break-words text-ink">{doctor}</p>
           <p className="text-[15px] break-words text-body">{clinic}</p>
         </div>
       </div>
-      <h2 id="booking-sign-in" className="mt-4 text-lg leading-6 font-bold text-ink">
+      <h2
+        id="booking-sign-in"
+        className="mt-3 text-base leading-6 font-bold text-ink md:mt-4 md:text-lg"
+      >
         {t("signInTitle")}
       </h2>
       <p className="mt-1 text-body">{t("signInBody")}</p>
@@ -43,7 +46,7 @@ export function SignInCard({
           {t("signInKept", { when: when(startsAt) })}
         </p>
       )}
-      <Button asChild size="lg" className="mt-4 w-full sm:w-auto">
+      <Button asChild size="lg" className="mt-3 w-full sm:w-auto md:mt-4">
         <Link href={login}>{t("signIn")}</Link>
       </Button>
     </section>

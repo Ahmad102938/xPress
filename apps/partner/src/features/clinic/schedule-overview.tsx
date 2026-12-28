@@ -29,7 +29,7 @@ export async function DoctorScheduleOverview({ vm }: { vm: ScheduleVM }) {
           })}
         />
       ))}
-      <ul className="mt-4 grid gap-4">
+      <ul className="mt-3 grid gap-4 md:mt-4">
         {vm.doctors.map((d) => (
           <li
             key={d.doctorId}

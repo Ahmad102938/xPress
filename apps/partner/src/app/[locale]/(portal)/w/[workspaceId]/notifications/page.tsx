@@ -48,7 +48,7 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/no
             getTranslations("portal.notificationsPage"),
           ]);
           return (
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 md:gap-5">
               <PageHeader title={tn("title")} description={tn("intro")} />
               <WorkspaceNotices
                 workspaceId={ws.id}
@@ -71,7 +71,7 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/no
             <section aria-labelledby={`n-${title}`} className="panel bg-panel">
               <h2
                 id={`n-${title}`}
-                className="px-4 pt-4 text-xs font-bold tracking-wide text-body uppercase sm:px-5"
+                className="px-4 pt-3 text-xs font-bold tracking-wide text-body uppercase sm:px-5 md:pt-4"
               >
                 {title}
               </h2>
@@ -114,7 +114,7 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/no
             </section>
           );
         return (
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 md:gap-5">
             <PageHeader
               title={t("title")}
               description={t("intro")}

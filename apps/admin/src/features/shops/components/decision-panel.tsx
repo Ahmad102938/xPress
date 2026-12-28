@@ -79,7 +79,7 @@ export function ShopDecisionPanel({
     });
 
   return (
-    <section aria-labelledby={`${id}-title`} className={cn(card, "p-5")}>
+    <section aria-labelledby={`${id}-title`} className={cn(card, "p-4 md:p-5")}>
       <h2 id={`${id}-title`} className="text-lg font-bold">
         {t("title")}
       </h2>
@@ -92,7 +92,7 @@ export function ShopDecisionPanel({
           {message}
         </p>
       )}
-      <div className="mt-4 grid gap-2">
+      <div className="mt-3 grid gap-2 md:mt-4">
         {decisions.map((decision) => {
           const Icon = ICONS[decision];
           return (

@@ -24,7 +24,7 @@ export default async function DocumentsPage({
   const { locale } = await params;
   setRequestLocale(locale as Locale);
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-5 md:py-8">
       <Suspense>
         <Body />
       </Suspense>
@@ -68,7 +68,7 @@ async function Body() {
         <h2 className="text-xl font-bold text-ink">{t("title")}</h2>
         <p className="mt-1 text-body">{t("help")}</p>
         {!open && <p className="mt-2 text-sm font-semibold text-ink">{t("pausedNote")}</p>}
-        <div className="mt-4">
+        <div className="mt-3 md:mt-4">
           <DocumentCards
             applicationId={loaded.app.id}
             docTypes={docTypesFor(type)}
@@ -81,7 +81,7 @@ async function Body() {
           />
         </div>
       </section>
-      <div className="mt-6 flex flex-wrap justify-between gap-3">
+      <div className="mt-4 flex flex-wrap justify-between gap-3 md:mt-6">
         <Link
           href="/onboarding"
           className="inline-flex min-h-11 items-center rounded-md border border-brand-blue px-4 font-semibold text-brand-blue"

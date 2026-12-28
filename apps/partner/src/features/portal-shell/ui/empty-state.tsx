@@ -209,7 +209,7 @@ export function EmptyState({
     <div
       className={cn(
         "flex flex-col items-center px-4 text-center",
-        compact ? "py-6" : "py-12",
+        compact ? "py-4 md:py-6" : "py-7 md:py-12",
         className,
       )}
     >
@@ -221,9 +221,9 @@ export function EmptyState({
       >
         <Art kind={illustration} />
       </svg>
-      <p className="mt-4 text-base font-semibold text-ink">{title}</p>
+      <p className="mt-3 text-base font-semibold text-ink md:mt-4">{title}</p>
       {body && <p className="mt-1 max-w-md text-sm text-body">{body}</p>}
-      {action && <div className="mt-4">{action}</div>}
+      {action && <div className="mt-3 md:mt-4">{action}</div>}
     </div>
   );
 }

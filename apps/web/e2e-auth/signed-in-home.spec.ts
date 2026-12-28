@@ -90,6 +90,29 @@ test("a new account sees greeting, Booking for, Up next 'Find a doctor', Near yo
   }
 });
 
+test("phones: the bottom menu keeps the same tabs on public and signed-in pages", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 760 });
+  await signUpWithPhone(page, TEST_PHONES[1], "Menu Tester");
+  await gotoReady(page, "/");
+  const menu = page.getByRole("navigation", { name: "Quick navigation" });
+  const tabs = ["Home", "Find care", "Bookings", "Shops", "Account"];
+  await expect(menu.getByRole("link")).toHaveText(tabs);
+  for (const [tab, url] of [
+    ["Shops", /\/shops$/],
+    ["Bookings", /\/appointments$/],
+    ["Find care", /\/doctors$/],
+  ] as const) {
+    await menu.getByRole("link", { name: tab }).click();
+    await expect(page).toHaveURL(url);
+    await expect(menu.getByRole("link")).toHaveText(tabs);
+  }
+  // Also after a full load of a public page.
+  await page.goto("/clinics");
+  await expect(menu.getByRole("link")).toHaveText(tabs);
+});
+
 test("the Complete your profile card can be dismissed and stays dismissed", async ({
   page,
   context,

@@ -66,7 +66,7 @@ export async function AppointmentDetail({
   const startsWithMove = d.history[0]?.event === "rescheduled";
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-4 px-4 py-6 sm:py-8">
+    <div className="mx-auto grid max-w-5xl gap-4 px-4 py-4 sm:py-8">
       <Link
         href="/appointments"
         className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md text-sm font-semibold text-brand-blue underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
@@ -85,13 +85,13 @@ export async function AppointmentDetail({
             </div>
             <h1
               id="visit-title"
-              className="mt-3 text-xl leading-tight font-bold text-ink sm:text-2xl"
+              className="mt-3 text-lg leading-tight font-bold text-ink sm:text-2xl"
             >
               <time dateTime={d.startsAt}>
                 {day} · {time}
               </time>
             </h1>
-            <div className="mt-4 flex min-w-0 items-start gap-3">
+            <div className="mt-3 flex min-w-0 items-start gap-3 md:mt-4">
               <ClinicLogo
                 reference={d.clinic.reference}
                 logo={d.clinic.logo}
@@ -105,7 +105,7 @@ export async function AppointmentDetail({
               </div>
             </div>
             {(maps || canChange || d.canCancel) && (
-              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3 md:mt-4 md:pt-4">
                 {maps && (
                   <Button asChild variant="amber" className="min-h-11">
                     <a href={maps} target="_blank" rel="noopener noreferrer">
@@ -134,11 +134,14 @@ export async function AppointmentDetail({
             <h2 id="timeline-title" className="text-base font-bold text-ink">
               {t("detail.timeline")}
             </h2>
-            <ol className="mt-4 grid">
+            <ol className="mt-3 grid md:mt-4">
               {steps.map((s, i) => {
                 const last = i === steps.length - 1;
                 return (
-                  <li key={`${s.key}-${i}`} className="relative flex gap-3 pb-5 last:pb-0">
+                  <li
+                    key={`${s.key}-${i}`}
+                    className="relative flex gap-3 pb-3.5 last:pb-0 md:pb-5"
+                  >
                     {!last && (
                       <span
                         aria-hidden="true"

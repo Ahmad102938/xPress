@@ -45,10 +45,10 @@ import { SlotHoldTimer } from "./slot-hold-timer";
 type Href = ComponentProps<typeof Link>["href"];
 
 /** The panel every home card uses. */
-export const homeCard = "panel border border-line p-4 sm:p-5";
+export const homeCard = "panel border border-line p-3.5 sm:p-5";
 
 /** Section title inside a panel: 18-20px, ink, never colour alone. */
-const panelTitle = "text-lg leading-tight font-bold text-ink md:text-xl";
+const panelTitle = "text-base leading-tight font-bold text-ink md:text-xl";
 
 function IconTile({
   icon: Icon,
@@ -68,12 +68,12 @@ function IconTile({
     <span
       aria-hidden="true"
       className={cn(
-        "flex size-12 shrink-0 items-center justify-center rounded-xl",
+        "flex size-10 shrink-0 items-center justify-center rounded-xl md:size-12",
         tones[tone],
         className,
       )}
     >
-      <Icon className="size-6" strokeWidth={1.9} />
+      <Icon className="size-5 md:size-6" strokeWidth={1.9} />
     </span>
   );
 }
@@ -101,14 +101,14 @@ export async function GreetingSection({
 }) {
   const t = await getTranslations("patientHome");
   return (
-    <div className="flex flex-col gap-4 pt-1 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:pt-1">
       <div className="min-w-0">
-        <h1 className="text-2xl leading-tight font-extrabold text-balance text-ink md:text-3xl">
+        <h1 className="text-xl leading-tight font-extrabold text-balance text-ink md:text-3xl">
           {firstName
             ? t(`greeting.${greetingFor(now)}`, { name: firstName })
             : t("greeting.noName")}
         </h1>
-        <p className="mt-1 text-body">{t("subtitle")}</p>
+        <p className="mt-0.5 text-sm text-body md:mt-1 md:text-base">{t("subtitle")}</p>
       </div>
       {aside ? <div className="shrink-0">{aside}</div> : null}
     </div>
@@ -153,7 +153,7 @@ export async function UpNextSection({ source, ctx }: { source: HomeSource; ctx: 
         className={cn(homeCard, "h-full")}
         summary={
           <div>
-            <div className="flex min-w-0 items-center gap-4">
+            <div className="flex min-w-0 items-center gap-3 md:gap-4">
               <IconTile icon={CalendarPlus} />
               <div className="min-w-0">
                 <h2 id="home-up-next" className={panelTitle}>
@@ -233,7 +233,7 @@ export async function UpNextSection({ source, ctx }: { source: HomeSource; ctx: 
       summary={
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <div className="flex min-w-0 items-center gap-4">
+            <div className="flex min-w-0 items-center gap-3 md:gap-4">
               <IconTile icon={Stethoscope} />
               <div className="min-w-0">
                 <p className="leading-snug font-bold text-ink md:text-lg">
@@ -375,7 +375,7 @@ export async function PromoBannerSection({ flags }: { flags: Flags }) {
   return (
     <section
       aria-labelledby="home-banner"
-      className="focus-light relative isolate overflow-hidden rounded-2xl bg-hero p-6 text-white sm:p-8 md:bg-hero-wide md:p-10"
+      className="focus-light relative isolate overflow-hidden rounded-2xl bg-hero p-4 text-white sm:p-8 md:bg-hero-wide md:p-10"
     >
       <span
         aria-hidden="true"
@@ -393,12 +393,17 @@ export async function PromoBannerSection({ flags }: { flags: Flags }) {
           </p>
           <h2
             id="home-banner"
-            className="mt-3 text-2xl leading-tight font-extrabold text-balance text-white md:text-4xl"
+            className="mt-2 text-xl leading-tight font-extrabold text-balance text-white md:mt-3 md:text-4xl"
           >
             {t("title")}
           </h2>
-          <p className="mt-2 text-white md:text-lg">{t("body")}</p>
-          <Button asChild variant="onDark" size="lg" className="mt-5">
+          <p className="mt-1 text-sm text-white md:mt-2 md:text-lg">{t("body")}</p>
+          <Button
+            asChild
+            variant="onDark"
+            size="lg"
+            className="mt-3 max-md:h-11 max-md:px-4 max-md:text-[15px] md:mt-5"
+          >
             <Link href={href}>
               {t("cta")}
               <ArrowRight aria-hidden="true" />
@@ -492,13 +497,18 @@ export async function ExploreSection({ flags }: { flags: Flags }) {
       <h2 id="home-explore" className="sr-only">
         {t("title")}
       </h2>
-      <ul className={cn("grid gap-4", visible.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3")}>
+      <ul
+        className={cn(
+          "grid gap-2.5 md:gap-4",
+          visible.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3",
+        )}
+      >
         {visible.map(({ key, href, icon: Icon, bg }) => (
           <li key={key}>
             <Link
               href={href}
               className={cn(
-                "focus-light group relative flex h-full min-h-36 flex-col justify-between gap-4 overflow-hidden rounded-2xl p-5 text-white shadow-sm transition hover:shadow-md",
+                "focus-light group relative flex h-full flex-col justify-between gap-2.5 overflow-hidden rounded-xl p-3.5 text-white shadow-sm transition hover:shadow-md md:min-h-36 md:gap-4 md:rounded-2xl md:p-5",
                 bg,
               )}
             >
@@ -508,14 +518,18 @@ export async function ExploreSection({ flags }: { flags: Flags }) {
               />
               <span className="flex items-start justify-between gap-3">
                 <span>
-                  <span className="block text-lg font-bold text-white">{t(`${key}.title`)}</span>
-                  <span className="mt-1 block text-sm text-white">{t(`${key}.body`)}</span>
+                  <span className="block text-base font-bold text-white md:text-lg">
+                    {t(`${key}.title`)}
+                  </span>
+                  <span className="mt-0.5 block text-sm text-white md:mt-1">
+                    {t(`${key}.body`)}
+                  </span>
                 </span>
                 <span
                   aria-hidden="true"
-                  className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-white/30 bg-white/15"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-white/30 bg-white/15 md:size-11 md:rounded-xl"
                 >
-                  <Icon className="size-6" />
+                  <Icon className="size-5 md:size-6" />
                 </span>
               </span>
               <span className="relative inline-flex min-h-9 w-fit items-center gap-1 rounded-full bg-white px-3.5 text-sm font-semibold text-deep-blue">
@@ -570,11 +584,11 @@ export async function HelpSupportSection() {
     { key: "problem", href: "/grievance", icon: MessageSquareWarning },
   ];
   return (
-    <section aria-labelledby="home-help" className="flex flex-col gap-3">
+    <section aria-labelledby="home-help" className="flex flex-col gap-2.5 md:gap-3">
       <h2 id="home-help" className={panelTitle}>
         {t("title")}
       </h2>
-      <ul className="grid gap-3 md:grid-cols-3">
+      <ul className="grid gap-2 md:grid-cols-3 md:gap-3">
         {links.map(({ key, href, icon: Icon }) => (
           <li key={key}>
             <Link
@@ -586,7 +600,7 @@ export async function HelpSupportSection() {
             >
               <span
                 aria-hidden="true"
-                className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-tint-blue text-brand-blue"
+                className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-tint-blue text-brand-blue md:size-11 md:rounded-xl"
               >
                 <Icon className="size-5" />
               </span>
@@ -602,7 +616,7 @@ export async function HelpSupportSection() {
           </li>
         ))}
       </ul>
-      <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-xl border border-line bg-panel px-4 py-3 text-center text-sm text-ink">
+      <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-xl border border-line bg-panel px-4 py-0.5 text-center text-sm text-ink md:py-3">
         <LifeBuoy aria-hidden="true" className="size-4 shrink-0 text-brand-blue" />
         {phone ? (
           <>

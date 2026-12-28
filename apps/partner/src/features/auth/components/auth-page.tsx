@@ -16,27 +16,27 @@ const BENEFITS = [
 export async function AuthPage({ title, children }: { title: string; children: ReactNode }) {
   const t = await getTranslations("auth");
   return (
-    <div className="mx-auto grid max-w-6xl items-start gap-8 px-4 py-8 sm:px-6 md:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
-      <div className="rounded-3xl border border-line bg-panel p-6 shadow-[0_8px_30px_rgb(15_27_51/0.06)] sm:p-8">
+    <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-start gap-5 px-4 py-5 sm:px-6 md:gap-8 md:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
+      <div className="rounded-3xl border border-line bg-panel p-4 shadow-[0_8px_30px_rgb(15_27_51/0.06)] sm:p-8">
         <p className="inline-flex items-center gap-1.5 rounded-full bg-tint-blue px-3 py-1 text-xs font-bold text-deep-blue">
           <ShieldCheck aria-hidden="true" className="size-3.5" />
           {t("badge")}
         </p>
-        <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+        <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl md:mt-4">
           {title}
         </h1>
         <p className="mt-2 text-body">{t("separate")}</p>
-        <div className="mt-6">{children}</div>
-        <p className="mt-6 flex items-center gap-2 rounded-xl bg-tint-blue-soft px-4 py-3 text-sm text-body">
+        <div className="mt-4 md:mt-6">{children}</div>
+        <p className="mt-4 flex items-center gap-2 rounded-xl bg-tint-blue-soft px-4 py-3 text-sm text-body md:mt-6">
           <Lock aria-hidden="true" className="size-4 shrink-0 text-green-ink" />
           {t("privacy")}
         </p>
       </div>
 
-      <aside className="rounded-3xl bg-gradient-to-br from-tint-blue to-tint-blue-soft p-6 sm:p-8">
+      <aside className="rounded-3xl bg-gradient-to-br from-tint-blue to-tint-blue-soft p-4 sm:p-8">
         <div
           aria-hidden="true"
-          className="flex items-center justify-center gap-3 rounded-2xl bg-panel p-6 shadow-sm"
+          className="flex items-center justify-center gap-3 rounded-2xl bg-panel p-4 shadow-sm md:p-6"
         >
           {[Store, Building2, Stethoscope].map((Icon, index) => (
             <span
@@ -51,8 +51,8 @@ export async function AuthPage({ title, children }: { title: string; children: R
             <CircleCheck className="size-7" />
           </span>
         </div>
-        <h2 className="mt-8 text-lg font-bold text-ink">{t("benefitsTitle")}</h2>
-        <ul className="mt-4 space-y-4">
+        <h2 className="mt-5 text-lg font-bold text-ink md:mt-8">{t("benefitsTitle")}</h2>
+        <ul className="mt-3 space-y-3 md:mt-4 md:space-y-4">
           {BENEFITS.map(({ title, body }) => (
             <li key={title} className="flex items-start gap-3">
               <CircleCheck aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-brand-green" />
@@ -63,9 +63,12 @@ export async function AuthPage({ title, children }: { title: string; children: R
             </li>
           ))}
         </ul>
-        <nav aria-label={t("steps.label")} className="mt-8 border-t border-line pt-6">
+        <nav
+          aria-label={t("steps.label")}
+          className="mt-5 border-t border-line pt-4 md:mt-8 md:pt-6"
+        >
           <p className="text-sm font-semibold text-brand-blue">{t("stepNow")}</p>
-          <ol className="mt-4 grid grid-cols-4 gap-2">
+          <ol className="mt-3 grid grid-cols-4 gap-2 md:mt-4">
             {STEPS.map((step, index) => (
               <li
                 key={step}

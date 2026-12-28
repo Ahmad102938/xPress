@@ -278,7 +278,7 @@ export async function EarningsSnapshotCard({
           </p>
         )}
       </div>
-      <p className="mt-4 mb-2 text-sm font-medium text-body">{t("weeklyTrend")}</p>
+      <p className="mt-3 mb-2 text-sm font-medium text-body md:mt-4">{t("weeklyTrend")}</p>
       <BarChart
         height={150}
         caption={t("weeklyTrend")}
@@ -292,7 +292,7 @@ export async function EarningsSnapshotCard({
       />
       <Link
         href={workspaceHref(ws.id, "earnings")}
-        className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-tint-blue px-4 font-semibold text-deep-blue hover:bg-[#dbe7ff] focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
+        className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-tint-blue px-4 font-semibold text-deep-blue hover:bg-[#dbe7ff] focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none md:mt-4"
       >
         {t("viewEarnings")}
       </Link>

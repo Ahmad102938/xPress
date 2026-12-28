@@ -47,13 +47,13 @@ export function TypeCards({
               aria-pressed={chosen === type}
               onClick={() => choose(type)}
               className={cn(
-                "flex min-h-40 w-full flex-col items-start rounded-2xl border border-line bg-panel p-5 text-left shadow-[var(--shadow-panel)] hover:border-brand-blue hover:bg-tint-blue-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue disabled:opacity-60",
+                "flex min-h-40 w-full flex-col items-start rounded-2xl border border-line bg-panel p-4 text-left shadow-[var(--shadow-panel)] hover:border-brand-blue hover:bg-tint-blue-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue disabled:opacity-60 md:p-5",
                 chosen === type && "border-2 border-brand-blue bg-tint-blue-soft",
               )}
             >
               <span
                 aria-hidden="true"
-                className="mb-4 inline-flex size-12 items-center justify-center rounded-xl bg-tint-blue text-brand-blue"
+                className="mb-3 inline-flex size-12 items-center justify-center rounded-xl bg-tint-blue text-brand-blue md:mb-4"
               >
                 {type === "shop" ? (
                   <Store className="size-6" />
@@ -65,14 +65,14 @@ export function TypeCards({
               </span>
               <span className="text-lg font-bold text-ink">{tTypes(type)}</span>
               <span className="mt-1 text-sm text-body">{t(type)}</span>
-              <span className="mt-auto inline-flex items-center gap-1.5 pt-4 font-semibold text-brand-blue">
+              <span className="mt-auto inline-flex items-center gap-1.5 pt-3 font-semibold text-brand-blue md:pt-4">
                 {pending && chosen === type ? t("creating") : t("choose")}
               </span>
             </button>
           </li>
         ))}
       </ul>
-      {error && <InlineAlert className="mt-4">{error}</InlineAlert>}
+      {error && <InlineAlert className="mt-3 md:mt-4">{error}</InlineAlert>}
     </div>
   );
 }

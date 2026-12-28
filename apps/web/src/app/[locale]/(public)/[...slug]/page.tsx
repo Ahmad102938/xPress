@@ -49,13 +49,13 @@ export default async function ComingSoonPage({ params }: PageProps<"/[locale]/[.
   const tPages = await getTranslations("pages");
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
-      <div className="panel flex flex-col items-center gap-3 p-8 text-center">
+    <div className="mx-auto max-w-3xl px-4 py-6 md:py-10">
+      <div className="panel flex flex-col items-center gap-3 p-5 text-center md:p-8">
         <span className="flex size-14 items-center justify-center rounded-full bg-tint-cream">
           <Construction aria-hidden="true" className="size-7 text-warning" />
         </span>
-        <h1 className="text-2xl font-bold">{tPages(page.key as "doctors")}</h1>
-        <p className="text-lg font-semibold text-ink">{t("comingSoon")}</p>
+        <h1 className="text-xl font-bold md:text-2xl">{tPages(page.key as "doctors")}</h1>
+        <p className="text-base font-semibold text-ink md:text-lg">{t("comingSoon")}</p>
         <p className="text-body">{t("comingSoonBody")}</p>
         {page.legal && (
           <p className="rounded-md bg-warning-bg px-3 py-2 text-sm font-semibold text-warning">

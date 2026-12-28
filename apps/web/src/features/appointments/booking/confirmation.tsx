@@ -49,7 +49,7 @@ export function Confirmation({
   return (
     <article aria-labelledby="booking-confirmed" className="mx-auto grid max-w-3xl gap-4">
       <section className={cn(cardClass, "overflow-hidden")}>
-        <div className="flex items-center gap-4 bg-tint-teal px-4 py-5 md:px-6">
+        <div className="flex items-center gap-4 bg-tint-teal px-4 py-3.5 md:px-6 md:py-5">
           <span
             aria-hidden="true"
             className="grid size-12 shrink-0 place-items-center rounded-full bg-green-ink text-white"
@@ -60,13 +60,13 @@ export function Confirmation({
             ref={heading}
             id="booking-confirmed"
             tabIndex={-1}
-            className="text-2xl leading-8 font-bold text-balance text-ink outline-none md:text-[28px] md:leading-9"
+            className="text-xl leading-8 font-bold text-balance text-ink outline-none md:text-[28px] md:leading-9"
           >
             {moved ? t("moved") : t("booked")}
           </h1>
         </div>
-        <div className="grid gap-5 p-4 md:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
+        <div className="grid gap-3.5 p-4 md:gap-5 md:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3 md:pb-4">
             <div className="-ml-2">
               <p className="px-2 text-[13px] leading-[18px] text-body">{t("reference")}</p>
               <CopyReference reference={visit.reference} />
@@ -109,7 +109,7 @@ export function Confirmation({
               </div>
             </div>
           )}
-          <div className="grid gap-2 border-t border-line pt-5 sm:flex sm:flex-wrap">
+          <div className="grid gap-2 border-t border-line pt-3.5 sm:flex sm:flex-wrap md:pt-5">
             <Button asChild size="lg">
               <Link href="/appointments">{t("seeAppointments")}</Link>
             </Button>

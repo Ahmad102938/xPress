@@ -15,7 +15,7 @@ export async function PartnerLinks({
   const rows = await linkList(null, partnerId);
   return (
     <section aria-labelledby="partner-links-title" className={card}>
-      <h2 id="partner-links-title" className="px-4 pt-4 text-lg font-bold text-ink sm:px-5 sm:pt-5">
+      <h2 id="partner-links-title" className="px-4 pt-3 text-lg font-bold text-ink sm:px-5 sm:pt-5">
         {t("sectionTitle")}
       </h2>
       {"error" in rows ? (

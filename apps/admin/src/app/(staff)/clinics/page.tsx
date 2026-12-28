@@ -28,10 +28,10 @@ export default async function ClinicsPage({ searchParams }: PageProps<"/clinics"
   return (
     <StaffShell staff={staff}>
       <PageHeader title={t("title")} description={t("subtitle")} />
-      <div className="mt-6">
+      <div className="mt-4 md:mt-6">
         <ClinicsTabs current="clinics" />
       </div>
-      <form role="search" className="mt-4 flex flex-wrap items-end gap-2" action="/clinics">
+      <form role="search" className="mt-3 flex flex-wrap items-end gap-2 md:mt-4" action="/clinics">
         <label className="flex min-w-0 flex-1 flex-col text-sm font-semibold text-ink sm:max-w-sm">
           {t("search")}
           <input name="q" defaultValue={q ?? ""} maxLength={60} className={field} />
@@ -42,13 +42,15 @@ export default async function ClinicsPage({ searchParams }: PageProps<"/clinics"
         </button>
       </form>
       {"error" in rows ? (
-        <InlineAlert variant="error" className="mt-6">
+        <InlineAlert variant="error" className="mt-4 md:mt-6">
           {t("loadError")}
         </InlineAlert>
       ) : rows.length === 0 ? (
-        <p className={`${card} mt-6 p-5 text-body`}>{q ? t("noMatch") : t("empty")}</p>
+        <p className={`${card} mt-4 p-4 text-body md:mt-6 md:p-5`}>
+          {q ? t("noMatch") : t("empty")}
+        </p>
       ) : (
-        <div className={`${card} mt-6 overflow-x-auto`}>
+        <div className={`${card} relative mt-4 overflow-x-auto md:mt-6`}>
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className={tableHead}>
               <tr>

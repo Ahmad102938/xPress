@@ -12,7 +12,7 @@ import { TimePicker } from "./time-picker";
 /** Seven rows: Open switch, From, To, breaks; "Copy Monday hours to all weekdays". Times are IST. */
 
 /** Phone: both pickers share the row; from 640px they keep their natural width. */
-const PICKER = "min-w-0 flex-1 sm:min-w-[7.5rem] sm:flex-none";
+const PICKER = "min-w-0 flex-1 pr-1 pl-2.5 sm:min-w-[7.5rem] sm:flex-none sm:pr-8 sm:pl-3";
 
 export function WeekdayHoursEditor({
   value,
@@ -53,7 +53,7 @@ export function WeekdayHoursEditor({
           const dayId = `${idBase}-day-${d.day}`;
           const errId = `${dayId}-err`;
           return (
-            <li key={d.day} className="py-3">
+            <li key={d.day} className="py-2 md:py-3">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <div className="flex w-36 items-center gap-2">
                   <Switch
@@ -74,9 +74,9 @@ export function WeekdayHoursEditor({
                   </div>
                 </div>
                 {d.open ? (
-                  <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 sm:w-auto">
-                    <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
-                      <span className="text-sm text-body" aria-hidden="true">
+                  <div className="contents sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-x-2 sm:gap-y-1">
+                    <div className="order-3 flex w-full min-w-0 items-center gap-2 sm:order-none sm:w-auto">
+                      <span className="text-sm text-body max-[375px]:hidden" aria-hidden="true">
                         {t("from")}
                       </span>
                       <TimePicker
@@ -105,7 +105,7 @@ export function WeekdayHoursEditor({
                       onClick={() =>
                         set(d.day, { breaks: [...d.breaks, { from: "13:00", to: "13:30" }] })
                       }
-                      className={buttonClass.link}
+                      className={cn(buttonClass.link, "order-2 ml-auto sm:order-none sm:ml-0")}
                     >
                       <Plus aria-hidden="true" className="size-4" />
                       {t("addBreak")}
@@ -119,12 +119,15 @@ export function WeekdayHoursEditor({
                 d.breaks.map((b, i) => (
                   <div
                     key={i}
-                    className="mt-2 flex flex-wrap items-center gap-2 pl-0 sm:pl-[9.75rem]"
+                    className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 pl-0 sm:pl-[9.75rem]"
                   >
-                    <span className="text-sm font-medium text-body">{t("break")}</span>
+                    <span className="-order-2 w-[calc(100%-3.25rem)] text-sm font-medium text-body sm:w-auto">
+                      {t("break")}
+                    </span>
                     <TimePicker
                       label={`${t(`days.${d.day}` as never)}: ${t("breakFrom")}`}
                       value={b.from}
+                      className={PICKER}
                       onChange={(from) =>
                         set(d.day, {
                           breaks: d.breaks.map((x, j) => (j === i ? { ...x, from } : x)),
@@ -137,6 +140,7 @@ export function WeekdayHoursEditor({
                     <TimePicker
                       label={`${t(`days.${d.day}` as never)}: ${t("breakTo")}`}
                       value={b.to}
+                      className={PICKER}
                       onChange={(to) =>
                         set(d.day, { breaks: d.breaks.map((x, j) => (j === i ? { ...x, to } : x)) })
                       }
@@ -145,7 +149,7 @@ export function WeekdayHoursEditor({
                       type="button"
                       aria-label={t("removeBreak")}
                       onClick={() => set(d.day, { breaks: d.breaks.filter((_, j) => j !== i) })}
-                      className="inline-flex size-11 items-center justify-center rounded-xl text-body hover:bg-page focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
+                      className="-order-1 inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-body hover:bg-page focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none sm:order-none"
                     >
                       <X aria-hidden="true" className="size-5" />
                     </button>

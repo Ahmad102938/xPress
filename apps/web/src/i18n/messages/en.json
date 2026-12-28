@@ -51,7 +51,7 @@
     "shops": "Shops",
     "account": "Account",
     "findCare": "Find care",
-    "appointments": "Appointments",
+    "appointments": "Bookings",
     "medicines": "Medicines"
   },
   "quickActions": {
@@ -1025,7 +1025,7 @@
     "call": "Call",
     "directions": "Get directions",
     "directionsByAddress": "Directions by address",
-    "directionsName": "Directions to {name}",
+    "directionsName": "{label}: {name}",
     "sortByDistance": "Sort by distance",
     "sortedByDistance": "Sorted by distance",
     "noDistances": "Distance shows only for places with a map pin.",
@@ -1215,7 +1215,6 @@
       "locationTitle": "Location",
       "showWeek": "See all days",
       "hideWeek": "Hide days",
-      "actions": "Clinic actions",
       "trust": "Doctors marked A-CureXpress Verified have had their registration and documents checked by HCQ.",
       "directionsShort": "Directions"
     }

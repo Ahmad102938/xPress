@@ -76,6 +76,10 @@ export function PhotoGallery({
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- our own byte route, already sized */}
         <img
+          // A photo can fail before React is listening (the page comes from the server): look once it is.
+          ref={(el) => {
+            if (el?.complete && el.naturalWidth === 0) fail(id);
+          }}
           src={photoSrc(reference, id)}
           alt={labels.alts[i] ?? ""}
           loading={hero && k === 0 ? "eager" : "lazy"}
@@ -84,7 +88,7 @@ export function PhotoGallery({
           onError={() => fail(id)}
           className={cn(
             "w-full bg-tint-blue-soft object-cover hover:opacity-95 motion-safe:transition-opacity",
-            hero ? "aspect-[16/10] md:aspect-auto md:h-full" : "aspect-[4/3]",
+            hero ? "aspect-[2/1] md:aspect-auto md:h-full" : "aspect-[4/3]",
           )}
         />
       </button>
@@ -111,12 +115,18 @@ export function PhotoGallery({
       <section
         id="photos"
         aria-labelledby="photos-title"
-        className={cn("rounded-card border border-line bg-panel p-4 shadow-card md:p-5", className)}
+        className={cn(
+          "rounded-card border border-line bg-panel p-3.5 shadow-card md:p-5",
+          className,
+        )}
       >
-        <h2 id="photos-title" className="text-xl leading-7 font-bold text-ink">
+        <h2
+          id="photos-title"
+          className="text-[17px] leading-6 font-bold text-ink md:text-xl md:leading-7"
+        >
           {labels.title}
         </h2>
-        <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{visible.map(tile)}</ul>
+        <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">{visible.map(tile)}</ul>
         {lightbox}
       </section>
     );

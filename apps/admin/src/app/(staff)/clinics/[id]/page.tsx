@@ -66,17 +66,20 @@ export default async function ClinicPage({ params }: PageProps<"/clinics/[id]">)
           )
         }
       />
-      <div className="mt-4">
+      <div className="mt-3 md:mt-4">
         <ClinicsTabs current="clinics" />
       </div>
       {detail.ownerDeletionRequested && (
-        <p role="note" className={`${card} mt-4 flex items-start gap-2 p-4 text-sm text-ink`}>
+        <p
+          role="note"
+          className={`${card} mt-3 flex items-start gap-2 p-4 text-sm text-ink md:mt-4`}
+        >
           <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
           {t("ownerDeletion")}
         </p>
       )}
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="min-w-0 space-y-6">
+      <div className="mt-4 grid gap-3.5 md:mt-6 md:gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-4 md:space-y-6">
           <ClinicLifecycle
             clinicId={detail.id}
             lifecycle={detail.lifecycle}
@@ -154,7 +157,7 @@ export default async function ClinicPage({ params }: PageProps<"/clinics/[id]">)
             )}
           </section>
         </div>
-        <div className="min-w-0 space-y-6">
+        <div className="min-w-0 space-y-4 md:space-y-6">
           <section aria-labelledby="team-title" className={`${card} p-4 sm:p-5`}>
             <h2 id="team-title" className="text-lg font-bold text-ink">
               {t("teamTitle")}

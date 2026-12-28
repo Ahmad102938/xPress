@@ -11,8 +11,9 @@ export function CopyAddress({ address }: { address: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <Button
-      variant="link"
-      className="px-0"
+      variant="ghost"
+      title={t("copyAddress")}
+      className="size-11 shrink-0 p-0 text-brand-blue"
       onClick={() => {
         void navigator.clipboard?.writeText(address).then(
           () => setCopied(true),
@@ -20,8 +21,14 @@ export function CopyAddress({ address }: { address: string }) {
         );
       }}
     >
-      {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-      <span aria-live="polite">{copied ? t("copied") : t("copyAddress")}</span>
+      {copied ? (
+        <Check aria-hidden="true" className="text-green-ink" />
+      ) : (
+        <Copy aria-hidden="true" />
+      )}
+      <span aria-live="polite" className="sr-only">
+        {copied ? t("copied") : t("copyAddress")}
+      </span>
     </Button>
   );
 }

@@ -74,7 +74,7 @@ export function HistoryTimeline({
     <section
       id="history"
       aria-labelledby="history-title"
-      className={cn(card, "scroll-mt-24 p-5 sm:p-6")}
+      className={cn(card, "scroll-mt-24 p-4 sm:p-6")}
     >
       <h2 id="history-title" className="flex items-center gap-2 text-lg font-bold">
         <History aria-hidden="true" className="size-5 text-brand-blue" />
@@ -83,7 +83,7 @@ export function HistoryTimeline({
       {rows.length === 0 ? (
         <p className="mt-3 text-sm text-body">{t("historyEmpty")}</p>
       ) : (
-        <ol className="mt-4 space-y-4 border-l-2 border-line pl-4">
+        <ol className="mt-3 space-y-3 border-l-2 border-line pl-4 md:mt-4 md:space-y-4">
           {rows.map((row) => {
             const fields = fieldsLabel(row.metadata.fields);
             return (
@@ -118,7 +118,7 @@ export function HistoryTimeline({
         <Button
           type="button"
           variant="outline"
-          className="mt-4 min-h-11"
+          className="mt-3 min-h-11 md:mt-4"
           disabled={pending}
           aria-busy={pending}
           onClick={more}

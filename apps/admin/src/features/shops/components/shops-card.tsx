@@ -36,7 +36,7 @@ export async function ShopsCard({ counts }: { counts: ShopCountRow[] }) {
   const value = (name: string) =>
     name === "escalated" ? count("changes_escalated") + count("profiles_escalated") : count(name);
   return (
-    <section aria-labelledby="shops-card-title" className={cn(card, "mt-6 p-5 sm:p-6")}>
+    <section aria-labelledby="shops-card-title" className={cn(card, "mt-4 p-4 sm:p-6 md:mt-6")}>
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
@@ -51,15 +51,15 @@ export async function ShopsCard({ counts }: { counts: ShopCountRow[] }) {
           <p className="text-sm text-body">{t("body")}</p>
         </div>
       </div>
-      <ul className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-6">
+      <ul className="mt-3 grid grid-cols-2 gap-2 md:mt-4 lg:grid-cols-6">
         {ROWS.map(([name, label, Icon, href]) => (
           <li key={name}>
             <Link
               href={href}
-              className="flex min-h-11 flex-col rounded-lg bg-tint-blue-soft px-3 py-2 ring-1 ring-line hover:bg-tint-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
+              className="flex h-full min-h-11 flex-col justify-between rounded-lg bg-tint-blue-soft px-3 py-2 ring-1 ring-line hover:bg-tint-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
             >
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-body">
-                <Icon aria-hidden="true" className="size-3.5" />
+              <span className="inline-flex items-start gap-1.5 text-xs leading-tight font-semibold text-body">
+                <Icon aria-hidden="true" className="size-3.5 shrink-0 max-sm:hidden" />
                 {t(label)}
               </span>
               <span className="mt-0.5 text-2xl font-bold text-ink tabular-nums">{value(name)}</span>

@@ -75,7 +75,7 @@ export function GrantRole({
   const { run, pending, error } = useStaffAction();
   const role = roles.find((r) => r.key === roleKey);
   return (
-    <div className="mt-4 flex flex-wrap items-end gap-3">
+    <div className="mt-3 flex flex-wrap items-end gap-3 md:mt-4">
       <label htmlFor={`${id}-role`} className="flex flex-col text-sm font-semibold">
         {t("grantLabel")}
         <select

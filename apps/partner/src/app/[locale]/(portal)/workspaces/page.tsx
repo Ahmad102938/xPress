@@ -33,7 +33,7 @@ export default function WorkspacesPage({ params }: PageProps<"/[locale]/workspac
           <Logo />
         </div>
       </header>
-      <main id="main" className="mx-auto max-w-3xl px-4 py-8">
+      <main id="main" className="mx-auto max-w-3xl px-4 py-5 md:py-8">
         <Suspense fallback={<PageSkeleton />}>
           <Body params={params} />
         </Suspense>
@@ -57,11 +57,11 @@ async function Body({ params }: { params: Promise<{ locale: string }> }) {
       <h1 className="text-xl font-bold text-ink sm:text-2xl">{t("chooser.title")}</h1>
       <p className="mt-1 text-sm text-body">{t("chooser.intro")}</p>
       {invitations.length > 0 && <Invitations invitations={invitations} />}
-      <h2 className="mt-8 text-sm font-bold tracking-wide text-body uppercase">
+      <h2 className="mt-5 text-sm font-bold tracking-wide text-body uppercase md:mt-8">
         {t("switcher.yourBusinesses")}
       </h2>
       {real.length > 0 ? (
-        <ul className="mt-3 grid gap-3">
+        <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3">
           {real.map((ws) => (
             <Card
               key={ws.id}
@@ -73,16 +73,16 @@ async function Body({ params }: { params: Promise<{ locale: string }> }) {
           ))}
         </ul>
       ) : (
-        <p className="panel mt-3 p-5 text-body">{t("chooser.none")}</p>
+        <p className="panel mt-3 p-4 text-body md:p-5">{t("chooser.none")}</p>
       )}
       {samples.length > 0 && (
         <>
-          <h2 className="mt-8 flex items-center gap-2 text-sm font-bold tracking-wide text-body uppercase">
+          <h2 className="mt-5 flex items-center gap-2 text-sm font-bold tracking-wide text-body uppercase md:mt-8">
             <FlaskConical aria-hidden="true" className="size-4" />
             {t("switcher.samples")}
           </h2>
           <p className="mt-1 text-sm text-body">{t("chooser.samplesIntro")}</p>
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+          <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
             {samples.map((ws) => (
               <Card
                 key={ws.id}

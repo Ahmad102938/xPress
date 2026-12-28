@@ -82,7 +82,7 @@ export function MobileChrome({ displayName, roleLabel, permissions, staging, bel
           <StaffAvatar name={displayName} className="mr-1 size-9" />
         </header>
         {staging && (
-          <p className="bg-amber py-0.5 text-center text-[11px] font-bold tracking-[0.14em] text-on-amber uppercase">
+          <p className="bg-amber text-center text-[13px] leading-5 font-bold tracking-[0.14em] text-on-amber uppercase">
             {t("staging")}
           </p>
         )}

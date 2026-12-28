@@ -103,9 +103,9 @@ describe("listing cards invent nothing", () => {
       "href",
       "tel:+919800000001",
     );
-    expect(screen.getByRole("link", { name: "Directions to Test Medicals" })).toHaveTextContent(
-      "Directions by address",
-    );
+    expect(
+      screen.getByRole("link", { name: "Directions by address: Test Medicals" }),
+    ).toHaveTextContent("Directions by address");
   });
 });
 

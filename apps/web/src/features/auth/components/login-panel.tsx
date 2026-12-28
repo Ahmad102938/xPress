@@ -137,13 +137,13 @@ export function LoginPanel({
   }
 
   const alternatives = (current: "phone" | "email") => (
-    <div className="mt-6">
+    <div className="mt-4 md:mt-6">
       {(current === "phone" ? emailEnabled : phoneEnabled) || googleEnabled ? (
         <p className="flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
           {t("or")}
         </p>
       ) : null}
-      <div className="mt-4 flex flex-col gap-3">
+      <div className="mt-3 flex flex-col gap-3 md:mt-4">
         {googleEnabled ? <GoogleButton onClick={google} pending={pending} /> : null}
         {current === "phone" && emailEnabled ? (
           <button
@@ -177,11 +177,11 @@ export function LoginPanel({
 
   if (unavailable) {
     return (
-      <div className="px-5 pb-8">
+      <div className="px-4 pb-5 md:px-5 md:pb-8">
         <StepHeader variant={variant} title={t("panelTitle")} />
         <p
           role="status"
-          className="mt-6 rounded-md border border-line bg-page p-4 text-center text-body"
+          className="mt-4 rounded-md border border-line bg-page p-4 text-center text-body md:mt-6"
         >
           {t("unavailableNotice")}
         </p>
@@ -190,7 +190,7 @@ export function LoginPanel({
   }
 
   return (
-    <div className="px-5 pb-8">
+    <div className="px-4 pb-5 md:px-5 md:pb-8">
       {step.kind === "phone" ? (
         <>
           <StepHeader variant={variant} title={t("phone.title")} subtitle={t("phone.subtitle")} />
@@ -226,7 +226,7 @@ export function LoginPanel({
       {step.kind === "google_only" ? (
         <>
           <StepHeader variant={variant} title={t("panelTitle")} />
-          <div className="mt-6">
+          <div className="mt-4 md:mt-6">
             <GoogleButton onClick={google} pending={pending} />
           </div>
         </>
@@ -237,7 +237,7 @@ export function LoginPanel({
           <StepHeader variant={variant} title={t("panelTitle")} />
           <p
             role="status"
-            className="mt-6 rounded-md border border-line bg-page p-4 text-center text-body"
+            className="mt-4 rounded-md border border-line bg-page p-4 text-center text-body md:mt-6"
           >
             {t("noMethods")}
           </p>
@@ -317,7 +317,7 @@ export function LoginPanel({
               onNotMine={() => startTransition(async () => signOut("/contact"))}
             />
           ) : (
-            <p role="status" className="mt-6 text-center text-body">
+            <p role="status" className="mt-4 text-center text-body md:mt-6">
               {t("pending.verifying")}
             </p>
           )}

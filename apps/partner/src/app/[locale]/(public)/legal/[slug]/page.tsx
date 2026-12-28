@@ -19,8 +19,8 @@ export default async function LegalPage({ params }: PageProps<"/[locale]/legal/[
   const tFooter = await getTranslations("footer");
   const t = await getTranslations("legal");
   return (
-    <div className="mx-auto max-w-2xl px-4 py-16">
-      <div className="panel p-6">
+    <div className="mx-auto max-w-2xl px-4 py-9 md:py-16">
+      <div className="panel p-4 md:p-6">
         <h1 className="text-2xl font-extrabold text-ink">
           {tFooter(slug as (typeof SLUGS)[number])}
         </h1>

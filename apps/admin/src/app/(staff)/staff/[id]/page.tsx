@@ -42,7 +42,7 @@ export default async function StaffDetailPage({ params }: PageProps<"/staff/[id]
   if (!person) {
     return (
       <StaffShell staff={staff}>
-        <div className={cn(card, "p-8 text-center")}>
+        <div className={cn(card, "p-5 text-center md:p-8")}>
           <p className="text-body">{t("notFound")}</p>
           <Link href="/staff" className={cn(textLink, "mt-3")}>
             <ArrowLeft aria-hidden="true" className="size-4" />
@@ -90,7 +90,7 @@ export default async function StaffDetailPage({ params }: PageProps<"/staff/[id]
         <ArrowLeft aria-hidden="true" className="size-4" />
         {t("back")}
       </Link>
-      <div className={cn(card, "mt-2 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-6")}>
+      <div className={cn(card, "mt-2 flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-6")}>
         <StaffAvatar name={person.display_name} className="size-16 text-xl" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -101,12 +101,12 @@ export default async function StaffDetailPage({ params }: PageProps<"/staff/[id]
         </div>
       </div>
       {person.is_self && (
-        <p className="mt-4 rounded-xl border border-line bg-tint-blue-soft p-3 text-sm text-ink">
+        <p className="mt-3 rounded-xl border border-line bg-tint-blue-soft p-3 text-sm text-ink md:mt-4">
           {t("selfNote")}
         </p>
       )}
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <section className={cn(card, "p-5 sm:p-6")} aria-labelledby="roles-title">
+      <div className="mt-4 grid gap-3.5 md:mt-6 md:gap-6 lg:grid-cols-2">
+        <section className={cn(card, "p-4 sm:p-6")} aria-labelledby="roles-title">
           <h2 id="roles-title" className="inline-flex items-center gap-2 text-lg font-bold">
             <ShieldCheck aria-hidden="true" className="size-5 text-brand-blue" />
             {t("rolesTitle")}
@@ -146,7 +146,7 @@ export default async function StaffDetailPage({ params }: PageProps<"/staff/[id]
           )}
           {past.length > 0 && (
             <>
-              <h3 className="mt-4 text-sm font-bold">{t("pastRoles")}</h3>
+              <h3 className="mt-3 text-sm font-bold md:mt-4">{t("pastRoles")}</h3>
               <ul className="mt-1 text-sm text-body">
                 {past.map((a) => (
                   <li key={a.id}>
@@ -158,7 +158,7 @@ export default async function StaffDetailPage({ params }: PageProps<"/staff/[id]
           )}
         </section>
 
-        <section className={cn(card, "p-5 sm:p-6")} aria-labelledby="status-title">
+        <section className={cn(card, "p-4 sm:p-6")} aria-labelledby="status-title">
           <h2 id="status-title" className="inline-flex items-center gap-2 text-lg font-bold">
             <UserCog aria-hidden="true" className="size-5 text-brand-blue" />
             {t("statusTitle")}
@@ -183,7 +183,7 @@ export default async function StaffDetailPage({ params }: PageProps<"/staff/[id]
         </section>
       </div>
 
-      <section className="mt-8" aria-labelledby="events-title">
+      <section className="mt-5 md:mt-8" aria-labelledby="events-title">
         <h2 id="events-title" className="inline-flex items-center gap-2 text-lg font-bold">
           <History aria-hidden="true" className="size-5 text-brand-blue" />
           {t("eventsTitle")}

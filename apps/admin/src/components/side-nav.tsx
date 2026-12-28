@@ -58,7 +58,7 @@ export function SideNav({
         <div key={group} className="mt-5 first:mt-0">
           <p
             id={`${uid}-${group}`}
-            className="px-3 text-[11px] font-bold tracking-[0.12em] text-sky-200 uppercase"
+            className="px-3 text-xs font-bold tracking-[0.12em] text-sky-200 uppercase lg:text-[11px]"
           >
             {t(`sections.${group}`)}
           </p>

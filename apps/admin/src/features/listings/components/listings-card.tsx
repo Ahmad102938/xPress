@@ -18,7 +18,7 @@ export async function ListingsCard({
     { key: "requests", value: counts.requests, Icon: MapPin, href: "/listings/requests" },
   ] as const;
   return (
-    <section aria-labelledby="listings-card-title" className={cn(card, "mt-6 p-5 sm:p-6")}>
+    <section aria-labelledby="listings-card-title" className={cn(card, "mt-4 p-4 sm:p-6 md:mt-6")}>
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
@@ -33,15 +33,15 @@ export async function ListingsCard({
           <p className="text-sm text-body">{t("body")}</p>
         </div>
       </div>
-      <ul className="mt-4 grid grid-cols-3 gap-2">
+      <ul className="mt-3 grid grid-cols-3 gap-2 md:mt-4">
         {rows.map(({ key, value, Icon, href }) => (
           <li key={key}>
             <Link
               href={href}
-              className="flex min-h-11 flex-col rounded-lg bg-tint-blue-soft px-3 py-2 ring-1 ring-line hover:bg-tint-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
+              className="flex h-full min-h-11 flex-col justify-between rounded-lg bg-tint-blue-soft px-3 py-2 ring-1 ring-line hover:bg-tint-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
             >
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-body">
-                <Icon aria-hidden="true" className="size-3.5" />
+              <span className="inline-flex items-start gap-1.5 text-xs leading-tight font-semibold text-body">
+                <Icon aria-hidden="true" className="size-3.5 shrink-0 max-sm:hidden" />
                 {t(key)}
               </span>
               <span className="text-2xl font-extrabold text-ink tabular-nums">{value}</span>

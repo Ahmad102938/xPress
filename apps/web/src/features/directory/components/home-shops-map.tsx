@@ -14,7 +14,7 @@ type ShopRow = Extract<DirectoryRow, { type: "shop" }>;
 
 const LIST_LIMIT = 4;
 const action =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none pointer-fine:min-h-9";
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none md:px-3 pointer-fine:min-h-9";
 
 /**
  * Home "Medical shops near you" (docs/specs/listing-l2-partner-pins.md §4.3): a short list of listed shops
@@ -71,20 +71,21 @@ export function HomeShopsMap({ fallback }: { fallback: ReactNode }) {
 
   return (
     <section aria-labelledby="shops-map-title" data-testid="shops-map-section">
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-        <div className="min-w-0">
-          <h2
-            id="shops-map-title"
-            className="text-lg leading-tight font-extrabold text-ink md:text-xl"
-          >
-            {th("shopsTitle")}
-          </h2>
-          <p className="mt-1 text-sm text-body">{th("shopsSubtitle", { place })}</p>
-        </div>
+      {/* Phones: title and link share a line, the sentence runs below them; wider: the link sits beside both. */}
+      <div className="mb-2.5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 md:mb-3">
+        <h2
+          id="shops-map-title"
+          className="text-base leading-tight font-extrabold text-ink md:text-xl"
+        >
+          {th("shopsTitle")}
+        </h2>
+        <p className="order-last col-span-2 text-sm text-body md:order-none md:col-span-1 md:col-start-1 md:mt-1">
+          {th("shopsSubtitle", { place })}
+        </p>
         <Link
           href="/shops"
           aria-describedby="shops-map-title"
-          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md text-sm font-semibold text-brand-blue hover:underline focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
+          className="-my-2 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md text-sm font-semibold text-brand-blue hover:underline focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none md:col-start-2 md:row-span-2 md:row-start-1 md:my-0 md:self-end"
         >
           {th("viewAllMap")}
           <ArrowRight aria-hidden="true" className="size-4" />
@@ -93,13 +94,13 @@ export function HomeShopsMap({ fallback }: { fallback: ReactNode }) {
 
       <div
         className={cn(
-          "grid gap-4",
+          "grid gap-3 md:gap-4",
           showMap && "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-stretch",
         )}
       >
         <ul
           aria-label={th("shopsListLabel")}
-          className={cn("grid gap-3", !showMap && "sm:grid-cols-2")}
+          className={cn("grid gap-2.5 md:gap-3", !showMap && "sm:grid-cols-2")}
         >
           {list.map((row) => (
             <li key={row.reference}>
@@ -113,7 +114,7 @@ export function HomeShopsMap({ fallback }: { fallback: ReactNode }) {
         </ul>
 
         {showMap && (
-          <div className="relative order-first h-72 overflow-hidden rounded-xl border border-line sm:h-80 lg:order-none lg:h-auto lg:min-h-[26rem]">
+          <div className="relative order-first h-52 overflow-hidden rounded-xl border border-line sm:h-80 lg:order-none lg:h-auto lg:min-h-[26rem]">
             <DirectoryMap
               points={points}
               selected={selected}
@@ -195,7 +196,7 @@ function ShopCard({
       onMouseEnter={onSelect}
       onFocus={onSelect}
       className={cn(
-        "rounded-xl border bg-panel px-4 py-3 transition-colors motion-reduce:transition-none",
+        "rounded-xl border bg-panel p-3 transition-colors motion-reduce:transition-none md:px-4",
         selected
           ? "border-brand-blue ring-1 ring-brand-blue"
           : "border-line hover:border-[#c7d4ee]",
@@ -244,7 +245,7 @@ function ShopCard({
         )}
         {row.has_hours ? (row.open_now ? t("openNow") : t("closedNow")) : t("hoursNotListed")}
       </p>
-      <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
+      <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-line pt-2.5 md:mt-3 md:gap-2 md:pt-3">
         {tel && (
           <a
             href={tel}
@@ -284,7 +285,7 @@ function ShopDirections({ row, className }: { row: ShopRow; className?: string }
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={t("directionsName", { name: row.name })}
+      aria-label={t("directionsName", { label: t("directions"), name: row.name })}
       className={cn(
         "inline-flex items-center gap-1.5 text-sm font-semibold hover:underline",
         className,

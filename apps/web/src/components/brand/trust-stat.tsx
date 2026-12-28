@@ -27,15 +27,24 @@ export function TrustStat({
   isPlaceholder,
 }: TrustStatProps) {
   return (
-    <div className="flex items-center gap-3" data-placeholder={isPlaceholder || undefined}>
+    <div
+      className="flex items-center gap-2.5 md:gap-3"
+      data-placeholder={isPlaceholder || undefined}
+    >
       <span
-        className={`flex size-11 shrink-0 items-center justify-center rounded-full shadow-sm ${tones[tone]}`}
+        className={`flex size-9 shrink-0 items-center justify-center rounded-full shadow-sm md:size-11 ${tones[tone]}`}
       >
         <Icon aria-hidden="true" className="size-5" />
       </span>
       <p className="min-w-0 leading-tight">
-        {value && <span className="block text-xl font-extrabold text-deep-blue">{value}</span>}
-        <span className={value ? "text-sm text-body" : "block text-[15px] font-bold text-ink"}>
+        {value && (
+          <span className="block text-lg font-extrabold text-deep-blue md:text-xl">{value}</span>
+        )}
+        <span
+          className={
+            value ? "text-sm text-body" : "block text-sm font-bold text-ink md:text-[15px]"
+          }
+        >
           {label}
         </span>
         {detail && <span className="block text-[13px] text-body">{detail}</span>}

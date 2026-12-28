@@ -55,7 +55,7 @@ export function ReverifyPanel({ maskedEmail, next }: { maskedEmail: string; next
         event.preventDefault();
         send();
       }}
-      className="mt-4"
+      className="mt-3 md:mt-4"
     >
       {isCaptchaEnabled() ? <TurnstileWidget onToken={setCaptcha} locale="en" /> : null}
       <ErrorNotice error={error} />

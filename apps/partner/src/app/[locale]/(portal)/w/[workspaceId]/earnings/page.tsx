@@ -43,7 +43,7 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/ea
           ]);
           if (statements === null || weeks === null) notFound();
           return (
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 md:gap-5">
               <PageHeader eyebrowIcon={Wallet} title={te("title")} description={te("intro")} />
               <EarningsView side={ws.type} statements={statements} weeks={weeks} />
             </div>
@@ -78,7 +78,7 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/ea
           <IllustrativeCaption />
         ) : undefined;
         return (
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 md:gap-5">
             <PageHeader
               eyebrow={`${t("eyebrow")} · ${t("cycle", { cycle: vm.cycleLabel })}`}
               eyebrowIcon={Wallet}
@@ -92,7 +92,7 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/ea
             ) : (
               <KpiRow kpis={vm.kpis} icons={EARNINGS_ICONS} illustrative={illustrative} />
             )}
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-12">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 md:gap-5 lg:grid-cols-12">
               <div className="min-w-0 lg:col-span-8">
                 <Card
                   title={t("chartTitle")}

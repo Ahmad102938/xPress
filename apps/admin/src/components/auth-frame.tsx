@@ -33,7 +33,7 @@ export async function AuthFrame({
       {/* Brand panel */}
       <section
         aria-label={t("featuresLabel")}
-        className="relative flex flex-1 flex-col overflow-hidden bg-gradient-to-br from-deep-blue via-[#0b3bc4] to-brand-blue px-5 pt-5 pb-14 text-white sm:px-10 sm:pt-8 lg:px-12 lg:py-10 xl:px-16"
+        className="relative flex flex-1 flex-col overflow-hidden bg-gradient-to-br from-deep-blue via-[#0b3bc4] to-brand-blue px-4 pt-3.5 pb-14 text-white sm:px-10 sm:pt-8 lg:px-12 lg:py-10 xl:px-16"
       >
         <Rings />
         <div className="relative flex items-center gap-2.5 sm:gap-3">
@@ -44,9 +44,9 @@ export async function AuthFrame({
           {staging && <StagingTag />}
         </div>
 
-        <div className="relative my-auto pt-6 lg:py-10">
+        <div className="relative my-auto pt-4 md:pt-6 lg:py-10">
           {/* Shown when the screen has the height for it, and always on desktop. */}
-          <p className="mb-9 hidden max-w-md text-[2rem] leading-[1.15] font-extrabold tracking-tight text-balance sm:text-[2.75rem] lg:mb-12 lg:block xl:text-5xl [@media(min-height:860px)]:block">
+          <p className="mb-5 hidden max-w-md text-[2rem] leading-[1.15] font-extrabold tracking-tight text-balance sm:text-[2.75rem] md:mb-9 lg:mb-12 lg:block xl:text-5xl [@media(min-height:860px)]:block">
             {t("tagline")}
           </p>
 
@@ -90,14 +90,14 @@ export async function AuthFrame({
       </section>
 
       {/* Form panel: a bottom sheet on phones and tablets, the right half on desktop */}
-      <div className="relative -mt-7 flex flex-col rounded-t-[1.75rem] bg-panel px-5 pt-7 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-10 sm:pt-10 lg:mt-0 lg:min-h-dvh lg:rounded-none lg:px-12 lg:py-10">
+      <div className="relative -mt-7 flex flex-col rounded-t-[1.75rem] bg-panel px-4 pt-7 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-10 sm:pt-10 lg:mt-0 lg:min-h-dvh lg:rounded-none lg:px-12 lg:py-10">
         <main id="main" className="mx-auto w-full max-w-md lg:my-auto">
           {children}
         </main>
         <div
           className={cn(
             "mx-auto mt-7 w-full max-w-md space-y-2 text-sm text-body",
-            footer ? "border-t border-line pt-5" : "lg:hidden",
+            footer ? "border-t border-line pt-3.5 md:pt-5" : "lg:hidden",
           )}
         >
           {footer && (
@@ -121,7 +121,7 @@ export function CardIcon({ children }: { children: React.ReactNode }) {
   return (
     <span
       aria-hidden="true"
-      className="mb-5 inline-flex size-14 items-center justify-center rounded-2xl bg-tint-blue text-brand-blue"
+      className="mb-3.5 inline-flex size-14 items-center justify-center rounded-2xl bg-tint-blue text-brand-blue md:mb-5"
     >
       {children}
     </span>

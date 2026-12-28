@@ -69,7 +69,7 @@ export function AppointmentDetail({
     </div>
   );
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-3.5 md:gap-5">
       {visit.unreadNoticeIds.length > 0 && (
         <MarkNoticesRead workspaceId={workspaceId} ids={visit.unreadNoticeIds} />
       )}
@@ -104,9 +104,9 @@ export function AppointmentDetail({
         )}
       </header>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-3.5 md:gap-5 lg:grid-cols-2">
         <Card id="when" title={t("detail.whenTitle")} icon={CalendarClock}>
-          <dl className="grid gap-3 px-4 pb-5 sm:px-5">
+          <dl className="grid gap-3 md:px-5 md:pb-5">
             {row(t("detail.date"), day(visit.startsAt))}
             {row(
               t("detail.time"),
@@ -125,7 +125,7 @@ export function AppointmentDetail({
         </Card>
 
         <Card id="patient" title={t("detail.patientTitle")} icon={UserRound}>
-          <dl className="grid gap-3 px-4 pb-5 sm:px-5">
+          <dl className="grid gap-3 md:px-5 md:pb-5">
             {row(t("detail.name"), visit.patientName)}
             {row(
               t("detail.phone"),
@@ -143,7 +143,7 @@ export function AppointmentDetail({
         </Card>
 
         <Card id="payment" title={t("detail.paymentTitle")} icon={IndianRupee}>
-          <dl className="grid gap-3 px-4 pb-5 sm:px-5">
+          <dl className="grid gap-3 md:px-5 md:pb-5">
             {row(t("detail.fee"), rupees(format, visit.feePaise / 100))}
             {visit.paymentMode &&
               row(
@@ -157,9 +157,9 @@ export function AppointmentDetail({
 
         <Card id="history" title={t("detail.historyTitle")} icon={History}>
           {visit.history.length === 0 ? (
-            <p className="px-4 pb-5 text-body sm:px-5">{t("detail.historyEmpty")}</p>
+            <p className="text-body md:px-5 md:pb-5">{t("detail.historyEmpty")}</p>
           ) : (
-            <ol className="grid gap-3 px-4 pb-5 sm:px-5">
+            <ol className="grid gap-3 md:px-5 md:pb-5">
               {visit.history.map((e, i) => (
                 <li key={`${e.event}-${i}`} className="grid gap-0.5 border-l-2 border-line pl-3">
                   <p className="font-semibold text-ink">
@@ -182,7 +182,7 @@ export function AppointmentDetail({
       </div>
 
       <Card id="actions" title={t("detail.actionsTitle")}>
-        <div className="px-4 pb-5 sm:px-5">
+        <div className="md:px-5 md:pb-5">
           <AppointmentActions workspaceId={workspaceId} side={side} visit={visit} />
         </div>
       </Card>
@@ -200,7 +200,7 @@ export function VisitNotAvailable({
 }) {
   const t = useTranslations("portal.appointments");
   return (
-    <div className="panel grid max-w-xl gap-3 bg-panel p-6">
+    <div className="panel grid max-w-xl gap-3 bg-panel p-4 md:p-6">
       <h1 className="text-xl font-bold text-ink">{t("detail.notAvailableTitle")}</h1>
       <p className="text-body">{t("detail.notAvailableBody")}</p>
       <Link href={appointmentListHref(workspaceId, side)} className={buttonClass.outline}>

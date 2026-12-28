@@ -843,9 +843,9 @@
       "shopRequests": "Requests",
       "shopProfile": "Profile",
       "earnings": "Earnings",
-      "clinicAppointments": "Appointments",
+      "clinicAppointments": "Bookings",
       "clinicDoctors": "Doctors",
-      "doctorConsultations": "Appointments",
+      "doctorConsultations": "Bookings",
       "doctorAvailability": "Availability",
       "more": "More"
     },

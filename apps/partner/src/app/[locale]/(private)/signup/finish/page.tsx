@@ -21,7 +21,7 @@ export default async function FinishSignupPage({
   const { locale } = await params;
   setRequestLocale(locale as Locale);
   return (
-    <div className="mx-auto max-w-md px-4 py-10">
+    <div className="mx-auto max-w-md px-4 py-6 md:py-10">
       <Suspense>
         <FinishBody searchParams={searchParams} />
       </Suspense>
@@ -43,10 +43,10 @@ async function FinishBody({
   const t = await getTranslations("auth.finish");
   const metaName = gate.user.user_metadata?.full_name;
   return (
-    <div className="panel p-6">
+    <div className="panel p-4 md:p-6">
       <h1 className="text-2xl font-extrabold text-ink">{t("title")}</h1>
       <p className="mt-1 text-body">{t("subtitle")}</p>
-      <div className="mt-6">
+      <div className="mt-4 md:mt-6">
         <FinishForm defaultName={typeof metaName === "string" ? metaName : ""} next={next} />
       </div>
     </div>

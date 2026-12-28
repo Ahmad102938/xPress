@@ -40,14 +40,14 @@ export function AlertList({ rows }: { rows: AlertRow[] }) {
 
   if (rows.length === 0) {
     return (
-      <div className={cn(card, "mt-6 p-10 text-center")}>
+      <div className={cn(card, "mt-4 p-5 text-center md:mt-6 md:p-10")}>
         <p className="text-body">{t("empty")}</p>
       </div>
     );
   }
 
   return (
-    <ul className={cn(card, "mt-6 divide-y divide-line")}>
+    <ul className={cn(card, "mt-4 divide-y divide-line md:mt-6")}>
       {rows.map((row) => {
         const kind = row.kind as AlertKind;
         const Icon = ICONS[kind];

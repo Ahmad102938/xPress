@@ -9,7 +9,7 @@ import { EmptyState } from "@/features/portal-shell/ui/empty-state";
 export default async function WorkspaceNotFound() {
   const t = await getTranslations("portal.notFound");
   return (
-    <div className="panel mx-auto mt-4 max-w-2xl">
+    <div className="panel mx-auto mt-3 max-w-2xl md:mt-4">
       <EmptyState
         illustration="folder"
         title={t("title")}

@@ -134,7 +134,7 @@ export function PortalForm({
   }, [attempt]);
   return (
     <form id={id} noValidate onSubmit={onSubmit} className={className ?? "pb-24 md:pb-20"}>
-      <div ref={summary}>
+      <div ref={summary} className="empty:hidden">
         {submitted && <ErrorSummary title={t("errorSummary")} errors={errors} />}
       </div>
       {children}

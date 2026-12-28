@@ -29,10 +29,10 @@ export default async function LinksPage({ searchParams }: PageProps<"/clinics/li
   return (
     <StaffShell staff={staff}>
       <PageHeader title={t("title")} description={t("subtitle")} />
-      <div className="mt-6">
+      <div className="mt-4 md:mt-6">
         <ClinicsTabs current="links" />
       </div>
-      <nav aria-label={t("filterLabel")} className="mt-4 flex flex-wrap gap-2">
+      <nav aria-label={t("filterLabel")} className="mt-3 flex flex-wrap gap-2 md:mt-4">
         {filters.map((f) => (
           <Link
             key={f ?? "all"}
@@ -48,11 +48,11 @@ export default async function LinksPage({ searchParams }: PageProps<"/clinics/li
         ))}
       </nav>
       {"error" in rows ? (
-        <InlineAlert variant="error" className="mt-6">
+        <InlineAlert variant="error" className="mt-4 md:mt-6">
           {t("loadError")}
         </InlineAlert>
       ) : (
-        <section aria-label={t("title")} className={`${card} mt-4`}>
+        <section aria-label={t("title")} className={`${card} mt-3 md:mt-4`}>
           <LinksList links={rows} reasonMinChars={staff.reasonMinChars} />
           {rows.length >= 200 && <p className="p-4 text-xs text-body">{t("limit")}</p>}
         </section>

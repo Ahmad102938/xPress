@@ -39,7 +39,7 @@ export function Invitations({ invitations }: { invitations: TeamInvitation[] }) 
   };
 
   return (
-    <section aria-labelledby="invitations-title" className="mt-8">
+    <section aria-labelledby="invitations-title" className="mt-5 md:mt-8">
       <h2
         id="invitations-title"
         className="flex items-center gap-2 text-sm font-bold tracking-wide text-body uppercase"

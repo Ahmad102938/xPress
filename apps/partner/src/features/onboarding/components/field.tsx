@@ -78,7 +78,7 @@ export function SectionRow({
 }) {
   return (
     <section
-      className={`grid gap-5 border-b border-line py-7 last:border-b-0 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-8 ${
+      className={`grid gap-5 border-b border-line py-5 last:border-b-0 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-8 md:py-7 ${
         highlight
           ? "-mx-4 rounded-2xl border-l-4 border-l-warning bg-warning-bg px-4 md:-mx-6 md:px-6"
           : ""
@@ -93,7 +93,7 @@ export function SectionRow({
         <p className="mt-1 text-sm leading-relaxed text-body">{help}</p>
         {highlight && <p className="mt-2 text-sm font-semibold text-ink">{highlight}</p>}
       </div>
-      <div className="flex flex-col gap-4">{children}</div>
+      <div className="flex flex-col gap-3 md:gap-4">{children}</div>
     </section>
   );
 }

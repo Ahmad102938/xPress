@@ -16,7 +16,7 @@ export default function PartnerError({
 }) {
   const t = useTranslations("errors");
   return (
-    <main id="main" className="px-4 py-16">
+    <main id="main" className="px-4 py-9 md:py-16">
       <ErrorState
         title={t("loadTitle")}
         body={t("loadBody")}

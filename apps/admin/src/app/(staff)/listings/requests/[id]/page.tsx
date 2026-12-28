@@ -43,8 +43,8 @@ export default async function LocationRequestPage({
         title={r.name ?? r.reference}
         description={`${tTypes(r.type as "shop")} · ${r.reference}`}
       />
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
-        <section aria-labelledby="request-map-title" className={cn(card, "p-5")}>
+      <div className="mt-4 grid gap-3.5 md:mt-6 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+        <section aria-labelledby="request-map-title" className={cn(card, "p-4 md:p-5")}>
           <h2 id="request-map-title" className="text-lg font-bold">
             {t("mapTitle")}
           </h2>
@@ -66,7 +66,7 @@ export default async function LocationRequestPage({
             />
           </div>
         </section>
-        <aside className={cn(card, "h-fit p-5")}>
+        <aside className={cn(card, "h-fit p-4 md:p-5")}>
           <h2 className="text-lg font-bold">{t("statusTitle")}</h2>
           <p className="mt-1 font-semibold text-ink">
             {t(`status.${r.status}` as "status.pending")}

@@ -49,7 +49,7 @@ export function DocumentCards({
       <p className="text-sm text-body" aria-live="polite">
         {t("remaining", { used, max: totalMax })}
       </p>
-      <ul className="mt-4 grid gap-4 md:grid-cols-2">
+      <ul className="mt-3 grid gap-4 md:mt-4 md:grid-cols-2">
         {docTypes.map((docType) => (
           <li key={docType}>
             <Card

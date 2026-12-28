@@ -23,7 +23,7 @@ export async function SearchForm({
       method="get"
       role="search"
       aria-label={t("label")}
-      className="grid gap-3 rounded-lg border border-line bg-panel p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+      className="grid grid-cols-2 items-end gap-x-2.5 gap-y-2.5 rounded-lg border border-line bg-panel p-3 sm:grid-cols-[1fr_1fr_auto] sm:gap-3"
     >
       <div>
         <label htmlFor="directory-place" className="block text-sm font-semibold text-ink">
@@ -44,9 +44,9 @@ export async function SearchForm({
         </label>
         <input id="directory-q" name="q" defaultValue={q ?? ""} maxLength={60} className={field} />
       </div>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="col-span-2 flex items-center gap-3 sm:col-span-1">
         {type === "shop" && (
-          <label className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink">
+          <label className="inline-flex min-h-11 shrink-0 items-center gap-2 text-sm font-semibold text-ink">
             <input
               type="checkbox"
               name="open"
@@ -59,7 +59,7 @@ export async function SearchForm({
         )}
         <button
           type="submit"
-          className="inline-flex min-h-11 items-center gap-2 rounded-md bg-brand-blue px-4 font-semibold text-white hover:bg-deep-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none"
+          className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md bg-brand-blue px-4 font-semibold whitespace-nowrap text-white hover:bg-deep-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none sm:flex-none"
         >
           <Search aria-hidden="true" className="size-4" />
           {t("submit")}

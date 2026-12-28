@@ -29,7 +29,7 @@ export function StatusCell({
     <div
       className={cn(
         // Dividers per layout: stacked (below), 2 × 2 (inner cross), 4 across (between cells).
-        "flex min-w-0 flex-col gap-2 border-line p-5 xl:p-6 max-sm:[&:not(:last-child)]:border-b xl:[&:not(:last-child)]:border-r sm:max-xl:[&:nth-child(-n+2)]:border-b sm:max-xl:[&:nth-child(odd)]:border-r",
+        "flex min-w-0 flex-col gap-2 border-line p-4 md:p-5 xl:p-6 max-sm:[&:not(:last-child)]:border-b xl:[&:not(:last-child)]:border-r sm:max-xl:[&:nth-child(-n+2)]:border-b sm:max-xl:[&:nth-child(odd)]:border-r",
         className,
       )}
     >

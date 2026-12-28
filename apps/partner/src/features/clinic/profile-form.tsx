@@ -61,8 +61,8 @@ export function ClinicProfileForm({ vm, reference }: { vm: ClinicProfileVM; refe
   const v = form.values;
   return (
     <PortalForm id="clinic-profile" form={form}>
-      <div className="mt-5 grid gap-5 lg:grid-cols-12">
-        <div className="grid content-start gap-5 lg:col-span-8">
+      <div className="mt-3.5 grid gap-3.5 md:mt-5 md:gap-5 lg:grid-cols-12">
+        <div className="grid content-start gap-3.5 md:gap-5 lg:col-span-8">
           <ProfileSection
             id="basic"
             letter="A"
@@ -70,7 +70,7 @@ export function ClinicProfileForm({ vm, reference }: { vm: ClinicProfileVM; refe
             icon={Building2}
             defaultOpen
           >
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-3.5 sm:grid-cols-2 md:gap-5">
               <LockedField label={tShop("reference")} value={reference} />
               <div>
                 <p className="mb-1.5 text-sm font-semibold text-ink">{t("status")}</p>
@@ -119,7 +119,7 @@ export function ClinicProfileForm({ vm, reference }: { vm: ClinicProfileVM; refe
                 />
               )}
             </Field>
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-3.5 sm:grid-cols-2 md:gap-5">
               <Field label={t("phone")} required error={form.errorFor("phone")}>
                 {({ id, describedBy, invalid }) => (
                   <input
@@ -169,7 +169,7 @@ export function ClinicProfileForm({ vm, reference }: { vm: ClinicProfileVM; refe
               {tShop("addressNote")}
             </p>
             <LockedField label={tShop("street")} value={vm.address.street} />
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-3.5 sm:grid-cols-2 md:gap-5 lg:grid-cols-4">
               <LockedField label={tShop("locality")} value={vm.address.locality} />
               <LockedField label={tShop("city")} value={vm.address.city} />
               <LockedField label={tShop("state")} value={vm.address.state} />
@@ -252,8 +252,8 @@ export function ClinicProfileForm({ vm, reference }: { vm: ClinicProfileVM; refe
           </ProfileSection>
         </div>
 
-        <aside className="grid content-start gap-5 lg:sticky lg:top-20 lg:col-span-4 lg:self-start">
-          <section aria-labelledby="preview-title" className="panel bg-panel p-5">
+        <aside className="grid content-start gap-3.5 md:gap-5 lg:sticky lg:top-20 lg:col-span-4 lg:self-start">
+          <section aria-labelledby="preview-title" className="panel bg-panel p-4 md:p-5">
             <div className="flex items-center justify-between gap-2">
               <h2
                 id="preview-title"
@@ -296,7 +296,7 @@ export function ClinicProfileForm({ vm, reference }: { vm: ClinicProfileVM; refe
           </section>
           <section
             aria-labelledby="completeness-title"
-            className="panel flex items-center gap-4 bg-panel p-5"
+            className="panel flex items-center gap-4 bg-panel p-4 md:p-5"
           >
             <ProgressRing
               value={vm.completeness}

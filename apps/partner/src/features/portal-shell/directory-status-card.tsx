@@ -44,7 +44,7 @@ export async function DirectoryStatusCard({
         status ? <Status kind="listing" value={status.listed ? "live" : "not_visible"} /> : null
       }
     >
-      <div className="grid gap-3 px-4 pb-4 text-sm sm:px-5 sm:pb-5">
+      <div className="grid gap-3 px-4 pb-3 text-sm sm:px-5 sm:pb-5">
         {!status ? (
           <p className="text-body">{t("pending")}</p>
         ) : status.listed ? (

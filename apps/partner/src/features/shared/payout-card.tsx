@@ -60,7 +60,7 @@ export function PayoutCard({
           <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {t("payoutNote")}
         </p>
-        <p className="mt-4 flex min-h-11 items-center justify-between gap-2 rounded-xl bg-page px-3 text-sm font-semibold text-body">
+        <p className="mt-3 flex min-h-11 items-center justify-between gap-2 rounded-xl bg-page px-3 text-sm font-semibold text-body md:mt-4">
           {t("updatePayout")}
           <SoonPill />
         </p>
@@ -87,7 +87,7 @@ export function PayoutCard({
           }
         }}
       >
-        <DialogTrigger className={`${buttonClass.secondary} mt-4 w-full`}>
+        <DialogTrigger className={`${buttonClass.secondary} mt-3 w-full md:mt-4`}>
           {t("updatePayout")}
         </DialogTrigger>
         <DialogContent closeLabel={tUi("close")} className="max-w-lg">

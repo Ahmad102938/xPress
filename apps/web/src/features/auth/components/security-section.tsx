@@ -72,10 +72,10 @@ export function SecuritySection({ deletionRequested }: { deletionRequested: bool
     "inline-flex min-h-11 items-center justify-center rounded-lg px-4 font-semibold focus-visible:outline-2 focus-visible:outline-brand-blue";
 
   return (
-    <section aria-labelledby={`${id}-title`} className="flex flex-col gap-5">
+    <section aria-labelledby={`${id}-title`} className="flex flex-col gap-3.5 md:gap-5">
       {dialog}
       <div>
-        <h2 id={`${id}-title`} className="text-lg font-bold text-ink">
+        <h2 id={`${id}-title`} className="text-base font-bold text-ink md:text-lg">
           {t("title")}
         </h2>
         <p className="mt-1 text-sm text-body">{t("intro")}</p>

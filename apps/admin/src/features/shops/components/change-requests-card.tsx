@@ -73,7 +73,7 @@ export function ChangeRequestsCard({
     <section
       id="change-requests"
       aria-labelledby="change-requests-title"
-      className={cn(card, "scroll-mt-24 p-5 sm:p-6")}
+      className={cn(card, "scroll-mt-24 p-4 sm:p-6")}
     >
       <h2 id="change-requests-title" className="flex items-center gap-2 text-lg font-bold">
         <GitPullRequestArrow aria-hidden="true" className="size-5 text-brand-blue" />
@@ -90,7 +90,7 @@ export function ChangeRequestsCard({
       {requests.length === 0 ? (
         <p className="mt-3 text-body">{t("noRequests")}</p>
       ) : (
-        <ul className="mt-4 space-y-4">
+        <ul className="mt-3 space-y-3 md:mt-4 md:space-y-4">
           {requests.map((request) => {
             const open = request.status === "pending";
             const kind = tKind(request.kind);
@@ -173,7 +173,7 @@ export function ChangeRequestsCard({
                   </p>
                 )}
                 {open && canDecide && (
-                  <div className="mt-4 flex flex-wrap gap-2">
+                  <div className="mt-3 flex flex-wrap gap-2 md:mt-4">
                     {mayDecide(Boolean(request.escalated_at), senior) && (
                       <>
                         <ConfirmDialog

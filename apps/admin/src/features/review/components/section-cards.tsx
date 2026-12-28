@@ -15,9 +15,11 @@ function Field({
   wide?: boolean;
 }) {
   return (
-    <div className={cn("min-w-0", wide && "sm:col-span-2")}>
+    <div className={cn("min-w-0", wide && "col-span-2")}>
       <dt className="text-xs font-semibold text-body">{label}</dt>
-      <dd className="mt-0.5 text-[15px] leading-relaxed break-words text-ink">{value}</dd>
+      <dd className="mt-0.5 text-sm leading-relaxed break-words text-ink md:text-[15px]">
+        {value}
+      </dd>
     </div>
   );
 }
@@ -71,16 +73,16 @@ export async function SectionCards({ detail }: { detail: ApplicationDetail }) {
 
   return (
     <div className={cn(card, "divide-y divide-line")}>
-      <div className="grid gap-8 p-5 sm:p-6 xl:grid-cols-2">
+      <div className="grid gap-5 p-4 sm:p-6 md:gap-8 xl:grid-cols-2">
         <Group icon={Briefcase} title={t("detail.sections.business")}>
-          <dl className="grid gap-4 sm:grid-cols-2">
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 md:gap-4">
             <Field wide label={t("detail.fields.business_name")} value={show(a.business_name)} />
             <Field wide label={t("detail.fields.description")} value={show(a.description)} />
             <Field wide label={t("detail.fields.website")} value={show(a.website)} />
           </dl>
         </Group>
         <Group icon={Phone} title={t("detail.sections.contact")}>
-          <dl className="grid gap-4 sm:grid-cols-2">
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 md:gap-4">
             <Field label={t("detail.fields.contact_name")} value={show(a.contact_name)} />
             <Field
               label={t("detail.fields.contact_designation")}
@@ -91,12 +93,12 @@ export async function SectionCards({ detail }: { detail: ApplicationDetail }) {
           </dl>
         </Group>
       </div>
-      <div className="grid gap-8 p-5 sm:p-6 xl:grid-cols-2">
+      <div className="grid gap-5 p-4 sm:p-6 md:gap-8 xl:grid-cols-2">
         <Group icon={MapPin} title={t("detail.sections.address")}>
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div className="min-w-0 sm:col-span-2">
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 md:gap-4">
+            <div className="col-span-2 min-w-0">
               <dt className="text-xs font-semibold text-body">{t("detail.fields.address")}</dt>
-              <dd className="mt-0.5 text-[15px] leading-relaxed text-ink">
+              <dd className="mt-0.5 text-sm leading-relaxed text-ink md:text-[15px]">
                 {show(address || null)}
               </dd>
             </div>
@@ -109,12 +111,12 @@ export async function SectionCards({ detail }: { detail: ApplicationDetail }) {
           <TaxIdsReveal applicationId={a.id} panLast4={a.pan_last4} gstinLast4={a.gstin_last4} />
         </Group>
       </div>
-      <div className="grid gap-8 p-5 sm:p-6 xl:grid-cols-2">
+      <div className="grid gap-5 p-4 sm:p-6 md:gap-8 xl:grid-cols-2">
         <Group icon={ClipboardList} title={t("detail.sections.typeDetails")}>
           {details.length === 0 ? (
             <p className="text-body italic">{none}</p>
           ) : (
-            <dl className="grid gap-4 sm:grid-cols-2">
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 md:gap-4">
               {details.map(([key, value]) => (
                 <Field key={key} label={fieldLabel(key)} value={enumLabel(key, value)} />
               ))}

@@ -55,15 +55,15 @@ export function ServicePromises({
 
   return (
     <section aria-label={t("label")} data-trust-strip="" className="panel px-3 py-3 md:px-4">
-      <ul className="grid grid-cols-2 gap-x-3 gap-y-3 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-line">
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-2.5 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-line">
         {visible.map(({ id, icon, tone, titleKey, subtitleKey }) => {
           const Icon = icons[icon];
           return (
             <li key={id} className="flex min-w-0 items-center gap-2.5 lg:justify-center lg:px-4">
               <span
-                className={`flex size-10 shrink-0 items-center justify-center rounded-xl md:size-11 ${tones[tone]}`}
+                className={`flex size-9 shrink-0 items-center justify-center rounded-xl md:size-11 ${tones[tone]}`}
               >
-                <Icon aria-hidden="true" className="size-6" />
+                <Icon aria-hidden="true" className="size-5 md:size-6" />
               </span>
               <p className="min-w-0 leading-tight">
                 <span className="block text-sm font-bold text-ink md:text-[15px]">

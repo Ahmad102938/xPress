@@ -90,7 +90,7 @@ export function TabPanel({
       id={`${idBase}-panel`}
       aria-labelledby={`${idBase}-tab-${value}`}
       tabIndex={0}
-      className="mt-4 focus-visible:outline-none"
+      className="mt-3 focus-visible:outline-none md:mt-4"
     >
       {children}
     </div>

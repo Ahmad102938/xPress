@@ -94,7 +94,7 @@ export function ProfileSection({
           className="size-5 shrink-0 text-body transition-transform group-open:rotate-180 motion-reduce:transition-none"
         />
       </summary>
-      <div className="grid gap-5 px-4 pb-5 sm:px-5">{children}</div>
+      <div className="grid gap-3.5 px-4 pb-3.5 sm:px-5 md:gap-5 md:pb-5">{children}</div>
     </details>
   );
 }
@@ -141,8 +141,8 @@ export function ShopProfileForm({
   const v = form.values;
   return (
     <PortalForm id="shop-profile" form={form}>
-      <div className="mt-5 grid gap-5 lg:grid-cols-12">
-        <div className="grid content-start gap-5 lg:col-span-8">
+      <div className="mt-3.5 grid gap-3.5 md:mt-5 md:gap-5 lg:grid-cols-12">
+        <div className="grid content-start gap-3.5 md:gap-5 lg:col-span-8">
           <ProfileSection
             id="basic"
             letter="A"
@@ -150,7 +150,7 @@ export function ShopProfileForm({
             icon={Store}
             defaultOpen
           >
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-3.5 sm:grid-cols-2 md:gap-5">
               <LockedField label={t("reference")} value={reference} />
               <div>
                 <p className="mb-1.5 text-sm font-semibold text-ink">{t("status")}</p>
@@ -245,7 +245,7 @@ export function ShopProfileForm({
                 </div>
               )}
             </Field>
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-3.5 sm:grid-cols-2 md:gap-5">
               <Field
                 label={t("alternatePhone")}
                 optionalLabel={tUi("optional")}
@@ -299,7 +299,7 @@ export function ShopProfileForm({
               {t("addressNote")}
             </p>
             <LockedField label={t("street")} value={vm.address.street} />
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-3.5 sm:grid-cols-2 md:gap-5 lg:grid-cols-4">
               <LockedField label={t("locality")} value={vm.address.locality} />
               <LockedField label={t("city")} value={vm.address.city} />
               <LockedField label={t("state")} value={vm.address.state} />
@@ -429,8 +429,8 @@ export function ShopProfileForm({
           </ProfileSection>
         </div>
 
-        <aside className="grid content-start gap-5 lg:sticky lg:top-20 lg:col-span-4 lg:self-start">
-          <section aria-labelledby="preview-title" className="panel bg-panel p-5">
+        <aside className="grid content-start gap-3.5 md:gap-5 lg:sticky lg:top-20 lg:col-span-4 lg:self-start">
+          <section aria-labelledby="preview-title" className="panel bg-panel p-4 md:p-5">
             <div className="flex items-center justify-between gap-2">
               <h2
                 id="preview-title"
@@ -485,7 +485,7 @@ export function ShopProfileForm({
           </section>
           <section
             aria-labelledby="completeness-title"
-            className="panel flex items-center gap-4 bg-panel p-5"
+            className="panel flex items-center gap-4 bg-panel p-4 md:p-5"
           >
             <ProgressRing
               value={vm.completeness}
@@ -606,8 +606,8 @@ export function RealShopProfileForm({
     : tState("registered");
   return (
     <PortalForm id="shop-profile" form={form}>
-      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-12">
-        <div className="grid min-w-0 content-start gap-5 lg:col-span-8">
+      <div className="mt-3.5 grid grid-cols-[minmax(0,1fr)] gap-3.5 md:mt-5 md:gap-5 lg:grid-cols-12">
+        <div className="grid min-w-0 content-start gap-3.5 md:gap-5 lg:col-span-8">
           <ProfileSection
             id="basic"
             letter="A"
@@ -615,7 +615,7 @@ export function RealShopProfileForm({
             icon={Store}
             defaultOpen
           >
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-3.5 sm:grid-cols-2 md:gap-5">
               <LockedField label={t("shopReference")} value={real.reference} />
               <div>
                 <p className="mb-1.5 text-sm font-semibold text-ink">{t("status")}</p>
@@ -722,7 +722,7 @@ export function RealShopProfileForm({
                 maskedEmail={maskedEmail}
               />
             </div>
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-3.5 sm:grid-cols-2 md:gap-5">
               <Field
                 label={t("alternatePhone")}
                 optionalLabel={tUi("optional")}
@@ -772,7 +772,7 @@ export function RealShopProfileForm({
             defaultOpen
           >
             <LockedField label={t("street")} value={vm.address.street} />
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-3.5 sm:grid-cols-2 md:gap-5 lg:grid-cols-4">
               <LockedField label={t("locality")} value={vm.address.locality} />
               <LockedField label={t("city")} value={vm.address.city} />
               <LockedField label={t("state")} value={vm.address.state} />
@@ -863,11 +863,11 @@ export function RealShopProfileForm({
           </ProfileSection>
         </div>
 
-        <aside className="grid min-w-0 content-start gap-5 lg:col-span-4 xl:sticky xl:top-20 xl:self-start">
+        <aside className="grid min-w-0 content-start gap-3.5 md:gap-5 lg:col-span-4 xl:sticky xl:top-20 xl:self-start">
           {aside ?? (
             <section
               aria-labelledby="completeness-title"
-              className="panel flex items-center gap-4 bg-panel p-5"
+              className="panel flex items-center gap-4 bg-panel p-4 md:p-5"
             >
               <ProgressRing
                 value={vm.completeness}
@@ -905,7 +905,7 @@ export function ShopPhotoTile({
   return (
     <figure
       className={cn(
-        "relative flex aspect-[4/3] min-w-0 items-center justify-center overflow-hidden rounded-lg bg-tint-blue",
+        "relative flex aspect-[2/1] min-w-0 items-center justify-center overflow-hidden rounded-lg bg-tint-blue sm:aspect-[4/3]",
         className,
       )}
     >

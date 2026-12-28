@@ -50,8 +50,8 @@ export default async function ShopPage({ params }: PageProps<"/shops/[id]">) {
       <div className="mt-2">
         <ShopHeader detail={detail} />
       </div>
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
-        <div className="min-w-0 space-y-4 lg:col-start-2 lg:row-start-1">
+      <div className="mt-4 grid items-start gap-3.5 md:mt-6 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+        <div className="min-w-0 space-y-3 md:space-y-4 lg:col-start-2 lg:row-start-1">
           {canDecide ? (
             <ShopDecisionPanel
               shopId={detail.id}
@@ -69,7 +69,7 @@ export default async function ShopPage({ params }: PageProps<"/shops/[id]">) {
           {/* L1.3: is this shop in the patient directory, and if not, why. */}
           <DirectoryStatus applicationId={detail.application.id} />
         </div>
-        <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-span-3 lg:row-start-1">
+        <div className="min-w-0 space-y-4 md:space-y-6 lg:col-start-1 lg:row-span-3 lg:row-start-1">
           <ChangeRequestsCard
             requests={detail.change_requests}
             canDecide={canDecide}

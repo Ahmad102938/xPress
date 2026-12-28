@@ -98,7 +98,7 @@ export function DoctorProfileEditor({
 
   return (
     // The sticky save bar needs room at the end of the page only while there are unsaved changes.
-    <div className={cn("grid gap-6", form.dirty && "pb-24 md:pb-20")}>
+    <div className={cn("mt-3.5 grid gap-3.5 md:mt-5 md:gap-6", form.dirty && "pb-24 md:pb-20")}>
       <LeaveGuard dirty={form.dirty} />
       <DoctorStatusStrip workspaceId={workspaceId} data={data} />
       <ContentGrid>
@@ -111,13 +111,13 @@ export function DoctorProfileEditor({
           >
             <section
               aria-labelledby="doctor-public-profile"
-              className="panel flex flex-1 flex-col bg-panel p-5 xl:p-6"
+              className="panel flex flex-1 flex-col bg-panel p-4 md:p-5 xl:p-6"
             >
               <h2 id="doctor-public-profile" className="text-lg font-semibold text-ink">
                 {t("publicTitle")}
               </h2>
               <p className="text-sm text-body">{t("publicIntro")}</p>
-              <div className="mt-4 grid gap-5 border-t border-line pt-4">
+              <div className="mt-3 grid gap-3.5 border-t border-line pt-3 md:mt-4 md:gap-5 md:pt-4">
                 <Field
                   label={t("biography")}
                   hint={t("biographyHint")}
@@ -137,7 +137,7 @@ export function DoctorProfileEditor({
                     />
                   )}
                 </Field>
-                <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+                <div className="grid gap-3.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start md:gap-5">
                   <Field
                     label={t("languages")}
                     hint={t("languagesChipsHint")}
@@ -182,7 +182,7 @@ export function DoctorProfileEditor({
               </div>
               <div
                 ref={actions}
-                className="mt-auto flex flex-wrap items-center gap-3 border-t border-line pt-4 max-sm:mt-5 sm:mt-6"
+                className="mt-auto flex flex-wrap items-center gap-3 border-t border-line pt-3 max-sm:mt-5 sm:mt-6 md:pt-4"
               >
                 {form.dirty ? (
                   <p

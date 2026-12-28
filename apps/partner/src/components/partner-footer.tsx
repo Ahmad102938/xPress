@@ -10,10 +10,10 @@ export async function PartnerFooter() {
   const phone = displayValue(company.partnerSupport.phone);
   return (
     <footer className="border-t border-line bg-panel">
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm sm:px-6 md:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="mx-auto grid max-w-7xl gap-5 px-4 py-6 text-sm sm:px-6 md:grid-cols-[minmax(0,1fr)_auto] md:gap-8 md:py-10">
         <div>
           <Logo />
-          <h2 className="mt-4 font-semibold text-ink">{t("support")}</h2>
+          <h2 className="mt-3 font-semibold text-ink md:mt-4">{t("support")}</h2>
           {email || phone ? (
             <p className="mt-1 text-body">
               {email}

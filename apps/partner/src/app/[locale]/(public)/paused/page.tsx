@@ -16,8 +16,8 @@ export default async function PausedPage({ params }: PageProps<"/[locale]/paused
   setRequestLocale(locale as Locale);
   const t = await getTranslations("paused");
   return (
-    <div className="mx-auto max-w-xl px-4 py-16">
-      <div className="panel p-6">
+    <div className="mx-auto max-w-xl px-4 py-9 md:py-16">
+      <div className="panel p-4 md:p-6">
         <h1 className="text-2xl font-extrabold text-ink">{t("title")}</h1>
         <p className="mt-2 text-body">{t("body")}</p>
       </div>

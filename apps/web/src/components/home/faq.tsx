@@ -8,12 +8,12 @@ const questions = ["q1", "q2", "q3", "q4", "q5", "q6"] as const;
 export function Faq() {
   const t = useTranslations("faq");
   return (
-    <section aria-labelledby="faq-title" className="panel p-4 md:p-6">
+    <section aria-labelledby="faq-title" className="panel p-3 md:p-6">
       <SectionHeader id="faq-title" title={t("title")} accent="navy" className="mb-1" />
       <div className="divide-y divide-line">
         {questions.map((key) => (
           <details key={key} name="faq" className="group">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-base font-medium text-ink [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2.5 text-[15px] font-medium text-ink md:py-3 md:text-base [&::-webkit-details-marker]:hidden">
               {t(`items.${key}.q`)}
               <ChevronDown
                 aria-hidden="true"

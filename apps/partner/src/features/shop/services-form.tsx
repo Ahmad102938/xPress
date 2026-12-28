@@ -29,7 +29,7 @@ export function ShopServicesForm({
   const form = usePortalForm(vm);
   if (example)
     return (
-      <ExampleSection note className="mt-5">
+      <ExampleSection note className="mt-3.5 md:mt-5">
         <ul className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
           {vm.services.map((s) => {
             const Icon = ICONS[s.key];
@@ -51,7 +51,7 @@ export function ShopServicesForm({
     );
   return (
     <PortalForm id="shop-services" form={form}>
-      <ul className="mt-5 grid gap-4 md:grid-cols-2">
+      <ul className="mt-3.5 grid gap-4 md:mt-5 md:grid-cols-2">
         {form.values.services.map((s) => {
           const Icon = ICONS[s.key];
           return (
@@ -80,7 +80,7 @@ export function ShopServicesForm({
           );
         })}
       </ul>
-      <p className="mt-4 flex items-center gap-2 text-sm text-body">
+      <p className="mt-3 flex items-center gap-2 text-sm text-body md:mt-4">
         <BadgeCheck aria-hidden="true" className="size-4 text-brand-blue" />
         {t("caption")}
       </p>

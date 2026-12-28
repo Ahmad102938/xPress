@@ -63,7 +63,7 @@ export function LeaveGuard({ dirty }: { dirty: boolean }) {
       <AlertDialogContent>
         <AlertDialogTitle>{t("title")}</AlertDialogTitle>
         <AlertDialogDescription>{t("body")}</AlertDialogDescription>
-        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className="mt-3.5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end md:mt-5">
           <AlertDialogCancel className={buttonClass.outline}>{t("stay")}</AlertDialogCancel>
           <button
             type="button"

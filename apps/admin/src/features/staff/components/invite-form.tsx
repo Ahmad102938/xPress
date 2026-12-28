@@ -68,7 +68,7 @@ export function InviteForm({
         <h2 className="text-lg font-bold">{t("confirmTitle")}</h2>
         <p className="mt-2">{t("confirmBody", { email, roles: labels })}</p>
         {error && <InlineAlert className="mt-3">{error}</InlineAlert>}
-        <div className="mt-4 flex flex-wrap gap-3">
+        <div className="mt-3 flex flex-wrap gap-3 md:mt-4">
           <Button
             type="button"
             className="min-h-11"
@@ -120,7 +120,7 @@ export function InviteForm({
         onChange={(e) => setEmail(e.target.value)}
         className="mt-1.5 min-h-11 w-full rounded-lg border border-input px-3 focus-visible:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue/30 focus-visible:outline-none"
       />
-      <fieldset className="mt-4">
+      <fieldset className="mt-3 md:mt-4">
         <legend className="text-sm font-semibold">{t("rolesLabel")}</legend>
         <p className="text-sm text-body">{t("rolesHint")}</p>
         <ul className="mt-3 grid gap-2">
@@ -161,7 +161,7 @@ export function InviteForm({
         </ul>
       </fieldset>
       {localError && <InlineAlert className="mt-3">{localError}</InlineAlert>}
-      <Button type="submit" className="mt-5 min-h-11 w-full sm:w-auto">
+      <Button type="submit" className="mt-3.5 min-h-11 w-full sm:w-auto md:mt-5">
         {t("review")}
       </Button>
     </form>

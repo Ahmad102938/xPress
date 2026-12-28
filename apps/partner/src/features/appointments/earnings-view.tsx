@@ -23,7 +23,7 @@ export async function EarningsView({
     return (
       <Card title={t("doctorTitle")} icon={Wallet} description={t("doctorIntro")}>
         {weeks.length === 0 ? (
-          <p className="px-4 pb-5 text-body sm:px-5">{t("doctorEmpty")}</p>
+          <p className="px-4 pb-3.5 text-body sm:px-5 md:pb-5">{t("doctorEmpty")}</p>
         ) : (
           <ul className="divide-y divide-line px-4 pb-3 sm:px-5">
             {weeks.map((w) => (
@@ -41,7 +41,7 @@ export async function EarningsView({
   return (
     <Card title={t("clinicTitle")} icon={Wallet} description={t("clinicIntro")}>
       {statements.length === 0 ? (
-        <p className="px-4 pb-5 text-body sm:px-5">{t("clinicEmpty")}</p>
+        <p className="px-4 pb-3.5 text-body sm:px-5 md:pb-5">{t("clinicEmpty")}</p>
       ) : (
         <ul className="divide-y divide-line px-4 pb-3 sm:px-5">
           {statements.map((s) => (

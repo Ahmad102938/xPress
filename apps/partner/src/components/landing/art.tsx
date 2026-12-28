@@ -97,7 +97,7 @@ export function GetArt({ item }: { item: "appointments" | "orders" | "dashboard"
   return (
     <span
       aria-hidden="true"
-      className="relative flex h-36 items-end justify-center overflow-hidden rounded-xl bg-gradient-to-br from-tint-blue to-tint-blue-strong px-5 pt-5"
+      className="relative flex h-36 items-end justify-center overflow-hidden rounded-xl bg-gradient-to-br from-tint-blue to-tint-blue-strong px-4 pt-3.5 md:px-5 md:pt-5"
     >
       <span className="block h-full w-full max-w-60 rounded-t-xl bg-panel p-3 shadow-lg">
         {item === "appointments" && (

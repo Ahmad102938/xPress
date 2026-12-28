@@ -86,7 +86,7 @@ export function LocationRequestCard({
   return (
     <section
       aria-labelledby="pin-card-title"
-      className={embedded ? "border-t border-line pt-4" : "panel p-5"}
+      className={embedded ? "border-t border-line pt-3 md:pt-4" : "panel p-4 md:p-5"}
     >
       {embedded ? (
         <h3 id="pin-card-title" className="flex items-center gap-2 text-sm font-semibold text-ink">

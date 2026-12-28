@@ -96,7 +96,7 @@ function SectionHeading({
       <h2
         id={id}
         className={cn(
-          "text-[1.75rem] leading-tight font-extrabold tracking-tight text-balance sm:text-4xl",
+          "text-2xl leading-tight font-extrabold tracking-tight text-balance sm:text-4xl",
           onDark ? "text-white" : "text-ink",
         )}
       >
@@ -157,16 +157,16 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
         aria-label={t("trust.label")}
         className={cn(container, "relative z-10 -mt-14 md:-mt-16")}
       >
-        <div className={cn(card, "p-5 sm:p-6")}>
+        <div className={cn(card, "p-4 sm:p-6")}>
           {/* Phones only: the hero's h1 shown as this card's title (hidden from screen readers, which
             already read the h1). */}
           <p
             aria-hidden="true"
-            className="mb-5 border-b border-line pb-5 text-center text-lg leading-snug font-bold text-balance text-ink sm:hidden"
+            className="mb-3.5 border-b border-line pb-3.5 text-center text-lg leading-snug font-bold text-balance text-ink sm:hidden md:mb-5 md:pb-5"
           >
             <BrandText text={t("hero.identity")} />
           </p>
-          <ul className="grid gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
+          <ul className="grid gap-3.5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
             {TRUST.map(({ key, icon: Icon }) => (
               <li key={key} className="flex items-start gap-3">
                 <span
@@ -189,10 +189,10 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
       <section
         id="who"
         aria-labelledby="who-title"
-        className={cn(container, "scroll-mt-20 py-14 sm:py-20")}
+        className={cn(container, "scroll-mt-20 py-9 sm:py-20")}
       >
         <SectionHeading id="who-title" title={t("who.title")} subtitle={t("who.subtitle")} />
-        <ul className="mt-8 grid gap-5 sm:mt-10 lg:grid-cols-3 lg:gap-6">
+        <ul className="mt-5 grid gap-3.5 sm:mt-10 md:gap-5 lg:grid-cols-3 lg:gap-6">
           {LANDING_SECTIONS.who.map(({ type, key }) => {
             const theme = TYPE_THEME[key];
             return (
@@ -202,7 +202,7 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
               >
                 <div
                   className={cn(
-                    "relative min-h-40 overflow-hidden bg-gradient-to-br p-5 text-white sm:w-72 sm:shrink-0 sm:p-6 lg:w-auto",
+                    "relative min-h-40 overflow-hidden bg-gradient-to-br p-4 text-white sm:w-72 sm:shrink-0 sm:p-6 lg:w-auto",
                     theme.gradient,
                   )}
                 >
@@ -215,7 +215,7 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
                   </div>
                   <TypeArt type={key} />
                 </div>
-                <div className="flex flex-1 flex-col p-5 sm:p-6">
+                <div className="flex flex-1 flex-col p-4 sm:p-6">
                   <ul className="flex-1 space-y-3 text-body">
                     {(["b1", "b2", "b3"] as const).map((b) => (
                       <li key={b} className="flex items-start gap-3">
@@ -235,7 +235,7 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
                   <Link
                     href={signupHrefFor(type)}
                     className={cn(
-                      "mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-center leading-tight font-semibold text-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none sm:self-start lg:self-stretch lg:px-2 xl:px-5",
+                      "mt-4 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-center leading-tight font-semibold text-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none sm:self-start md:mt-6 lg:self-stretch lg:px-2 xl:px-5",
                       theme.button,
                     )}
                   >
@@ -256,14 +256,14 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
         className="relative scroll-mt-16 overflow-hidden bg-gradient-to-br from-sidebar via-navy to-deep-blue text-white"
       >
         <Rings />
-        <div className={cn(container, "relative py-14 sm:py-20")}>
+        <div className={cn(container, "relative py-9 sm:py-20")}>
           <SectionHeading
             id="how-title"
             title={t("how.title")}
             subtitle={t("how.subtitle")}
             onDark
           />
-          <ol className="relative mt-9 grid md:mt-12 md:grid-cols-4 md:gap-6">
+          <ol className="relative mt-5 grid md:mt-12 md:grid-cols-4 md:gap-6">
             <svg
               aria-hidden="true"
               viewBox="0 0 1000 80"
@@ -284,7 +284,10 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
               const Icon = HOW_ICONS[step];
               const last = index === LANDING_SECTIONS.how.length - 1;
               return (
-                <li key={step} className="relative flex gap-5 pb-8 last:pb-0 md:block md:pb-0">
+                <li
+                  key={step}
+                  className="relative flex gap-3.5 pb-5 last:pb-0 md:block md:gap-5 md:pb-0"
+                >
                   {!last && (
                     <span
                       aria-hidden="true"
@@ -310,7 +313,7 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
               );
             })}
           </ol>
-          <p className="mt-9 flex items-start gap-2 text-sm text-white/90 md:mt-12">
+          <p className="mt-5 flex items-start gap-2 text-sm text-white/90 md:mt-12">
             <Bookmark aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             {t("how.saveNote")}
           </p>
@@ -322,16 +325,16 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
       <section
         id="need"
         aria-labelledby="need-title"
-        className={cn(container, "scroll-mt-20 py-14 sm:py-20")}
+        className={cn(container, "scroll-mt-20 py-9 sm:py-20")}
       >
         <SectionHeading id="need-title" title={t("need.title")} subtitle={t("need.intro")} />
-        <ul className="mt-8 grid gap-5 sm:mt-10 md:grid-cols-3 lg:gap-6">
+        <ul className="mt-5 grid gap-3.5 sm:mt-10 md:grid-cols-3 md:gap-5 lg:gap-6">
           {LANDING_SECTIONS.who.map(({ type, key }) => {
             const { icon: Icon, tile } = TYPE_THEME[key];
             return (
               <li
                 key={type}
-                className="relative rounded-2xl rounded-tr-none border border-line bg-panel p-5 shadow-[var(--shadow-panel)] lg:p-6"
+                className="relative rounded-2xl rounded-tr-none border border-line bg-panel p-4 shadow-[var(--shadow-panel)] md:p-5 lg:p-6"
               >
                 {/* Folded paper corner */}
                 <span
@@ -350,7 +353,7 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
                   </span>
                   {tTypes(type)}
                 </h3>
-                <ul className="mt-4 divide-y divide-dashed divide-line border-t border-dashed border-line text-ink">
+                <ul className="mt-3 divide-y divide-dashed divide-line border-t border-dashed border-line text-ink md:mt-4">
                   {LANDING_SECTIONS.need[key].map((item) => {
                     const ItemIcon = NEED_ICONS[item];
                     return (
@@ -365,23 +368,23 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
             );
           })}
         </ul>
-        <p className="mt-6 flex items-start gap-2 text-sm text-body">
+        <p className="mt-4 flex items-start gap-2 text-sm text-body md:mt-6">
           <Camera aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-blue" />
           {t("need.photoTip")}
         </p>
       </section>
 
       {/* What you get */}
-      <section aria-labelledby="get-title" className="bg-panel py-14 sm:py-20">
+      <section aria-labelledby="get-title" className="bg-panel py-9 sm:py-20">
         <div className={container}>
           <SectionHeading id="get-title" title={t("get.title")} subtitle={t("get.subtitle")} />
-          <ul className="mt-8 grid gap-x-6 gap-y-10 sm:mt-10 md:grid-cols-3">
+          <ul className="mt-5 grid gap-x-6 gap-y-6 sm:mt-10 md:grid-cols-3 md:gap-y-10">
             {LANDING_SECTIONS.get
               .filter((item) => item !== "orders" || flags.medicineSales)
               .map((item) => (
                 <li key={item}>
                   <GetArt item={item} />
-                  <h3 className="mt-5 text-lg leading-snug font-bold text-ink">
+                  <h3 className="mt-3.5 text-lg leading-snug font-bold text-ink md:mt-5">
                     {t(`get.${item}`)}
                   </h3>
                   <p className="mt-1 text-body">{t(`get.${item}Body`)}</p>
@@ -396,7 +399,7 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
       </section>
 
       {/* Documents stay private */}
-      <section aria-labelledby="safe-title" className={cn(container, "py-14 sm:py-20")}>
+      <section aria-labelledby="safe-title" className={cn(container, "py-9 sm:py-20")}>
         <div
           className={cn(
             card,
@@ -425,14 +428,14 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
               </span>
             </span>
           </div>
-          <div className="p-5 sm:p-10">
+          <div className="p-4 sm:p-10">
             <h2
               id="safe-title"
-              className="text-[1.75rem] leading-tight font-extrabold tracking-tight text-balance text-ink sm:text-4xl"
+              className="text-2xl leading-tight font-extrabold tracking-tight text-balance text-ink sm:text-4xl"
             >
               {t("safe.title")}
             </h2>
-            <ul className="mt-5 space-y-3 text-body">
+            <ul className="mt-3.5 space-y-3 text-body md:mt-5">
               {(["b1", "b2", "b3"] as const).map((b) => (
                 <li key={b} className="flex items-start gap-3">
                   <CircleCheck
@@ -445,7 +448,7 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
             </ul>
             <Link
               href="/legal/privacy"
-              className="mt-5 inline-flex min-h-11 items-center gap-1.5 font-semibold text-brand-blue underline-offset-4 hover:underline"
+              className="mt-3.5 inline-flex min-h-11 items-center gap-1.5 font-semibold text-brand-blue underline-offset-4 hover:underline md:mt-5"
             >
               {t("safe.link")}
               <ArrowRight aria-hidden="true" className="size-4" />
@@ -455,15 +458,11 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
       </section>
 
       {/* FAQ */}
-      <section
-        id="faq"
-        aria-labelledby="faq-title"
-        className="scroll-mt-16 bg-panel py-14 sm:py-20"
-      >
+      <section id="faq" aria-labelledby="faq-title" className="scroll-mt-16 bg-panel py-9 sm:py-20">
         <div
           className={cn(
             container,
-            "grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12",
+            "grid gap-5 md:gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12",
           )}
         >
           <SectionHeading id="faq-title" title={t("faq.title")} subtitle={t("faq.subtitle")} />
@@ -479,7 +478,9 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
                     <Plus className="size-5" />
                   </span>
                 </summary>
-                <p className="max-w-prose pr-12 pb-5 text-body">{t(`faq.${a}`, { days })}</p>
+                <p className="max-w-prose pr-12 pb-3.5 text-body md:pb-5">
+                  {t(`faq.${a}`, { days })}
+                </p>
               </details>
             ))}
           </div>
@@ -492,8 +493,8 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
         className="relative overflow-hidden bg-gradient-to-br from-deep-blue via-[#0b3bc4] to-brand-blue text-white"
       >
         <Rings />
-        <div className="relative mx-auto max-w-3xl px-4 py-14 text-center sm:px-6 sm:py-20">
-          <div aria-hidden="true" className="mb-6 flex justify-center -space-x-2">
+        <div className="relative mx-auto max-w-3xl px-4 py-9 text-center sm:px-6 sm:py-20">
+          <div aria-hidden="true" className="mb-4 flex justify-center -space-x-2 md:mb-6">
             {LANDING_SECTIONS.who.map(({ key }) => {
               const { icon: Icon, accent } = TYPE_THEME[key];
               return (
@@ -516,7 +517,7 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
             {t("cta.title")}
           </h2>
           <p className="mt-3 text-lg text-sky-100">{t("cta.body")}</p>
-          <div className="mt-8 grid gap-3 sm:flex sm:justify-center">
+          <div className="mt-5 grid gap-3 sm:flex sm:justify-center md:mt-8">
             <Link href="/signup" className={primaryCta}>
               {t("cta.register")}
               <ArrowRight aria-hidden="true" className="size-4" />
@@ -525,7 +526,7 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
               {t("cta.login")}
             </Link>
           </div>
-          <p className="mt-6 inline-flex items-center gap-2 text-sm text-sky-100">
+          <p className="mt-4 inline-flex items-center gap-2 text-sm text-sky-100 md:mt-6">
             <ShieldCheck aria-hidden="true" className="size-4" />
             {t("cta.note")}
           </p>

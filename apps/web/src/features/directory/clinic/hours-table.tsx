@@ -31,7 +31,9 @@ export function HoursTable({
 }) {
   const t = useTranslations("directory");
   return (
-    <dl className={cn("grid text-[15px] leading-6 tabular-nums", className)}>
+    <dl
+      className={cn("grid text-sm leading-5 tabular-nums md:text-[15px] md:leading-6", className)}
+    >
       {WEEKDAYS.map((d) => {
         const intervals = week?.[d] ?? [];
         const isToday = d === today;

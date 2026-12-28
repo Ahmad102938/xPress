@@ -9,7 +9,7 @@ import { EmptyState } from "@/features/portal-shell/ui/empty-state";
 export default async function PortalNotFound() {
   const t = await getTranslations("portal.notFound");
   return (
-    <main id="main" className="mx-auto max-w-2xl px-4 py-16">
+    <main id="main" className="mx-auto max-w-2xl px-4 py-9 md:py-16">
       <div className="panel">
         <EmptyState
           illustration="folder"

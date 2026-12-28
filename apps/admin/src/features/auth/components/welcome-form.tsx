@@ -30,7 +30,7 @@ export function WelcomeForm() {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mt-4">
+    <form onSubmit={submit} noValidate className="mt-3 md:mt-4">
       <label htmlFor={`${id}-name`} className="block text-sm font-semibold">
         {t("nameLabel")}
       </label>

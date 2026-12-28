@@ -45,7 +45,10 @@ export default async function StaffPage({ searchParams }: PageProps<"/staff">) {
       />
       <form
         method="get"
-        className={cn(card, "mt-6 grid gap-3 p-4 sm:grid-cols-[1fr_12rem_auto] sm:items-end")}
+        className={cn(
+          card,
+          "mt-4 grid gap-3 p-4 sm:grid-cols-[1fr_12rem_auto] sm:items-end md:mt-6",
+        )}
       >
         <label className={fieldLabel}>
           {t("searchLabel")}
@@ -77,13 +80,13 @@ export default async function StaffPage({ searchParams }: PageProps<"/staff">) {
       </form>
       {rows[0]?.truncated && <p className="mt-3 text-sm text-body">{t("truncated")}</p>}
       {rows.length === 0 ? (
-        <div className={cn(card, "mt-6 p-8 text-center")}>
+        <div className={cn(card, "mt-4 p-5 text-center md:mt-6 md:p-8")}>
           <p className="text-body">{t("empty")}</p>
         </div>
       ) : (
         <>
           {/* Phones: one card per person */}
-          <ul className="mt-4 space-y-3 md:hidden">
+          <ul className="mt-3 space-y-3 md:mt-4 md:hidden">
             {rows.map((row) => (
               <li key={row.user_id} className={cn(card, "relative p-4")}>
                 <div className="flex items-start gap-3">
@@ -109,7 +112,7 @@ export default async function StaffPage({ searchParams }: PageProps<"/staff">) {
 
           {/* md+: table */}
           <div
-            className={cn(card, "mt-4 hidden overflow-x-auto md:block")}
+            className={cn(card, "mt-3 hidden overflow-x-auto md:mt-4 md:block")}
             role="region"
             aria-label={t("title")}
             tabIndex={0}

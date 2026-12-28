@@ -85,21 +85,21 @@ export function QuickActions({ flags }: { flags: Flags }) {
       </h2>
       <ul
         data-testid="quick-actions"
-        className="scroller -mx-3 gap-3 px-3 md:mx-0 md:grid md:auto-cols-fr md:grid-flow-col md:px-0"
+        className="scroller -mx-3 gap-2 px-3 md:mx-0 md:grid md:auto-cols-fr md:grid-flow-col md:gap-3 md:px-0"
       >
         {visible.map(({ key, href, icon: Icon, tile, square }) => (
-          <li key={key} className="w-40 shrink-0 md:w-auto">
+          <li key={key} className="w-[9.25rem] shrink-0 md:w-auto">
             <Link
               href={href}
               data-testid={`quick-action-${key}`}
-              className={`group relative flex h-full min-h-32 flex-col gap-2 rounded-lg p-3 ring-1 ring-black/5 transition hover:-translate-y-0.5 hover:shadow-md ${tile}`}
+              className={`group relative flex h-full flex-col gap-1.5 rounded-lg p-3 ring-1 ring-black/5 transition hover:-translate-y-0.5 hover:shadow-md md:min-h-32 md:gap-2 ${tile}`}
             >
               <ArrowUpRight
                 aria-hidden="true"
                 className="absolute top-3 right-3 size-4 text-muted transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
               />
               <span
-                className={`flex size-11 items-center justify-center rounded-xl shadow-sm ${square}`}
+                className={`flex size-9 items-center justify-center rounded-lg shadow-sm md:size-11 md:rounded-xl ${square}`}
               >
                 <Icon aria-hidden="true" className="size-5" />
               </span>

@@ -99,7 +99,7 @@ export function DirectoryResults({
 
   const list = (
     <div className="flex flex-col gap-3">
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-1 xl:grid-cols-2">
         {ordered.map((row) => {
           const km = distances.get(row.reference);
           return (
@@ -137,19 +137,17 @@ export function DirectoryResults({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        {withMap && (
+      {withMap && (
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="outline"
-            className="min-h-11 gap-2"
+            className="min-h-11 gap-2 max-sm:px-3 max-sm:text-sm"
             onClick={sortByDistance}
           >
             <Navigation aria-hidden="true" className="size-4" />
             {here ? t("sortedByDistance") : t("sortByDistance")}
           </Button>
-        )}
-        {withMap && (
           <div role="group" aria-label={t("viewLabel")} className="ml-auto flex gap-1 lg:hidden">
             {(["list", "map"] as const).map((v) => (
               <button
@@ -168,8 +166,8 @@ export function DirectoryResults({
               </button>
             ))}
           </div>
-        )}
-      </div>
+        </div>
+      )}
       {locError && <p className="text-sm text-body">{locError}</p>}
       {here && distances.size === 0 && <p className="text-sm text-body">{t("noDistances")}</p>}
       <div className={cn("grid gap-4", withMap && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]")}>

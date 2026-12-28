@@ -21,7 +21,7 @@ export async function SignInPageBody({
       <Suspense>
         <Panel searchParams={searchParams} />
       </Suspense>
-      <p className="mt-6 text-sm text-body">
+      <p className="mt-4 text-sm text-body md:mt-6">
         {mode === "signup" ? t("haveAccount") : t("noAccount")}{" "}
         <Link
           href={mode === "signup" ? "/login" : "/signup"}

@@ -81,7 +81,7 @@ export function SetupChecklist({
         {fold && <FoldButton label={title} className="shrink-0 self-start" />}
       </div>
       <Body fold={Boolean(fold)}>
-        <ol className="mt-4 divide-y divide-line">
+        <ol className="mt-3 divide-y divide-line md:mt-4">
           {items.map((item, i) => {
             const Icon = item.icon;
             return (
@@ -100,14 +100,20 @@ export function SetupChecklist({
                     <span className="block font-semibold text-ink group-hover:text-brand-blue">
                       {i + 1}. {item.label}
                       {item.required === false && recommendedLabel && (
-                        <span className="ml-2 rounded-full bg-page px-2 py-0.5 align-middle text-xs font-semibold text-body ring-1 ring-line">
+                        <span className="ml-2 inline-block rounded-full bg-page px-2 py-0.5 align-middle text-xs font-semibold text-body ring-1 ring-line">
                           {recommendedLabel}
                         </span>
                       )}
                     </span>
                     <span className="block text-[13px] text-body">{item.description}</span>
+                    {/* Phones: the state sits under the step, so its words keep the full width. */}
+                    <span className="mt-1 block sm:hidden">
+                      <Status kind="checklist" value={item.done ? "done" : "needs_setup"} />
+                    </span>
                   </span>
-                  <Status kind="checklist" value={item.done ? "done" : "needs_setup"} />
+                  <span className="shrink-0 max-sm:hidden">
+                    <Status kind="checklist" value={item.done ? "done" : "needs_setup"} />
+                  </span>
                   <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-body" />
                 </Link>
               </li>
@@ -116,7 +122,7 @@ export function SetupChecklist({
         </ol>
       </Body>
       {/* BP0a T0 (F-1): the footer holds the next action (Submit profile), so folding never hides it. */}
-      {footer && <div className="mt-4 border-t border-line pt-4">{footer}</div>}
+      {footer && <div className="mt-3 border-t border-line pt-3 md:mt-4 md:pt-4">{footer}</div>}
     </section>
   );
   return fold ? (

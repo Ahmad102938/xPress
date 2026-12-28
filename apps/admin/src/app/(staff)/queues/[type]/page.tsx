@@ -59,31 +59,35 @@ export default async function QueuePage({ params, searchParams }: PageProps<"/qu
         }
       />
       {showsShopsTabs(slug) && (
-        <div className="mt-6">
+        <div className="mt-4 md:mt-6">
           <ShopsTabs current="applications" />
         </div>
       )}
       {/* C2b-2: clinic applications and clinic records side by side. */}
       {slug === "clinic" && (
-        <div className="mt-6">
+        <div className="mt-4 md:mt-6">
           <ClinicsTabs current="applications" />
         </div>
       )}
       {/* C3a: doctor applications and doctor records side by side. */}
       {slug === "doctor" && (
-        <div className="mt-6">
+        <div className="mt-4 md:mt-6">
           <DoctorsTabs current="applications" />
         </div>
       )}
       <div
-        className={showsShopsTabs(slug) || slug === "clinic" || slug === "doctor" ? "mt-4" : "mt-6"}
+        className={
+          showsShopsTabs(slug) || slug === "clinic" || slug === "doctor"
+            ? "mt-3 md:mt-4"
+            : "mt-4 md:mt-6"
+        }
       >
         <QueueTabs slug={slug} view={view} q={search.q} summary={summary} />
       </div>
       <form
         method="get"
         role="search"
-        className={cn(card, "mt-4 flex flex-wrap items-end gap-3 p-4")}
+        className={cn(card, "mt-3 flex flex-wrap items-end gap-3 p-4 md:mt-4")}
       >
         <input type="hidden" name="view" value={view} />
         <label className="flex min-w-56 flex-1 flex-col text-sm font-semibold text-ink">
@@ -119,7 +123,7 @@ export default async function QueuePage({ params, searchParams }: PageProps<"/qu
         )}
       </form>
       {"error" in page ? (
-        <InlineAlert className="mt-4">{t(`errors.${page.error}`)}</InlineAlert>
+        <InlineAlert className="mt-3 md:mt-4">{t(`errors.${page.error}`)}</InlineAlert>
       ) : (
         <QueueList
           key={`${view}:${search.q ?? ""}`}

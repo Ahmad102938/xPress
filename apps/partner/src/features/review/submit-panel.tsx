@@ -117,7 +117,7 @@ export function SubmitPanel({
   };
 
   return (
-    <section className="panel mt-6 p-4 md:p-6">
+    <section className="panel mt-4 p-4 md:mt-6 md:p-6">
       <label className="flex min-h-11 items-start gap-3 text-body">
         <input
           type="checkbox"
@@ -148,7 +148,7 @@ export function SubmitPanel({
       </label>
 
       {!recent && (
-        <div className="mt-4 rounded-md border border-line p-4">
+        <div className="mt-3 rounded-md border border-line p-4 md:mt-4">
           <p className="font-semibold text-ink">{t("reverifyNeeded")}</p>
           {!codeSent ? (
             <Button
@@ -191,7 +191,7 @@ export function SubmitPanel({
 
       {missing.length > 0 ? (
         <ErrorSummary
-          className="mt-4"
+          className="mt-3 md:mt-4"
           title={t("incompleteTitle")}
           items={missing.flatMap(missingItems)}
         />
@@ -199,14 +199,14 @@ export function SubmitPanel({
         issues.length > 0 && (
           <ErrorSummary
             focusOnShow={false}
-            className="mt-4 border-[#f3d8a0] bg-warning-bg text-[#7c3d06]"
+            className="mt-3 border-[#f3d8a0] bg-warning-bg text-[#7c3d06] md:mt-4"
             title={t("beforeSubmitTitle")}
             items={issues}
           />
         )
       )}
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 md:mt-6">
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button type="button" variant="ghost" className="min-h-11">
@@ -218,7 +218,7 @@ export function SubmitPanel({
             <AlertDialogDescription>
               {tOnb("body", { business: businessName ?? tOnb("unnamed") })}
             </AlertDialogDescription>
-            <div className="mt-4 flex justify-end gap-2">
+            <div className="mt-3 flex justify-end gap-2 md:mt-4">
               <AlertDialogCancel className="min-h-11">{tOnb("cancel")}</AlertDialogCancel>
               <AlertDialogAction
                 className="min-h-11"

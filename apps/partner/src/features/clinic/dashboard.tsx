@@ -77,7 +77,7 @@ export async function ClinicDashboard({
     </Link>
   );
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 md:gap-5">
       <IdentityHeader ws={ws} userName={user.name || null} />
       <ListingBanner
         state={vm.listing}
@@ -87,7 +87,7 @@ export async function ClinicDashboard({
         helpHref={workspaceHref(ws.id, "help")}
       />
       <KpiRow kpis={vm.kpis} icons={KPI_ICONS} illustrative={illustrative} />
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid gap-3.5 md:gap-5 lg:grid-cols-12">
         <div className="lg:col-span-8">
           <Card
             title={t("clinic.dashboard.todayTitle")}
@@ -117,7 +117,7 @@ export async function ClinicDashboard({
           />
         </div>
       </div>
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid gap-3.5 md:gap-5 lg:grid-cols-12">
         <div className="lg:col-span-8">
           <Card
             title={t("clinic.dashboard.rosterTitle")}
@@ -166,7 +166,7 @@ export async function ClinicDashboard({
           }))}
         />
       )}
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid gap-3.5 md:gap-5 lg:grid-cols-3">
         <MessagesCard messages={vm.messages} ws={ws} />
         <DocumentsSummaryCard documents={vm.documents} ws={ws} />
         <HelpCard ws={ws} />

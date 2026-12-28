@@ -63,7 +63,7 @@ export function ShopTodayCard({
           {t("changeHours")}
         </Link>
       </div>
-      <div className="mt-4 flex items-start justify-between gap-3 border-t border-line pt-4">
+      <div className="mt-3 flex items-start justify-between gap-3 border-t border-line pt-3 md:mt-4 md:pt-4">
         <div>
           <p id={`${id}-l`} className="font-semibold text-ink">
             {t("tempClosed")}

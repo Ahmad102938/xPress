@@ -21,7 +21,7 @@ export default async function StartPage({
   const { locale } = await params;
   setRequestLocale(locale as Locale);
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
+    <div className="mx-auto max-w-5xl px-4 py-6 md:py-10">
       <Suspense>
         <StartBody searchParams={searchParams} />
       </Suspense>
@@ -46,12 +46,12 @@ async function StartBody({
       {!open && (
         <p
           role="status"
-          className="mt-4 rounded-md border border-warning bg-warning-bg p-3 text-sm text-ink"
+          className="mt-3 rounded-md border border-warning bg-warning-bg p-3 text-sm text-ink md:mt-4"
         >
           {tPage("paused")}
         </p>
       )}
-      <div className="mt-6">
+      <div className="mt-4 md:mt-6">
         <TypeCards
           preselected={partnerTypeParam(typeof params.type === "string" ? params.type : null)}
           disabled={!open}

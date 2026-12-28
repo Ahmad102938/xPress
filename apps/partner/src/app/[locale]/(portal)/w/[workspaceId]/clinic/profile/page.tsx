@@ -79,7 +79,7 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/cl
               : null,
           };
           return (
-            <div className="grid gap-6">
+            <div className="grid gap-3.5 md:gap-6">
               <PageHeader
                 title={tPage("title")}
                 description={t("realIntro")}

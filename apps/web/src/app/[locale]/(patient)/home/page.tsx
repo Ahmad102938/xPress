@@ -41,10 +41,10 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/home">):
 
 /** Same minimum heights for skeleton, content and error fallback, so nothing jumps. */
 const HEIGHT = {
-  up_next: "min-h-44 md:min-h-28",
+  up_next: "min-h-36 md:min-h-28",
   needs_attention: "min-h-28",
   your_doctors: "min-h-32",
-  near_you: "min-h-96",
+  near_you: "min-h-60 md:min-h-96",
 } as const;
 
 /**
@@ -181,7 +181,7 @@ async function HomeContent({
     if (id === "needs_attention") return [];
     if (id === "up_next" && withAttention) {
       return [
-        <div key="dashboard-row" className="grid items-start gap-6 lg:grid-cols-3">
+        <div key="dashboard-row" className="grid items-start gap-3.5 md:gap-6 lg:grid-cols-3">
           <div className="lg:col-span-2">{render("up_next")}</div>
           <div>{render("needs_attention")}</div>
         </div>,
@@ -191,7 +191,7 @@ async function HomeContent({
   });
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 md:gap-8 md:py-8">
+    <div className="mx-auto flex max-w-7xl flex-col gap-3.5 px-4 py-4 md:gap-8 md:py-8">
       {sections}
     </div>
   );

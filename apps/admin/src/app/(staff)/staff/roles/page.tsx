@@ -22,7 +22,7 @@ export default async function RolesPage() {
     <StaffShell staff={staff}>
       <PageHeader title={t("title")} description={t("body")} />
       <div
-        className={cn(card, "mt-6 overflow-x-auto")}
+        className={cn(card, "relative mt-4 overflow-x-auto md:mt-6")}
         role="region"
         aria-label={t("title")}
         tabIndex={0}

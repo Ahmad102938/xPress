@@ -275,9 +275,9 @@ export function BookingForm({
     <form
       onSubmit={(event) => event.preventDefault()}
       aria-busy={busy}
-      className="grid items-start gap-4 md:gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
+      className="grid items-start gap-3 md:gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
     >
-      <div className="grid min-w-0 gap-4">
+      <div className="grid min-w-0 gap-3 md:gap-4">
         {change && (
           <p className="rounded-card border border-line bg-tint-blue px-4 py-3 font-medium text-ink">
             {t("changeFor", { name: change.patientName })}
@@ -293,7 +293,7 @@ export function BookingForm({
             {t("feeChanged", { old: rupees(agreedFee), new: rupees(feePaise) })}
           </BookingNotice>
         )}
-        <ol className="grid min-w-0 gap-4">
+        <ol className="grid min-w-0 gap-3 md:gap-4">
           <StepCard
             n={1}
             title={t("when")}
@@ -312,7 +312,7 @@ export function BookingForm({
                 remember(date, null);
               }}
             />
-            <div className="mt-5">
+            <div className="mt-3.5 md:mt-5">
               {days.find((d) => d.date === day)?.slots.length ? (
                 <SlotGroups
                   slots={days.find((d) => d.date === day)!.slots}
@@ -327,7 +327,7 @@ export function BookingForm({
                 <p className="text-body">{t("noTimesThatDay")}</p>
               )}
             </div>
-            <p className="mt-4 text-sm text-body">
+            <p className="mt-3 text-sm text-body md:mt-4">
               {t("ist")} {t("reserved")}
             </p>
           </StepCard>
@@ -371,7 +371,7 @@ export function BookingForm({
             <Link
               href="/account#family"
               aria-describedby="add-family-note"
-              className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-brand-blue underline-offset-4 hover:underline"
+              className="mt-1.5 inline-flex min-h-11 items-center text-sm font-semibold text-brand-blue underline-offset-4 hover:underline md:mt-3"
             >
               {t("addFamily")}
             </Link>
@@ -404,7 +404,7 @@ export function BookingForm({
                 },
               ]}
             />
-            <div className="mt-5 grid gap-1.5 border-t border-line pt-4 text-sm text-body">
+            <div className="mt-3.5 grid gap-1.5 border-t border-line pt-3 text-sm text-body md:mt-5 md:pt-4">
               <p className="font-medium text-ink">{t("reserved")}</p>
               <p>{t("cancelRule", { hours: Math.ceil(cancelNoticeMinutes / 60) })}</p>
               <p>

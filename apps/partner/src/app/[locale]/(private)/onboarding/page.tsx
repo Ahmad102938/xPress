@@ -22,7 +22,7 @@ export default async function OnboardingPage({ params }: PageProps<"/[locale]/on
   const { locale } = await params;
   setRequestLocale(locale as Locale);
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-5 md:py-8">
       <Suspense>
         <Body />
       </Suspense>

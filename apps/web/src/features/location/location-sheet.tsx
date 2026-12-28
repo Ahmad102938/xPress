@@ -73,7 +73,7 @@ export function LocationSheet() {
       }}
     >
       <SheetContent closeLabel={t("close")} hideClose className="h-auto max-h-[90dvh] md:h-dvh">
-        <div className="px-5 pt-3 pb-8">
+        <div className="px-4 pt-3 pb-5 md:px-5 md:pb-8">
           <div className="flex min-h-11 items-center gap-2">
             <SheetClose
               aria-label={t("close")}
@@ -89,7 +89,7 @@ export function LocationSheet() {
 
           <Button
             size="lg"
-            className="mt-5 w-full"
+            className="mt-3.5 w-full md:mt-5"
             onClick={useCurrent}
             disabled={pending}
             aria-busy={pending}

@@ -174,7 +174,7 @@ export function DecisionPanel({
   };
 
   return (
-    <section aria-labelledby={`${id}-title`} className={cn(card, "p-5")}>
+    <section aria-labelledby={`${id}-title`} className={cn(card, "p-4 md:p-5")}>
       <h2 id={`${id}-title`} className="text-lg font-bold">
         {t("title")}
       </h2>
@@ -188,7 +188,7 @@ export function DecisionPanel({
         </p>
       )}
 
-      <div role="group" aria-label={t("title")} className="mt-4 grid grid-cols-2 gap-2">
+      <div role="group" aria-label={t("title")} className="mt-3 grid grid-cols-2 gap-2 md:mt-4">
         {decisions.map((decision) => {
           const Icon = ICONS[decision];
           return (
@@ -210,11 +210,11 @@ export function DecisionPanel({
       </div>
 
       {mode && (
-        <div className="mt-5 border-t border-line pt-5">
+        <div className="mt-3.5 border-t border-line pt-3.5 md:mt-5 md:pt-5">
           <p className="text-sm text-body">{t(`confirmBody.${mode}`)}</p>
 
           {mode === "needs_changes" && (
-            <fieldset className="mt-4">
+            <fieldset className="mt-3 md:mt-4">
               <legend className="text-sm font-semibold text-ink">{t("checklistTitle")}</legend>
               <p className="text-xs text-body">{t("checklistHint")}</p>
               <ul className="mt-2 space-y-1.5">
@@ -264,7 +264,7 @@ export function DecisionPanel({
           )}
 
           {(mode === "needs_changes" || mode === "rejected") && (
-            <div className="mt-4">
+            <div className="mt-3 md:mt-4">
               <label htmlFor={`${id}-reason`} className="block text-sm font-semibold text-ink">
                 {t("reasonLabel")}
               </label>
@@ -283,7 +283,7 @@ export function DecisionPanel({
             </div>
           )}
 
-          <div className="mt-4">
+          <div className="mt-3 md:mt-4">
             <label htmlFor={`${id}-internal`} className="block text-sm font-semibold text-ink">
               {t("internalLabel")}
             </label>
@@ -301,10 +301,10 @@ export function DecisionPanel({
             </p>
           </div>
 
-          {error && <InlineAlert className="mt-4">{error}</InlineAlert>}
+          {error && <InlineAlert className="mt-3 md:mt-4">{error}</InlineAlert>}
 
           {mode === "approved" && approvalBlockedBy.length > 0 ? (
-            <div role="note" className="mt-4 rounded-xl bg-tint-cream p-4 text-sm text-ink">
+            <div role="note" className="mt-3 rounded-xl bg-tint-cream p-4 text-sm text-ink md:mt-4">
               <p className="font-semibold">{t("verifyFirst")}</p>
               <ul className="mt-1 list-disc pl-5 text-body">
                 {approvalBlockedBy.map((docType) => (
@@ -323,7 +323,7 @@ export function DecisionPanel({
                   type="button"
                   variant={mode === "rejected" ? "outline" : "primary"}
                   className={cn(
-                    "mt-4 min-h-11 w-full",
+                    "mt-3 min-h-11 w-full md:mt-4",
                     mode === "rejected" && "border-error text-error",
                   )}
                 >

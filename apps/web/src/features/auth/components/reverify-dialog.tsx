@@ -157,7 +157,7 @@ export function ReverifyDialog({
                   onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))}
                   aria-invalid={error ? true : undefined}
                   aria-describedby={error ? `${codeId}-error` : undefined}
-                  className={`min-h-12 rounded-lg border border-line px-3 text-lg tracking-[0.3em] text-ink focus-visible:outline-2 focus-visible:outline-brand-blue ${invalidFieldClass}`}
+                  className={`min-h-12 rounded-lg border border-line px-3 text-base tracking-[0.3em] text-ink focus-visible:outline-2 focus-visible:outline-brand-blue md:text-lg ${invalidFieldClass}`}
                 />
                 <Button type="submit" disabled={busy}>
                   {t("verify")}

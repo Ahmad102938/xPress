@@ -53,8 +53,8 @@
     "consult": "परामर्श",
     "shops": "शॉप",
     "account": "अकाउंट",
-    "findCare": "इलाज खोजें",
-    "appointments": "अपॉइंटमेंट",
+    "findCare": "खोजें",
+    "appointments": "बुकिंग",
     "medicines": "दवाइयाँ"
   },
   "quickActions": {
@@ -1028,7 +1028,7 @@
     "call": "कॉल करें",
     "directions": "रास्ता देखें",
     "directionsByAddress": "पते से रास्ता",
-    "directionsName": "{name} तक का रास्ता",
+    "directionsName": "{label}: {name}",
     "sortByDistance": "दूरी के अनुसार",
     "sortedByDistance": "दूरी के अनुसार क्रमबद्ध",
     "noDistances": "दूरी केवल मैप पिन वाली जगहों के लिए दिखती है।",
@@ -1218,7 +1218,6 @@
       "locationTitle": "पता और रास्ता",
       "showWeek": "सभी दिन देखें",
       "hideWeek": "दिन छिपाएँ",
-      "actions": "क्लिनिक के विकल्प",
       "trust": "A-CureXpress Verified वाले डॉक्टरों के पंजीकरण और दस्तावेज़ HCQ ने जाँचे हैं।",
       "directionsShort": "रास्ता देखें"
     }

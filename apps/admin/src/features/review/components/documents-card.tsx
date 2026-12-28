@@ -133,7 +133,7 @@ export function DocumentsCard({
     });
 
   return (
-    <section aria-labelledby="documents-title" className={cn(card, "p-5 sm:p-6")}>
+    <section aria-labelledby="documents-title" className={cn(card, "p-4 sm:p-6")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="documents-title" className="text-lg font-bold">
           {t("detail.documents")}
@@ -146,7 +146,7 @@ export function DocumentsCard({
       {documents.length === 0 ? (
         <p className="mt-3 text-body">{t("detail.noDocuments")}</p>
       ) : (
-        <ul className="mt-4 divide-y divide-line">
+        <ul className="mt-3 divide-y divide-line md:mt-4">
           {documents.map((doc) => {
             const state = checks?.byId[doc.id];
             const verified = state?.verified === true;
@@ -266,7 +266,7 @@ export function DocumentsCard({
         </p>
       )}
       {verifying && canReject && rejectIds.length > 0 && (
-        <div className="mt-4 border-t border-line pt-4">
+        <div className="mt-3 border-t border-line pt-3 md:mt-4 md:pt-4">
           <p className="text-sm text-body">{tv("sendBackHint")}</p>
           {batchError && <InlineAlert className="mt-2">{batchError}</InlineAlert>}
           <ConfirmDialog
@@ -289,7 +289,7 @@ export function DocumentsCard({
         </div>
       )}
       {missingItems.length > 0 && (
-        <div className="mt-4 rounded-xl bg-tint-blue-soft p-4">
+        <div className="mt-3 rounded-xl bg-tint-blue-soft p-4 md:mt-4">
           <p className="text-sm font-semibold text-ink">{t("detail.missingTitle")}</p>
           <ul className="mt-1 list-disc pl-5 text-sm text-body">
             {missingItems.map((text) => (

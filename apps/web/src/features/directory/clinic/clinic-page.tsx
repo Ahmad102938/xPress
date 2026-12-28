@@ -21,7 +21,6 @@ import { HERO_PHOTOS } from "../components/gallery-size";
 import { PhotoGallery, type GalleryLabels } from "../components/photo-gallery";
 import { addressText, directionsUrl, formatPhone, telHref } from "../links";
 import { cachedEntry, cachedPlaces, directoryGate, entryFor } from "../server";
-import { ActionBar } from "./action-bar";
 import { cardDoctor } from "./card";
 import { cardClass, InfoChip, OpenChip } from "./chips";
 import { CopyAddress } from "./copy-address";
@@ -37,13 +36,18 @@ type ClinicPlaces = Extract<DirectoryPlaces, { type: "clinic" }>;
 /** D2: qualification, experience and languages come from each doctor's own cached entry, for small clinics only. */
 const DETAILS_UP_TO = 12;
 const DEVANAGARI = /[\u0900-\u097F]/;
-const h2 = "flex items-center gap-2 text-xl leading-7 font-bold text-ink";
+const h2 =
+  "flex items-center gap-2 text-[17px] leading-6 font-bold text-ink md:text-xl md:leading-7";
+
+/** The buttons beside the name: one row on most phones, wrapping where the words are longer. */
+const action =
+  "flex-auto gap-1 px-2 min-[380px]:gap-1.5 min-[380px]:px-2.5 md:min-h-12 md:px-3 md:text-base";
 
 /** The clinic page (docs/specs/patient-ui-p1-clinic-and-booking.md §6). Reads and rate limit as in L1 and C6. */
 export function ClinicDetailsPage({ params }: { params: Promise<{ reference: string }> }) {
   return (
     <div className="bg-[var(--page-bg-partner)]">
-      <div className="mx-auto max-w-[1232px] px-4 py-4 md:py-6">
+      <div className="mx-auto max-w-[1232px] px-4 py-3 md:py-6">
         <Suspense
           fallback={
             <div aria-hidden="true" className="grid gap-4">
@@ -190,8 +194,8 @@ export async function ClinicView({
   ];
 
   return (
-    <article id="clinic" aria-labelledby="entry-name" className="grid gap-4 md:gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-x-6">
+    <article aria-labelledby="entry-name" className="grid grid-cols-[minmax(0,1fr)] gap-3 md:gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 max-md:-my-2.5">
         <BackToResults />
         <nav aria-label={t("clinic.breadcrumb")} className="hidden md:block">
           <ol className="flex items-center gap-1.5 text-sm text-body">
@@ -233,7 +237,7 @@ export async function ClinicView({
         )}
         <div
           className={cn(
-            "grid gap-4 p-4 md:p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-8",
+            "grid gap-3 p-3.5 md:gap-4 md:p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-8",
             photos.length === 0 && "-mt-10 md:-mt-14",
           )}
         >
@@ -241,7 +245,7 @@ export async function ClinicView({
             <div
               className={cn(
                 "flex gap-3 md:gap-4",
-                photos.length === 0 ? "flex-col items-start" : "items-center",
+                photos.length === 0 ? "flex-col items-start" : "items-start md:items-center",
               )}
             >
               <ClinicLogo
@@ -253,12 +257,12 @@ export async function ClinicView({
               <div className="min-w-0">
                 <h1
                   id="entry-name"
-                  className="text-[26px] leading-8 font-bold break-words text-ink md:text-[32px] md:leading-10"
+                  className="text-xl leading-7 font-bold break-words text-ink md:text-[32px] md:leading-10"
                 >
                   {entry.name}
                 </h1>
-                <p className="mt-1 flex items-start gap-1.5 text-[15px] leading-6 text-body">
-                  <MapPin aria-hidden="true" className="mt-1 size-4 shrink-0" />
+                <p className="mt-1 flex items-start gap-1.5 text-sm leading-5 text-body md:text-[15px] md:leading-6">
+                  <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 md:mt-1" />
                   <span>
                     <span className="sr-only">{t("addressLabel")}: </span>
                     {address}
@@ -274,19 +278,18 @@ export async function ClinicView({
             </div>
           </div>
           <div
-            id="clinic-actions"
             className={cn(
-              "grid grid-cols-2 gap-2 lg:w-56 lg:grid-cols-1",
+              "flex flex-wrap gap-2 lg:grid lg:w-56 lg:grid-cols-1",
               photos.length === 0 && "lg:mt-14",
             )}
           >
             {doctors.length > 0 && (
-              <Button asChild size="lg" className="col-span-2 lg:col-span-1">
+              <Button asChild className={action}>
                 <a href="#doctors">{t("clinic.seeDoctors")}</a>
               </Button>
             )}
             {tel && (
-              <Button asChild size="lg" variant="outline" className="px-3 max-lg:only:col-span-2">
+              <Button asChild variant="outline" className={action}>
                 <a href={tel}>
                   <Phone aria-hidden="true" />
                   {t("call")}
@@ -294,7 +297,7 @@ export async function ClinicView({
               </Button>
             )}
             {directions && (
-              <Button asChild size="lg" variant="outline" className="px-3">
+              <Button asChild variant="outline" className={action}>
                 <a href={directions} target="_blank" rel="noopener noreferrer">
                   <Navigation aria-hidden="true" />
                   {t("clinic.directionsShort")}
@@ -304,7 +307,7 @@ export async function ClinicView({
           </div>
         </div>
         {entry.closure && (
-          <p className="flex items-start gap-2 border-t border-warning-line bg-tint-amber px-4 py-3 text-[15px] leading-6 font-medium text-warning-ink md:px-6">
+          <p className="flex items-start gap-2 border-t border-warning-line bg-tint-amber px-4 py-3 text-sm leading-5 font-medium text-warning-ink md:px-6 md:text-[15px] md:leading-6">
             <TriangleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
             {entry.closure.ends_on
               ? t("closureUntil", {
@@ -318,9 +321,9 @@ export async function ClinicView({
 
       <SectionNav label={t("clinic.sections")} sections={sections} />
 
-      <div className="grid gap-4 md:gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
         <section id="doctors" aria-labelledby="clinic-doctors" className="min-w-0 scroll-mt-32">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 pb-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 pb-2 md:pb-3">
             <h2 id="clinic-doctors" className={h2}>
               {t("places.doctorsTitle")}
             </h2>
@@ -353,20 +356,32 @@ export async function ClinicView({
                   {t("places.more", { count: total - doctors.length })}
                 </p>
               )}
+              {doctors.some((d) => d.verified) && (
+                <p className="mt-3 flex gap-2 rounded-xl bg-tint-blue p-3 text-[13px] leading-[18px] text-deep-blue">
+                  <ShieldCheck aria-hidden="true" className="size-4 shrink-0" />
+                  {t("clinic.trust")}
+                </p>
+              )}
             </>
           )}
         </section>
 
         <div className="grid min-w-0 content-start gap-4 self-start md:gap-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:[@media(min-height:860px)]:sticky lg:[@media(min-height:860px)]:top-32">
-          <section aria-labelledby="visit-title" className={cn(cardClass, "p-4 md:p-5")}>
+          <section aria-labelledby="visit-title" className={cn(cardClass, "p-3.5 md:p-5")}>
             <h2 id="visit-title" className={cn(h2, "lg:text-lg")}>
               <MapPin aria-hidden="true" className="size-5 text-brand-blue" />
               {t("clinic.visitTitle")}
             </h2>
-            <p className="mt-2 text-[15px] leading-6 text-ink">{address}</p>
-            {address && <CopyAddress address={address} />}
+            {address && (
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <p className="min-w-0 py-2 text-sm leading-5 break-words text-ink md:text-[15px] md:leading-6">
+                  {address}
+                </p>
+                <CopyAddress address={address} />
+              </div>
+            )}
             {tel && entry.phone && (
-              <p className="text-[15px] leading-6 text-body">
+              <p className="border-t border-line pt-1 text-sm leading-5 text-body max-lg:-mb-2 md:text-[15px] md:leading-6">
                 <a
                   href={tel}
                   className="inline-flex min-h-11 items-center gap-2 font-semibold text-brand-blue tabular-nums underline-offset-4 hover:underline"
@@ -377,7 +392,7 @@ export async function ClinicView({
               </p>
             )}
             {entry.appointment_instructions && (
-              <div className="mt-2 rounded-xl bg-tint-blue p-3">
+              <div className="mt-3 rounded-xl bg-tint-blue p-3">
                 <h3 className="text-sm font-semibold text-deep-blue">
                   {t("clinicAbout.instructions")}
                 </h3>
@@ -396,47 +411,42 @@ export async function ClinicView({
             state={state}
             today={today}
           />
-          <div className="grid gap-2 px-1 text-[13px] leading-[18px] text-body">
-            {doctors.some((d) => d.verified) && (
-              <p className="flex gap-2">
-                <ShieldCheck aria-hidden="true" className="size-4 shrink-0 text-brand-blue" />
-                {t("clinic.trust")}
-              </p>
-            )}
-            <p className="flex gap-2">
-              <TriangleAlert aria-hidden="true" className="size-4 shrink-0 text-warning-ink" />
-              {tEmergency("message")}
-            </p>
-          </div>
+          <p className="flex gap-2.5 rounded-xl border border-warning-line bg-tint-amber p-3 text-sm leading-5 font-medium text-warning-ink">
+            <TriangleAlert aria-hidden="true" className="size-5 shrink-0" />
+            {tEmergency("message")}
+          </p>
         </div>
 
-        <div className="grid min-w-0 content-start gap-4 md:gap-5">
+        <div className="grid min-w-0 content-start gap-3 md:gap-5">
           {hasAbout && (
             <section
               id="about"
               aria-labelledby="about-title"
-              className={cn(cardClass, "scroll-mt-32 p-4 md:p-5")}
+              className={cn(cardClass, "scroll-mt-32 p-3.5 md:p-5")}
             >
               <h2 id="about-title" className={h2}>
                 <Info aria-hidden="true" className="size-5 text-brand-blue" />
                 {t("clinicAbout.title")}
               </h2>
               {entry.description && (
-                <p className="mt-3 max-w-[70ch] text-[15px] leading-6 whitespace-pre-line text-ink">
+                <p className="mt-2 max-w-[70ch] text-sm leading-5 whitespace-pre-line text-ink md:text-[15px] md:leading-6">
                   {entry.description}
                 </p>
               )}
               {about.map((list) => (
-                <div key={list.title} className="mt-5">
-                  <h3 className="text-base leading-6 font-semibold text-ink">{list.title}</h3>
-                  <ul className="mt-2 grid gap-x-6 gap-y-2 text-[15px] leading-6 sm:grid-cols-2 xl:grid-cols-3">
+                <div key={list.title} className="mt-4">
+                  <h3 className="text-sm leading-5 font-semibold text-ink">{list.title}</h3>
+                  <ul className="mt-2 flex flex-wrap gap-2 text-sm leading-5">
                     {list.items.map((c) => (
                       <li
                         key={c.key}
                         lang={DEVANAGARI.test(c.label) ? "hi" : undefined}
-                        className="flex min-w-0 items-start gap-2 text-ink"
+                        className="flex max-w-full items-start gap-1.5 rounded-lg bg-page px-2.5 py-1.5 text-ink"
                       >
-                        <Check aria-hidden="true" className="mt-1 size-4 shrink-0 text-green-ink" />
+                        <Check
+                          aria-hidden="true"
+                          className="mt-0.5 size-4 shrink-0 text-green-ink"
+                        />
                         <span className="min-w-0 break-words">{c.label}</span>
                       </li>
                     ))}
@@ -456,14 +466,13 @@ export async function ClinicView({
           <section
             id="location"
             aria-labelledby="location-title"
-            className={cn(cardClass, "scroll-mt-32 p-4 md:p-5")}
+            className={cn(cardClass, "scroll-mt-32 p-3.5 md:p-5")}
           >
-            <h2 id="location-title" className={h2}>
-              <MapPin aria-hidden="true" className="size-5 text-brand-blue" />
-              {t("clinic.locationTitle")}
-            </h2>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-              <p className="min-w-0 text-[15px] leading-6 text-ink">{address}</p>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+              <h2 id="location-title" className={h2}>
+                <MapPin aria-hidden="true" className="size-5 text-brand-blue" />
+                {t("clinic.locationTitle")}
+              </h2>
               {directions && (
                 <Button asChild variant="outline">
                   <a href={directions} target="_blank" rel="noopener noreferrer">
@@ -473,8 +482,14 @@ export async function ClinicView({
                 </Button>
               )}
             </div>
+            {/* The address is under the name and in "Visit this clinic"; without a map it is needed here too. */}
+            {!pin && (
+              <p className="mt-2 text-sm leading-5 text-ink md:text-[15px] md:leading-6">
+                {address}
+              </p>
+            )}
             {pin && (
-              <div className="mt-4">
+              <div className="mt-3">
                 <LazyMap
                   point={{ id: entry.reference, lat: pin.lat, lng: pin.lng, title: entry.name }}
                   {...(nonce ? { nonce } : {})}
@@ -484,13 +499,6 @@ export async function ClinicView({
           </section>
         </div>
       </div>
-      <ActionBar
-        afterId="clinic-actions"
-        withinId="clinic"
-        tel={tel}
-        directions={directions}
-        hasDoctors={doctors.length > 0}
-      />
     </article>
   );
 }

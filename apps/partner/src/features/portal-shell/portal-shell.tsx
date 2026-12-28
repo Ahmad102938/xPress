@@ -93,7 +93,7 @@ export async function PortalShell({ ws, children }: { ws: Workspace; children: R
           <main
             id="main"
             tabIndex={-1}
-            className="flex-1 px-4 pt-4 pb-24 text-sm outline-none md:px-6 md:pt-6 md:pb-8 xl:px-8 xl:pt-8"
+            className="flex-1 px-4 pt-3 pb-24 text-sm outline-none md:px-6 md:pt-6 md:pb-8 xl:px-8 xl:pt-8"
           >
             {/* UI-R1: left-aligned content, max 1280px (no centred column). */}
             <div className="w-full max-w-[1280px] min-w-0">{children}</div>
@@ -135,7 +135,7 @@ export function PortalShellSkeleton() {
     <div aria-busy="true" className="min-h-dvh md:pl-[72px] xl:pl-[248px]">
       <div className="fixed inset-y-0 left-0 hidden w-[72px] bg-sidebar md:block xl:w-[248px]" />
       <div className="h-14 border-b border-line bg-panel" />
-      <div className="max-w-[1280px] space-y-4 px-4 pt-4 md:px-6 md:pt-6 xl:px-8 xl:pt-8">
+      <div className="max-w-[1280px] space-y-3 px-4 pt-3 md:space-y-4 md:px-6 md:pt-6 xl:px-8 xl:pt-8">
         <div className="h-8 w-64 animate-pulse rounded-lg bg-line motion-reduce:animate-none" />
         <div className="h-40 animate-pulse rounded-2xl bg-panel motion-reduce:animate-none" />
       </div>

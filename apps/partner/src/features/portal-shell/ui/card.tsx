@@ -32,8 +32,9 @@ export function Card({
       className={cn("panel min-w-0 scroll-mt-24 bg-panel", className)}
     >
       {(title || action) && (
-        <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
-          <div className="min-w-0">
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 px-4 pt-3 sm:px-5 sm:pt-5 md:gap-3">
+          {/* Phones: the title may wrap so that a short action stays beside it. */}
+          <div className="min-w-0 max-md:flex-1 max-md:basis-36">
             {title && (
               <H
                 id={headingId}

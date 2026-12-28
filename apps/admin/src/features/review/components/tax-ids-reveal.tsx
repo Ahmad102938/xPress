@@ -36,7 +36,7 @@ export function TaxIdsReveal({
 
   return (
     <div>
-      <dl className="grid gap-4 sm:grid-cols-2">
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 md:gap-4">
         <div>
           <dt className="text-xs font-semibold text-body">{t("detail.fields.pan")}</dt>
           <dd
@@ -60,7 +60,7 @@ export function TaxIdsReveal({
           </dd>
         </div>
       </dl>
-      <div className="mt-4 flex flex-wrap items-center gap-3">
+      <div className="mt-3 flex flex-wrap items-center gap-3 md:mt-4">
         {values ? (
           <Button
             type="button"

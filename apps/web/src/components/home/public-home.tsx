@@ -29,9 +29,9 @@ export async function PublicHome() {
     <>
       <h1 className="sr-only">{t("title")}</h1>
       <CategoryStrip flags={flags} />
-      <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-3 pb-4 md:gap-5 md:pb-6">
+      <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 pt-3 pb-4 md:gap-5 md:pb-6">
         {/* Hero and store claims stay together so both fit above the fold at 1280x720. */}
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2 md:gap-3">
           <HeroCarousel flags={flags} />
           <ServicePromises />
         </div>

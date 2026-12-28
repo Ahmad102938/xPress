@@ -27,13 +27,17 @@ export function StepCard({
   return (
     <li
       aria-current={state === "open" ? "step" : undefined}
-      className={cn(cardClass, "min-w-0 p-4 md:p-5", state === "next" && "shadow-none")}
+      className={cn(
+        cardClass,
+        "min-w-0 p-3.5 md:p-5",
+        state === "next" && "shadow-none max-md:py-2.5",
+      )}
     >
       <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
           className={cn(
-            "grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold",
+            "grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold md:size-8",
             state === "open" && "bg-brand-blue text-white",
             state === "done" && "bg-tint-teal text-green-ink",
             state === "next" && "border border-line bg-page text-body",
@@ -49,7 +53,7 @@ export function StepCard({
               "scroll-mt-36 outline-none",
               state === "done"
                 ? "text-[13px] leading-[18px] text-body"
-                : "text-lg leading-6 font-bold",
+                : "text-base leading-6 font-bold md:text-lg",
               state === "open" && "text-ink",
               state === "next" && "text-body",
             )}
@@ -70,7 +74,7 @@ export function StepCard({
           </button>
         )}
       </div>
-      {state === "open" && <div className="mt-4">{children}</div>}
+      {state === "open" && <div className="mt-3 md:mt-4">{children}</div>}
     </li>
   );
 }

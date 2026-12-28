@@ -29,7 +29,7 @@ export function ScheduleTabs({
   };
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-3 sm:px-5 sm:pt-5">
         {header}
         <div
           role="tablist"

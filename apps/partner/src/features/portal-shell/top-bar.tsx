@@ -92,7 +92,7 @@ export function TopBar({
         <UserMenu name={user.name} initials={user.initials} compact />
       </div>
       {/* Tablet and desktop */}
-      <div className="hidden h-14 items-center gap-1.5 px-6 md:flex xl:px-8">
+      <div className="hidden h-14 items-center gap-1.5 px-4 md:flex md:px-6 xl:px-8">
         <nav aria-label={t("shell.breadcrumb")} className="min-w-0 flex-1">
           <ol className="flex min-w-0 items-center gap-2 text-sm">
             <li className="font-semibold text-ink max-lg:min-w-0 max-lg:truncate lg:shrink-0">

@@ -36,7 +36,7 @@ export default async function StatusPage({ params }: PageProps<"/[locale]/onboar
   const { locale } = await params;
   setRequestLocale(locale as Locale);
   return (
-    <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-6">
+    <div className="mx-auto max-w-5xl px-4 py-3.5 sm:px-6 sm:py-6">
       <Suspense>
         <Body />
       </Suspense>
@@ -177,7 +177,7 @@ async function Body() {
 
   return (
     <div className="rounded-3xl border border-line bg-panel shadow-[0_8px_30px_rgb(15_27_51/0.06)]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4 sm:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-4 sm:px-8">
         <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-deep-blue uppercase">
           <ClipboardCheck aria-hidden="true" className="size-4" />
           {t("badge")}
@@ -187,7 +187,7 @@ async function Body() {
         </p>
       </div>
 
-      <div className="grid gap-8 p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-10">
+      <div className="grid gap-5 p-4 sm:p-8 md:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-10">
         {/* Left: where the application is. */}
         <div>
           <div className="flex items-start gap-4">
@@ -221,13 +221,13 @@ async function Body() {
           {!app.withdrawn &&
             (status === "rejected" || status === "suspended") &&
             app.decision_reason && (
-              <p className="mt-4 rounded-xl bg-tint-cream p-3 text-sm text-ink">
+              <p className="mt-3 rounded-xl bg-tint-cream p-3 text-sm text-ink md:mt-4">
                 {t("reason", { reason: app.decision_reason })}
               </p>
             )}
 
           <h2 className="sr-only">{t("timelineTitle")}</h2>
-          <ol className="mt-6">
+          <ol className="mt-4 md:mt-6">
             {steps.map((step, index) => {
               const Icon = step.state === "done" ? CircleCheck : step.icon;
               const last = index === steps.length - 1;
@@ -235,7 +235,7 @@ async function Body() {
                 <li
                   key={step.key}
                   aria-current={step.state === "current" ? "step" : undefined}
-                  className="relative flex gap-3.5 pb-4 last:pb-0"
+                  className="relative flex gap-3.5 pb-3 last:pb-0 md:pb-4"
                 >
                   {!last && (
                     <span
@@ -291,7 +291,7 @@ async function Body() {
         {/* Right: what happens next, the application, help. */}
         <div className="flex flex-col gap-4">
           {inReview && (
-            <div className="rounded-2xl bg-tint-blue-soft p-5 ring-1 ring-line">
+            <div className="rounded-2xl bg-tint-blue-soft p-4 ring-1 ring-line md:p-5">
               <h2 className="flex items-center gap-2 font-bold text-ink">
                 <Lightbulb aria-hidden="true" className="size-5 text-brand-blue" />
                 {t("nextTitle")}
@@ -375,7 +375,10 @@ async function Body() {
             </span>
           </p>
 
-          <section aria-labelledby="legend-title" className="mt-auto border-t border-line pt-4">
+          <section
+            aria-labelledby="legend-title"
+            className="mt-auto border-t border-line pt-3 md:pt-4"
+          >
             <h2 id="legend-title" className="text-xs font-bold tracking-wide text-body uppercase">
               {t("statusesLabel")}
             </h2>

@@ -148,7 +148,7 @@ export async function ShopDashboard({
   );
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 md:gap-5">
       <IdentityHeader
         ws={ws}
         userName={user.name || null}
@@ -174,7 +174,7 @@ export async function ShopDashboard({
       )}
 
       {layout.showChecklist && (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-12">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 md:gap-5 lg:grid-cols-12">
           <div className="min-w-0 lg:col-span-8">
             <SetupChecklist
               title={t("dash.checklistTitle.shop")}
@@ -232,7 +232,7 @@ export async function ShopDashboard({
         <KpiRow kpis={vm.kpis} icons={KPI_ICONS} illustrative={illustrative && ws.sample} />
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 md:gap-5 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-8">
           <MaybeExample example={sections.requests === "example"}>
             <RecentRequestsCard
@@ -275,7 +275,7 @@ export async function ShopDashboard({
         )}
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 md:gap-5 lg:grid-cols-3">
         <MessagesCard messages={messages} ws={ws} />
         <DocumentsSummaryCard documents={vm.documents} ws={ws} />
         <HelpCard ws={ws} />

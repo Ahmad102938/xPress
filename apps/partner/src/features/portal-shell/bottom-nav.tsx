@@ -65,19 +65,19 @@ export function BottomNav({
                 >
                   <span
                     className={cn(
-                      "relative inline-flex items-center justify-center rounded-full px-4 py-0.5",
+                      "relative inline-flex items-center justify-center rounded-full px-3.5 py-0.5",
                       isActive && "bg-tint-blue",
                     )}
                   >
                     <Icon
                       aria-hidden="true"
-                      className="size-6"
+                      className="size-[22px]"
                       strokeWidth={isActive ? 2.25 : 1.75}
                     />
                     {count > 0 && (
                       <span
                         aria-hidden="true"
-                        className="absolute -top-1.5 right-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] leading-[18px] font-bold text-white ring-2 ring-panel"
+                        className="absolute -top-1.5 right-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[11px] leading-[18px] font-bold text-white ring-2 ring-panel"
                       >
                         {badgeText(count)}
                       </span>
@@ -85,7 +85,7 @@ export function BottomNav({
                   </span>
                   <span
                     className={cn(
-                      "max-w-full truncate text-[11px] leading-tight",
+                      "max-w-full truncate text-xs leading-tight",
                       isActive && "font-semibold",
                     )}
                   >
@@ -105,9 +105,11 @@ export function BottomNav({
                 moreActive || open ? "text-brand-blue" : "text-body",
               )}
             >
-              <Ellipsis aria-hidden="true" className="size-6" />
+              <span className="inline-flex px-3.5 py-0.5">
+                <Ellipsis aria-hidden="true" className="size-[22px]" />
+              </span>
               <span
-                className={cn("text-[11px] leading-tight", (moreActive || open) && "font-semibold")}
+                className={cn("text-xs leading-tight", (moreActive || open) && "font-semibold")}
               >
                 {t("navShort.more")}
               </span>
@@ -156,14 +158,14 @@ export function BottomNav({
             );
           })}
         </ul>
-        <div className="flex min-h-14 items-center justify-between gap-3 border-t border-line px-5">
+        <div className="flex min-h-14 items-center justify-between gap-3 border-t border-line px-4 md:px-5">
           <span className="flex items-center gap-2 font-medium text-ink">
             <Languages aria-hidden="true" className="size-5 text-body" />
             {t("shell.language")}
           </span>
           <LanguageSwitcher className="rounded-xl border border-line px-1.5" />
         </div>
-        <div className="px-4 pt-2 pb-4">
+        <div className="px-4 pt-2 pb-3 md:pb-4">
           <button
             type="button"
             onClick={() => {

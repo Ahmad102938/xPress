@@ -50,8 +50,8 @@ export default async function ListingPage({ params }: PageProps<"/listings/[refe
         title={detail.name ?? detail.reference}
         description={`${t(`types.${detail.type}`)} · ${detail.reference}`}
       />
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
-        <section aria-labelledby="pin-title" className={cn(card, "p-5")}>
+      <div className="mt-4 grid gap-3.5 md:mt-6 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+        <section aria-labelledby="pin-title" className={cn(card, "p-4 md:p-5")}>
           <h2 id="pin-title" className="text-lg font-bold">
             {t("pinTitle")}
           </h2>
@@ -96,7 +96,7 @@ export default async function ListingPage({ params }: PageProps<"/listings/[refe
           )}
         </section>
         <aside className="flex flex-col gap-4">
-          <section aria-labelledby="status-title" className={cn(card, "p-5")}>
+          <section aria-labelledby="status-title" className={cn(card, "p-4 md:p-5")}>
             <h2 id="status-title" className="text-lg font-bold">
               {t("statusTitle")}
             </h2>
@@ -125,7 +125,7 @@ export default async function ListingPage({ params }: PageProps<"/listings/[refe
             )}
           </section>
           {detail.can_decide ? (
-            <section aria-labelledby="hide-title" className={cn(card, "p-5")}>
+            <section aria-labelledby="hide-title" className={cn(card, "p-4 md:p-5")}>
               <h2 id="hide-title" className="text-lg font-bold">
                 {t("hide.title")}
               </h2>

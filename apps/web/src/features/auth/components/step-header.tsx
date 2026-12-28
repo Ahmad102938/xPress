@@ -48,7 +48,9 @@ export function StepHeader({
         ) : null}
       </div>
       <PanelIllustration />
-      <Title className="mt-4 text-center text-2xl font-bold text-ink">{title}</Title>
+      <Title className="mt-3 text-center text-xl font-bold text-ink md:mt-4 md:text-2xl">
+        {title}
+      </Title>
       {subtitle ? (
         <Description className="mt-1 text-center text-sm text-body">{subtitle}</Description>
       ) : variant === "drawer" ? (

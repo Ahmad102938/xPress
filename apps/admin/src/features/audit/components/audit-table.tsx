@@ -54,7 +54,7 @@ export function AuditTable({
 
   if (rows.length === 0)
     return (
-      <p className="mt-6 rounded-2xl border border-line bg-panel p-8 text-center text-body">
+      <p className="mt-4 rounded-2xl border border-line bg-panel p-5 text-center text-body md:mt-6 md:p-8">
         {t("empty")}
       </p>
     );
@@ -62,7 +62,7 @@ export function AuditTable({
   return (
     <>
       <div
-        className="mt-4 overflow-x-auto rounded-2xl border border-line bg-panel shadow-[var(--shadow-panel)]"
+        className="relative mt-3 overflow-x-auto rounded-2xl border border-line bg-panel shadow-[var(--shadow-panel)] md:mt-4"
         role="region"
         aria-label={t("title")}
         tabIndex={0}
@@ -130,7 +130,7 @@ export function AuditTable({
             {open ? `${open.action} · ${formatDateTime(open.created_at)}` : ""}
           </SheetDescription>
           {open && (
-            <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+            <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm md:mt-4">
               <dt className="font-semibold">{t("colActor")}</dt>
               <dd>{actorName(open)}</dd>
               <dt className="font-semibold">{t("colSubject")}</dt>

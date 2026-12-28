@@ -61,17 +61,13 @@ export async function SiteShell({
         )}
         <EmergencyBar message={tEmergency("message")} dismissLabel={tEmergency("dismiss")} />
         <SiteHeader flags={flags} />
-        <main id="main" className="pb-20 md:pb-0">
+        <main id="main" className="pb-4 md:pb-0">
           {children}
         </main>
         <SiteFooter />
         {/* Spacer so the fixed bottom nav never covers the footer on small screens. */}
-        <div aria-hidden="true" className="h-16 md:hidden" />
-        <MobileBottomNav
-          showShops={flags.shopNetwork}
-          showMedicines={flags.medicineSales}
-          variant={variant}
-        />
+        <div aria-hidden="true" className="h-18 md:hidden" />
+        <MobileBottomNav showShops={flags.shopNetwork} variant={variant} />
         <LoginDrawerLazy unavailable={!hasSupabaseEnv()} />
         <AuthLinkInterceptor />
         <LocationSheetLazy />

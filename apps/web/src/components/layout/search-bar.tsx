@@ -135,7 +135,7 @@ export function SearchBar({ action, groups, includesMedicines, className }: Sear
       <label htmlFor={`${baseId}-input`} className="sr-only">
         {t("label")}
       </label>
-      <div className="flex h-12 items-center overflow-hidden rounded-lg border border-input bg-panel focus-within:border-brand-blue">
+      <div className="flex h-11 items-center overflow-hidden rounded-lg border border-input bg-panel focus-within:border-brand-blue md:h-12">
         <Search aria-hidden="true" className="ml-3 size-5 shrink-0 text-muted" />
         <input
           id={`${baseId}-input`}
@@ -163,8 +163,8 @@ export function SearchBar({ action, groups, includesMedicines, className }: Sear
           type="submit"
           className="inline-flex h-full min-w-12 shrink-0 cursor-pointer items-center justify-center rounded-r-lg bg-brand-blue px-3 text-sm font-semibold text-white hover:bg-deep-blue"
         >
-          <ArrowRight aria-hidden="true" className="size-5 sm:hidden" />
-          <span className="sr-only sm:not-sr-only">{t("submit")}</span>
+          <ArrowRight aria-hidden="true" className="size-5 lg:hidden" />
+          <span className="sr-only lg:not-sr-only">{t("submit")}</span>
         </button>
       </div>
 

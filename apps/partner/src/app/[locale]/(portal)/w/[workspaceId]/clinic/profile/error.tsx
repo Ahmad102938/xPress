@@ -15,7 +15,7 @@ export default function ClinicProfileError({
   const tP = useTranslations("portal.clinicProfile");
   return (
     <ErrorState
-      className="mt-4"
+      className="mt-3 md:mt-4"
       title={tP("loadError")}
       body={t("loadBody")}
       retryLabel={t("retry")}

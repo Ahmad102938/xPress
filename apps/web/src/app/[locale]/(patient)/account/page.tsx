@@ -68,8 +68,8 @@ async function AccountContent({
   const termsVersion = termsRows?.[0]?.document_version;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
-      <div className="flex flex-col gap-6 lg:col-span-7">
+    <div className="grid gap-3.5 md:gap-6 lg:grid-cols-12">
+      <div className="flex flex-col gap-3.5 md:gap-6 lg:col-span-7">
         <Panel id="methods">
           <ContactActions
             phone={account?.phone ?? null}
@@ -81,7 +81,7 @@ async function AccountContent({
             supportHref={isPlaceholder(company.support.email) ? null : "/support"}
           />
           {termsVersion ? (
-            <p className="mt-4 text-sm text-muted">
+            <p className="mt-3 text-sm text-muted md:mt-4">
               {t("termsVersion", { version: termsVersion })}
             </p>
           ) : null}
@@ -92,7 +92,7 @@ async function AccountContent({
       </div>
       <div className="lg:col-span-5">
         <Panel id="family" title={tFamily("title")}>
-          <p className="mb-4 text-sm text-body">{tFamily("intro")}</p>
+          <p className="mb-3 text-sm text-body md:mb-4">{tFamily("intro")}</p>
           <FamilyList dependents={profiles.filter((profile) => !profile.isSelf)} />
         </Panel>
       </div>

@@ -34,7 +34,7 @@ export async function ApplicantCard({ applicant }: { applicant: ApplicantAccount
   const tTypes = await getTranslations("partnerTypes");
   if (!applicant) {
     return (
-      <section className={cn(card, "p-5 sm:p-6")}>
+      <section className={cn(card, "p-4 sm:p-6")}>
         <h2 className="text-lg font-bold">{t("applicant.title")}</h2>
         <p role="status" className="mt-2 text-sm text-body">
           {t("applicant.unavailable")}
@@ -65,7 +65,7 @@ export async function ApplicantCard({ applicant }: { applicant: ApplicantAccount
   };
 
   return (
-    <section aria-labelledby="applicant-title" className={cn(card, "p-5 sm:p-6")}>
+    <section aria-labelledby="applicant-title" className={cn(card, "p-4 sm:p-6")}>
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
@@ -81,7 +81,7 @@ export async function ApplicantCard({ applicant }: { applicant: ApplicantAccount
         </div>
       </div>
 
-      <dl className="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
+      <dl className="mt-3.5 grid gap-x-6 gap-y-4 sm:grid-cols-2 md:mt-5 xl:grid-cols-3">
         <div>
           <dt className="text-xs font-semibold text-body">{t("applicant.name")}</dt>
           <dd className="mt-0.5 text-ink">{a.full_name ?? t("applicant.none")}</dd>
@@ -142,7 +142,7 @@ export async function ApplicantCard({ applicant }: { applicant: ApplicantAccount
         </div>
       </dl>
 
-      <h3 className="mt-6 text-sm font-bold text-ink">{t("applicant.consentsTitle")}</h3>
+      <h3 className="mt-4 text-sm font-bold text-ink md:mt-6">{t("applicant.consentsTitle")}</h3>
       {applicant.consents.length === 0 ? (
         <p className="mt-1 text-sm text-body">{t("applicant.consentsEmpty")}</p>
       ) : (
@@ -167,7 +167,7 @@ export async function ApplicantCard({ applicant }: { applicant: ApplicantAccount
         </ul>
       )}
 
-      <h3 className="mt-6 text-sm font-bold text-ink">{t("applicant.journeyTitle")}</h3>
+      <h3 className="mt-4 text-sm font-bold text-ink md:mt-6">{t("applicant.journeyTitle")}</h3>
       <p className="text-xs text-body">{t("applicant.journeyHint")}</p>
       {applicant.journey.length === 0 ? (
         <p className="mt-1 text-sm text-body">{t("applicant.journeyEmpty")}</p>
@@ -188,7 +188,7 @@ export async function ApplicantCard({ applicant }: { applicant: ApplicantAccount
         </ol>
       )}
 
-      <h3 className="mt-6 text-sm font-bold text-ink">{t("applicant.otherTitle")}</h3>
+      <h3 className="mt-4 text-sm font-bold text-ink md:mt-6">{t("applicant.otherTitle")}</h3>
       {applicant.other_applications.length === 0 ? (
         <p className="mt-1 text-sm text-body">{t("applicant.otherEmpty")}</p>
       ) : (

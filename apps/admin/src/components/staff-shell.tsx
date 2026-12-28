@@ -38,7 +38,7 @@ export async function StaffShell({
   return (
     <div className="min-h-dvh lg:pl-64">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-deep-blue text-white lg:flex">
-        <div className="flex items-center gap-3 px-5 pt-5 pb-6">
+        <div className="flex items-center gap-3 px-4 pt-3.5 pb-4 md:px-5 md:pt-5 md:pb-6">
           <BrandMark />
           <div className="leading-tight">
             <p className="font-bold">A-CureXpress</p>
@@ -47,7 +47,7 @@ export async function StaffShell({
             </p>
           </div>
         </div>
-        <div className="flex-1 overflow-y-auto px-3 pb-4">
+        <div className="flex-1 overflow-y-auto px-3 pb-3 md:pb-4">
           <SideNav permissions={staff.permissions} />
         </div>
         <div className="border-t border-white/10 p-3">
@@ -62,7 +62,7 @@ export async function StaffShell({
         </div>
       </aside>
 
-      <header className="sticky top-0 z-20 hidden h-16 items-center justify-between gap-4 border-b border-line bg-panel/90 px-8 backdrop-blur lg:flex">
+      <header className="sticky top-0 z-20 hidden h-16 items-center justify-between gap-4 border-b border-line bg-panel/90 px-4 backdrop-blur md:px-8 lg:flex">
         <p className="inline-flex items-center gap-2 text-sm text-body">
           <ShieldCheck aria-hidden="true" className="size-4 text-brand-blue" />
           {t("activityLogged")}
@@ -93,7 +93,7 @@ export async function StaffShell({
 
       <main
         id="main"
-        className="mx-auto w-full max-w-7xl px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-12"
+        className="mx-auto w-full max-w-7xl px-4 pt-4 pb-28 sm:px-6 md:pt-6 lg:px-8 lg:pt-8 lg:pb-12"
       >
         {children}
       </main>

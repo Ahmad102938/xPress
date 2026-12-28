@@ -122,7 +122,10 @@ export function RegisteredDetails({
         : (c.proposed[kind] ?? "");
 
   return (
-    <section aria-labelledby={`${workspaceId}-registered`} className="panel bg-panel p-5 xl:p-6">
+    <section
+      aria-labelledby={`${workspaceId}-registered`}
+      className="panel bg-panel p-4 md:p-5 xl:p-6"
+    >
       <h2
         id={`${workspaceId}-registered`}
         className="flex items-center gap-2 text-lg font-semibold text-ink"
@@ -131,7 +134,7 @@ export function RegisteredDetails({
         {tP("readOnlyTitle")}
       </h2>
       <p className="mt-1 text-sm text-body">{t("intro")}</p>
-      <table className="mt-4 w-full border-collapse text-sm max-md:block">
+      <table className="mt-3 w-full border-collapse text-sm max-md:block md:mt-4">
         <thead className="max-md:sr-only">
           <tr className="border-b border-line text-left text-xs font-medium text-body">
             <th scope="col" className="px-4 py-2 font-medium">
@@ -378,7 +381,7 @@ function ChangeDialog({
       </DialogTrigger>
       <DialogContent
         closeLabel={tUi("close")}
-        className={`${wide ? "max-w-[640px]" : "max-w-[520px]"} max-h-[90dvh] gap-4 overflow-y-auto p-5 sm:p-6`}
+        className={`${wide ? "max-w-[640px]" : "max-w-[520px]"} max-h-[90dvh] gap-4 overflow-y-auto p-4 sm:p-6`}
         onOpenAutoFocus={(e) => {
           // Start on the first field, not the close button.
           const first = body.current?.querySelector<HTMLElement>("input, select, textarea");
@@ -487,7 +490,7 @@ function ChangeForm({
           />
         )}
       </Field>
-      <div className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-line pt-3 sm:flex-row sm:justify-end md:pt-4">
         <button type="button" className={buttonClass.outline} disabled={busy} onClick={onCancel}>
           {t("cancel")}
         </button>
@@ -561,7 +564,7 @@ function LicenceForm({
       {input("number", t("licenceNumber"), true)}
       {input("authority", t("licenceAuthority"), true)}
       {input("expiresOn", t("licenceExpiryOptional"), false)}
-      <div className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-line pt-3 sm:flex-row sm:justify-end md:pt-4">
         <button type="button" className={buttonClass.outline} disabled={busy} onClick={onCancel}>
           {t("cancel")}
         </button>
@@ -708,7 +711,7 @@ function AddressForm({
           </p>
         )}
       </div>
-      <div className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-line pt-3 sm:flex-row sm:justify-end md:pt-4">
         <button type="button" className={buttonClass.outline} disabled={busy} onClick={onCancel}>
           {t("cancel")}
         </button>
@@ -784,7 +787,7 @@ function LogoForm({
           />
         )}
       </Field>
-      <div className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-line pt-3 sm:flex-row sm:justify-end md:pt-4">
         <button type="button" className={buttonClass.outline} disabled={busy} onClick={onCancel}>
           {t("cancel")}
         </button>

@@ -33,7 +33,7 @@ export function DoctorList({
   const shown = all ? matching : matching.slice(0, FIRST_DOCTORS);
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:gap-4">
       {filters && (
         <div role="group" aria-label={t("filterLabel")} className="flex flex-wrap gap-2">
           {[null, ...specialities].map((s) => (
@@ -54,7 +54,7 @@ export function DoctorList({
           ))}
         </div>
       )}
-      <ul ref={list} className="grid gap-4">
+      <ul ref={list} className="grid grid-cols-[minmax(0,1fr)] gap-3 md:gap-4">
         {shown.map((d) => (
           <li key={d.reference}>
             <ClinicDoctorCard

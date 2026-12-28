@@ -14,7 +14,7 @@ export async function OnboardingHeader({
 }) {
   const t = await getTranslations("onboarding");
   return (
-    <header className="mb-6 rounded-3xl border border-line bg-gradient-to-br from-tint-blue to-tint-blue-soft p-5 sm:p-7">
+    <header className="mb-4 rounded-3xl border border-line bg-gradient-to-br from-tint-blue to-tint-blue-soft p-4 sm:p-7 md:mb-6">
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
@@ -31,7 +31,10 @@ export async function OnboardingHeader({
       </div>
       <Stepper current={step} />
       {reason && (
-        <div role="status" className="mt-5 rounded-2xl border border-warning bg-warning-bg p-4">
+        <div
+          role="status"
+          className="mt-3.5 rounded-2xl border border-warning bg-warning-bg p-4 md:mt-5"
+        >
           <p className="font-bold text-ink">{t("needsChanges.title")}</p>
           <p className="mt-1 text-ink">{reason}</p>
         </div>
@@ -39,7 +42,7 @@ export async function OnboardingHeader({
       {paused && (
         <p
           role="status"
-          className="mt-5 rounded-2xl border border-warning bg-warning-bg p-3 text-sm text-ink"
+          className="mt-3.5 rounded-2xl border border-warning bg-warning-bg p-3 text-sm text-ink md:mt-5"
         >
           {t("page.paused")}
         </p>

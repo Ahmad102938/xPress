@@ -6,6 +6,7 @@ import { sampleClinics, sampleDoctors, specialities } from "@/lib/mock";
 import { HeaderAuth } from "@/features/auth/components/header-auth";
 import { LanguageSwitcher } from "./language-switcher";
 import { CartButton } from "./cart-button";
+import { HeaderFrame } from "./header-frame";
 import { LocationPicker } from "./location-picker";
 import { SearchBar, type SearchSuggestionGroup } from "./search-bar";
 
@@ -71,12 +72,12 @@ export async function SiteHeader({ flags }: { flags: Flags }) {
   const searchAction = getPathname({ href: "/doctors", locale });
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-panel">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-2 px-4 py-2 md:flex-nowrap md:gap-4">
+    <HeaderFrame>
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-1 px-4 pt-1 pb-2 md:flex-nowrap md:gap-4 md:gap-y-2 md:py-2">
         {/* Accessible name = visible logo text (+ tagline on large screens), WCAG 2.5.3. */}
         <Link href="/" className="inline-flex min-h-11 flex-col justify-center rounded-md">
-          {/* Phones show the mark only (Apollo-style, room for the location); the name stays readable. */}
-          <Logo className="shrink-0" textClassName="sr-only md:not-sr-only" />
+          {/* Below lg the mark only (Apollo-style, room for the location and search); the name stays readable. */}
+          <Logo className="shrink-0" textClassName="sr-only lg:not-sr-only" />
           <span className="hidden pl-8.5 text-[13px] leading-tight text-body xl:block">
             {t("tagline")}
           </span>
@@ -106,6 +107,6 @@ export async function SiteHeader({ flags }: { flags: Flags }) {
           <HeaderAuth />
         </div>
       </div>
-    </header>
+    </HeaderFrame>
   );
 }

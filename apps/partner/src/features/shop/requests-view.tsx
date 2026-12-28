@@ -114,7 +114,7 @@ export function RequestsView({
 
   return (
     <MaybeExample example={example}>
-      <div className="mt-5 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
+      <div className="mt-3.5 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 md:mt-5">
         <div className="panel grid gap-3 bg-panel p-4 sm:p-5">
           <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto]">
             <label className="relative block">

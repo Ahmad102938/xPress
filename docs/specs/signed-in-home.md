@@ -666,7 +666,7 @@ a distinct `unavailable` state, and the page shows a retry message.
 *   Search keeps recent searches in `acx:recent-searches` (last 5, device only, cleared on sign-out).
 
 **Mobile bottom tabs.** Home, Find care (`/doctors`), Appointments, Shops (`shopNetwork`), Account.
-Medicines is added only when `medicineSales` is on. The tabs replace today's Doctors and Consult tabs.
+(Owner, 2026-12-28: five tabs at most, so Medicines is not a tab even when `medicineSales` is on; it stays on Home, in the footer and in search. The Appointments tab reads "Bookings" so its name fits.) The tabs replace today's Doctors and Consult tabs.
 This changes §25's mobile tab list ("Home, Doctors, Medicines, Orders, Account"), so it is listed as
 a proposal for the project lead. The tabs keep 44 px minimum targets and
 `padding-bottom: env(safe-area-inset-bottom)`.
@@ -1659,7 +1659,7 @@ named arguments (`supabase.rpc(name, { p_… })`), so the order only matters to 
     *   **Recent searches:** the last 5, stored under `acx:recent-searches`, shown only when signed
         in, with a Clear button.
     *   **Bottom tabs (`variant="patient"`):** Home, Find care, Appointments, Shops (when
-        `shopNetwork` is on), Account, plus Medicines when `medicineSales` is on. They have
+        `shopNetwork` is on), Account. (Medicines was dropped as a tab, owner 2026-12-28.) They have
         safe-area padding and 44 px targets.
     *   Tests cover each flag combination and the recent-searches clear.
 

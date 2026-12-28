@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ArrowRight, ChevronDown, Phone } from "lucide-react";
+import { ArrowRight, ChevronDown, Info, Phone } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Button, cn, RegisteredBadge, VerifiedBadge } from "@acurexpress/ui";
 import { Link } from "@/i18n/navigation";
@@ -48,24 +48,32 @@ export function ClinicDoctorCard({
           ? t("clinic.closedForNow")
           : null;
   const label = "text-[13px] leading-[18px] text-body";
-  const value = "font-semibold text-ink tabular-nums";
-  const block = "flex items-center justify-between gap-3 md:block";
+  const value = "text-[15px] leading-6 font-semibold text-ink tabular-nums md:text-base";
 
   return (
-    <article aria-labelledby={`${id}-name`} className={cn(cardClass, "p-4 md:p-5")}>
-      <div className="flex items-start gap-3 md:gap-4">
-        <DoctorAvatar name={d.name} className="size-12 text-base md:size-14" />
+    <article aria-labelledby={`${id}-name`} className={cn(cardClass, "p-3.5 md:p-5")}>
+      <div className="flex items-center gap-3 md:gap-4">
+        <DoctorAvatar name={d.name} className="size-14 text-base" />
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <h3 id={`${id}-name`} className="text-base leading-6 font-semibold break-words">
+          <div className="flex items-start gap-x-2 md:items-center">
+            <h3
+              id={`${id}-name`}
+              className="min-w-0 text-[15px] leading-6 font-semibold break-words md:text-base"
+            >
               <Link href={profile} className="text-ink underline-offset-4 hover:underline">
                 {d.name}
               </Link>
             </h3>
-            {d.verified ? <VerifiedBadge /> : <RegisteredBadge />}
+            {d.verified ? (
+              <VerifiedBadge compact className="shrink-0 px-1.5" />
+            ) : (
+              <RegisteredBadge compact className="shrink-0" />
+            )}
           </div>
           {facts.length > 0 && (
-            <p className="mt-1 text-[15px] leading-6 text-body">{facts.join(" · ")}</p>
+            <p className="mt-0.5 text-sm leading-5 text-body md:text-[15px] md:leading-6">
+              {facts.join(" · ")}
+            </p>
           )}
           {d.languages.length > 0 && (
             <p className={label}>{t("languages", { list: d.languages.join(", ") })}</p>
@@ -73,10 +81,10 @@ export function ClinicDoctorCard({
         </div>
       </div>
 
-      <dl className="mt-4 grid gap-2.5 border-t border-line pt-4 md:grid-cols-[1fr_1.4fr_auto] md:gap-5">
-        <div className={block}>
+      <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2.5 rounded-xl bg-page px-3 py-2.5 md:mt-4 md:grid-cols-[1fr_1.4fr_auto] md:gap-5 md:px-4">
+        <div>
           <dt className={label}>{t("clinic.feePerVisit")}</dt>
-          <dd className="text-right md:mt-0.5 md:text-left">
+          <dd className="mt-0.5">
             {d.feePaise === null ? (
               <span className="text-body">{t("clinic.feeNotListed")}</span>
             ) : (
@@ -93,13 +101,13 @@ export function ClinicDoctorCard({
             )}
           </dd>
         </div>
-        <div className={block}>
+        <div>
           <dt className={label}>{t("clinic.usualTimings")}</dt>
-          <dd className="text-right md:mt-0.5 md:text-left">
+          <dd className="mt-0.5">
             {d.next ? (
               <>
                 <span className={cn(value, "block")}>{dayName(d.next.date, d.next.offset)}</span>
-                <span className="text-[15px] text-ink tabular-nums">
+                <span className="text-sm leading-5 text-ink tabular-nums md:text-[15px]">
                   {t("clinic.range", {
                     from: clock(d.next.interval[0]),
                     to: clock(d.next.interval[1]),
@@ -114,7 +122,7 @@ export function ClinicDoctorCard({
           </dd>
         </div>
         {d.week && (
-          <div className={block}>
+          <div className="col-span-2 flex items-center justify-between gap-3 border-t border-line pt-2.5 md:col-span-1 md:block md:border-0 md:pt-0">
             <dt className={label}>{t("clinic.days")}</dt>
             <dd className="md:mt-1">
               <DayDots week={d.week} />
@@ -123,7 +131,13 @@ export function ClinicDoctorCard({
         )}
       </dl>
 
-      <div className="mt-4 flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
+      {why && (
+        <p className="mt-3 flex items-start gap-1.5 text-sm leading-5 text-body">
+          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          {why}
+        </p>
+      )}
+      <div className="mt-3 flex flex-col gap-2 md:mt-4 md:flex-row md:flex-wrap md:items-center">
         {d.action === "book" && (
           <Button asChild className="w-full md:w-auto">
             <Link href={`/book/${clinicReference}/${d.reference}`}>
@@ -141,7 +155,7 @@ export function ClinicDoctorCard({
             </a>
           </Button>
         )}
-        <div className="flex gap-2 md:flex-1 md:items-center">
+        <div className="flex flex-wrap gap-2 md:flex-1 md:items-center">
           <Button asChild variant="ghost" className="flex-1 border border-line md:flex-none">
             <Link href={profile}>
               {t("home.viewProfile")}
@@ -166,7 +180,6 @@ export function ClinicDoctorCard({
           )}
         </div>
       </div>
-      {why && <p className="mt-2 text-[13px] leading-[18px] text-body">{why}</p>}
 
       {d.week && (
         <div id={`${id}-week`} hidden={!open} className="mt-3 border-t border-line pt-3">

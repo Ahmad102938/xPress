@@ -31,13 +31,13 @@ export default async function ShopChangesPage({ searchParams }: PageProps<"/shop
   return (
     <StaffShell staff={staff}>
       <PageHeader title={t("title")} description={t("subtitle")} />
-      <div className="mt-6">
+      <div className="mt-4 md:mt-6">
         <ShopsTabs
           current="changes"
           counts={{ profiles: count("profiles_in_review"), changes: count("changes_pending") }}
         />
       </div>
-      <nav aria-label={t("statusLabel")} className="mt-4">
+      <nav aria-label={t("statusLabel")} className="mt-3 md:mt-4">
         <ul className="flex flex-wrap gap-2">
           {(["pending", "escalated", "decided"] as const).map((key) => {
             const current = key === status;
@@ -61,7 +61,7 @@ export default async function ShopChangesPage({ searchParams }: PageProps<"/shop
           })}
         </ul>
       </nav>
-      <form method="get" className={cn(card, "mt-4 flex flex-wrap items-end gap-3 p-4")}>
+      <form method="get" className={cn(card, "mt-3 flex flex-wrap items-end gap-3 p-4 md:mt-4")}>
         <input type="hidden" name="status" value={status} />
         <label className={cn(fieldLabel, "min-w-56 flex-1")}>
           {t("kindLabel")}
@@ -79,7 +79,7 @@ export default async function ShopChangesPage({ searchParams }: PageProps<"/shop
         </button>
       </form>
       {"error" in page ? (
-        <InlineAlert className="mt-4">
+        <InlineAlert className="mt-3 md:mt-4">
           {(await getTranslations("shops.errors"))(page.error)}
         </InlineAlert>
       ) : (

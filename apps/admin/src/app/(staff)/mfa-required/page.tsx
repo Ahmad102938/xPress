@@ -25,7 +25,7 @@ export default async function MfaRequiredPage() {
         {t("title")}
       </h1>
       <p className="mt-2 text-body">{t("body")}</p>
-      <div className="mt-6">
+      <div className="mt-4 md:mt-6">
         <SignOutButton className="w-full" />
       </div>
     </AuthFrame>

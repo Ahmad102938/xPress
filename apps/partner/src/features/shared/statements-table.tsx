@@ -171,7 +171,7 @@ export function StatementsTable({ rows }: { rows: StatementDetail[] }) {
                 </tr>
               </tbody>
             </table>
-            <p className="mt-4 text-sm text-body">{t("footnote")}</p>
+            <p className="mt-3 text-sm text-body md:mt-4">{t("footnote")}</p>
           </>
         )}
       </SidePanel>

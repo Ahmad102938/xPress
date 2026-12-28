@@ -9,7 +9,7 @@ import { doctorPlace } from "../doctor-place";
 import { detailHref } from "../links";
 
 const chip =
-  "inline-flex items-center rounded-md bg-page px-2 py-0.5 text-xs font-medium text-ink ring-1 ring-line";
+  "inline-flex items-center rounded-md bg-page px-2 py-0.5 text-[13px] leading-[18px] font-medium text-ink ring-1 ring-line";
 
 /**
  * Home "Doctors and clinics near you" card (docs/specs/listing-l1-public-directory.md §6.4): a tall card
@@ -50,21 +50,25 @@ export function NearbyCard({ row }: { row: DirectoryRow }) {
       <div className="flex min-h-6 items-center justify-between gap-2">
         {doctor ? (
           row.type === "doctor" && row.verification ? (
-            <VerifiedBadge className="text-xs leading-4" />
+            <VerifiedBadge compact className="md:text-xs md:leading-4" />
           ) : (
-            <RegisteredBadge className="text-xs leading-4" />
+            <RegisteredBadge compact className="md:text-xs md:leading-4" />
           )
         ) : (
-          <span className="inline-flex items-center rounded-full bg-tint-blue px-2 py-0.5 text-xs font-semibold text-deep-blue">
+          <span className="inline-flex items-center rounded-full bg-tint-blue px-2 py-0.5 text-[13px] leading-[18px] font-semibold text-deep-blue">
             {t("clinic")}
           </span>
         )}
-        {meta && <span className="text-xs font-semibold text-body tabular-nums">{meta}</span>}
+        {meta && (
+          <span className="text-[13px] leading-[18px] font-semibold text-body tabular-nums md:text-xs">
+            {meta}
+          </span>
+        )}
       </div>
       <div
         aria-hidden="true"
         className={cn(
-          "mt-2.5 flex h-24 items-center justify-center rounded-lg",
+          "mt-2.5 hidden h-24 items-center justify-center rounded-lg md:flex",
           doctor ? "bg-tint-green" : "bg-tint-blue-soft",
         )}
       >
@@ -72,7 +76,10 @@ export function NearbyCard({ row }: { row: DirectoryRow }) {
           className={cn("size-9 stroke-[1.5]", doctor ? "text-brand-green" : "text-brand-blue")}
         />
       </div>
-      <h3 id={`${row.reference}-near`} className="mt-3 text-base leading-snug font-bold text-ink">
+      <h3
+        id={`${row.reference}-near`}
+        className="mt-2 text-base leading-snug font-bold text-ink md:mt-3"
+      >
         {row.name}
       </h3>
       {detail && (
@@ -90,7 +97,7 @@ export function NearbyCard({ row }: { row: DirectoryRow }) {
           ))}
         </ul>
       )}
-      <div className="mt-auto pt-3">
+      <div className="mt-auto pt-2.5 md:pt-3">
         <Link
           href={href}
           aria-describedby={`${row.reference}-near`}

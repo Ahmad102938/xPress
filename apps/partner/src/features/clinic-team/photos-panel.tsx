@@ -78,7 +78,7 @@ export function ClinicPhotosPanel({
     <section
       id="clinic-photos"
       aria-labelledby="clinic-photos-title"
-      className="panel scroll-mt-24 bg-panel p-5 xl:p-6"
+      className="panel scroll-mt-24 bg-panel p-4 md:p-5 xl:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="grid min-w-0 gap-1">
@@ -100,11 +100,11 @@ export function ClinicPhotosPanel({
       </div>
       {full && <p className="mt-2 text-sm text-body">{t("fullHint")}</p>}
       {photos.length === 0 ? (
-        <p className="mt-4 rounded-xl border border-dashed border-line bg-page px-4 py-6 text-center text-sm text-body">
+        <p className="mt-3 rounded-xl border border-dashed border-line bg-page px-4 py-4 text-center text-sm text-body md:mt-4 md:py-6">
           {t("empty")}
         </p>
       ) : (
-        <ol className="mt-4 grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-4">
+        <ol className="mt-3 grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 md:mt-4 lg:grid-cols-4">
           {photos.map((p, i) => {
             const n = i + 1;
             return (
@@ -298,7 +298,7 @@ function AddPhotoDialog({
       </DialogTrigger>
       <DialogContent
         closeLabel={tUi("close")}
-        className="max-h-[90dvh] max-w-[520px] gap-4 overflow-y-auto p-5 sm:p-6"
+        className="max-h-[90dvh] max-w-[520px] gap-4 overflow-y-auto p-4 sm:p-6"
       >
         <div className="grid gap-1 pr-10">
           <DialogTitle>{t("dialogTitle")}</DialogTitle>
@@ -345,7 +345,7 @@ function AddPhotoDialog({
               </p>
             )}
           </div>
-          <div className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end">
+          <div className="flex flex-col-reverse gap-2 border-t border-line pt-3 sm:flex-row sm:justify-end md:pt-4">
             <button
               type="button"
               className={buttonClass.outline}

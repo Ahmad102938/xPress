@@ -14,7 +14,7 @@ export const ist = { timeZone: "Asia/Kolkata" } as const;
 export async function CardError({ ws }: { ws: string }) {
   const t = await getTranslations("portal.clinicDashboard");
   return (
-    <p className="flex flex-wrap items-center gap-x-2 px-4 pb-5 text-sm text-body sm:px-5">
+    <p className="flex flex-wrap items-center gap-x-2 px-4 pb-3.5 text-sm text-body sm:px-5 md:pb-5">
       {t("loadError")}
       <Link
         href={workspaceHref(ws, "")}

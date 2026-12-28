@@ -54,7 +54,7 @@ export function MapLocationCard({
     <section
       id="map-location"
       aria-labelledby="map-location-title"
-      className="panel mt-6 scroll-mt-24 p-5"
+      className="panel mt-4 scroll-mt-24 p-4 md:mt-6 md:p-5"
     >
       <h2 id="map-location-title" className="flex items-center gap-2 text-lg font-bold text-ink">
         <MapPin aria-hidden="true" className="size-5 text-brand-blue" />

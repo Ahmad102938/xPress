@@ -69,13 +69,13 @@ export function ProfileSwitcher({
         <DropdownMenuTrigger
           disabled={pending}
           className={cn(
-            "flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-xl border border-line bg-panel px-4 py-3 text-left shadow-sm hover:border-brand-blue/50 hover:bg-tint-blue-soft focus-visible:outline-2 focus-visible:outline-brand-blue sm:w-auto sm:max-w-xs",
+            "flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl border border-line bg-panel px-3.5 py-2 text-left shadow-sm hover:border-brand-blue/50 hover:bg-tint-blue-soft focus-visible:outline-2 focus-visible:outline-brand-blue sm:w-auto sm:max-w-xs md:min-h-16 md:px-4 md:py-3",
             className,
           )}
         >
           <span
             aria-hidden="true"
-            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-tint-blue text-brand-blue"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-tint-blue text-brand-blue md:size-10"
           >
             <UserRound className="size-5" />
           </span>

@@ -65,11 +65,11 @@ export default async function AppointmentsPage({
   return (
     <StaffShell staff={staff}>
       <PageHeader title={t("title")} description={t("subtitle")} />
-      <div className="mt-6">
+      <div className="mt-4 md:mt-6">
         <ClinicsTabs current="appointments" />
       </div>
       {canSwitch && open !== null && (
-        <div className="mt-4">
+        <div className="mt-3 md:mt-4">
           <BookingSwitch
             open={open}
             flagOn={getFlags().clinicBooking}
@@ -77,10 +77,10 @@ export default async function AppointmentsPage({
           />
         </div>
       )}
-      {!canSwitch && <p className="mt-4 text-sm text-body">{t("noSwitchAccess")}</p>}
+      {!canSwitch && <p className="mt-3 text-sm text-body md:mt-4">{t("noSwitchAccess")}</p>}
 
       {partner && (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-brand-blue/30 bg-tint-blue-soft px-3 py-2 text-sm text-ink">
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-brand-blue/30 bg-tint-blue-soft px-3 py-2 text-sm text-ink md:mt-4">
           <span className="font-semibold">
             {partnerName ? t("partnerFilter.named", { name: partnerName }) : t("partnerFilter.one")}
           </span>
@@ -99,7 +99,7 @@ export default async function AppointmentsPage({
 
       <nav
         aria-label={t("filterLabel")}
-        className="-mx-4 mt-4 overflow-x-auto px-4 sm:mx-0 sm:px-0"
+        className="relative -mx-4 mt-3 overflow-x-auto px-4 sm:mx-0 sm:px-0 md:mt-4"
       >
         <ul className="flex min-w-max gap-2">
           {APPOINTMENT_FILTERS.map((f) => (
@@ -124,17 +124,17 @@ export default async function AppointmentsPage({
       </nav>
 
       {rows === null ? (
-        <InlineAlert variant="error" className="mt-6">
+        <InlineAlert variant="error" className="mt-4 md:mt-6">
           {t("loadError")}
         </InlineAlert>
       ) : rows.length === 0 ? (
-        <p className={`${card} mt-4 p-5 text-body`}>
+        <p className={`${card} mt-3 p-4 text-body md:mt-4 md:p-5`}>
           {filter === "all" && !partner ? t("empty") : t("emptyFiltered")}
         </p>
       ) : (
         <>
-          <p className="mt-4 text-sm text-body">{t("shown", { count: rows.length })}</p>
-          <div className={`${card} mt-2 overflow-x-auto`}>
+          <p className="mt-3 text-sm text-body md:mt-4">{t("shown", { count: rows.length })}</p>
+          <div className={`${card} relative mt-2 overflow-x-auto`}>
             <table className="w-full min-w-[640px] text-left text-sm">
               <caption className="sr-only">{t("caption")}</caption>
               <thead className={tableHead}>

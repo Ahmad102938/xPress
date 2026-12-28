@@ -89,7 +89,7 @@ export function ApplicationTabs({ tabs, label }: { tabs: ApplicationTab[]; label
           aria-labelledby={`${uid}-tab-${tab.id}`}
           hidden={tab.id !== active}
           tabIndex={0}
-          className="mt-5 focus-visible:outline-none"
+          className="mt-3.5 focus-visible:outline-none md:mt-5"
         >
           {tab.content}
         </div>

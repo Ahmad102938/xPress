@@ -21,7 +21,7 @@ export default async function AlertsPage() {
     <StaffShell staff={staff}>
       <PageHeader title={t("title")} description={t("subtitle")} />
       {rows === null ? (
-        <InlineAlert className="mt-6">{t("unavailable")}</InlineAlert>
+        <InlineAlert className="mt-4 md:mt-6">{t("unavailable")}</InlineAlert>
       ) : (
         <AlertList rows={rows} />
       )}

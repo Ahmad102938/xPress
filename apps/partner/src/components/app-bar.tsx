@@ -12,11 +12,11 @@ export async function AppBar() {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-panel/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-2 sm:px-6">
-        <PartnerBrand />
-        <div className="flex items-center gap-1 sm:gap-3">
+        <PartnerBrand narrow />
+        <div className="flex items-center gap-0.5 sm:gap-3">
           <Link
             href="/#faq"
-            className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-brand-blue hover:bg-tint-blue"
+            className="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-brand-blue hover:bg-tint-blue sm:px-3"
           >
             {t("help")}
           </Link>

@@ -33,7 +33,7 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/do
         // P1 real shops (docs/specs/shop-partner-p1.md §14.3): renewals go through a change request.
         const real = isRealShop(ws);
         return (
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 md:gap-5">
             <PageHeader title={t("title")} description={real ? t("introReal") : t("intro")} />
             {vm.renewalDue && (
               <p

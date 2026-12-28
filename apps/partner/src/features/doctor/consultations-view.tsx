@@ -48,7 +48,7 @@ export function ConsultationsView({
         ? "waiting"
         : "notYet";
   return (
-    <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4">
+    <div className="mt-3.5 grid grid-cols-[minmax(0,1fr)] gap-4 md:mt-5">
       <Tabs
         idBase="consult"
         label={t("tabs")}

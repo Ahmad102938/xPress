@@ -39,7 +39,7 @@ export function DayStrip({
             <label
               key={date}
               className={cn(
-                "relative flex min-h-20 w-[5.5rem] shrink-0 flex-col items-center justify-center rounded-xl border px-1 text-center md:w-auto",
+                "relative flex min-h-[4.25rem] w-[4.875rem] shrink-0 flex-col items-center justify-center rounded-xl border px-1 text-center md:min-h-20 md:w-auto",
                 ring,
                 empty
                   ? "border-line bg-page text-body"
@@ -60,7 +60,7 @@ export function DayStrip({
               <span className="text-[13px] leading-[18px]">
                 {date === today ? t("today") : format.dateTime(noon, { weekday: "short", ...IST })}
               </span>
-              <span className="font-semibold tabular-nums">
+              <span className="text-[15px] font-semibold tabular-nums md:text-base">
                 {format.dateTime(noon, { day: "numeric", month: "short", ...IST })}
               </span>
               <span
@@ -95,7 +95,7 @@ export function SlotGroups({
   const t = useTranslations("booking");
   const format = useFormatter();
   return (
-    <fieldset className="grid min-w-0 gap-5">
+    <fieldset className="grid min-w-0 gap-3.5 md:gap-5">
       <legend className="sr-only">{t("time")}</legend>
       {slotPeriods(slots).map((g) => {
         const Icon = ICON[g.period];
@@ -103,7 +103,7 @@ export function SlotGroups({
           <div key={g.period} role="group" aria-label={t(g.period)}>
             <p
               aria-hidden="true"
-              className="mb-2 flex items-center gap-1.5 text-[15px] font-semibold text-body"
+              className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-body md:mb-2 md:text-[15px]"
             >
               <Icon className="size-4 text-brand-blue" />
               {t(g.period)}

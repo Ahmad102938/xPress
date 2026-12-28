@@ -62,7 +62,7 @@ async function AppointmentsContent({
                 href={{ pathname: "/appointments", query: { tab: value } }}
                 aria-current={tab === value ? "page" : undefined}
                 className={cn(
-                  "inline-flex min-h-11 items-center border-b-2 px-3 font-semibold",
+                  "inline-flex min-h-11 items-center border-b-2 px-3 text-[15px] font-semibold md:text-base",
                   tab === value
                     ? "border-brand-blue text-brand-blue"
                     : "border-transparent text-body hover:text-ink",
@@ -83,12 +83,12 @@ async function AppointmentsContent({
         <AppointmentList items={items} tab={tab} bookingOn={getFlags().clinicBooking} />
       )}
       {items && items.length === 0 && (
-        <div className="panel flex flex-col items-center gap-3 border border-line p-8 text-center">
+        <div className="panel flex flex-col items-center gap-2.5 border border-line p-5 text-center md:gap-3 md:p-8">
           <span
             aria-hidden="true"
-            className="flex size-16 items-center justify-center rounded-2xl bg-tint-blue text-brand-blue"
+            className="flex size-12 items-center justify-center rounded-xl bg-tint-blue text-brand-blue md:size-16 md:rounded-2xl"
           >
-            <CalendarCheck className="size-8" />
+            <CalendarCheck className="size-6 md:size-8" />
           </span>
           <p className="text-body">{t(EMPTY_KEY[tab])}</p>
           <Button asChild>

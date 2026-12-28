@@ -91,7 +91,7 @@ export async function DoctorDashboard({
     </Link>
   );
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 md:gap-5">
       <IdentityHeader ws={ws} userName={user.name || null} />
 
       <section
@@ -138,7 +138,7 @@ export async function DoctorDashboard({
 
       <KpiRow kpis={vm.kpis} icons={KPI_ICONS} illustrative={illustrative} />
 
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid gap-3.5 md:gap-5 lg:grid-cols-12">
         <div className="lg:col-span-8">
           <Card
             title={t("doctor.dashboard.todayTitle")}
@@ -163,7 +163,7 @@ export async function DoctorDashboard({
             </p>
           </Card>
         </div>
-        <div className="grid content-start gap-5 lg:col-span-4">
+        <div className="grid content-start gap-3.5 md:gap-5 lg:col-span-4">
           <Card
             title={t("doctor.dashboard.weekTitle")}
             icon={CalendarClock}
@@ -262,7 +262,7 @@ export async function DoctorDashboard({
         </Card>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-3.5 md:gap-5 lg:grid-cols-2">
         <Card
           title={t("doctor.dashboard.modesTitle")}
           icon={IndianRupee}
@@ -270,9 +270,12 @@ export async function DoctorDashboard({
         >
           <ul className="grid gap-3 sm:grid-cols-3">
             {vm.modes.map((m) => (
-              <li key={m.mode} className="rounded-xl bg-tint-blue-soft p-4 ring-1 ring-line">
+              <li
+                key={m.mode}
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-tint-blue-soft p-3 ring-1 ring-line sm:block sm:p-4"
+              >
                 <p className="font-semibold text-ink">{t(`consultModes.${m.mode}`)}</p>
-                <p className="mt-1">
+                <p className="sm:mt-1">
                   {m.enabled ? (
                     <Status kind="link" value="active" />
                   ) : (
@@ -282,7 +285,7 @@ export async function DoctorDashboard({
                   )}
                 </p>
                 {m.enabled && m.fee !== null && (
-                  <p className="mt-2 text-lg font-bold text-ink tabular-nums">
+                  <p className="ml-auto font-bold text-ink tabular-nums sm:mt-2 sm:ml-0 sm:text-lg">
                     {f.rupees(format, m.fee)}
                   </p>
                 )}
@@ -364,7 +367,7 @@ export async function DoctorDashboard({
       {vm.earnings && (
         <EarningsSnapshotCard earnings={vm.earnings} ws={ws} illustrative={illustrative} />
       )}
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid gap-3.5 md:gap-5 lg:grid-cols-3">
         <MessagesCard messages={vm.messages} ws={ws} />
         <DocumentsSummaryCard documents={vm.documents} ws={ws} />
         <HelpCard ws={ws} />

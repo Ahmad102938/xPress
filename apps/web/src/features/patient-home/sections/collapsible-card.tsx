@@ -39,7 +39,7 @@ export function CollapsibleCard({
       {header ? <div className="mb-3">{header}</div> : null}
       <div
         className={cn(
-          "grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-4",
+          "grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-3 md:gap-y-4",
           actions && "md:grid-cols-[minmax(0,1fr)_auto_auto]",
           header || actions ? "items-start md:items-center" : "items-start",
         )}
@@ -67,7 +67,7 @@ export function CollapsibleCard({
           <span className="sr-only">{open ? collapseLabel : expandLabel}</span>
         </button>
       </div>
-      <div id={detailsId} hidden={!open} className="mt-4 border-t border-line pt-4">
+      <div id={detailsId} hidden={!open} className="mt-3 border-t border-line pt-3 md:mt-4 md:pt-4">
         {details}
       </div>
     </section>

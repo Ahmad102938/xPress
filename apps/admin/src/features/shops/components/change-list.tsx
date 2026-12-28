@@ -38,7 +38,7 @@ export function ChangeList({
 
   if (rows.length === 0) {
     return (
-      <div className={cn(card, "mt-4 p-10 text-center")}>
+      <div className={cn(card, "mt-3 p-5 text-center md:mt-4 md:p-10")}>
         <p className="text-body">{t("empty")}</p>
       </div>
     );
@@ -66,7 +66,7 @@ export function ChangeList({
 
   return (
     <>
-      <ul className="mt-4 space-y-3 md:hidden">
+      <ul className="mt-3 space-y-3 md:mt-4 md:hidden">
         {rows.map((row) => (
           <li key={row.id} className={cn(card, "relative p-4")}>
             <div className="flex items-start gap-3">
@@ -93,7 +93,7 @@ export function ChangeList({
       </ul>
 
       <div
-        className={cn(card, "mt-4 hidden overflow-x-auto md:block")}
+        className={cn(card, "mt-3 hidden overflow-x-auto md:mt-4 md:block")}
         role="region"
         aria-label={t(status)}
         tabIndex={0}
@@ -138,7 +138,7 @@ export function ChangeList({
 
       {error && <InlineAlert className="mt-3">{error}</InlineAlert>}
       {next && (
-        <div className="mt-4 flex justify-center">
+        <div className="mt-3 flex justify-center md:mt-4">
           <Button
             type="button"
             variant="outline"

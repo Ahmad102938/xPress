@@ -23,9 +23,9 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/he
         const email = displayValue(company.partnerSupport.email, process.env, opts);
         const phone = displayValue(company.partnerSupport.phone, process.env, opts);
         return (
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 md:gap-5">
             <PageHeader title={t("title")} description={t("intro")} />
-            <div className="grid gap-5 lg:grid-cols-2">
+            <div className="grid gap-3.5 md:gap-5 lg:grid-cols-2">
               <Card title={t("contactTitle")} icon={Headset}>
                 {email || phone ? (
                   <ul className="grid gap-3 text-sm">
@@ -54,7 +54,7 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/he
                 ) : (
                   <p className="text-body">{tShell("supportPending")}</p>
                 )}
-                <p className="mt-4 text-sm text-body">
+                <p className="mt-3 text-sm text-body md:mt-4">
                   {t("reviewTime", { days: company.reviewWorkingDays })}
                 </p>
               </Card>

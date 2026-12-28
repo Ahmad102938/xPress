@@ -44,8 +44,8 @@ async function AppointmentContent({
 async function DetailUnavailable({ id, locale }: { id: string; locale: Locale }) {
   const t = await getTranslations({ locale, namespace: "appointments" });
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
-      <div className="panel grid gap-3 border border-line p-5">
+    <div className="mx-auto max-w-3xl px-4 py-5 md:py-8">
+      <div className="panel grid gap-3 border border-line p-4 md:p-5">
         <p role="alert" className="font-semibold text-ink">
           {t("detail.unavailable")}
         </p>
@@ -78,7 +78,9 @@ export default async function AppointmentPage({
   const { locale } = await params;
   setRequestLocale(locale as Locale);
   return (
-    <Suspense fallback={<div className="mx-auto min-h-48 max-w-7xl px-4 py-8" aria-busy="true" />}>
+    <Suspense
+      fallback={<div className="mx-auto min-h-48 max-w-7xl px-4 py-5 md:py-8" aria-busy="true" />}
+    >
       <AppointmentContent params={params} />
     </Suspense>
   );

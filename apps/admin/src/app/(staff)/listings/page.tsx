@@ -34,7 +34,7 @@ export default async function ListingsPage({ searchParams }: PageProps<"/listing
   return (
     <StaffShell staff={staff}>
       <PageHeader title={t("title")} description={t("subtitle")} />
-      <nav aria-label={t("viewsLabel")} className="mt-6">
+      <nav aria-label={t("viewsLabel")} className="mt-4 md:mt-6">
         <ul className="flex flex-wrap gap-2">
           {LISTING_VIEWS.map((key) => {
             const current = key === view;
@@ -71,7 +71,7 @@ export default async function ListingsPage({ searchParams }: PageProps<"/listing
       <form
         method="get"
         role="search"
-        className={cn(card, "mt-4 flex flex-wrap items-end gap-3 p-4")}
+        className={cn(card, "mt-3 flex flex-wrap items-end gap-3 p-4 md:mt-4")}
       >
         <input type="hidden" name="view" value={view} />
         <label className="flex min-w-56 flex-1 flex-col text-sm font-semibold text-ink">
@@ -90,11 +90,11 @@ export default async function ListingsPage({ searchParams }: PageProps<"/listing
       </form>
       {search.tooShort && <InlineAlert className="mt-3">{t("searchTooShort")}</InlineAlert>}
       {"error" in page ? (
-        <InlineAlert className="mt-4">{t("loadError")}</InlineAlert>
+        <InlineAlert className="mt-3 md:mt-4">{t("loadError")}</InlineAlert>
       ) : page.rows.length === 0 ? (
-        <p className={cn(card, "mt-4 p-5 text-body")}>{t(`empty.${view}`)}</p>
+        <p className={cn(card, "mt-3 p-4 text-body md:mt-4 md:p-5")}>{t(`empty.${view}`)}</p>
       ) : (
-        <ul className={cn(card, "mt-4 divide-y divide-line")}>
+        <ul className={cn(card, "mt-3 divide-y divide-line md:mt-4")}>
           {page.rows.map((row) => (
             <li key={row.application_id}>
               <Link

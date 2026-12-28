@@ -172,8 +172,8 @@ export function HoursForm({
 
   return (
     <PortalForm id={formId} form={form}>
-      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-12">
-        <div className="grid min-w-0 content-start gap-5 lg:col-span-8">
+      <div className="mt-3.5 grid grid-cols-[minmax(0,1fr)] gap-3.5 md:mt-5 md:gap-5 lg:grid-cols-12">
+        <div className="grid min-w-0 content-start gap-3.5 md:gap-5 lg:col-span-8">
           <Card title={t("weekly")} description={t("weeklySub")} icon={Clock}>
             <WeekdayHoursEditor
               value={v.weekly}
@@ -297,7 +297,7 @@ export function HoursForm({
           {below}
         </div>
 
-        <aside className="grid min-w-0 content-start gap-5 lg:col-span-4 xl:sticky xl:top-20 xl:self-start">
+        <aside className="grid min-w-0 content-start gap-3.5 md:gap-5 lg:col-span-4 xl:sticky xl:top-20 xl:self-start">
           <Card title={t("previewTitle")} icon={Eye}>
             <div className="rounded-xl bg-tint-blue-soft p-4 ring-1 ring-line">
               <p className="text-xs font-bold tracking-wide text-body uppercase">
@@ -316,7 +316,7 @@ export function HoursForm({
                 )}
               </div>
             </div>
-            <p className="mt-4 text-xs font-bold tracking-wide text-body uppercase">
+            <p className="mt-3 text-xs font-bold tracking-wide text-body uppercase md:mt-4">
               {real ? t("previewListingReal") : t("previewListing")}
             </p>
             <div className="mt-2 flex items-start gap-3 rounded-xl border border-line p-3">
@@ -444,7 +444,7 @@ function TemporarilyClosed({
       <p
         className={cn(
           "rounded-xl bg-tint-blue-soft p-3 text-sm text-ink ring-1 ring-line",
-          value.on && "mt-4",
+          value.on && "mt-3 md:mt-4",
         )}
       >
         {allowOpenEnded ? t(clinic ? "tempInfoClinic" : "tempInfoReal") : t("tempInfo")}

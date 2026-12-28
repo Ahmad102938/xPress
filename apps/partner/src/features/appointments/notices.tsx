@@ -33,7 +33,8 @@ export function WorkspaceNotices({
           timeZone: "Asia/Kolkata",
         })
       : "";
-  if (items.length === 0) return <p className="panel bg-panel p-5 text-body">{t("empty")}</p>;
+  if (items.length === 0)
+    return <p className="panel bg-panel p-4 text-body md:p-5">{t("empty")}</p>;
   return (
     <div className="grid gap-3">
       {items.some((n) => n.unread) && (

@@ -342,7 +342,7 @@ export async function DoctorStats({ ws, side = "doctor" }: SideProps) {
   if (!up.ok)
     return (
       <div className={cn(panel, "relative z-10 mt-3 sm:mx-4 sm:-mt-9")}>
-        <div className="pt-4">
+        <div className="pt-3 md:pt-4">
           <CardError ws={ws} />
         </div>
       </div>
@@ -529,7 +529,7 @@ async function AgendaCard({
     <Link
       href={appointmentHref(ws, side, a.reference)}
       className={cn(
-        "grid gap-2 rounded-xl border border-l-4 border-line bg-panel px-3.5 py-3 hover:bg-page",
+        "grid grid-cols-[minmax(0,1fr)] gap-2 rounded-xl border border-l-4 border-line bg-panel px-3.5 py-3 hover:bg-page",
         s.edge,
         isNext && "bg-tint-blue-soft ring-1 ring-brand-blue/40",
         focusRing,
@@ -537,7 +537,10 @@ async function AgendaCard({
     >
       <span className="flex items-center justify-between gap-2">
         <span
-          className={cn("truncate text-sm", isNext ? "font-semibold text-brand-blue" : "text-body")}
+          className={cn(
+            "min-w-0 truncate text-sm",
+            isNext ? "font-semibold text-brand-blue" : "text-body",
+          )}
         >
           {time(format, a.startsAt)} · {otherParty(side, a)}
         </span>
@@ -593,7 +596,7 @@ async function DayAgenda({ ws, side = "doctor", day }: SideProps & { day: Schedu
     </li>
   );
   return (
-    <ol className="grid grid-cols-[minmax(0,1fr)] gap-3 px-4 pb-4">
+    <ol className="grid grid-cols-[minmax(0,1fr)] gap-3 px-4 pb-3 md:pb-4">
       {here.map(card)}
       {today && (
         <li className="flex items-center gap-2" data-now="">
@@ -752,7 +755,7 @@ export async function DoctorSchedule({ ws, side = "doctor" }: SideProps) {
   if (!up.ok)
     return (
       <section aria-labelledby="schedule-title" className={cn(panel, "lg:col-span-2")}>
-        <div className="px-4 pt-4 pb-3 sm:px-5 sm:pt-5">{title}</div>
+        <div className="px-4 pt-3 pb-3 sm:px-5 sm:pt-5">{title}</div>
         <CardError ws={ws} />
       </section>
     );
@@ -965,7 +968,7 @@ export async function DoctorWeek({ ws, side = "doctor" }: SideProps) {
   if (!v.ok)
     return (
       <section aria-labelledby="week-title" className={panel}>
-        <div className="px-4 pt-4 pb-3">{title}</div>
+        <div className="px-4 pt-3 pb-3 md:pt-4">{title}</div>
         <CardError ws={ws} />
       </section>
     );
@@ -1199,7 +1202,7 @@ export async function DoctorFees({ ws, side = "doctor" }: SideProps) {
   if (!up.ok || !past.ok)
     return (
       <section aria-labelledby="fees-title" className={panel}>
-        <div className="px-4 pt-4 pb-3 sm:px-5 sm:pt-5">{title}</div>
+        <div className="px-4 pt-3 pb-3 sm:px-5 sm:pt-5">{title}</div>
         <CardError ws={ws} />
       </section>
     );
@@ -1219,7 +1222,7 @@ export async function DoctorFees({ ws, side = "doctor" }: SideProps) {
   ]);
   return (
     <section aria-labelledby="fees-title" className={cn(panel, "flex flex-col")}>
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-5 sm:pt-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3 sm:px-5 sm:pt-5">
         {title}
         {change !== null && (
           <span
@@ -1241,7 +1244,7 @@ export async function DoctorFees({ ws, side = "doctor" }: SideProps) {
           </span>
         )}
       </div>
-      <div className="flex flex-1 flex-wrap items-end justify-between gap-4 px-4 pt-3 pb-4 sm:px-5">
+      <div className="flex flex-1 flex-wrap items-end justify-between gap-4 px-4 pt-3 pb-3 sm:px-5 md:pb-4">
         <div className="min-w-0">
           <p className="text-3xl font-extrabold text-ink tabular-nums sm:text-4xl">
             {rupees(format, f.totalPaise)}
@@ -1324,7 +1327,7 @@ export async function DoctorUpdates({ ws, side = "doctor" }: SideProps) {
   if (!n.ok && !profile.ok)
     return (
       <section aria-labelledby="updates-title" className={cn(panel, shell)}>
-        <div className="px-4 pt-4 pb-3 sm:px-5 sm:pt-5">{title(0)}</div>
+        <div className="px-4 pt-3 pb-3 sm:px-5 sm:pt-5">{title(0)}</div>
         <CardError ws={ws} />
       </section>
     );
@@ -1397,7 +1400,7 @@ export async function DoctorUpdates({ ws, side = "doctor" }: SideProps) {
       </div>
       {!n.ok && <CardError ws={ws} />}
       {items.length === 0 ? (
-        <p className="px-4 pt-1 pb-5 text-sm text-body sm:px-5">{t("empty")}</p>
+        <p className="px-4 pt-1 pb-3.5 text-sm text-body sm:px-5 md:pb-5">{t("empty")}</p>
       ) : (
         <ul className="mt-1 min-h-0 flex-1 divide-y divide-line overflow-y-auto overscroll-contain">
           {items.map((x) => {

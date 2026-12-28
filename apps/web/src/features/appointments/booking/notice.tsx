@@ -27,7 +27,7 @@ export function BookingNotice({
       className={cn(
         "flex scroll-mt-32 items-start gap-3",
         page
-          ? cn(cardClass, "max-w-2xl p-5 md:p-6")
+          ? cn(cardClass, "max-w-2xl p-4 md:p-6")
           : "rounded-card border border-warning-line bg-tint-amber p-4",
       )}
     >

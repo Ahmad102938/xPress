@@ -11,7 +11,28 @@ import { cn } from "../lib/utils";
  * Which badge a doctor gets is decided on the server/database, never in UI code.
  */
 
-export function VerifiedBadge({ className }: { className?: string }) {
+/**
+ * `compact`: beside a name on a phone the badge shows one word ("Verified", "Registered"). Its icon, colours and outline
+ * are unchanged, and screen readers always get the full public wording.
+ */
+function Words({ full, short }: { full: string; short: string }) {
+  return (
+    <>
+      <span aria-hidden="true" className="md:hidden">
+        {short}
+      </span>
+      <span className="max-md:sr-only">{full}</span>
+    </>
+  );
+}
+
+export function VerifiedBadge({
+  className,
+  compact = false,
+}: {
+  className?: string;
+  compact?: boolean;
+}) {
   const t = useTranslations("badges");
   return (
     <span
@@ -22,12 +43,18 @@ export function VerifiedBadge({ className }: { className?: string }) {
       )}
     >
       <ShieldCheck aria-hidden="true" className="size-4 text-brand-blue" strokeWidth={2.25} />
-      {t("verified")}
+      {compact ? <Words full={t("verified")} short={t("verifiedShort")} /> : t("verified")}
     </span>
   );
 }
 
-export function RegisteredBadge({ className }: { className?: string }) {
+export function RegisteredBadge({
+  className,
+  compact = false,
+}: {
+  className?: string;
+  compact?: boolean;
+}) {
   const t = useTranslations("badges");
   return (
     <span
@@ -37,7 +64,7 @@ export function RegisteredBadge({ className }: { className?: string }) {
         className,
       )}
     >
-      {t("registered")}
+      {compact ? <Words full={t("registered")} short={t("registeredShort")} /> : t("registered")}
     </span>
   );
 }

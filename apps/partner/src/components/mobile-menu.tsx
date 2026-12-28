@@ -84,7 +84,7 @@ export function MobileMenu() {
             ))}
           </ul>
         </nav>
-        <div className="mx-4 mt-4 flex items-center justify-between gap-3 border-t border-line pt-4">
+        <div className="mx-4 mt-3 flex items-center justify-between gap-3 border-t border-line pt-3 md:mt-4 md:pt-4">
           <p className="font-semibold text-ink">{t("language")}</p>
           <ul className="flex rounded-full bg-tint-blue p-1" aria-label={t("languageLabel")}>
             {routing.locales.map((code) => (
@@ -106,7 +106,7 @@ export function MobileMenu() {
             ))}
           </ul>
         </div>
-        <div className="mt-auto space-y-3 px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div className="mt-auto space-y-3 px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:pt-6">
           <Link
             href="/signup"
             onClick={close}

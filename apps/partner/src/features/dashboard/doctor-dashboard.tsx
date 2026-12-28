@@ -41,7 +41,7 @@ export function Skeleton({ className }: { className: string }) {
 export async function PartnerDashboard({ ws, side }: { ws: Workspace; side: AppointmentSide }) {
   const user = await currentUser();
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 md:gap-5">
       <div>
         <Suspense
           fallback={
@@ -60,7 +60,7 @@ export async function PartnerDashboard({ ws, side }: { ws: Workspace; side: Appo
           <DoctorStats ws={ws.id} side={side} />
         </Suspense>
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-3 lg:grid-rows-[auto_auto_auto_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 md:gap-5 lg:grid-cols-3 lg:grid-rows-[auto_auto_auto_1fr]">
         <div className="min-w-0 lg:col-start-3 lg:row-start-1">
           <Suspense fallback={<Skeleton className="h-24" />}>
             <DoctorAttention ws={ws.id} side={side} />
@@ -89,7 +89,7 @@ export async function PartnerDashboard({ ws, side }: { ws: Workspace; side: Appo
         </div>
       </div>
       {/* Fees and setup share the row; once setup is complete its card is gone and fees take the width. */}
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:auto-cols-fr lg:grid-flow-col">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3.5 md:gap-5 lg:auto-cols-fr lg:grid-flow-col">
         <div className="min-w-0">
           <Suspense fallback={<Skeleton className="h-48" />}>
             <DoctorFees ws={ws.id} side={side} />

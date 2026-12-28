@@ -6,7 +6,7 @@ import { HOME_SPECIALITY_COUNT, specialities } from "@/lib/mock";
 export function SpecialityGrid() {
   const t = useTranslations("specialities");
   return (
-    <section aria-labelledby="specialities-title" className="panel p-4">
+    <section aria-labelledby="specialities-title" className="panel p-3 md:p-4">
       <SectionHeader
         id="specialities-title"
         title={t("title")}
@@ -14,7 +14,7 @@ export function SpecialityGrid() {
         accent="blue"
         viewAllHref="/specialities"
       />
-      <ul className="grid grid-cols-4 gap-2 md:grid-cols-8 md:gap-3">
+      <ul className="grid grid-cols-4 gap-1.5 md:grid-cols-8 md:gap-3">
         {specialities.slice(0, HOME_SPECIALITY_COUNT).map((s, i) => (
           <li key={s.slug}>
             <SpecialityTile slug={s.slug} index={i} />

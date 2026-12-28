@@ -59,7 +59,7 @@ export function FinishSignupStep({
     };
 
   return (
-    <form onSubmit={submit} noValidate className="mt-6">
+    <form onSubmit={submit} noValidate className="mt-4 md:mt-6">
       <label htmlFor={`${id}-name`} className="block text-sm font-semibold text-ink">
         {t("nameLabel")}
       </label>
@@ -83,7 +83,7 @@ export function FinishSignupStep({
       />
       <ErrorNotice id={`${id}-name-error`} error={nameError} />
 
-      <div className="mt-5 flex items-start gap-3">
+      <div className="mt-3.5 flex items-start gap-3 md:mt-5">
         <input
           id={`${id}-terms`}
           type="checkbox"

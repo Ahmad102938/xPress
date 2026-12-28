@@ -50,11 +50,11 @@ export interface VisitRow {
 /** Label and value rows with an icon, shared by the summary and the review step. */
 export function VisitRows({ rows, className }: { rows: VisitRow[]; className?: string }) {
   return (
-    <dl className={cn("grid gap-3.5", className)}>
+    <dl className={cn("grid gap-2.5 md:gap-3.5", className)}>
       {rows.map(({ Icon, label, value, note }) => (
         <div key={label} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3">
           <dt className="col-start-2 text-[13px] leading-[18px] text-body">{label}</dt>
-          <dd className="col-start-2 font-semibold break-words text-ink tabular-nums">
+          <dd className="col-start-2 text-[15px] font-semibold break-words text-ink tabular-nums md:text-base">
             {value}
             {note && (
               <span className="block text-[13px] leading-[18px] font-normal text-body">{note}</span>
@@ -99,19 +99,23 @@ export function VisitSummary({
     { Icon: IndianRupee, label: t("fee"), value: rupees(feePaise), note: t("payNote") },
   ];
   return (
-    <section aria-labelledby="visit-summary" className={cn(cardClass, "p-5", className)}>
+    <section aria-labelledby="visit-summary" className={cn(cardClass, "p-3.5 md:p-5", className)}>
       <h2 id="visit-summary" className="text-base leading-6 font-semibold">
         {t("review")}
       </h2>
-      <div className="mt-4 flex items-start gap-3 border-b border-line pb-4">
+      <div className="mt-2.5 flex items-start gap-3 border-b border-line pb-3 md:mt-4 md:pb-4">
         <DoctorAvatar name={doctor.name} className="size-12" />
         <div className="min-w-0">
-          <p className="font-semibold break-words text-ink">{doctor.name}</p>
-          <div className="mt-1">{doctor.verified ? <VerifiedBadge /> : <RegisteredBadge />}</div>
-          {doctor.line && <p className="mt-1 text-[15px] text-body">{doctor.line}</p>}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="font-semibold break-words text-ink">{doctor.name}</p>
+            {doctor.verified ? <VerifiedBadge compact /> : <RegisteredBadge compact />}
+          </div>
+          {doctor.line && (
+            <p className="mt-0.5 text-sm text-body md:mt-1 md:text-[15px]">{doctor.line}</p>
+          )}
         </div>
       </div>
-      <VisitRows rows={rows} className="mt-4" />
+      <VisitRows rows={rows} className="mt-3 md:mt-4" />
       {action && <div className="mt-5">{action}</div>}
     </section>
   );

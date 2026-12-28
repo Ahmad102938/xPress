@@ -355,7 +355,7 @@ test("shops near a PIN: the listed shop with open state, call, directions; the u
     "tel:+919811100001",
   );
   await expect(
-    page.getByRole("link", { name: "Directions to Directory Test Medicals" }),
+    page.getByRole("link", { name: "Get directions: Directory Test Medicals" }),
   ).toHaveAttribute("href", /destination=26\.647000,84\.908900/);
   await expect(page.getByText(/Map unavailable/).first()).toBeVisible();
 });

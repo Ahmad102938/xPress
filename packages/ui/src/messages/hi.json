@@ -4,8 +4,10 @@
   },
   "badges": {
     "verified": "A-CureXpress वेरिफ़ाइड",
+    "verifiedShort": "वेरिफ़ाइड",
     "verifiedHint": "रजिस्ट्रेशन नंबर और दस्तावेज़ जाँचे गए, एग्रीमेंट साइन हुआ",
     "registered": "रजिस्टर्ड डॉक्टर",
+    "registeredShort": "रजिस्टर्ड",
     "registeredHint": "प्रोफ़ाइल स्वीकृत। पूरा वेरिफ़िकेशन अभी बाकी है"
   },
   "rating": {

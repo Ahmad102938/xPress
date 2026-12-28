@@ -154,7 +154,7 @@ export function BannerCarousel({
       {count > 1 && (
         <div
           className={cn(
-            "mt-1 flex items-center justify-center gap-1",
+            "flex items-center justify-center gap-1 md:mt-1",
             overlayControls && "md:absolute md:bottom-2 md:left-9 md:z-20 md:mt-0 md:justify-start",
           )}
         >

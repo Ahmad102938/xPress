@@ -9,7 +9,7 @@ export function DoctorsRow() {
       type="independent_doctor"
       id="doctors-title"
       title={t("title")}
-      className="panel p-4"
+      className="panel p-3 md:p-4"
     />
   );
 }

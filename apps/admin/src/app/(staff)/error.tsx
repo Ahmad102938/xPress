@@ -13,7 +13,7 @@ export default function StaffError({
 }) {
   const t = useTranslations("errors");
   return (
-    <div className="px-4 py-12">
+    <div className="px-4 py-7 md:py-12">
       <ErrorState
         title={t("loadTitle")}
         body={t("loadBody")}

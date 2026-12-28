@@ -47,7 +47,7 @@ export default async function ReviewPage({ params }: PageProps<"/[locale]/onboar
   const { locale } = await params;
   setRequestLocale(locale as Locale);
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-5 md:py-8">
       <Suspense>
         <Body />
       </Suspense>
@@ -176,7 +176,7 @@ async function Body() {
         paused={gate.state.onboarding_open !== true}
       />
       <h2 className="text-xl font-bold text-ink">{t("title")}</h2>
-      <div className="mt-4 grid gap-4">
+      <div className="mt-3 grid gap-4 md:mt-4">
         {rows.map((row) => (
           <section key={row.section} className="panel p-4">
             <div className="flex items-center justify-between">
@@ -188,7 +188,7 @@ async function Body() {
                 {t("edit")}
               </Link>
             </div>
-            <dl className="mt-2 grid gap-2 sm:grid-cols-[12rem_1fr]">
+            <dl className="mt-2 grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm break-words sm:grid-cols-[12rem_1fr] sm:gap-2 sm:text-base">
               {row.items.map(([label, value]) => (
                 <div key={label} className="contents">
                   <dt className="text-sm text-muted">{label}</dt>

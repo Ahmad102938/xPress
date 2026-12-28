@@ -14,7 +14,7 @@ export default function WorkspaceError({
   const t = useTranslations("errors");
   return (
     <ErrorState
-      className="mt-4"
+      className="mt-3 md:mt-4"
       title={t("loadTitle")}
       body={t("loadBody")}
       retryLabel={t("retry")}

@@ -109,7 +109,7 @@ export function ClinicProfileEditor({
 
   return (
     // The sticky save bar needs room at the end of the page only while there are unsaved changes.
-    <div className={cn("grid gap-6", form.dirty && "pb-24 md:pb-20")}>
+    <div className={cn("grid gap-3.5 md:gap-6", form.dirty && "pb-24 md:pb-20")}>
       <LeaveGuard dirty={form.dirty} />
       <ContentGrid>
         <div className="min-w-0 lg:col-span-7">
@@ -122,13 +122,13 @@ export function ClinicProfileEditor({
             <section
               id="clinic-about"
               aria-labelledby="clinic-about-title"
-              className="panel flex flex-1 scroll-mt-24 flex-col bg-panel p-5 xl:p-6"
+              className="panel flex flex-1 scroll-mt-24 flex-col bg-panel p-4 md:p-5 xl:p-6"
             >
               <h2 id="clinic-about-title" className="text-lg font-semibold text-ink">
                 {t("aboutTitle")}
               </h2>
               <p className="text-sm text-body">{t("aboutIntro")}</p>
-              <div className="mt-4 grid gap-5 border-t border-line pt-4">
+              <div className="mt-3 grid gap-3.5 border-t border-line pt-3 md:mt-4 md:gap-5 md:pt-4">
                 <Field
                   label={t("description")}
                   hint={t("descriptionHint")}
@@ -219,7 +219,7 @@ export function ClinicProfileEditor({
               </div>
               <div
                 ref={actions}
-                className="mt-auto flex flex-wrap items-center gap-3 border-t border-line pt-4 max-sm:mt-5 sm:mt-6"
+                className="mt-auto flex flex-wrap items-center gap-3 border-t border-line pt-3 max-sm:mt-5 sm:mt-6 md:pt-4"
               >
                 {form.dirty ? (
                   <p
@@ -255,7 +255,7 @@ export function ClinicProfileEditor({
             </section>
           </PortalForm>
         </div>
-        <div className="grid min-w-0 content-start gap-6 lg:col-span-5">
+        <div className="grid min-w-0 content-start gap-3.5 md:gap-6 lg:col-span-5">
           <ClinicPreview
             workspaceId={workspaceId}
             facts={facts}

@@ -3,3 +3,15 @@
 @import "shadcn/tailwind.css";
 /* Brand tokens, theme, base styles and shared utilities (bg-hero, scroller, panel, ...). */
 @import "@acurexpress/ui/styles.css";
+
+/* Phones (docs/specs/patient-ui-p1-clinic-and-booking.md §18, owner rule 2026-12-28): the same compact type scale as the
+   patient app. Headings step down one size; the smallest text goes up to 13px. Every page follows these variables. */
+@media (width < 48rem) {
+  :root {
+    --text-xs: 0.8125rem;
+    --text-lg: 1rem;
+    --text-xl: 1.125rem;
+    --text-2xl: 1.25rem;
+    --text-3xl: 1.375rem;
+  }
+}

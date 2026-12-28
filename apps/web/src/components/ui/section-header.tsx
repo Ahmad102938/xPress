@@ -35,25 +35,30 @@ export function SectionHeader({
   // The link's name stays the visible "View all" (WCAG 2.5.3 label in name); the section title is
   // added as its description so screen reader users know which list it opens.
   return (
-    <div className={cn("mb-3 flex items-end justify-between gap-3 md:mb-4", className)}>
+    <div
+      className={cn(
+        "mb-2.5 flex items-start justify-between gap-2 md:mb-4 md:items-end md:gap-3",
+        className,
+      )}
+    >
       <div className="min-w-0">
         <h2
           id={id}
-          className="flex items-center gap-2.5 text-lg leading-tight font-extrabold text-balance md:text-xl"
+          className="flex items-center gap-2 text-base leading-tight font-extrabold text-balance md:gap-2.5 md:text-xl"
         >
           <span
             aria-hidden="true"
-            className={cn("h-5 w-1.5 shrink-0 rounded-full", accents[accent])}
+            className={cn("h-4.5 w-1.5 shrink-0 rounded-full md:h-5", accents[accent])}
           />
           {title}
         </h2>
-        {subtitle && <p className="mt-1 pl-4 text-sm text-body">{subtitle}</p>}
+        {subtitle && <p className="mt-0.5 pl-3.5 text-sm text-body md:mt-1 md:pl-4">{subtitle}</p>}
       </div>
       {viewAllHref && (
         <Link
           href={viewAllHref}
           aria-describedby={id}
-          className="inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-full px-3 text-sm font-semibold text-brand-blue hover:bg-tint-blue"
+          className="-my-3 inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-full pl-2 text-sm font-semibold text-brand-blue hover:bg-tint-blue md:my-0 md:px-3"
         >
           {t("viewAll")}
           <ChevronRight aria-hidden="true" className="size-4" />

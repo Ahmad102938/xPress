@@ -28,8 +28,8 @@ async function SupportContent() {
   ].filter((row): row is { label: string; value: string } => row.value !== null);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
-      <div className="flex flex-col gap-6 lg:col-span-7">
+    <div className="grid gap-3.5 md:gap-6 lg:grid-cols-12">
+      <div className="flex flex-col gap-3.5 md:gap-6 lg:col-span-7">
         <Panel id="topics" title={t("topicsTitle")}>
           <ul className="flex flex-col gap-3">
             <li>
@@ -61,7 +61,7 @@ async function SupportContent() {
           </ul>
         </Panel>
       </div>
-      <div className="flex flex-col gap-6 lg:col-span-5">
+      <div className="flex flex-col gap-3.5 md:gap-6 lg:col-span-5">
         <Panel id="emergency" title={t("emergencyTitle")}>
           <p className="text-ink">{tEmergency("message")}</p>
         </Panel>

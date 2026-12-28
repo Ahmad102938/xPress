@@ -25,15 +25,15 @@ export default async function InvitePage() {
   return (
     <StaffShell staff={staff}>
       <PageHeader title={t("title")} description={t("subtitle")} />
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className={cn(card, "p-5 sm:p-6")}>
+      <div className="mt-4 grid items-start gap-3.5 md:mt-6 md:gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className={cn(card, "p-4 sm:p-6")}>
           <InviteForm
             roles={catalog.roles}
             canGrantPowerful={isSuperAdmin}
             signInUrl={`${siteUrl()}/login`}
           />
         </div>
-        <section aria-labelledby="open-title" className={cn(card, "p-5 sm:p-6")}>
+        <section aria-labelledby="open-title" className={cn(card, "p-4 sm:p-6")}>
           <h2 id="open-title" className="text-lg font-bold">
             {t("openTitle")}
           </h2>

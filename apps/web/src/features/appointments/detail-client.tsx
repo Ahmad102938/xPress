@@ -25,6 +25,10 @@ export function ClinicLogo({
     return (
       // eslint-disable-next-line @next/next/no-img-element -- our own small image route, already sized
       <img
+        // It can fail before React is listening (the page comes from the server): look once it is.
+        ref={(el) => {
+          if (el?.complete && el.naturalWidth === 0) setFailed(true);
+        }}
         src={`/api/directory/logo/${reference}?v=${logo}`}
         alt=""
         width={small ? 24 : large ? 72 : 48}
@@ -34,7 +38,7 @@ export function ClinicLogo({
           small
             ? "size-6 shrink-0 rounded-md border border-line bg-panel object-contain"
             : large
-              ? "size-14 shrink-0 rounded-2xl border border-line bg-panel object-contain md:size-18"
+              ? "size-12 shrink-0 rounded-xl border border-line bg-panel object-contain md:size-18 md:rounded-2xl"
               : "size-12 shrink-0 rounded-xl border border-line bg-panel object-contain"
         }
       />
@@ -53,7 +57,7 @@ export function ClinicLogo({
         small
           ? "flex size-6 shrink-0 items-center justify-center rounded-md bg-tint-green text-[10px] font-bold text-green-ink"
           : large
-            ? "flex size-14 shrink-0 items-center justify-center rounded-2xl bg-tint-green text-lg font-bold text-green-ink md:size-18 md:text-xl"
+            ? "flex size-12 shrink-0 items-center justify-center rounded-xl bg-tint-green text-base font-bold text-green-ink md:size-18 md:rounded-2xl md:text-xl"
             : "flex size-12 shrink-0 items-center justify-center rounded-xl bg-tint-green text-sm font-bold text-green-ink"
       }
     >

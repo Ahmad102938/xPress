@@ -40,7 +40,7 @@ export function FilePickerDrop({
           if (f) setFile({ name: f.name, size: f.size });
         }}
         className={cn(
-          "flex flex-col items-center gap-2 rounded-xl border-2 border-dashed p-5 text-center",
+          "flex flex-col items-center gap-2 rounded-xl border-2 border-dashed p-4 text-center md:p-5",
           over ? "border-brand-blue bg-tint-blue" : "border-input bg-tint-blue-soft",
         )}
       >
@@ -153,7 +153,7 @@ export function FileDrop({
         if (dropped) onChange(dropped);
       }}
       className={cn(
-        "flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 rounded-xl border-2 border-dashed px-4 py-5 text-center text-sm",
+        "flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 rounded-xl border-2 border-dashed px-4 py-3.5 text-center text-sm md:py-5",
         invalid
           ? "border-error bg-danger-bg-soft"
           : over

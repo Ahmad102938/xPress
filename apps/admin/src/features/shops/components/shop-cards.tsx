@@ -25,9 +25,11 @@ function Field({
   wide?: boolean;
 }) {
   return (
-    <div className={cn("min-w-0", wide && "sm:col-span-2")}>
+    <div className={cn("min-w-0", wide && "col-span-2")}>
       <dt className="text-xs font-semibold text-body">{label}</dt>
-      <dd className="mt-0.5 text-[15px] leading-relaxed break-words text-ink">{value}</dd>
+      <dd className="mt-0.5 text-sm leading-relaxed break-words text-ink md:text-[15px]">
+        {value}
+      </dd>
     </div>
   );
 }
@@ -47,13 +49,13 @@ function Card({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className={cn(card, "scroll-mt-24 p-5 sm:p-6")}
+      className={cn(card, "scroll-mt-24 p-4 sm:p-6")}
     >
       <h2 id={`${id}-title`} className="flex items-center gap-2 text-lg font-bold">
         <Icon aria-hidden="true" className="size-5 text-brand-blue" />
         {title}
       </h2>
-      <div className="mt-4">{children}</div>
+      <div className="mt-3 md:mt-4">{children}</div>
     </section>
   );
 }
@@ -78,9 +80,9 @@ export async function ShopCards({
   const a = detail.address;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <Card id="profile" icon={Store} title={t("profileTitle")}>
-        <dl className="grid gap-4 sm:grid-cols-2">
+        <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 md:gap-4">
           <Field wide label={t("name")} value={show(detail.display_name)} />
           <Field wide label={t("description")} value={show(detail.description)} />
           <Field label={t("primaryPhone")} value={show(detail.primary_phone)} />
@@ -134,7 +136,7 @@ export async function ShopCards({
           </p>
         )}
         {detail.week ? (
-          <dl className="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-[auto_1fr]">
+          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm">
             {(["1", "2", "3", "4", "5", "6", "7"] as const).map((day) => {
               const intervals = detail.week?.[day] ?? [];
               return (
@@ -152,7 +154,7 @@ export async function ShopCards({
         )}
         {detail.special_days.length > 0 && (
           <>
-            <h3 className="mt-4 text-sm font-bold text-ink">{t("specialDays")}</h3>
+            <h3 className="mt-3 text-sm font-bold text-ink md:mt-4">{t("specialDays")}</h3>
             <ul className="mt-1.5 space-y-1 text-sm text-ink">
               {detail.special_days.map((day) => (
                 <li key={day.id}>
@@ -181,7 +183,7 @@ export async function ShopCards({
                   {licence.has_file ? t("fileYes") : t("fileNo")}
                 </span>
               </div>
-              <dl className="mt-2 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2.5 md:gap-3 xl:grid-cols-3">
                 <Field label={t("licenceNumber")} value={show(licence.number)} />
                 <Field label={t("licenceAuthority")} value={show(licence.issuing_authority)} />
                 <Field label={t("licenceIssued")} value={formatDay(licence.issued_on) || none} />

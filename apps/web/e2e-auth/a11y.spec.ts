@@ -103,7 +103,7 @@ test.describe("signed-in pages", () => {
       await expect(menu).toBeFocused();
     } else {
       const tabs = page.getByRole("navigation", { name: "Quick navigation" });
-      const appointments = tabs.getByRole("link", { name: "Appointments" });
+      const appointments = tabs.getByRole("link", { name: "Bookings" });
       for (
         let i = 0;
         i < 80 && !(await appointments.evaluate((el) => el === document.activeElement));

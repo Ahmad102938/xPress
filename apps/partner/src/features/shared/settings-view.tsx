@@ -25,7 +25,7 @@ export function SettingsView({
   const form = usePortalForm<{ prefs: Prefs }>({ prefs: prefs ?? [] });
   return (
     <PortalForm id="settings" form={form}>
-      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+      <div className="mt-3.5 grid gap-3.5 md:mt-5 md:gap-5 lg:grid-cols-2">
         {account}
         <Card title={t("languageTitle")} description={t("languageBody")} icon={Languages}>
           <LanguageSwitcher className="w-fit rounded-xl border border-line px-2" />

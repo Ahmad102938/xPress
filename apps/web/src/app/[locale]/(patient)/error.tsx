@@ -17,7 +17,7 @@ export default function PatientError({
 }) {
   const t = useTranslations("errors");
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12">
+    <div className="mx-auto max-w-3xl px-4 py-7 md:py-12">
       <ErrorState
         title={t("title")}
         body={t("body")}

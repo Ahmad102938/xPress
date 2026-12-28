@@ -73,7 +73,7 @@ export async function ApplicationHeader({
 
   return (
     <header className={cn(card, "overflow-hidden")}>
-      <div className="flex flex-wrap items-start gap-4 border-b border-line bg-gradient-to-r from-tint-blue-soft to-panel p-5 sm:p-6">
+      <div className="flex flex-wrap items-start gap-4 border-b border-line bg-gradient-to-r from-tint-blue-soft to-panel p-4 sm:p-6">
         {logo ?? (
           <span
             aria-hidden="true"
@@ -110,7 +110,7 @@ export async function ApplicationHeader({
           </p>
         </div>
       </div>
-      <ul className="grid gap-4 p-5 sm:grid-cols-2 sm:p-6 xl:grid-cols-4">
+      <ul className="grid gap-4 p-4 sm:grid-cols-2 sm:p-6 xl:grid-cols-4">
         <Fact icon={MapPin} label={t("detail.facts.location")}>
           {place}
         </Fact>
@@ -131,7 +131,7 @@ export async function ApplicationHeader({
         </Fact>
       </ul>
       {a.submitted_at && (
-        <p className="border-t border-line px-5 py-3 text-xs text-body sm:px-6">
+        <p className="border-t border-line px-4 py-3 text-xs text-body sm:px-6">
           {t("detail.submitted", { date: formatDateTime(a.submitted_at) })}
         </p>
       )}

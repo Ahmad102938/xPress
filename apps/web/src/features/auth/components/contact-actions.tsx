@@ -303,7 +303,7 @@ export function ContactActions(props: ContactActionsProps) {
   return (
     <div>
       {dialog}
-      <h2 className="text-lg font-bold text-ink">{t("sectionMethods")}</h2>
+      <h2 className="text-base font-bold text-ink md:text-lg">{t("sectionMethods")}</h2>
       <dl className="mt-2">
         <div className={row}>
           <dt className="text-sm font-semibold text-ink">{t("phone")}</dt>
@@ -343,7 +343,11 @@ export function ContactActions(props: ContactActionsProps) {
       </dl>
 
       {editing.kind !== "none" ? (
-        <form onSubmit={submit} noValidate className="mt-4 rounded-lg border border-line p-4">
+        <form
+          onSubmit={submit}
+          noValidate
+          className="mt-3 rounded-lg border border-line p-4 md:mt-4"
+        >
           {editing.stage === "enter" ? (
             <>
               <label htmlFor={`${id}-value`} className="block text-sm font-semibold text-ink">
@@ -486,7 +490,9 @@ export function ContactActions(props: ContactActionsProps) {
         </p>
       ) : null}
 
-      <h2 className="mt-8 text-lg font-bold text-ink">{t("sectionMessages")}</h2>
+      <h2 className="mt-5 text-base font-bold text-ink md:mt-8 md:text-lg">
+        {t("sectionMessages")}
+      </h2>
       <div className="mt-3 flex items-start gap-3">
         <input
           id={`${id}-marketing`}

@@ -21,7 +21,7 @@ export async function ModulePlaceholder({
   return (
     <>
       <PageHeader title={t(`nav.${navKey}`)} />
-      <div className="panel mt-6">
+      <div className="panel mt-4 md:mt-6">
         <EmptyState illustration={illustration} title={t("empty.title")} body={t("empty.body")} />
       </div>
     </>
@@ -43,9 +43,9 @@ export async function DashboardPlaceholder({
   return (
     <>
       <IdentityHeader ws={ws} userName={user.name || null} />
-      {before && <div className="mt-6">{before}</div>}
+      {before && <div className="mt-4 md:mt-6">{before}</div>}
       {ws.sample ? (
-        <div className="panel mt-6">
+        <div className="panel mt-4 md:mt-6">
           <EmptyState illustration={illustration} title={t("empty.title")} body={t("empty.body")} />
         </div>
       ) : (
@@ -56,7 +56,7 @@ export async function DashboardPlaceholder({
               ws.id,
               ws.type === "clinic" ? "clinic/appointments" : "doctor/consultations",
             )}
-            className="mt-6 inline-flex min-h-11 items-center gap-2 font-semibold text-brand-blue underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none"
+            className="mt-4 inline-flex min-h-11 items-center gap-2 font-semibold text-brand-blue underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none md:mt-6"
           >
             {t("dashboardSeeAppointments")}
             <ArrowRight aria-hidden="true" className="size-4" />

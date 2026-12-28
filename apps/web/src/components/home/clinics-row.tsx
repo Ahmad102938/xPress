@@ -9,7 +9,7 @@ export function ClinicsRow() {
       type="clinic"
       id="clinics-title"
       title={t("title")}
-      className="rounded-xl bg-tint-green p-4 md:p-5"
+      className="rounded-xl bg-tint-green p-3 md:p-4 md:p-5"
     />
   );
 }

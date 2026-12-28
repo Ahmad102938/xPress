@@ -90,7 +90,7 @@ export default async function ApplicationPage({ params }: PageProps<"/queues/[ty
         />
       </div>
       <ReviewProvider>
-        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+        <div className="mt-4 grid items-start gap-3.5 md:mt-6 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
           <div className="min-w-0 lg:col-start-2 lg:row-start-1">
             {decidable ? (
               <DecisionPanel
@@ -122,7 +122,7 @@ export default async function ApplicationPage({ params }: PageProps<"/queues/[ty
                       <SectionCards detail={detail} />
                       {/* L2: the partner's map pin, confirmed by staff during review (shops and clinics). */}
                       {type !== "independent_doctor" && (
-                        <div className="mt-6">
+                        <div className="mt-4 md:mt-6">
                           <LocationCard
                             applicationId={detail.application.id}
                             address={[
@@ -158,7 +158,10 @@ export default async function ApplicationPage({ params }: PageProps<"/queues/[ty
                       {type === "shop" && detail.application.status === "approved" && (
                         <p
                           role="note"
-                          className={cn(card, "mb-4 flex items-start gap-3 p-4 text-sm text-ink")}
+                          className={cn(
+                            card,
+                            "mb-3 flex items-start gap-3 p-4 text-sm text-ink md:mb-4",
+                          )}
                         >
                           <Info
                             aria-hidden="true"
@@ -201,7 +204,7 @@ export default async function ApplicationPage({ params }: PageProps<"/queues/[ty
               ]}
             />
           </div>
-          <div className="min-w-0 space-y-4 lg:col-start-2 lg:row-start-2">
+          <div className="min-w-0 space-y-3 md:space-y-4 lg:col-start-2 lg:row-start-2">
             {/* L1.3: for approved partners, the patient-directory status and why. */}
             <DirectoryStatus applicationId={detail.application.id} />
             <NotesPanel

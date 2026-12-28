@@ -64,7 +64,7 @@ export function ClinicFacilities({
       </h2>
       <p className="mt-1 text-sm text-body">{t("intro")}</p>
       {groups.map(({ group, fixed, custom }) => (
-        <div key={group} className="mt-4">
+        <div key={group} className="mt-3 md:mt-4">
           <h3 className="text-sm font-semibold text-ink">{t(`groups.${group}`)}</h3>
           {fixed.length === 0 && custom.length === 0 ? (
             <p className="mt-1 text-sm text-body">{t("none")}</p>
@@ -115,7 +115,7 @@ export function ClinicFacilities({
         </div>
       ))}
       {detail.tagRemovals.length > 0 && (
-        <div className="mt-4 border-t border-line pt-3">
+        <div className="mt-3 border-t border-line pt-3 md:mt-4">
           <h3 className="text-sm font-semibold text-ink">{t("removalsTitle")}</h3>
           <ul className="mt-1 space-y-1 text-sm text-body">
             {detail.tagRemovals.map((r, i) => (

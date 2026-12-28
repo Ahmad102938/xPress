@@ -151,7 +151,10 @@ export function CredentialChanges({
   const cell = "max-md:block md:px-4 md:py-3.5 md:align-middle";
 
   return (
-    <section aria-labelledby={`${workspaceId}-credentials`} className="panel bg-panel p-5 xl:p-6">
+    <section
+      aria-labelledby={`${workspaceId}-credentials`}
+      className="panel bg-panel p-4 md:p-5 xl:p-6"
+    >
       <h2
         id={`${workspaceId}-credentials`}
         className="flex items-center gap-2 text-lg font-semibold text-ink"
@@ -160,7 +163,7 @@ export function CredentialChanges({
         {tP("credentialsTitle")}
       </h2>
       <p className="mt-1 text-sm text-body">{t("intro")}</p>
-      <table className="mt-4 w-full border-collapse text-sm max-md:block">
+      <table className="mt-3 w-full border-collapse text-sm max-md:block md:mt-4">
         <thead className="max-md:sr-only">
           <tr className="border-b border-line text-left text-xs font-medium text-body">
             <th scope="col" className="px-4 py-2 font-medium">
@@ -429,7 +432,7 @@ function RequestChangeDialog({
           }
         }}
       >
-        <form ref={formRef} noValidate onSubmit={submit} className="grid gap-4 p-5 sm:p-6">
+        <form ref={formRef} noValidate onSubmit={submit} className="grid gap-4 p-4 sm:p-6">
           <div className="grid gap-1 pr-10">
             <DialogTitle>{t("dialogTitle", { credential: label })}</DialogTitle>
             <DialogDescription>{t("dialogIntro")}</DialogDescription>
@@ -513,7 +516,7 @@ function RequestChangeDialog({
           ) : (
             <p className="text-sm text-body">{t("reviewHint")}</p>
           )}
-          <div className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end">
+          <div className="flex flex-col-reverse gap-2 border-t border-line pt-3 sm:flex-row sm:justify-end md:pt-4">
             <DialogClose asChild>
               <button type="button" className={buttonClass.outline} disabled={busy}>
                 {t("cancel")}

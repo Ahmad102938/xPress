@@ -16,7 +16,7 @@ export function DayDots({ week, className }: { week: Week | null; className?: st
             ? t("places.noTimings")
             : t("clinic.daysOn", { days: on.map((d) => t(`days.${d}`)).join(", ") })
       }
-      className={cn("flex gap-1", className)}
+      className={cn("flex gap-0.5 min-[360px]:gap-1", className)}
     >
       {WEEKDAYS.map((d) => (
         <span

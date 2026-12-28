@@ -1,14 +1,5 @@
 import { Suspense } from "react";
-import {
-  Clock,
-  Info,
-  MapPin,
-  Navigation,
-  Phone,
-  ShieldCheck,
-  Stethoscope,
-  Video,
-} from "lucide-react";
+import { Clock, Info, MapPin, Navigation, Phone, ShieldCheck, Video } from "lucide-react";
 import { headers } from "next/headers";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { DirectoryType } from "@acurexpress/db/directory";
@@ -18,6 +9,7 @@ import { addressText, DIRECTORY_PATHS, directionsUrl, formatPhone, telHref } fro
 import { bookingOpen } from "@/features/booking/open";
 import { doctorPlace } from "../doctor-place";
 import { cachedPlaces, directoryGate, entryFor } from "../server";
+import { DoctorAvatar } from "../clinic/doctor-avatar";
 import { DoctorPlaces } from "./places";
 import { DirectoryMap } from "./directory-map";
 import { WeekHours } from "./week-hours";
@@ -25,7 +17,7 @@ import { WeekHours } from "./week-hours";
 type DetailsType = Exclude<DirectoryType, "clinic">;
 
 const action =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-line px-4 font-semibold text-ink hover:border-brand-blue hover:text-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-line px-3 text-sm font-semibold text-ink hover:border-brand-blue hover:text-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none md:px-4 md:text-base";
 
 /** A shop's or doctor's details page (docs/specs/listing-l1-public-directory.md §3, §6.1). Clinics: ../clinic. */
 export function DirectoryDetailsPage({
@@ -36,7 +28,7 @@ export function DirectoryDetailsPage({
   params: Promise<{ reference: string }>;
 }) {
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-4 px-4 py-6">
+    <div className="mx-auto flex max-w-4xl flex-col gap-3 px-4 pt-1 pb-4 md:gap-4 md:py-6">
       <Suspense
         fallback={
           <div
@@ -73,7 +65,7 @@ async function Details({
   const back = (
     <Link
       href={DIRECTORY_PATHS[type]}
-      className="inline-flex min-h-11 items-center font-semibold text-brand-blue underline"
+      className="inline-flex min-h-11 w-fit items-center text-sm font-semibold text-brand-blue underline md:text-base"
     >
       {t("back")}
     </Link>
@@ -86,7 +78,7 @@ async function Details({
     );
   if (entry === null)
     return (
-      <div role="alert" className="rounded-lg border border-line bg-panel p-4">
+      <div role="alert" className="rounded-lg border border-line bg-panel p-3.5 md:p-4">
         <p className="font-semibold">{t("unavailable")}</p>
         {back}
       </div>
@@ -104,6 +96,17 @@ async function Details({
   // BP0a B1 / TC-1: read per request (this part already renders per request for the nonce), never cached.
   const open = entry.type === "shop" ? false : await bookingOpen();
   const place = entry.type === "doctor" ? doctorPlace(entry, t) : null;
+  // A doctor's facts on one line: speciality, degrees, years.
+  const facts =
+    entry.type === "doctor"
+      ? [
+          entry.speciality,
+          entry.qualifications,
+          typeof entry.years_experience === "number"
+            ? t("experience", { years: entry.years_experience })
+            : null,
+        ].filter(Boolean)
+      : [];
   const address = entry.type !== "doctor" ? addressText(entry.address) : "";
   const directions =
     entry.type !== "doctor" ? directionsUrl({ lat: entry.lat, lng: entry.lng, address }) : null;
@@ -116,9 +119,9 @@ async function Details({
     format.dateTime(new Date(`${iso}T00:00:00+05:30`), { dateStyle: "medium" });
 
   return (
-    <article aria-labelledby="entry-name" className="flex flex-col gap-4">
+    <article aria-labelledby="entry-name" className="flex flex-col gap-2.5 md:gap-4">
       {back}
-      <header className="rounded-lg border border-line bg-panel p-4">
+      <header className="rounded-lg border border-line bg-panel p-3.5 md:p-4">
         <div className="flex items-center gap-3">
           {entry.type !== "doctor" && entry.logo && (
             // eslint-disable-next-line @next/next/no-img-element -- our own small image route, already sized
@@ -127,33 +130,31 @@ async function Details({
               alt={t("logoAlt", { name: entry.name })}
               width={64}
               height={64}
-              className="size-16 shrink-0 rounded-lg border border-line bg-panel object-contain"
+              className="size-12 shrink-0 rounded-lg border border-line bg-panel object-contain md:size-16"
             />
           )}
-          <h1 id="entry-name" className="min-w-0 text-2xl font-bold text-ink">
-            {entry.name}
-          </h1>
+          {entry.type === "doctor" && (
+            <DoctorAvatar name={entry.name} className="size-14 md:size-16" />
+          )}
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h1
+                id="entry-name"
+                className="min-w-0 text-xl leading-tight font-bold break-words text-ink md:text-2xl"
+              >
+                {entry.name}
+              </h1>
+              {entry.type === "doctor" &&
+                (entry.verification ? <VerifiedBadge /> : <RegisteredBadge />)}
+            </div>
+            {facts.length > 0 && (
+              <p className="mt-0.5 text-sm text-body md:text-base">{facts.join(" · ")}</p>
+            )}
+          </div>
         </div>
         {entry.type === "doctor" ? (
-          <div className="mt-2 flex flex-col gap-1.5">
-            {entry.verification ? (
-              <>
-                <VerifiedBadge className="self-start" />
-                <p className="text-sm text-body">{t("verifiedExplain")}</p>
-              </>
-            ) : (
-              <RegisteredBadge className="self-start" />
-            )}
-            {entry.speciality && (
-              <p className="flex items-center gap-1.5 text-ink">
-                <Stethoscope aria-hidden="true" className="size-4 text-muted" />
-                {entry.speciality}
-              </p>
-            )}
-            {entry.qualifications && <p className="text-body">{entry.qualifications}</p>}
-            {typeof entry.years_experience === "number" && (
-              <p className="text-body">{t("experience", { years: entry.years_experience })}</p>
-            )}
+          <div className="mt-2.5 flex flex-col gap-1.5 text-sm md:text-base">
+            {entry.verification && <p className="text-sm text-body">{t("verifiedExplain")}</p>}
             {entry.languages && entry.languages.length > 0 && (
               <p className="text-body">{t("languages", { list: entry.languages.join(", ") })}</p>
             )}
@@ -171,7 +172,7 @@ async function Details({
           </div>
         ) : (
           <div className="mt-2 flex flex-col gap-1.5">
-            <p className="flex items-start gap-1.5 text-body">
+            <p className="flex items-start gap-1.5 text-sm text-body md:text-base">
               <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted" />
               <span>
                 <span className="sr-only">{t("addressLabel")}: </span>
@@ -205,9 +206,9 @@ async function Details({
       {entry.type === "shop" && (
         <section
           aria-labelledby="hours-title"
-          className="rounded-lg border border-line bg-panel p-4"
+          className="rounded-lg border border-line bg-panel p-3.5 md:p-4"
         >
-          <h2 id="hours-title" className="flex items-center gap-2 text-lg font-bold">
+          <h2 id="hours-title" className="flex items-center gap-2 text-base font-bold md:text-lg">
             <Clock aria-hidden="true" className="size-5 text-brand-blue" />
             {t("hoursTitle")}
           </h2>
@@ -250,9 +251,9 @@ async function Details({
       {entry.type === "doctor" && entry.biography && (
         <section
           aria-labelledby="doctor-about"
-          className="rounded-lg border border-line bg-panel p-4"
+          className="rounded-lg border border-line bg-panel p-3.5 md:p-4"
         >
-          <h2 id="doctor-about" className="flex items-center gap-2 text-lg font-bold">
+          <h2 id="doctor-about" className="flex items-center gap-2 text-base font-bold md:text-lg">
             <Info aria-hidden="true" className="size-5 text-brand-blue" />
             {t("doctorAbout")}
           </h2>
@@ -271,7 +272,7 @@ async function Details({
           <DirectoryMap
             points={[{ id: entry.reference, lat: pin.lat, lng: pin.lng, title: entry.name }]}
             nonce={nonce}
-            className="h-80"
+            className="h-56 md:h-80"
           />
         </section>
       )}

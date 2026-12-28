@@ -64,7 +64,7 @@ export function ClinicPreview({
   return (
     <section
       aria-labelledby={`${contentId}-title`}
-      className="panel flex flex-col bg-panel p-5 xl:p-6"
+      className="panel flex flex-col bg-panel p-4 md:p-5 xl:p-6"
     >
       <h2 id={`${contentId}-title`} className="text-lg font-semibold text-ink">
         {t("title")}
@@ -88,7 +88,7 @@ export function ClinicPreview({
       </button>
       <div
         id={contentId}
-        className={cn("mt-4 border-t border-line pt-4", !open && "hidden lg:block")}
+        className={cn("mt-3 border-t border-line pt-3 md:mt-4 md:pt-4", !open && "hidden lg:block")}
       >
         <div className="grid gap-4 rounded-xl bg-page p-4">
           <div className="flex gap-3">

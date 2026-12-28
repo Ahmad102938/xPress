@@ -64,6 +64,14 @@ function applicationOf(shopId: string): string {
 }
 
 async function axe(page: Page) {
+  // A toast still fading in reads as faint text: let entrance animations end first (endless ones are skipped).
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (a) => a.playState !== "running" || a.effect?.getComputedTiming().endTime === Infinity,
+      ),
+  );
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
     .analyze();
@@ -319,7 +327,8 @@ test("C2a: a clinic team with two people signed in at the same time", async ({ b
   await admin.getByLabel(/Short description/).fill("Family clinic with a small laboratory.");
   await admin.getByLabel("Laboratory").check();
   await admin.getByRole("button", { name: "Save changes" }).first().click();
-  await expect(admin.getByRole("status").filter({ hasText: /saved/i }).first()).toBeVisible();
+  // The exact words: /saved/i also matches the "unsaved changes" status shown before the save.
+  await expect(admin.getByText("Changes saved.").filter({ visible: true }).first()).toBeVisible();
   expect(await axe(admin)).toEqual([]);
 
   // Both are signed in at once: the owner sees the admin's change.
@@ -545,7 +554,10 @@ test("C11: a clinic adds custom tags and a photo; HCQ hides it; the clinic sees 
   await expect(dialog).toHaveCount(0);
   const img = photos.getByRole("img", { name: /^Photo 1 of / });
   await expect(img).toBeVisible();
-  expect(await img.evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  // The frame shows before its bytes arrive, so wait for the picture itself.
+  await expect
+    .poll(() => img.evaluate((i) => (i as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
   await expect(photos.getByText("1 of 8")).toBeVisible();
   // What reached storage is a JPEG (re-encoded in the browser).
   expect(

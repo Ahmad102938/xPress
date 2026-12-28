@@ -89,7 +89,7 @@ If styles look stale after editing CSS, `rm -rf apps/<app>/.next` (Turbopack's b
 - **No health data** in logs, analytics events, notification text or migrations.
 - Doctor status and badge logic live on the server/database, never only in UI. "A-CureXpress Verified" (shield icon) and "Registered Doctor" (plain grey outline) must never look alike (`packages/ui/src/brand/verification-badge.tsx`).
 - **Admin app:** never indexed; every admin page needs server-side auth, a role guard and TOTP MFA (AAL2) before it ships.
-- Never convey meaning by colour alone. Text contrast ≥ 4.5:1, visible focus, touch targets ≥ 44px, mobile first (360px), respect reduced motion.
+- Never convey meaning by colour alone. Text contrast ≥ 4.5:1, visible focus, touch targets ≥ 44px, mobile first (360px), respect reduced motion. Phones use one compact scale in all three apps (docs/specs/patient-ui-p1-clinic-and-booking.md §18): 20 px page titles, 16 px section titles, 13 to 14 px body, 12 to 16 px gaps and padding, nothing under 13 px; desktop sizes return at `md:`.
 - All UI strings go in the app's `src/i18n/messages/{en,hi}.json` (or a package's `messages/`), same keys in both (a unit test enforces this per workspace). Hindi is first-pass and marked TODO-review.
 - No `any`. Types for DB tables come from `pnpm db:types`.
 

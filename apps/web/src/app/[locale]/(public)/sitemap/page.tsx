@@ -29,11 +29,11 @@ export default async function SitemapPage({ params }: PageProps<"/[locale]/sitem
   const pages = STUB_PAGES.filter((page) => isStubAvailable(page, flags));
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
-      <div className="panel p-6 md:p-8">
-        <h1 className="text-2xl font-bold">{t("title")}</h1>
+    <div className="mx-auto max-w-3xl px-4 py-6 md:py-10">
+      <div className="panel p-4 md:p-8">
+        <h1 className="text-xl font-bold md:text-2xl">{t("title")}</h1>
         <p className="mt-1 text-body">{t("intro")}</p>
-        <ul className="mt-4 grid gap-x-6 sm:grid-cols-2">
+        <ul className="mt-3 grid gap-x-6 sm:grid-cols-2 md:mt-4">
           <li>
             <Link
               href="/"

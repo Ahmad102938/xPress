@@ -10,14 +10,14 @@ export function ConsultPromo({ flags }: { flags: Flags }) {
   return (
     <section
       aria-labelledby="consult-promo-title"
-      className="focus-light relative flex flex-col gap-4 overflow-hidden rounded-xl bg-banner-navy p-5 text-white md:flex-row md:items-center md:p-7"
+      className="focus-light relative flex flex-col gap-3 overflow-hidden rounded-xl bg-banner-navy p-4 text-white md:flex-row md:items-center md:gap-4 md:p-7"
       data-testid="consult-promo"
     >
       <span
         aria-hidden="true"
         className="pointer-events-none absolute -right-10 -bottom-16 size-48 rounded-full bg-white/10"
       />
-      <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-amber text-on-amber shadow-lg">
+      <span className="hidden size-14 shrink-0 items-center justify-center rounded-xl bg-amber text-on-amber shadow-lg md:flex">
         <Video aria-hidden="true" className="size-7" />
       </span>
       <div className="relative flex-1">
@@ -26,7 +26,7 @@ export function ConsultPromo({ flags }: { flags: Flags }) {
         </span>
         <h2
           id="consult-promo-title"
-          className="mt-1.5 text-xl font-extrabold text-white md:text-2xl"
+          className="mt-1.5 text-lg font-extrabold text-white md:text-2xl"
         >
           {t("title")}
         </h2>
@@ -37,7 +37,12 @@ export function ConsultPromo({ flags }: { flags: Flags }) {
           </p>
         )}
       </div>
-      <Button asChild variant="amber" size="lg" className="relative w-fit">
+      <Button
+        asChild
+        variant="amber"
+        size="lg"
+        className="relative w-fit max-md:h-11 max-md:px-4 max-md:text-[15px]"
+      >
         <Link href="/consult">
           {t("cta")}
           <ArrowRight aria-hidden="true" />
@@ -53,14 +58,14 @@ export function AiPromo() {
   return (
     <section
       aria-labelledby="ai-promo-title"
-      className="focus-light flex flex-col gap-4 rounded-xl bg-hero p-5 text-white md:flex-row md:items-center md:bg-hero-wide md:p-8"
+      className="focus-light flex flex-col gap-3 rounded-xl bg-hero p-4 text-white md:flex-row md:items-center md:gap-4 md:bg-hero-wide md:p-8"
       data-testid="ai-promo"
     >
-      <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-white/15">
+      <span className="hidden size-14 shrink-0 items-center justify-center rounded-xl bg-white/15 md:flex">
         <Bot aria-hidden="true" className="size-7" />
       </span>
       <div className="flex-1">
-        <h2 id="ai-promo-title" className="text-xl font-extrabold text-white md:text-2xl">
+        <h2 id="ai-promo-title" className="text-lg font-extrabold text-white md:text-2xl">
           {t("title")}
         </h2>
         <p className="mt-1 text-sm text-white">{t("body")}</p>
@@ -69,7 +74,12 @@ export function AiPromo() {
           {t("disclaimer")}
         </p>
       </div>
-      <Button asChild variant="amber" size="lg" className="w-fit">
+      <Button
+        asChild
+        variant="amber"
+        size="lg"
+        className="w-fit max-md:h-11 max-md:px-4 max-md:text-[15px]"
+      >
         <Link href="/health-assistant">{t("cta")}</Link>
       </Button>
     </section>

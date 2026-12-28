@@ -27,7 +27,7 @@ export default async function SettlementsPage({ searchParams }: PageProps<"/sett
   return (
     <StaffShell staff={staff}>
       <PageHeader title={t("title")} description={t("subtitle")} />
-      <nav aria-label={t("weeksLabel")} className="mt-4 flex flex-wrap gap-2">
+      <nav aria-label={t("weeksLabel")} className="mt-3 flex flex-wrap gap-2 md:mt-4">
         {weeks.map((w) => (
           <Link
             key={w}
@@ -45,12 +45,12 @@ export default async function SettlementsPage({ searchParams }: PageProps<"/sett
         ))}
       </nav>
       {!data ? (
-        <InlineAlert variant="error" className="mt-6">
+        <InlineAlert variant="error" className="mt-4 md:mt-6">
           {t("loadError")}
         </InlineAlert>
       ) : (
         <>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
+          <div className="mt-3 flex flex-wrap items-center gap-3 md:mt-4">
             <p className="text-sm text-ink">
               {t("rate", { rate: (data.feeBps / 100).toFixed(2) })}
             </p>
@@ -68,9 +68,9 @@ export default async function SettlementsPage({ searchParams }: PageProps<"/sett
             </a>
           </div>
           {data.rows.length === 0 ? (
-            <p className={`${card} mt-4 p-5 text-body`}>{t("empty")}</p>
+            <p className={`${card} mt-3 p-4 text-body md:mt-4 md:p-5`}>{t("empty")}</p>
           ) : (
-            <div className={`${card} mt-4 overflow-x-auto`}>
+            <div className={`${card} relative mt-3 overflow-x-auto md:mt-4`}>
               <table className="w-full min-w-[760px] text-left text-sm">
                 <thead className={tableHead}>
                   <tr>

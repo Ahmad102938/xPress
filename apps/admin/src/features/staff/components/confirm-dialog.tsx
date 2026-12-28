@@ -77,7 +77,7 @@ export function ConfirmDialog({
           </div>
         )}
         {error && <InlineAlert>{error}</InlineAlert>}
-        <div className="mt-4 flex flex-wrap justify-end gap-3">
+        <div className="mt-3 flex flex-wrap justify-end gap-3 md:mt-4">
           <AlertDialogCancel asChild>
             <Button type="button" variant="outline" className="min-h-11">
               {t("cancel")}

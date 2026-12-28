@@ -21,11 +21,11 @@ export default async function UnavailablePage({ params }: PageProps<"/[locale]/e
   const t = await getTranslations("unavailable");
   const retry = `/auth/continue?next=${encodeURIComponent(locale === "hi" ? "/hi" : "/")}`;
   return (
-    <div className="mx-auto max-w-xl px-4 py-16">
-      <div className="panel p-6">
+    <div className="mx-auto max-w-xl px-4 py-9 md:py-16">
+      <div className="panel p-4 md:p-6">
         <h1 className="text-2xl font-extrabold text-ink">{t("title")}</h1>
         <p className="mt-2 text-body">{t("body")}</p>
-        <div className="mt-6 flex flex-wrap gap-3">
+        <div className="mt-4 flex flex-wrap gap-3 md:mt-6">
           <a
             href={retry}
             className="inline-flex min-h-11 items-center rounded-md bg-brand-blue px-4 font-semibold text-white hover:bg-deep-blue"

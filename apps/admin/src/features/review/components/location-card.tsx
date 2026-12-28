@@ -119,7 +119,7 @@ export function LocationCard({
     });
 
   return (
-    <section aria-labelledby="location-title" className={cn(card, "p-5 sm:p-6")}>
+    <section aria-labelledby="location-title" className={cn(card, "p-4 sm:p-6")}>
       <h2 id="location-title" className="flex items-center gap-2 text-lg font-bold">
         <MapPinned aria-hidden="true" className="size-5 text-brand-blue" />
         {t("title")}

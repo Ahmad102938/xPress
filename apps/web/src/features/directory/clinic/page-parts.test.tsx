@@ -1,9 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@/test/render";
-import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
+import { ClinicLogo } from "@/features/appointments/detail-client";
 import { PhotoGallery } from "../components/photo-gallery";
-import { ActionBar } from "./action-bar";
 import type { CardDoctor } from "./card";
 import { DoctorList } from "./doctor-list";
 import { HoursCard } from "./hours-card";
@@ -191,56 +190,6 @@ describe("SectionNav", () => {
   });
 });
 
-describe("ActionBar (D3)", () => {
-  const place = (id: string, bottom: number) => {
-    document.getElementById(id)!.getBoundingClientRect = () => ({ bottom }) as DOMRect;
-  };
-  const show = (over: Partial<React.ComponentProps<typeof ActionBar>> = {}) =>
-    renderWithIntl(
-      <>
-        <div id="page" />
-        <div id="hero" />
-        <ActionBar
-          afterId="hero"
-          withinId="page"
-          tel="tel:+919811100009"
-          directions="https://www.google.com/maps/dir/?api=1&destination=x"
-          hasDoctors
-          {...over}
-        />
-        <MobileBottomNav showShops />
-      </>,
-    );
-  const scrollTo = (hero: number, page: number) => {
-    place("hero", hero);
-    place("page", page);
-    fireEvent.scroll(window);
-  };
-  it("takes the bottom menu's place after the page's own buttons, and gives it back", () => {
-    const { unmount } = show();
-    const bar = () => screen.queryByRole("group", { name: "Clinic actions" });
-    scrollTo(300, 3000);
-    expect(bar()).toBeNull();
-    expect(document.documentElement.dataset.actionBar).toBeUndefined();
-    scrollTo(-10, 3000);
-    expect(bar()).toBeInTheDocument();
-    expect(document.documentElement.dataset.actionBar).toBe("on");
-    expect(screen.getByRole("navigation").className).toContain("[html[data-action-bar]_&]:hidden");
-    scrollTo(-3000, 100); // the footer
-    expect(bar()).toBeNull();
-    expect(document.documentElement.dataset.actionBar).toBeUndefined();
-    scrollTo(-10, 3000);
-    unmount();
-    expect(document.documentElement.dataset.actionBar).toBeUndefined();
-  });
-  it("without doctors, Call is the main action", () => {
-    show({ hasDoctors: false });
-    scrollTo(-10, 3000);
-    expect(screen.queryByRole("link", { name: "See doctors" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Call" })).toHaveAttribute("href", "tel:+919811100009");
-  });
-});
-
 describe("HoursCard", () => {
   it("status, then the week behind a button on phones, special days in 12-hour time", () => {
     renderWithIntl(
@@ -271,5 +220,45 @@ describe("HoursCard", () => {
     renderWithIntl(<HoursCard today="1" state={{ kind: "unknown" }} schedule={{}} />);
     expect(screen.getByText("Call the clinic to check timings.")).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("images that failed before the page was interactive", () => {
+  // The browser's error event has already been and gone; only the image's own state tells.
+  const broken = (path: string) =>
+    vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockImplementation(function (
+      this: HTMLImageElement,
+    ) {
+      return this.src.includes(path);
+    });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("a hidden photo's tile goes, the others stay", () => {
+    broken("photo-2");
+    const two = (word: string) => [`${word} 1`, `${word} 2`];
+    renderWithIntl(
+      <PhotoGallery
+        variant="hero"
+        reference="CLN-AAAAAA"
+        photoIds={["photo-1", "photo-2"]}
+        labels={{
+          title: "Photos",
+          alts: two("Photo"),
+          opens: two("Open"),
+          counters: two("Count"),
+          previous: "Previous",
+          next: "Next",
+          close: "Close",
+        }}
+      />,
+    );
+    expect(screen.getByRole("img", { name: "Photo 1" })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Photo 2" })).toBeNull();
+  });
+
+  it("a clinic logo that failed becomes its initials", () => {
+    broken("/logo/");
+    renderWithIntl(<ClinicLogo reference="CLN-AAAAAA" logo="x1" name="Test Clinic" />);
+    expect(screen.getByText("TC")).toBeInTheDocument();
   });
 });

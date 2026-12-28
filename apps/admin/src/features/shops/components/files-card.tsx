@@ -37,7 +37,7 @@ export function FilesCard({ files }: { files: ShopFile[] }) {
     <section
       id="files"
       aria-labelledby="files-title"
-      className={cn(card, "scroll-mt-24 p-5 sm:p-6")}
+      className={cn(card, "scroll-mt-24 p-4 sm:p-6")}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="files-title" className="text-lg font-bold">
@@ -51,7 +51,7 @@ export function FilesCard({ files }: { files: ShopFile[] }) {
       {files.length === 0 ? (
         <p className="mt-3 text-body">{t("noFiles")}</p>
       ) : (
-        <ul className="mt-4 divide-y divide-line">
+        <ul className="mt-3 divide-y divide-line md:mt-4">
           {files.map((file) => {
             const Icon = file.purpose === "logo" ? ImageIcon : FileText;
             const label = t(`purpose.${file.purpose}`);

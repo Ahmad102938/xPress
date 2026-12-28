@@ -260,10 +260,12 @@ async function Heading({ params, searchParams }: Pick<Props, "params" | "searchP
         <ArrowLeft aria-hidden="true" className="size-4" />
         {moving ? t("backToAppointments") : t("backToClinic")}
       </Link>
-      <h1 className="mt-1 text-[26px] leading-8 font-bold text-balance text-ink md:text-[32px] md:leading-10">
+      <h1 className="text-xl leading-7 font-bold text-balance text-ink md:mt-1 md:text-[32px] md:leading-10">
         {t("title")}
       </h1>
-      <p className="mt-1 mb-4 max-w-prose text-body md:mb-6">{t("intro")}</p>
+      <p className="mt-0.5 mb-3 max-w-prose text-sm text-body md:mt-1 md:mb-6 md:text-base">
+        {t("intro")}
+      </p>
     </>
   );
 }
@@ -273,8 +275,8 @@ export default async function BookingPage({ params, searchParams }: Props) {
   setRequestLocale(locale as Locale);
   return (
     <div className="min-h-[60vh] bg-[var(--page-bg-partner)]">
-      <div className="mx-auto max-w-[1232px] px-4 py-4 md:py-6">
-        <Suspense fallback={<div className="h-36" />}>
+      <div className="mx-auto max-w-[1232px] px-4 pt-1 pb-4 md:py-6">
+        <Suspense fallback={<div className="h-28 md:h-36" />}>
           <Heading params={params} searchParams={searchParams} />
         </Suspense>
         <Suspense

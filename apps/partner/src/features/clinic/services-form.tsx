@@ -37,7 +37,7 @@ export function ClinicServicesForm({ vm }: { vm: ClinicServicesVM }) {
   const v = form.values;
   return (
     <PortalForm id="clinic-services" form={form}>
-      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+      <div className="mt-3.5 grid gap-3.5 md:mt-5 md:gap-5 lg:grid-cols-2">
         <Card title={t("servicesTitle")} icon={BriefcaseMedical}>
           <Field label={t("servicesTitle")} hint={t("servicesHint")}>
             {({ id, describedBy }) => (
@@ -51,7 +51,7 @@ export function ClinicServicesForm({ vm }: { vm: ClinicServicesVM }) {
               />
             )}
           </Field>
-          <fieldset className="mt-5">
+          <fieldset className="mt-3.5 md:mt-5">
             <legend className="mb-2 text-sm font-semibold text-ink">{t("specialities")}</legend>
             <ul className="flex flex-wrap gap-2">
               {v.specialities.map((s) => (

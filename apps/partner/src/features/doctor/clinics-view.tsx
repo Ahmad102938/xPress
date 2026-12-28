@@ -16,7 +16,7 @@ export function ClinicsView({ clinics }: { clinics: LinkedClinic[] }) {
   const tDash = useTranslations("portal.doctor.dashboard");
   const format = useFormatter();
   return (
-    <div className="mt-5 grid gap-4">
+    <div className="mt-3.5 grid gap-4 md:mt-5">
       {clinics.length === 0 ? (
         <div className="panel bg-panel">
           <EmptyState

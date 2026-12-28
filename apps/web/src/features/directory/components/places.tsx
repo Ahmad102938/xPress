@@ -72,13 +72,16 @@ export async function DoctorPlaces({
     format.dateTime(new Date(`${iso}T00:00:00+05:30`), { dateStyle: "medium" });
   if (places.clinics.length === 0 && !places.online) return null;
   return (
-    <section aria-labelledby="doctor-places" className="rounded-lg border border-line bg-panel p-4">
-      <h2 id="doctor-places" className="flex items-center gap-2 text-lg font-bold">
+    <section
+      aria-labelledby="doctor-places"
+      className="rounded-lg border border-line bg-panel p-3.5 md:p-4"
+    >
+      <h2 id="doctor-places" className="flex items-center gap-2 text-base font-bold md:text-lg">
         <Clock aria-hidden="true" className="size-5 text-brand-blue" />
         {t("whereTitle")}
       </h2>
       <p className="mt-1 text-sm text-body">{booking ? t("timesNoteOpen") : t("timesNote")}</p>
-      <ul className="mt-3 grid gap-3">
+      <ul className="mt-2.5 grid gap-2.5 md:mt-3 md:gap-3">
         {places.clinics.map((c) => (
           <li key={c.reference} className="flex flex-col gap-1.5 rounded-lg border border-line p-3">
             <p className="flex items-center gap-1.5">
@@ -110,7 +113,7 @@ export async function DoctorPlaces({
               <BookAction>
                 <Link
                   href={`/book/${c.reference}/${doctorReference}`}
-                  className="inline-flex min-h-11 items-center justify-center self-start rounded-md bg-brand-blue px-4 font-semibold text-white hover:bg-deep-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none"
+                  className="inline-flex min-h-11 items-center justify-center self-start rounded-md bg-brand-blue px-4 text-[15px] font-semibold text-white hover:bg-deep-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none"
                 >
                   {t("book")}
                   <span className="sr-only">: {c.name}</span>

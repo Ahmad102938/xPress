@@ -56,7 +56,7 @@ export function FinishForm({
       <p id={`${id}-hint`} className="mt-1 text-sm text-muted">
         {t("nameHint")}
       </p>
-      <label className="mt-4 flex min-h-11 items-start gap-3 text-sm text-body">
+      <label className="mt-3 flex min-h-11 items-start gap-3 text-sm text-body md:mt-4">
         <input
           type="checkbox"
           checked={terms}

@@ -29,7 +29,7 @@ export function AppointmentRows({
   const t = useTranslations("portal.appointments");
   const format = useFormatter();
   if (rows.length === 0)
-    return <p className="panel bg-panel p-5 text-body">{t(`emptyView.${view}`)}</p>;
+    return <p className="panel bg-panel p-4 text-body md:p-5">{t(`emptyView.${view}`)}</p>;
   const time = (iso: string) =>
     format.dateTime(new Date(iso), {
       hour: "numeric",
@@ -58,7 +58,10 @@ export function AppointmentRows({
     <div className="grid gap-4">
       {groups.map((g) => (
         <section key={g.day} aria-labelledby={`day-${g.day}`} className="panel min-w-0 bg-panel">
-          <h2 id={`day-${g.day}`} className="px-4 pt-4 pb-2 text-sm font-semibold text-ink sm:px-5">
+          <h2
+            id={`day-${g.day}`}
+            className="px-4 pt-3 pb-2 text-sm font-semibold text-ink sm:px-5 md:pt-4"
+          >
             {g.label}
           </h2>
           <ul className="divide-y divide-line border-t border-line">

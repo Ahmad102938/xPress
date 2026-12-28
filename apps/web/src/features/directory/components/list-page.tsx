@@ -33,10 +33,10 @@ export async function DirectoryListPage({
 }) {
   const t = await getTranslations(`directory.${TITLE[type]}`);
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6">
+    <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 md:gap-4 md:py-6">
       <header>
-        <h1 className="text-2xl font-bold text-ink">{t("title")}</h1>
-        <p className="mt-1 text-body">
+        <h1 className="text-xl font-bold text-ink md:text-2xl">{t("title")}</h1>
+        <p className="mt-0.5 text-sm text-body md:mt-1 md:text-base">
           {type === "independent_doctor" ? (
             // BP0a B1: the booking wording only while booking is open (read per request).
             <Suspense fallback={t("intro")}>
@@ -152,8 +152,8 @@ async function ListBody({
           {!fromUrl && <SavedPlaceSync />}
           {form}
           {page.rows.length > 0 ? (
-            <section aria-labelledby="near-title" className="flex flex-col gap-3">
-              <h2 id="near-title" className="text-lg font-bold text-ink">
+            <section aria-labelledby="near-title" className="flex flex-col gap-2.5 md:gap-3">
+              <h2 id="near-title" className="text-base font-bold text-ink md:text-lg">
                 {t("doctorsNear", { place })}
               </h2>
               <DirectoryResults
@@ -170,8 +170,8 @@ async function ListBody({
             </p>
           )}
           {onlineRows.length > 0 && (
-            <section aria-labelledby="online-title" className="flex flex-col gap-3">
-              <h2 id="online-title" className="text-lg font-bold text-ink">
+            <section aria-labelledby="online-title" className="flex flex-col gap-2.5 md:gap-3">
+              <h2 id="online-title" className="text-base font-bold text-ink md:text-lg">
                 {t("onlineTitle")}
               </h2>
               <p className="text-sm text-body">{t("onlineIntro")}</p>
@@ -199,8 +199,8 @@ async function ListBody({
           <p className="rounded-lg border border-line bg-panel p-4 font-semibold text-ink">
             {t(`empty.${TITLE[type]}`, { place })}
           </p>
-          <section aria-labelledby="nearest-title" className="flex flex-col gap-3">
-            <h2 id="nearest-title" className="text-lg font-bold text-ink">
+          <section aria-labelledby="nearest-title" className="flex flex-col gap-2.5 md:gap-3">
+            <h2 id="nearest-title" className="text-base font-bold text-ink md:text-lg">
               {t(`nearest.${TITLE[type]}`, { pin: pin ?? "" })}
             </h2>
             <DirectoryResults

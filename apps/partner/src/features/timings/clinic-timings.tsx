@@ -23,7 +23,7 @@ export function ClinicTimingsView({
 }) {
   const tt = useTranslations("portal.timings");
   return (
-    <section aria-labelledby="doctor-timings-title" className="mt-6 grid gap-4">
+    <section aria-labelledby="doctor-timings-title" className="mt-4 grid gap-4 md:mt-6">
       <div>
         <h2 id="doctor-timings-title" className="text-lg font-bold text-ink">
           {tt("clinicTitle")}
@@ -63,7 +63,7 @@ function DoctorCard({
       icon={Stethoscope}
       description={[p.doctor.reference, p.doctor.speciality].filter(Boolean).join(" · ")}
     >
-      <div className="grid gap-3 px-4 pb-5 sm:px-5">
+      <div className="grid gap-3 md:px-5 md:pb-5">
         {!p.modeOffered && <p className="text-sm text-ink">{tt("doctorNotAtClinic")}</p>}
         <p className="text-sm text-ink">
           {p.feePaise === null ? tt("noFeeYet") : tt("feeAtClinic", { fee: rupees(p.feePaise) })}

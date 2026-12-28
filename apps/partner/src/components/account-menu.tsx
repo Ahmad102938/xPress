@@ -18,7 +18,7 @@ export function AccountMenu({ initials }: { initials: string }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={t("accountMenu")}
-        className="inline-flex size-11 items-center justify-center rounded-full bg-deep-blue font-semibold text-white focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none"
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-deep-blue font-semibold text-white focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none"
       >
         {initials || "·"}
       </DropdownMenuTrigger>

@@ -138,7 +138,7 @@ export function BookingSwitch({
           </div>
         </div>
 
-        <p className="mt-4 text-sm font-semibold text-ink">{t("stepsIntro")}</p>
+        <p className="mt-3 text-sm font-semibold text-ink md:mt-4">{t("stepsIntro")}</p>
         <ol className="mt-2 space-y-3">
           <Step
             n={1}
@@ -214,7 +214,7 @@ export function BookingSwitch({
             )}
           </Step>
         </ol>
-        <p className="mt-4 text-xs text-body">{t("footnote")}</p>
+        <p className="mt-3 text-xs text-body md:mt-4">{t("footnote")}</p>
       </div>
     </details>
   );

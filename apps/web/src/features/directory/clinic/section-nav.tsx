@@ -5,7 +5,7 @@ import { cn } from "@acurexpress/ui";
 
 /**
  * The page's section links. Plain in-page links that work without scripts; the section being read is marked with
- * aria-current. Sticky from md only: phones already have the header and the action bar.
+ * aria-current. Sticky from md only: phones already have the header and the bottom menu.
  */
 export function SectionNav({
   label,
@@ -45,12 +45,12 @@ export function SectionNav({
     >
       <ul className="scroller px-2 md:px-3">
         {sections.map((s) => (
-          <li key={s.id} className="shrink-0">
+          <li key={s.id} className="shrink-0 max-md:flex-auto">
             <a
               href={`#${s.id}`}
               aria-current={current === s.id ? "location" : undefined}
               className={cn(
-                "flex min-h-12 items-center border-b-2 px-3.5 text-[15px] focus-visible:-outline-offset-2",
+                "flex min-h-11 items-center justify-center border-b-2 px-3 text-sm focus-visible:-outline-offset-2 md:min-h-12 md:px-3.5 md:text-[15px]",
                 current === s.id
                   ? "border-brand-blue font-semibold text-brand-blue"
                   : "border-transparent font-medium text-body hover:text-brand-blue",

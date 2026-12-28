@@ -57,9 +57,9 @@ export async function BookingStatePanel({ partnerId }: { partnerId: string }) {
             </div>
           )}
           {state.places.length === 0 ? (
-            <p className="mt-4 text-sm text-ink">{t("noPlaces")}</p>
+            <p className="mt-3 text-sm text-ink md:mt-4">{t("noPlaces")}</p>
           ) : (
-            <ul className="mt-4 divide-y divide-line border-t border-line">
+            <ul className="mt-3 divide-y divide-line border-t border-line md:mt-4">
               {state.places.map((p) => (
                 <li key={p.clinicReference} className="py-3 text-sm">
                   <p className="flex items-start gap-2 font-semibold text-ink">

@@ -35,7 +35,7 @@ export function FeesForm({ vm }: { vm: FeesVM }) {
   const num = (s: string) => (s === "" ? null : Number(s));
   return (
     <PortalForm id="fees" form={form}>
-      <div className="mt-5 grid gap-5">
+      <div className="mt-3.5 grid gap-3.5 md:mt-5 md:gap-5">
         <div className="grid gap-4 md:grid-cols-3">
           {v.modes.map((m) => {
             const Icon = ICON[m.mode];
@@ -47,7 +47,7 @@ export function FeesForm({ vm }: { vm: FeesVM }) {
               <section
                 key={m.mode}
                 aria-labelledby={`mode-${m.mode}`}
-                className={cn("panel p-5", m.enabled ? "bg-panel" : "bg-page")}
+                className={cn("panel p-4 md:p-5", m.enabled ? "bg-panel" : "bg-page")}
               >
                 <div className="flex items-center justify-between gap-2">
                   <h2
@@ -64,7 +64,7 @@ export function FeesForm({ vm }: { vm: FeesVM }) {
                   />
                 </div>
                 {m.enabled && (
-                  <div className="mt-4 grid gap-4">
+                  <div className="mt-3 grid gap-4 md:mt-4">
                     <Field label={t("fee")} error={form.errorFor(`fee-${m.mode}`)}>
                       {({ id, describedBy, invalid }) => (
                         <input

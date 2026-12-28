@@ -10,7 +10,7 @@ export async function Stepper({ current }: { current: OnboardingStep }) {
   const t = await getTranslations("onboarding.stepper");
   const index = STEPS.indexOf(current);
   return (
-    <nav aria-label={t("label")} className="mt-6">
+    <nav aria-label={t("label")} className="mt-4 md:mt-6">
       <ol className="grid grid-cols-4">
         {STEPS.map((step, i) => {
           const done = i < index;
@@ -43,7 +43,7 @@ export async function Stepper({ current }: { current: OnboardingStep }) {
               </span>
               <span
                 className={cn(
-                  "px-1 text-xs leading-tight sm:text-sm",
+                  "px-1 text-xs leading-tight max-[375px]:px-0 max-[359px]:tracking-tighter sm:text-sm",
                   now ? "font-bold text-deep-blue" : done ? "font-semibold text-ink" : "text-body",
                 )}
               >

@@ -17,7 +17,7 @@ export async function NoAccess() {
         {t("title")}
       </h1>
       <p className="mt-2 text-body">{t("body")}</p>
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 md:mt-6">
         <Link href="/" className={secondaryButton}>
           {t("home")}
         </Link>

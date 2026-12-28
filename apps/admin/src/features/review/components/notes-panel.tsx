@@ -53,14 +53,14 @@ export function NotesPanel({
   };
 
   return (
-    <section aria-labelledby={`${id}-title`} className={cn(card, "p-5 sm:p-6")}>
+    <section aria-labelledby={`${id}-title`} className={cn(card, "p-4 sm:p-6")}>
       <h2 id={`${id}-title`} className="inline-flex items-center gap-2 text-lg font-bold">
         <Lock aria-hidden="true" className="size-4 text-body" />
         {t("title")}
       </h2>
       <p className="text-sm text-body">{t("subtitle")}</p>
       {canAdd && (
-        <form onSubmit={submit} noValidate className="mt-4">
+        <form onSubmit={submit} noValidate className="mt-3 md:mt-4">
           <label htmlFor={`${id}-body`} className="block text-sm font-semibold text-ink">
             {t("label")}
           </label>
@@ -92,9 +92,9 @@ export function NotesPanel({
         </form>
       )}
       {notes.length === 0 ? (
-        <p className="mt-4 text-sm text-body">{t("empty")}</p>
+        <p className="mt-3 text-sm text-body md:mt-4">{t("empty")}</p>
       ) : (
-        <ol className="mt-4 space-y-3">
+        <ol className="mt-3 space-y-3 md:mt-4">
           {notes.map((note) => (
             <li key={note.id} className="rounded-lg border border-line p-3">
               <p className="text-sm whitespace-pre-line text-ink">{note.body}</p>

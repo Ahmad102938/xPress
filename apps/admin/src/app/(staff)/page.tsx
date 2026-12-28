@@ -136,7 +136,7 @@ export default async function DashboardPage() {
       </div>
 
       {readable.length === 0 ? (
-        <div className={cn(card, "mt-6 p-6")}>
+        <div className={cn(card, "mt-4 p-4 md:mt-6 md:p-6")}>
           <p className="text-body">{t("noQueues")}</p>
         </div>
       ) : (
@@ -145,12 +145,12 @@ export default async function DashboardPage() {
           {waitingOnUs > 0 ? (
             <div
               role="status"
-              className="mt-6 flex flex-col gap-4 rounded-2xl border border-amber/60 bg-warning-bg p-4 sm:flex-row sm:items-center sm:p-5"
+              className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-amber/60 bg-warning-bg p-4 sm:flex-nowrap sm:gap-4 sm:p-5 md:mt-6"
             >
               <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber text-on-amber">
                 <TriangleAlert aria-hidden="true" className="size-6" />
               </span>
-              <div className="flex-1">
+              <div className="min-w-0 flex-1">
                 <p className="font-bold text-ink">{t("attentionTitle", { count: waitingOnUs })}</p>
                 {ageText(oldestOnUs) && (
                   <p className="mt-0.5 text-sm text-ink">
@@ -168,7 +168,7 @@ export default async function DashboardPage() {
           ) : (
             <div
               role="status"
-              className="mt-6 flex items-center gap-4 rounded-2xl border border-green-accent/40 bg-tint-green p-4 sm:p-5"
+              className="mt-4 flex items-center gap-4 rounded-2xl border border-green-accent/40 bg-tint-green p-4 sm:p-5 md:mt-6"
             >
               <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-panel text-green-ink">
                 <CircleCheck aria-hidden="true" className="size-6" />
@@ -181,7 +181,7 @@ export default async function DashboardPage() {
           )}
 
           {/* KPI cards */}
-          <section aria-label={t("kpiLabel")} className="mt-6">
+          <section aria-label={t("kpiLabel")} className="mt-4 md:mt-6">
             <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               {(
                 [
@@ -215,7 +215,7 @@ export default async function DashboardPage() {
                   ],
                 ] as const
               ).map(([label, hint, value, Icon, tile]) => (
-                <li key={label} className={cn(card, "flex flex-col p-4 sm:p-5")}>
+                <li key={label} className={cn(card, "flex flex-col p-3.5 sm:p-5")}>
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-xs font-semibold tracking-wide text-body uppercase">
                       {t(label)}
@@ -223,7 +223,7 @@ export default async function DashboardPage() {
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "inline-flex size-9 shrink-0 items-center justify-center rounded-lg",
+                        "inline-flex size-8 shrink-0 items-center justify-center rounded-lg md:size-9",
                         tile,
                       )}
                     >
@@ -232,29 +232,29 @@ export default async function DashboardPage() {
                   </div>
                   <p
                     className={cn(
-                      "mt-2 font-bold tracking-tight text-ink",
+                      "mt-1 font-bold tracking-tight text-ink md:mt-2",
                       label === "kpiOldest" ? "text-xl sm:text-2xl" : "text-3xl sm:text-4xl",
                     )}
                   >
                     {value}
                   </p>
-                  <p className="mt-auto pt-2 text-xs text-body sm:text-sm">{t(hint)}</p>
+                  <p className="mt-auto pt-1 text-xs text-body sm:text-sm md:pt-2">{t(hint)}</p>
                 </li>
               ))}
             </ul>
           </section>
 
           {/* Pipeline + activity */}
-          <div className={cn("mt-6 grid gap-6", canAudit && "lg:grid-cols-3")}>
+          <div className={cn("mt-4 grid gap-3.5 md:mt-6 md:gap-6", canAudit && "lg:grid-cols-3")}>
             <section
               aria-labelledby="pipeline-title"
-              className={cn(card, "p-5 sm:p-6", canAudit && "lg:col-span-2")}
+              className={cn(card, "p-4 sm:p-6", canAudit && "lg:col-span-2")}
             >
               <h2 id="pipeline-title" className="text-lg font-bold">
                 {t("pipelineTitle")}
               </h2>
               <p className="mt-0.5 text-sm text-body">{t("pipelineBody")}</p>
-              <ol className="mt-5 space-y-4">
+              <ol className="mt-3.5 space-y-3 md:mt-5 md:space-y-4">
                 {STATUSES.map((status, index) => {
                   const Icon = STATUS_ICONS[status];
                   const value = totals[status];
@@ -292,7 +292,7 @@ export default async function DashboardPage() {
             {canAudit && (
               <section
                 aria-labelledby="activity-title"
-                className={cn(card, "flex flex-col p-5 sm:p-6")}
+                className={cn(card, "flex flex-col p-4 sm:p-6")}
               >
                 <div className="flex items-center justify-between gap-2">
                   <h2 id="activity-title" className="text-lg font-bold">
@@ -301,9 +301,9 @@ export default async function DashboardPage() {
                   <FileClock aria-hidden="true" className="size-5 text-body" />
                 </div>
                 {activity.length === 0 ? (
-                  <p className="mt-4 text-sm text-body">{t("activityEmpty")}</p>
+                  <p className="mt-3 text-sm text-body md:mt-4">{t("activityEmpty")}</p>
                 ) : (
-                  <ol className="mt-4 space-y-4">
+                  <ol className="mt-3 space-y-3 md:mt-4 md:space-y-4">
                     {activity.map((event) => {
                       const who = event.actor_id ? names.get(event.actor_id) : null;
                       const raw = waitingAge(event.created_at);
@@ -331,7 +331,7 @@ export default async function DashboardPage() {
                     })}
                   </ol>
                 )}
-                <Link href="/audit" className={cn(textLink, "mt-auto self-start pt-4")}>
+                <Link href="/audit" className={cn(textLink, "mt-auto self-start pt-3 md:pt-4")}>
                   {t("viewAudit")}
                   <ArrowRight aria-hidden="true" className="size-4" />
                 </Link>
@@ -345,12 +345,12 @@ export default async function DashboardPage() {
           {listings && <ListingsCard counts={listings} />}
 
           {/* Queue cards */}
-          <section aria-labelledby="queues-title" className="mt-8">
+          <section aria-labelledby="queues-title" className="mt-5 md:mt-8">
             <h2 id="queues-title" className="text-lg font-bold">
               {t("queuesTitle")}
             </h2>
             <p className="mt-0.5 text-sm text-body">{t("queuesBody")}</p>
-            <ul className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <ul className="mt-3 grid gap-4 md:mt-4 md:grid-cols-2 xl:grid-cols-3">
               {readable.map((type) => {
                 const slug = PARTNER_TYPE_SLUGS[type];
                 const Icon = TYPE_ICONS[slug];
@@ -360,7 +360,7 @@ export default async function DashboardPage() {
                 const open = STATUSES.reduce((sum, s) => sum + count(s), 0);
                 const oldest = ageText(oldestOf((row) => row.partner_type === type));
                 return (
-                  <li key={type} className={cn(card, "flex flex-col p-5")}>
+                  <li key={type} className={cn(card, "flex flex-col p-4 md:p-5")}>
                     <div className="flex items-start gap-3">
                       <span
                         aria-hidden="true"
@@ -381,13 +381,13 @@ export default async function DashboardPage() {
                         </span>
                       </p>
                     </div>
-                    <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
+                    <dl className="mt-3 grid grid-cols-3 gap-2 text-center md:mt-4">
                       {STATUSES.map((status) => (
                         <div
                           key={status}
                           className="flex flex-col justify-between rounded-lg bg-tint-blue-soft px-1 py-2 ring-1 ring-line"
                         >
-                          <dt className="text-[11px] leading-tight font-semibold text-body">
+                          <dt className="text-xs leading-tight font-semibold text-body md:text-[11px]">
                             {t(status)}
                           </dt>
                           <dd className="mt-0.5 text-lg font-bold text-ink tabular-nums">
@@ -396,7 +396,7 @@ export default async function DashboardPage() {
                         </div>
                       ))}
                     </dl>
-                    <p className="mt-4 text-sm text-body">
+                    <p className="mt-3 text-sm text-body md:mt-4">
                       {t("oldest")}:{" "}
                       <span className="font-semibold text-ink">{oldest ?? t("oldestNone")}</span>
                     </p>
@@ -419,7 +419,9 @@ export default async function DashboardPage() {
         </>
       )}
 
-      <p className="mt-10 border-t border-line pt-4 text-xs text-body">{t("footer")}</p>
+      <p className="mt-6 border-t border-line pt-3 text-xs text-body md:mt-10 md:pt-4">
+        {t("footer")}
+      </p>
     </StaffShell>
   );
 }

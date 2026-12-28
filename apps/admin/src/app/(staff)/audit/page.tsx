@@ -48,7 +48,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/audit">) {
         method="get"
         className={cn(
           card,
-          "mt-6 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end",
+          "mt-4 grid gap-3 p-4 sm:grid-cols-2 md:mt-6 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end",
         )}
       >
         <label className={fieldLabel}>

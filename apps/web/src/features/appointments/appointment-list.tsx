@@ -70,7 +70,7 @@ export function AppointmentList({
               <span className="w-full bg-brand-blue py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">
                 {format.dateTime(start, { month: "short", ...ist })}
               </span>
-              <span className="pt-0.5 text-xl leading-none font-extrabold text-ink">
+              <span className="pt-0.5 text-lg leading-none font-extrabold text-ink md:text-xl">
                 {format.dateTime(start, { day: "numeric", ...ist })}
               </span>
               <span className="pb-1 text-[11px] font-medium text-body">

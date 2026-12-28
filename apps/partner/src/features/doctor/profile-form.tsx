@@ -63,8 +63,8 @@ export function DoctorProfileForm({ vm }: { vm: DoctorProfileVM }) {
     });
   return (
     <PortalForm id="doctor-profile" form={form}>
-      <div className="mt-5 grid gap-5 lg:grid-cols-12">
-        <div className="grid content-start gap-5 lg:col-span-8">
+      <div className="mt-3.5 grid gap-3.5 md:mt-5 md:gap-5 lg:grid-cols-12">
+        <div className="grid content-start gap-3.5 md:gap-5 lg:col-span-8">
           <ProfileSection
             id="basic"
             letter="A"
@@ -105,7 +105,7 @@ export function DoctorProfileForm({ vm }: { vm: DoctorProfileVM }) {
                 {v.qualifications.map((q, i) => (
                   <li
                     key={i}
-                    className="grid gap-3 rounded-xl border border-line p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem_auto] sm:items-end"
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 rounded-xl border border-line p-3 *:first:col-span-2 *:nth-2:col-span-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem_auto] sm:items-end sm:*:first:col-span-1 sm:*:nth-2:col-span-1"
                   >
                     <Field label={t("degree")}>
                       {({ id }) => (
@@ -174,7 +174,7 @@ export function DoctorProfileForm({ vm }: { vm: DoctorProfileVM }) {
                 {t("addQualification")}
               </button>
             </fieldset>
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-3.5 sm:grid-cols-2 md:gap-5">
               <Field label={t("speciality")}>
                 {({ id }) => (
                   <input
@@ -255,7 +255,7 @@ export function DoctorProfileForm({ vm }: { vm: DoctorProfileVM }) {
             icon={BadgeCheck}
             defaultOpen={false}
           >
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-3.5 sm:grid-cols-2 md:gap-5">
               <LockedField label={t("regNumber")} value={vm.registration.number} />
               <LockedField label={t("authority")} value={vm.registration.authority} />
             </div>
@@ -296,7 +296,7 @@ export function DoctorProfileForm({ vm }: { vm: DoctorProfileVM }) {
         </div>
 
         <aside className="lg:sticky lg:top-20 lg:col-span-4 lg:self-start">
-          <section aria-labelledby="verification-title" className="panel bg-panel p-5">
+          <section aria-labelledby="verification-title" className="panel bg-panel p-4 md:p-5">
             <h2
               id="verification-title"
               className="flex items-center gap-2 text-base font-semibold text-ink"

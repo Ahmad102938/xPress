@@ -48,7 +48,7 @@ export function BookingModesCard({
           }}
         />
       </div>
-      <Link href={href} className={`${buttonClass.secondary} mt-4 w-full`}>
+      <Link href={href} className={`${buttonClass.secondary} mt-3 w-full md:mt-4`}>
         {t("clinic.dashboard.manageModes")}
       </Link>
     </Card>

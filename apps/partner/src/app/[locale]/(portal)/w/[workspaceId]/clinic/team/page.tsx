@@ -28,7 +28,7 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/cl
             <PageHeader title={t("title")} description={t("intro")} />
             {/* C10b: HCQ's ownership proposal, for the owner and the proposed clinic admin. */}
             {transfer && (
-              <div className="mb-5">
+              <div className="mb-3.5 md:mb-5">
                 <OwnerTransferBanner workspaceId={ws.id} transfer={transfer} />
               </div>
             )}

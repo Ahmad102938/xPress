@@ -57,9 +57,9 @@ async function ProfileContent() {
         </p>
       ) : null}
       <div className="flex items-center gap-3">
-        <ProfileAvatar name={profile.fullName} className="size-14 text-lg" />
+        <ProfileAvatar name={profile.fullName} className="size-14 text-base md:text-lg" />
         <div>
-          <p className="text-lg font-semibold text-ink">
+          <p className="text-base font-semibold text-ink md:text-lg">
             {t("viewing", { name: profile.fullName })}
           </p>
           {/* text-body: muted grey is below 4.5:1 on the grey page background. */}
@@ -68,7 +68,7 @@ async function ProfileContent() {
           </p>
         </div>
       </div>
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid gap-3.5 md:gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <Panel id="details" title={t("details")}>
             <PersonForm key={profile.id} profile={profile} />

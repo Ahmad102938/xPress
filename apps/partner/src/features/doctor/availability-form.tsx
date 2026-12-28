@@ -44,7 +44,7 @@ export function AvailabilityForm({ vm }: { vm: AvailabilityVM }) {
     form.update({ contexts: v.contexts.map((c) => (c.id === id ? { ...c, ...patch } : c)) });
   return (
     <PortalForm id="availability" form={form}>
-      <p className="mt-4 text-sm text-body">{tH("ist")}</p>
+      <p className="mt-3 text-sm text-body md:mt-4">{tH("ist")}</p>
       <div className="mt-2">
         <ConflictWarning title={t("conflictTitle")} body={t("overlapNote")} />
         {v.conflicts.map((c, i) => (
@@ -60,10 +60,10 @@ export function AvailabilityForm({ vm }: { vm: AvailabilityVM }) {
           />
         ))}
       </div>
-      <div className="mt-5 grid gap-5">
+      <div className="mt-3.5 grid gap-3.5 md:mt-5 md:gap-5">
         {v.contexts.map((c) => (
           <Card key={c.id} title={c.name} icon={c.id === "online" ? Video : Building2}>
-            <div className="mb-4 grid gap-4 sm:grid-cols-2">
+            <div className="mb-3 grid gap-4 sm:grid-cols-2 md:mb-4">
               <Field label={t("slot")} error={form.errorFor(`slot-${c.id}`)}>
                 {({ id, describedBy, invalid }) => (
                   <input
@@ -140,7 +140,7 @@ export function AvailabilityForm({ vm }: { vm: AvailabilityVM }) {
               ))}
             </ul>
           )}
-          <fieldset className="mt-4 grid gap-3 rounded-xl border border-line p-4 sm:grid-cols-[auto_auto_minmax(0,1fr)_auto] sm:items-end">
+          <fieldset className="mt-3 grid gap-3 rounded-xl border border-line p-4 sm:grid-cols-[auto_auto_minmax(0,1fr)_auto] sm:items-end md:mt-4">
             <legend className="px-1 text-sm font-semibold text-ink">{t("addLeave")}</legend>
             <Field label={t("leaveFrom")} error={leaveError ? t("leaveDates") : null}>
               {({ id, describedBy, invalid }) => (

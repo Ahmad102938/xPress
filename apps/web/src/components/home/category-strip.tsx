@@ -98,9 +98,9 @@ const pressable = "transition motion-safe:active:scale-[0.97]";
 function Circle({ icon: Icon, tone }: { icon: LucideIcon; tone: keyof typeof circleTones }) {
   return (
     <span
-      className={`flex size-14 items-center justify-center rounded-full ring-2 transition motion-safe:group-hover:-translate-y-0.5 lg:size-11 ${circleTones[tone]}`}
+      className={`flex size-10 items-center justify-center rounded-full ring-2 transition motion-safe:group-hover:-translate-y-0.5 md:size-11 ${circleTones[tone]}`}
     >
-      <Icon aria-hidden="true" className="size-7 lg:size-5" strokeWidth={1.75} />
+      <Icon aria-hidden="true" className="size-5" strokeWidth={1.75} />
     </span>
   );
 }
@@ -119,12 +119,12 @@ export function CategoryStrip({ flags }: { flags: Flags }) {
           <li key={key} className="shrink-0">
             <Link
               href={href}
-              className={`flex min-h-14 items-center gap-2.5 rounded-xl px-3.5 py-2 ring-1 hover:shadow-md lg:min-h-12 lg:gap-1.5 lg:px-2.5 ${pressable} ${tile}`}
+              className={`flex min-h-11 items-center gap-1.5 rounded-xl px-2.5 py-1.5 ring-1 hover:shadow-md md:min-h-12 ${pressable} ${tile}`}
             >
               {/* Two-tone icon: soft fill plus stroke. */}
               <Icon
                 aria-hidden="true"
-                className="size-7 shrink-0 lg:size-5"
+                className="size-5 shrink-0"
                 fill="currentColor"
                 fillOpacity={0.16}
                 strokeWidth={1.9}

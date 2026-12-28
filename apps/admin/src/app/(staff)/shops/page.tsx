@@ -32,13 +32,16 @@ export default async function ShopsPage({ searchParams }: PageProps<"/shops">) {
   return (
     <StaffShell staff={staff}>
       <PageHeader title={t("title")} description={t("subtitle")} />
-      <div className="mt-6">
+      <div className="mt-4 md:mt-6">
         <ShopsTabs
           current="profiles"
           counts={{ profiles: count("profiles_in_review"), changes: count("changes_pending") }}
         />
       </div>
-      <nav aria-label={t("viewsLabel")} className="-mx-4 mt-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <nav
+        aria-label={t("viewsLabel")}
+        className="-mx-4 mt-3 overflow-x-auto px-4 sm:mx-0 sm:px-0 md:mt-4"
+      >
         <ul className="flex min-w-max flex-wrap gap-2">
           {SHOP_VIEWS.map((key) => {
             const current = key === view;
@@ -65,7 +68,7 @@ export default async function ShopsPage({ searchParams }: PageProps<"/shops">) {
       <form
         method="get"
         role="search"
-        className={cn(card, "mt-4 flex flex-wrap items-end gap-3 p-4")}
+        className={cn(card, "mt-3 flex flex-wrap items-end gap-3 p-4 md:mt-4")}
       >
         <input type="hidden" name="view" value={view} />
         <label className="flex min-w-56 flex-1 flex-col text-sm font-semibold text-ink">
@@ -101,7 +104,7 @@ export default async function ShopsPage({ searchParams }: PageProps<"/shops">) {
         )}
       </form>
       {"error" in page ? (
-        <InlineAlert className="mt-4">
+        <InlineAlert className="mt-3 md:mt-4">
           {(await getTranslations("shops.errors"))(page.error)}
         </InlineAlert>
       ) : (

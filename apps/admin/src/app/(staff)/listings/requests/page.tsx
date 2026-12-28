@@ -30,11 +30,11 @@ export default async function LocationRequestsPage() {
       </Link>
       <PageHeader title={t("title")} description={t("subtitle")} />
       {rows === null ? (
-        <InlineAlert className="mt-4">{t("loadError")}</InlineAlert>
+        <InlineAlert className="mt-3 md:mt-4">{t("loadError")}</InlineAlert>
       ) : rows.length === 0 ? (
-        <p className={cn(card, "mt-6 p-5 text-body")}>{t("empty")}</p>
+        <p className={cn(card, "mt-4 p-4 text-body md:mt-6 md:p-5")}>{t("empty")}</p>
       ) : (
-        <ul className={cn(card, "mt-6 divide-y divide-line")}>
+        <ul className={cn(card, "mt-4 divide-y divide-line md:mt-6")}>
           {rows.map((row) => (
             <li key={row.id}>
               <Link

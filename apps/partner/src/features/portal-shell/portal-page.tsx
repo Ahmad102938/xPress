@@ -102,7 +102,7 @@ async function Guarded({
   return (
     <>
       {strip && (
-        <div className="-mx-4 -mt-4 mb-4 md:-mx-6 md:-mt-6 xl:-mx-8">
+        <div className="-mx-4 -mt-4 mb-3 md:-mx-6 md:-mt-6 md:mb-4 xl:-mx-8">
           <SampleDataStrip />
         </div>
       )}
@@ -114,20 +114,20 @@ async function Guarded({
 export async function RestrictedNotice({ ws }: { ws: Workspace }) {
   const t = await getTranslations("portal.restricted");
   return (
-    <section className="panel mx-auto max-w-2xl p-6 sm:p-8" aria-labelledby="restricted-title">
+    <section className="panel mx-auto max-w-2xl p-4 sm:p-8" aria-labelledby="restricted-title">
       <span
         aria-hidden="true"
         className="inline-flex size-10 items-center justify-center rounded-2xl bg-danger-bg text-danger-ink"
       >
         <PauseCircle className="size-6" />
       </span>
-      <h1 id="restricted-title" className="mt-4 text-2xl font-extrabold text-ink">
+      <h1 id="restricted-title" className="mt-3 text-2xl font-extrabold text-ink md:mt-4">
         {t("title")}
       </h1>
       <p className="mt-2 text-base text-body">{t("body")}</p>
       <Link
         href={workspaceHref(ws.id, "help")}
-        className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-blue px-5 font-semibold text-white hover:bg-deep-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none"
+        className="mt-3.5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-blue px-5 font-semibold text-white hover:bg-deep-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none md:mt-5"
       >
         <CircleHelp aria-hidden="true" className="size-5" />
         {t("help")}
@@ -138,7 +138,7 @@ export async function RestrictedNotice({ ws }: { ws: Workspace }) {
 
 export function PageSkeleton() {
   return (
-    <div aria-busy="true" className="space-y-4">
+    <div aria-busy="true" className="space-y-3 md:space-y-4">
       <div className="h-8 w-72 max-w-full animate-pulse rounded-lg bg-line motion-reduce:animate-none" />
       <div className="h-4 w-96 max-w-full animate-pulse rounded bg-line motion-reduce:animate-none" />
       <div className="grid gap-4 md:grid-cols-2">

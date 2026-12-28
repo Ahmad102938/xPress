@@ -58,7 +58,7 @@ export default async function LoginPage({ params, searchParams }: PageProps<"/[l
   const t = await getTranslations("auth");
 
   return (
-    <div className="mx-auto w-full max-w-md px-4 py-8">
+    <div className="mx-auto w-full max-w-md px-4 py-5 md:py-8">
       <div className="panel overflow-hidden pt-2">
         <noscript>
           <p className="m-5 rounded-md border border-line bg-page p-4 text-center text-body">

@@ -55,7 +55,7 @@ export function OwnerTransferBanner({
   };
   return (
     <Card title={t("title")} icon={KeyRound}>
-      <div className="grid gap-3 px-4 pb-5 text-sm sm:px-5">
+      <div className="grid gap-3 px-4 pb-3.5 text-sm sm:px-5 md:pb-5">
         {!transfer.mine ? (
           <p role="status" className="text-ink">
             {t("ownerView", { name: transfer.toName ?? "", date: expires })}

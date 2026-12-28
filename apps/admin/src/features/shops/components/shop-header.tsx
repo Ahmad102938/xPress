@@ -27,9 +27,9 @@ export async function ShopHeader({ detail }: { detail: ShopDetail }) {
   const place = [detail.address.city, detail.address.state_code].filter(Boolean).join(", ");
   return (
     <header className={cn(card, "overflow-hidden")}>
-      <div className="flex flex-wrap items-start gap-4 border-b border-line bg-gradient-to-r from-tint-blue-soft to-panel p-5 sm:p-6">
+      <div className="flex flex-wrap items-start gap-4 border-b border-line bg-gradient-to-r from-tint-blue-soft to-panel p-4 sm:p-6">
         <ShopLogo shopId={detail.id} logo={detail.logo} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-48">
           <p className="text-xs font-semibold tracking-wide text-body uppercase">
             {tTypes("shop")}
           </p>
@@ -79,7 +79,7 @@ export async function ShopHeader({ detail }: { detail: ShopDetail }) {
       {detail.escalated_at && (
         <p
           role="note"
-          className="border-b border-line bg-tint-cream px-5 py-3 text-sm break-words whitespace-pre-line text-ink sm:px-6"
+          className="border-b border-line bg-tint-cream px-4 py-3 text-sm break-words whitespace-pre-line text-ink sm:px-6"
         >
           {t("escalated", {
             name:
@@ -96,7 +96,7 @@ export async function ShopHeader({ detail }: { detail: ShopDetail }) {
       {detail.owner_deletion_requested && (
         <p
           role="note"
-          className="flex items-start gap-2 border-b border-line bg-warning-bg px-5 py-3 text-sm font-semibold text-ink sm:px-6"
+          className="flex items-start gap-2 border-b border-line bg-warning-bg px-4 py-3 text-sm font-semibold text-ink sm:px-6"
         >
           <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {t("deletionNotice")}

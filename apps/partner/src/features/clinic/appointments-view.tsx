@@ -105,8 +105,8 @@ export function AppointmentsView({
   ];
   const select = cn(inputClass, "w-full");
   return (
-    <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4">
-      <fieldset className="panel grid gap-3 bg-panel p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-4">
+    <div className="mt-3.5 grid grid-cols-[minmax(0,1fr)] gap-4 md:mt-5">
+      <fieldset className="panel grid grid-cols-2 gap-3 bg-panel p-4 sm:p-5 lg:grid-cols-4">
         <legend className="sr-only">{t("filters")}</legend>
         <label className="block">
           <span className="mb-1 block text-sm font-semibold text-ink">{t("date")}</span>

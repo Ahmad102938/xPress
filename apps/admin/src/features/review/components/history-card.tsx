@@ -20,14 +20,14 @@ export async function HistoryCard({ detail }: { detail: ApplicationDetail }) {
       : (docType ?? "—");
   const round = detail.review_items[0]?.review_round;
   return (
-    <section aria-labelledby="history-title" className={cn(card, "p-5 sm:p-6")}>
+    <section aria-labelledby="history-title" className={cn(card, "p-4 sm:p-6")}>
       <h2 id="history-title" className="text-lg font-bold">
         {t("history.title")}
       </h2>
       {detail.decisions.length === 0 ? (
         <p className="mt-3 text-sm text-body">{t("history.empty")}</p>
       ) : (
-        <ol className="mt-4 space-y-4 border-l-2 border-line pl-4">
+        <ol className="mt-3 space-y-3 border-l-2 border-line pl-4 md:mt-4 md:space-y-4">
           {detail.decisions.map((d, index) => (
             <li key={`${d.created_at}-${index}`}>
               <div className="flex flex-wrap items-center gap-2">
@@ -44,7 +44,7 @@ export async function HistoryCard({ detail }: { detail: ApplicationDetail }) {
           ))}
         </ol>
       )}
-      <h3 className="mt-6 text-sm font-bold text-ink">
+      <h3 className="mt-4 text-sm font-bold text-ink md:mt-6">
         {round ? t("history.items", { round }) : t("history.noItems")}
       </h3>
       {detail.review_items.length > 0 && (

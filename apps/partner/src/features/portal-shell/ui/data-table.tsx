@@ -88,19 +88,19 @@ export function DataTable<T>({
                 selectedKey === key ? "bg-tint-blue" : "bg-panel",
               )}
             >
-              <dl className="grid gap-1.5">
+              <dl className="grid grid-cols-2 items-end gap-x-3 gap-y-2">
                 {columns.map((c) => (
                   <div
                     key={c.key}
                     className={cn(
-                      "flex items-center justify-between gap-3",
-                      c.hideLabelOnMobile && "justify-end",
+                      "min-w-0",
+                      c.hideLabelOnMobile && "flex justify-end last:odd:col-span-2",
                     )}
                   >
                     {!c.hideLabelOnMobile && (
-                      <dt className="shrink-0 text-[13px] text-body">{c.header}</dt>
+                      <dt className="text-[13px] leading-tight text-body">{c.header}</dt>
                     )}
-                    <dd className="min-w-0 text-right text-sm break-words">{c.cell(row)}</dd>
+                    <dd className="mt-0.5 min-w-0 text-sm break-words">{c.cell(row)}</dd>
                   </div>
                 ))}
               </dl>

@@ -34,7 +34,7 @@ export function DoctorsView({
   const [tab, setTab] = useState<Tab>("active");
   const list = roster.filter((d) => d.link === tab);
   return (
-    <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4">
+    <div className="mt-3.5 grid grid-cols-[minmax(0,1fr)] gap-4 md:mt-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs
           idBase="docs"
