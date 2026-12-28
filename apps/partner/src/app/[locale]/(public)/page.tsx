@@ -5,13 +5,15 @@ import {
   Bookmark,
   Building2,
   Camera,
-  CalendarCheck,
+  Check,
   CircleCheck,
   Clock,
-  LayoutDashboard,
+  GraduationCap,
+  IdCard,
+  Image as ImageIcon,
   Lock,
-  PackageCheck,
-  ReceiptText,
+  Pill,
+  Plus,
   ShieldCheck,
   SlidersHorizontal,
   Stethoscope,
@@ -21,13 +23,16 @@ import {
 } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getFlags } from "@acurexpress/core";
-import { cn } from "@acurexpress/ui";
+import { cn, Rings } from "@acurexpress/ui";
 import { company } from "@/config/company";
 import { LANDING_SECTIONS, signupHrefFor } from "@/config/landing";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { siteUrl } from "@/lib/site-url";
+import { GetArt, MapLines, TypeArt } from "@/components/landing/art";
+import { BrandText } from "@/components/landing/brand-text";
 import { HeroCarousel } from "@/components/landing/hero-carousel";
+import { TYPE_THEME } from "@/components/landing/type-theme";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]">): Promise<Metadata> {
   const { locale } = await params;
@@ -49,18 +54,16 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">): Prom
   };
 }
 
-const TYPE_ICONS = { shop: Store, clinic: Building2, doctor: Stethoscope } as const;
-const TYPE_ACCENTS = {
-  shop: "border-t-brand-blue",
-  clinic: "border-t-teal",
-  doctor: "border-t-brand-green",
-} as const;
 const HOW_ICONS = { s1: UserPlus, s2: UploadCloud, s3: ShieldCheck, s4: BadgeCheck } as const;
-const GET_ICONS = {
-  appointments: CalendarCheck,
-  orders: PackageCheck,
-  dashboard: LayoutDashboard,
-  statements: ReceiptText,
+const NEED_ICONS = {
+  idProof: IdCard,
+  drugLicence: Pill,
+  shopRegistration: Store,
+  clinicCertificate: Building2,
+  medicalRegistration: Stethoscope,
+  qualification: GraduationCap,
+  logo: ImageIcon,
+  shopPhoto: Camera,
 } as const;
 const TRUST = [
   { key: "reviewed", icon: ShieldCheck },
@@ -76,23 +79,32 @@ const primaryCta =
 const secondaryCta =
   "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/60 px-6 font-semibold text-white hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none";
 
+/** Section title, left-aligned and sized like the hero headline. */
 function SectionHeading({
   id,
   title,
   subtitle,
-  center = true,
+  onDark = false,
 }: {
   id: string;
   title: string;
-  subtitle?: string;
-  center?: boolean;
+  subtitle: string;
+  onDark?: boolean;
 }) {
   return (
-    <div className={cn(center && "text-center")}>
-      <h2 id={id} className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+    <div>
+      <h2
+        id={id}
+        className={cn(
+          "text-[1.75rem] leading-tight font-extrabold tracking-tight text-balance sm:text-4xl",
+          onDark ? "text-white" : "text-ink",
+        )}
+      >
         {title}
       </h2>
-      {subtitle && <p className="mt-2 text-body">{subtitle}</p>}
+      <p className={cn("mt-2 max-w-xl sm:text-lg", onDark ? "text-white/90" : "text-body")}>
+        {subtitle}
+      </p>
     </div>
   );
 }
@@ -113,6 +125,7 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
         slides={LANDING_SECTIONS.who.map(({ type, key }) => ({
           key,
           tab: t(`hero.slides.${key}.tab`),
+          tabShort: t(`hero.slides.${key}.tabShort`),
           badge: t(`hero.slides.${key}.badge`),
           title: t(`hero.slides.${key}.title`),
           body: t(`hero.slides.${key}.body`),
@@ -144,205 +157,278 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
         aria-label={t("trust.label")}
         className={cn(container, "relative z-10 -mt-14 md:-mt-16")}
       >
-        <ul className={cn(card, "grid gap-6 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-4")}>
-          {TRUST.map(({ key, icon: Icon }) => (
-            <li key={key} className="flex items-start gap-3">
-              <span
-                aria-hidden="true"
-                className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-tint-blue text-brand-blue"
-              >
-                <Icon className="size-5" />
-              </span>
-              <div>
-                <p className="font-bold text-ink">{t(`trust.${key}.title`, { days })}</p>
-                <p className="mt-0.5 text-sm text-body">{t(`trust.${key}.body`)}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div className={cn(card, "p-5 sm:p-6")}>
+          {/* Phones only: the hero's h1 shown as this card's title (hidden from screen readers, which
+            already read the h1). */}
+          <p
+            aria-hidden="true"
+            className="mb-5 border-b border-line pb-5 text-center text-lg leading-snug font-bold text-balance text-ink sm:hidden"
+          >
+            <BrandText text={t("hero.identity")} />
+          </p>
+          <ul className="grid gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
+            {TRUST.map(({ key, icon: Icon }) => (
+              <li key={key} className="flex items-start gap-3">
+                <span
+                  aria-hidden="true"
+                  className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-tint-blue text-brand-blue"
+                >
+                  <Icon className="size-5" />
+                </span>
+                <div>
+                  <p className="font-bold text-ink">{t(`trust.${key}.title`, { days })}</p>
+                  <p className="mt-0.5 text-sm text-body">{t(`trust.${key}.body`)}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
 
-      {/* Who can join */}
+      {/* Who can join: each type keeps its hero colour */}
       <section
         id="who"
         aria-labelledby="who-title"
-        className={cn(container, "scroll-mt-20 py-16 sm:py-20")}
+        className={cn(container, "scroll-mt-20 py-14 sm:py-20")}
       >
         <SectionHeading id="who-title" title={t("who.title")} subtitle={t("who.subtitle")} />
-        <ul className="mt-10 grid gap-6 md:grid-cols-3">
+        <ul className="mt-8 grid gap-5 sm:mt-10 lg:grid-cols-3 lg:gap-6">
           {LANDING_SECTIONS.who.map(({ type, key }) => {
-            const Icon = TYPE_ICONS[key];
+            const theme = TYPE_THEME[key];
             return (
-              <li key={key} className={cn(card, "flex flex-col p-5 sm:p-6")}>
+              <li
+                key={key}
+                className={cn(card, "flex flex-col overflow-hidden sm:flex-row lg:flex-col")}
+              >
                 <div
-                  aria-hidden="true"
-                  className="flex h-32 items-center justify-center rounded-xl bg-gradient-to-br from-tint-blue to-tint-blue-soft"
+                  className={cn(
+                    "relative min-h-40 overflow-hidden bg-gradient-to-br p-5 text-white sm:w-72 sm:shrink-0 sm:p-6 lg:w-auto",
+                    theme.gradient,
+                  )}
                 >
-                  <span className="inline-flex size-16 items-center justify-center rounded-2xl bg-panel text-brand-blue shadow-sm ring-1 ring-line">
-                    <Icon className="size-8" />
-                  </span>
+                  <MapLines />
+                  <div className="relative max-w-[58%]">
+                    <h3 className="text-xl leading-tight font-extrabold tracking-tight text-white">
+                      {t(`who.${key}.title`)}
+                    </h3>
+                    <p className="mt-1.5 text-sm text-white/90">{t(`who.${key}.sub`)}</p>
+                  </div>
+                  <TypeArt type={key} />
                 </div>
-                <h3 className="mt-5 text-lg font-bold text-ink">{t(`who.${key}.title`)}</h3>
-                <p className="text-sm text-body">{t(`who.${key}.sub`)}</p>
-                <ul className="mt-4 flex-1 space-y-2.5 text-body">
-                  {(["b1", "b2", "b3"] as const).map((b) => (
-                    <li key={b} className="flex items-start gap-2.5">
-                      <CircleCheck
-                        aria-hidden="true"
-                        className="mt-0.5 size-5 shrink-0 text-brand-green"
-                      />
-                      {t(`who.${key}.${b}`)}
-                    </li>
-                  ))}
-                </ul>
-                <Link
-                  href={signupHrefFor(type)}
-                  className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-brand-blue px-4 font-semibold text-brand-blue hover:bg-tint-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
-                >
-                  {t(`who.${key}.cta`)}
-                  <ArrowRight aria-hidden="true" className="size-4" />
-                </Link>
+                <div className="flex flex-1 flex-col p-5 sm:p-6">
+                  <ul className="flex-1 space-y-3 text-body">
+                    {(["b1", "b2", "b3"] as const).map((b) => (
+                      <li key={b} className="flex items-start gap-3">
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full",
+                            theme.tile,
+                          )}
+                        >
+                          <Check className="size-3" strokeWidth={3} />
+                        </span>
+                        {t(`who.${key}.${b}`)}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link
+                    href={signupHrefFor(type)}
+                    className={cn(
+                      "mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-center leading-tight font-semibold text-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none sm:self-start lg:self-stretch lg:px-2 xl:px-5",
+                      theme.button,
+                    )}
+                  >
+                    {t(`who.${key}.cta`)}
+                    <ArrowRight aria-hidden="true" className="size-4" />
+                  </Link>
+                </div>
               </li>
             );
           })}
         </ul>
       </section>
 
-      {/* How it works */}
+      {/* How it works: the hero's dashed route, from sign-up to live */}
       <section
         id="how"
         aria-labelledby="how-title"
-        className="scroll-mt-20 bg-panel py-16 sm:py-20"
+        className="relative scroll-mt-16 overflow-hidden bg-gradient-to-br from-sidebar via-navy to-deep-blue text-white"
       >
-        <div className={container}>
-          <SectionHeading id="how-title" title={t("how.title")} subtitle={t("how.subtitle")} />
-          <ol className="relative mt-12 grid gap-8 md:grid-cols-4 md:gap-6">
-            <span
+        <Rings />
+        <div className={cn(container, "relative py-14 sm:py-20")}>
+          <SectionHeading
+            id="how-title"
+            title={t("how.title")}
+            subtitle={t("how.subtitle")}
+            onDark
+          />
+          <ol className="relative mt-9 grid md:mt-12 md:grid-cols-4 md:gap-6">
+            <svg
               aria-hidden="true"
-              className="absolute top-6 right-[12.5%] left-[12.5%] hidden h-0.5 bg-line md:block"
-            />
+              viewBox="0 0 1000 80"
+              preserveAspectRatio="none"
+              className="absolute inset-x-0 -top-3 hidden h-20 w-full md:block"
+            >
+              <path
+                d="M28 40 C 90 -8, 200 -8, 270 40 S 450 88, 520 40 S 700 -8, 775 40"
+                fill="none"
+                stroke="white"
+                strokeOpacity="0.5"
+                strokeWidth="2"
+                strokeDasharray="5 7"
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
             {LANDING_SECTIONS.how.map((step, index) => {
               const Icon = HOW_ICONS[step];
+              const last = index === LANDING_SECTIONS.how.length - 1;
               return (
-                <li
-                  key={step}
-                  className="relative flex gap-4 md:flex-col md:items-center md:text-center"
-                >
-                  <span className="relative inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-blue text-lg font-bold text-white ring-8 ring-panel">
-                    {index + 1}
-                  </span>
-                  <div>
+                <li key={step} className="relative flex gap-5 pb-8 last:pb-0 md:block md:pb-0">
+                  {!last && (
                     <span
                       aria-hidden="true"
-                      className="hidden size-12 items-center justify-center rounded-xl bg-tint-blue text-brand-blue md:mx-auto md:mt-4 md:inline-flex"
-                    >
-                      <Icon className="size-6" />
-                    </span>
-                    <h3 className="font-bold text-ink md:mt-3">{t(`how.${step}.title`)}</h3>
-                    <p className="mt-1 text-sm text-body">{t(`how.${step}.body`)}</p>
+                      className="absolute top-14 bottom-0 left-7 -ml-px border-l-2 border-dashed border-white/40 md:hidden"
+                    />
+                  )}
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "relative inline-flex size-14 shrink-0 items-center justify-center rounded-2xl shadow-lg",
+                      last ? "bg-brand-green text-white" : "bg-white text-deep-blue",
+                    )}
+                  >
+                    <Icon className="size-6" />
+                  </span>
+                  <div className="pt-0.5 md:pt-5">
+                    <h3 className="text-lg leading-snug font-bold text-white">
+                      {index + 1}. {t(`how.${step}.title`)}
+                    </h3>
+                    <p className="mt-1 max-w-64 text-white/85">{t(`how.${step}.body`)}</p>
                   </div>
                 </li>
               );
             })}
           </ol>
-          <p className="mx-auto mt-10 flex w-fit items-center gap-2 rounded-full border border-line bg-tint-blue-soft px-4 py-2 text-sm text-body">
-            <Bookmark aria-hidden="true" className="size-4 text-brand-blue" />
+          <p className="mt-9 flex items-start gap-2 text-sm text-white/90 md:mt-12">
+            <Bookmark aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             {t("how.saveNote")}
           </p>
         </div>
       </section>
 
-      {/* What you will need: a friendly summary only. File types and sizes are shown on the
+      {/* What you will need: a friendly checklist only. File types and sizes are shown on the
           Documents step, where they are needed. */}
       <section
         id="need"
         aria-labelledby="need-title"
-        className={cn(container, "scroll-mt-20 py-16 sm:py-20")}
+        className={cn(container, "scroll-mt-20 py-14 sm:py-20")}
       >
         <SectionHeading id="need-title" title={t("need.title")} subtitle={t("need.intro")} />
-        <ul className="mt-10 grid gap-6 md:grid-cols-3">
+        <ul className="mt-8 grid gap-5 sm:mt-10 md:grid-cols-3 lg:gap-6">
           {LANDING_SECTIONS.who.map(({ type, key }) => {
-            const Icon = TYPE_ICONS[key];
+            const { icon: Icon, tile } = TYPE_THEME[key];
             return (
-              <li key={type} className={cn(card, "border-t-4 p-6", TYPE_ACCENTS[key])}>
-                <h3 className="flex items-center gap-2.5 text-lg font-bold text-ink">
+              <li
+                key={type}
+                className="relative rounded-2xl rounded-tr-none border border-line bg-panel p-5 shadow-[var(--shadow-panel)] lg:p-6"
+              >
+                {/* Folded paper corner */}
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-px -right-px size-9 rounded-bl-lg bg-[linear-gradient(to_top_right,var(--tint-blue-strong)_50%,var(--page-bg)_50%)]"
+                />
+                <h3 className="flex items-center gap-3 pr-8 text-lg leading-snug font-bold text-ink">
                   <span
                     aria-hidden="true"
-                    className="inline-flex size-10 items-center justify-center rounded-xl bg-tint-blue text-brand-blue"
+                    className={cn(
+                      "inline-flex size-11 shrink-0 items-center justify-center rounded-xl",
+                      tile,
+                    )}
                   >
                     <Icon className="size-5" />
                   </span>
                   {tTypes(type)}
                 </h3>
-                <p className="mt-3 leading-relaxed text-body">{t(`need.${key}`)}</p>
+                <ul className="mt-4 divide-y divide-dashed divide-line border-t border-dashed border-line text-ink">
+                  {LANDING_SECTIONS.need[key].map((item) => {
+                    const ItemIcon = NEED_ICONS[item];
+                    return (
+                      <li key={item} className="flex min-h-12 items-center gap-3 py-2">
+                        <ItemIcon aria-hidden="true" className="size-5 shrink-0 text-muted" />
+                        {t(`need.items.${item}`)}
+                      </li>
+                    );
+                  })}
+                </ul>
               </li>
             );
           })}
         </ul>
-        <p className="mx-auto mt-8 flex w-fit items-center gap-2 rounded-full border border-line bg-panel px-4 py-2 text-sm text-body">
-          <Camera aria-hidden="true" className="size-4 text-brand-blue" />
+        <p className="mt-6 flex items-start gap-2 text-sm text-body">
+          <Camera aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-blue" />
           {t("need.photoTip")}
         </p>
       </section>
 
       {/* What you get */}
-      <section aria-labelledby="get-title" className="bg-panel py-16 sm:py-20">
+      <section aria-labelledby="get-title" className="bg-panel py-14 sm:py-20">
         <div className={container}>
           <SectionHeading id="get-title" title={t("get.title")} subtitle={t("get.subtitle")} />
-          <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-8 grid gap-x-6 gap-y-10 sm:mt-10 md:grid-cols-3">
             {LANDING_SECTIONS.get
               .filter((item) => item !== "orders" || flags.medicineSales)
-              .map((item) => {
-                const Icon = GET_ICONS[item];
-                return (
-                  <li key={item} className={cn(card, "p-6")}>
-                    <div className="flex items-start justify-between gap-3">
-                      <span
-                        aria-hidden="true"
-                        className="inline-flex size-11 items-center justify-center rounded-xl bg-tint-blue text-brand-blue"
-                      >
-                        <Icon className="size-5" />
-                      </span>
-                      <span className="rounded-full bg-page px-2.5 py-1 text-xs font-semibold text-body ring-1 ring-line">
-                        {t("get.badge")}
-                      </span>
-                    </div>
-                    <h3 className="mt-4 text-lg font-bold text-ink">{t(`get.${item}`)}</h3>
-                    <p className="mt-1 text-sm text-body">{t(`get.${item}Body`)}</p>
-                  </li>
-                );
-              })}
+              .map((item) => (
+                <li key={item}>
+                  <GetArt item={item} />
+                  <h3 className="mt-5 text-lg leading-snug font-bold text-ink">
+                    {t(`get.${item}`)}
+                  </h3>
+                  <p className="mt-1 text-body">{t(`get.${item}Body`)}</p>
+                  <p className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-green-ink">
+                    <BadgeCheck aria-hidden="true" className="size-4" />
+                    {t("get.badge")}
+                  </p>
+                </li>
+              ))}
           </ul>
         </div>
       </section>
 
       {/* Documents stay private */}
-      <section aria-labelledby="safe-title" className={cn(container, "py-16 sm:py-20")}>
+      <section aria-labelledby="safe-title" className={cn(container, "py-14 sm:py-20")}>
         <div
           className={cn(
             card,
-            "grid items-center gap-8 overflow-hidden p-6 sm:p-10 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]",
+            "grid overflow-hidden md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]",
           )}
         >
           <div
             aria-hidden="true"
-            className="flex h-48 items-center justify-center rounded-2xl bg-gradient-to-br from-tint-blue to-tint-blue-soft md:h-64"
+            className={cn(
+              "relative flex min-h-52 items-center justify-center overflow-hidden bg-gradient-to-br",
+              TYPE_THEME.doctor.gradient,
+            )}
           >
-            <span className="relative inline-flex size-24 items-center justify-center rounded-3xl bg-brand-blue text-white shadow-lg">
-              <Lock className="size-11" />
-              <span className="absolute -top-3 -right-3 inline-flex size-9 items-center justify-center rounded-full bg-panel text-brand-green shadow ring-1 ring-line">
-                <CircleCheck className="size-5" />
+            <Rings />
+            {/* Papers held behind a lock */}
+            <span className="relative block h-32 w-44">
+              <span className="absolute top-1 left-3 block h-28 w-22 -rotate-12 rounded-lg bg-white/35" />
+              <span className="absolute top-1 right-3 block h-28 w-22 rotate-12 rounded-lg bg-white/35" />
+              <span className="absolute inset-x-0 top-0 mx-auto block h-30 w-24 space-y-2 rounded-lg bg-white p-3 shadow-xl">
+                <span className="block h-1.5 w-2/3 rounded-full bg-line-strong/60" />
+                <span className="block h-1.5 rounded-full bg-line" />
+                <span className="block h-1.5 rounded-full bg-line" />
+              </span>
+              <span className="absolute inset-x-0 -bottom-3 mx-auto inline-flex size-16 items-center justify-center rounded-2xl bg-brand-green text-white shadow-lg ring-4 ring-white">
+                <Lock className="size-7" />
               </span>
             </span>
           </div>
-          <div>
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-tint-blue px-3 py-1 text-xs font-bold text-deep-blue">
-              <ShieldCheck aria-hidden="true" className="size-3.5" />
-              {t("safe.badge")}
-            </p>
+          <div className="p-5 sm:p-10">
             <h2
               id="safe-title"
-              className="mt-3 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl"
+              className="text-[1.75rem] leading-tight font-extrabold tracking-tight text-balance text-ink sm:text-4xl"
             >
               {t("safe.title")}
             </h2>
@@ -359,7 +445,7 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
             </ul>
             <Link
               href="/legal/privacy"
-              className="mt-6 inline-flex min-h-11 items-center gap-1.5 font-semibold text-brand-blue underline-offset-4 hover:underline"
+              className="mt-5 inline-flex min-h-11 items-center gap-1.5 font-semibold text-brand-blue underline-offset-4 hover:underline"
             >
               {t("safe.link")}
               <ArrowRight aria-hidden="true" className="size-4" />
@@ -372,27 +458,28 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
       <section
         id="faq"
         aria-labelledby="faq-title"
-        className="scroll-mt-20 bg-panel py-16 sm:py-20"
+        className="scroll-mt-16 bg-panel py-14 sm:py-20"
       >
-        <div className="mx-auto max-w-3xl px-4 sm:px-6">
+        <div
+          className={cn(
+            container,
+            "grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12",
+          )}
+        >
           <SectionHeading id="faq-title" title={t("faq.title")} subtitle={t("faq.subtitle")} />
-          <div className="mt-10 space-y-3">
+          <div className="divide-y divide-line border-y border-line">
             {LANDING_SECTIONS.faq.map(({ q, a }, index) => (
-              <details
-                key={q}
-                open={index === 0}
-                className="group rounded-2xl border border-line bg-page open:bg-panel open:shadow-[var(--shadow-panel)]"
-              >
-                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 font-semibold text-ink focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+              <details key={q} open={index === 0} className="group">
+                <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 rounded-lg py-4 text-lg leading-snug font-semibold text-ink focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none [&::-webkit-details-marker]:hidden">
                   {t(`faq.${q}`)}
                   <span
                     aria-hidden="true"
-                    className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-tint-blue text-brand-blue transition-transform group-open:rotate-45 motion-reduce:transition-none"
+                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-tint-blue text-deep-blue transition-transform group-open:rotate-45 group-open:bg-deep-blue group-open:text-white motion-reduce:transition-none"
                   >
-                    +
+                    <Plus className="size-5" />
                   </span>
                 </summary>
-                <p className="px-5 pb-5 text-body">{t(`faq.${a}`, { days })}</p>
+                <p className="max-w-prose pr-12 pb-5 text-body">{t(`faq.${a}`, { days })}</p>
               </details>
             ))}
           </div>
@@ -402,9 +489,26 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
       {/* Closing call to action */}
       <section
         aria-labelledby="cta-title"
-        className="bg-gradient-to-br from-deep-blue via-[#0b3bc4] to-brand-blue text-white"
+        className="relative overflow-hidden bg-gradient-to-br from-deep-blue via-[#0b3bc4] to-brand-blue text-white"
       >
-        <div className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6 sm:py-20">
+        <Rings />
+        <div className="relative mx-auto max-w-3xl px-4 py-14 text-center sm:px-6 sm:py-20">
+          <div aria-hidden="true" className="mb-6 flex justify-center -space-x-2">
+            {LANDING_SECTIONS.who.map(({ key }) => {
+              const { icon: Icon, accent } = TYPE_THEME[key];
+              return (
+                <span
+                  key={key}
+                  className={cn(
+                    "inline-flex size-14 items-center justify-center rounded-2xl bg-white shadow-lg ring-4 ring-[#0b3bc4]",
+                    accent,
+                  )}
+                >
+                  <Icon className="size-6" />
+                </span>
+              );
+            })}
+          </div>
           <h2
             id="cta-title"
             className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl"

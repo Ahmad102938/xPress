@@ -18,7 +18,9 @@ export default async function WelcomePage() {
       <CardIcon>
         <UserRoundCheck className="size-7" />
       </CardIcon>
-      <h1 className="mt-5 text-2xl font-bold tracking-tight sm:text-3xl">{t("title")}</h1>
+      <h1 className="text-[1.75rem] leading-tight font-extrabold tracking-tight text-ink sm:text-4xl">
+        {t("title")}
+      </h1>
       <p className="mt-2 text-body">{t("body")}</p>
       <WelcomeForm />
     </AuthFrame>

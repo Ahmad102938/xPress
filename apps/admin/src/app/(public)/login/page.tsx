@@ -18,7 +18,9 @@ export default async function LoginPage() {
         <LoginPanel />
       ) : (
         <>
-          <h1 className="text-2xl font-bold">{t("title")}</h1>
+          <h1 className="text-[1.75rem] leading-tight font-extrabold tracking-tight text-ink sm:text-4xl">
+            {t("title")}
+          </h1>
           <p className="mt-2 text-body">{t("unavailable")}</p>
         </>
       )}

@@ -1,15 +1,21 @@
-import { CircleCheck, Lock } from "lucide-react";
+import { ClipboardList, Lock, Timer, UserRoundCheck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { cn, Rings } from "@acurexpress/ui";
 import { isProductionEnv } from "@/lib/site-url";
 import { BrandMark } from "./brand-mark";
 import { StagingTag } from "./staging-tag";
 
-const FEATURES = ["invite", "audit", "timeout"] as const;
+const FEATURES = [
+  { key: "invite", icon: UserRoundCheck },
+  { key: "audit", icon: ClipboardList },
+  { key: "timeout", icon: Timer },
+] as const;
 
 /**
  * Frame for the signed-out and pre-dashboard pages (sign in, welcome, two-step notice, no access).
- * lg+: a brand panel on the left (what staff access means, stated plainly) and the card on the
- * right. Phones: a deep-blue header with short chips, the card overlapping it.
+ * It always fills the screen. Phones and tablets: the brand panel takes the spare height and the
+ * form is a full-width sheet at the bottom. lg+: brand panel on the left, form panel on the right.
+ * The three access rules sit on the dashed route used on the partner site.
  * Every statement here is true of the current product: no certifications are claimed.
  */
 export async function AuthFrame({
@@ -23,88 +29,88 @@ export async function AuthFrame({
   const tHeader = await getTranslations("header");
   const staging = !isProductionEnv();
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <div className="flex min-h-dvh flex-col bg-panel lg:grid lg:grid-cols-2">
       {/* Brand panel */}
       <section
         aria-label={t("featuresLabel")}
-        className="relative overflow-hidden rounded-b-[2rem] bg-gradient-to-br from-deep-blue via-[#0b3bc4] to-brand-blue px-5 pt-6 pb-16 text-white lg:flex lg:min-h-dvh lg:flex-col lg:rounded-none lg:px-12 lg:py-12 xl:px-16"
+        className="relative flex flex-1 flex-col overflow-hidden bg-gradient-to-br from-deep-blue via-[#0b3bc4] to-brand-blue px-5 pt-5 pb-14 text-white sm:px-10 sm:pt-8 lg:px-12 lg:py-10 xl:px-16"
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 size-[28rem] rounded-full border border-white/10 lg:top-1/3 lg:-right-40 lg:size-[40rem]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-8 bottom-10 hidden size-72 rounded-full border border-dashed border-white/10 lg:block"
-        />
-        <div className="relative flex items-center gap-3">
-          <BrandMark className="size-11 lg:size-14 lg:rounded-2xl" />
-          <div className="min-w-0 flex-1">
-            <p className="text-lg leading-tight font-bold lg:text-3xl">
-              A-CureXpress<span className="lg:hidden"> Admin</span>
-              <span className="ml-2 hidden rounded-md bg-white/15 px-2 py-0.5 align-middle text-xs font-semibold tracking-[0.12em] uppercase lg:inline">
-                Admin
-              </span>
-            </p>
-            <p className="mt-0.5 text-sm text-sky-100 lg:text-base">{t("tagline")}</p>
-          </div>
-          {staging && <StagingTag className="lg:hidden" />}
+        <Rings />
+        <div className="relative flex items-center gap-2.5 sm:gap-3">
+          <BrandMark className="size-11 lg:size-12" />
+          <p className="min-w-0 flex-1 text-base leading-tight font-bold sm:text-lg lg:text-xl">
+            <span className="whitespace-nowrap">A-CureXpress</span> Admin
+          </p>
+          {staging && <StagingTag />}
         </div>
 
-        {/* Phones: short chips */}
-        <ul className="relative mt-5 flex flex-wrap gap-2 lg:hidden">
-          {FEATURES.map((key) => (
-            <li
-              key={key}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 text-sm font-semibold ring-1 ring-white/15"
-            >
-              <CircleCheck aria-hidden="true" className="size-4 text-sky-300" />
-              {t(`chips.${key}`)}
-            </li>
-          ))}
-        </ul>
+        <div className="relative my-auto pt-6 lg:py-10">
+          {/* Shown when the screen has the height for it, and always on desktop. */}
+          <p className="mb-9 hidden max-w-md text-[2rem] leading-[1.15] font-extrabold tracking-tight text-balance sm:text-[2.75rem] lg:mb-12 lg:block xl:text-5xl [@media(min-height:860px)]:block">
+            {t("tagline")}
+          </p>
 
-        {/* lg+: the full statements */}
-        <ul className="relative mt-16 hidden max-w-xl space-y-4 lg:block">
-          {FEATURES.map((key) => (
-            <li
-              key={key}
-              className="flex gap-4 rounded-2xl bg-white/[0.08] p-5 ring-1 ring-white/10"
-            >
-              <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-white/15">
-                <CircleCheck aria-hidden="true" className="size-5 text-sky-200" />
-              </span>
-              <div>
-                <p className="font-semibold">{t(`features.${key}.title`)}</p>
-                <p className="mt-1 text-sm text-sky-100">{t(`features.${key}.body`)}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-
-        <div className="relative mt-auto hidden items-center justify-between gap-4 pt-12 text-sm text-sky-100 lg:flex">
-          {staging ? <StagingTag className="px-3 py-1" /> : <span />}
-          <span>{tHeader("company")}</span>
+          {/* Phones and tablets: three stops across. Desktop: down the panel, with the details. */}
+          <ul className="grid grid-cols-3 gap-2 lg:grid-cols-1 lg:gap-0">
+            {FEATURES.map(({ key, icon: Icon }, index) => {
+              const last = index === FEATURES.length - 1;
+              return (
+                <li
+                  key={key}
+                  className="relative flex flex-col items-center text-center lg:flex-row lg:items-start lg:gap-5 lg:pb-9 lg:text-left lg:last:pb-0"
+                >
+                  {!last && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-6 left-[calc(50%+1.5rem)] w-[calc(100%-2.5rem)] border-t-2 border-dashed border-white/45 lg:top-14 lg:bottom-0 lg:left-7 lg:-ml-px lg:block lg:w-0 lg:border-t-0 lg:border-l-2"
+                    />
+                  )}
+                  <span
+                    aria-hidden="true"
+                    className="relative inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white text-deep-blue shadow-lg lg:inline-flex lg:size-14"
+                  >
+                    <Icon className="size-5.5 lg:size-6" />
+                  </span>
+                  <p className="mt-2.5 text-[13px] leading-snug font-semibold sm:text-base lg:hidden">
+                    {t(`chips.${key}`)}
+                  </p>
+                  <div className="hidden pt-1 lg:block">
+                    <p className="text-lg font-bold">{t(`features.${key}.title`)}</p>
+                    <p className="mt-1 max-w-sm text-pretty text-white/90">
+                      {t(`features.${key}.body`)}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </div>
+
+        <p className="relative hidden text-sm text-white/90 lg:block">{tHeader("company")}</p>
       </section>
 
-      {/* Card side */}
-      <div className="relative -mt-10 px-4 pb-10 lg:mt-0 lg:flex lg:min-h-dvh lg:flex-col lg:items-center lg:justify-center lg:px-10 lg:py-12">
-        <main id="main" className="mx-auto w-full max-w-md">
-          <div className="rounded-3xl border border-line bg-panel p-6 shadow-[0_8px_30px_rgb(15_27_51/0.08)] sm:p-8">
-            {children}
-          </div>
+      {/* Form panel: a bottom sheet on phones and tablets, the right half on desktop */}
+      <div className="relative -mt-7 flex flex-col rounded-t-[1.75rem] bg-panel px-5 pt-7 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-10 sm:pt-10 lg:mt-0 lg:min-h-dvh lg:rounded-none lg:px-12 lg:py-10">
+        <main id="main" className="mx-auto w-full max-w-md lg:my-auto">
+          {children}
+        </main>
+        <div
+          className={cn(
+            "mx-auto mt-7 w-full max-w-md space-y-2 text-sm text-body",
+            footer ? "border-t border-line pt-5" : "lg:hidden",
+          )}
+        >
           {footer && (
-            <div className="mt-6 space-y-2 text-center text-sm">
-              <p className="text-body">{t("trouble")}</p>
-              <p className="inline-flex items-center gap-1.5 text-body">
-                <Lock aria-hidden="true" className="size-3.5" />
+            <>
+              <p>{t("trouble")}</p>
+              <p className="flex items-start gap-1.5">
+                <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
                 {t("monitored")}
               </p>
-            </div>
+            </>
           )}
-          <p className="mt-6 text-center text-xs text-body lg:hidden">{tHeader("company")}</p>
-        </main>
+          <p className="text-xs lg:hidden">{tHeader("company")}</p>
+        </div>
       </div>
     </div>
   );
@@ -115,7 +121,7 @@ export function CardIcon({ children }: { children: React.ReactNode }) {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex size-14 items-center justify-center rounded-2xl bg-tint-blue text-brand-blue"
+      className="mb-5 inline-flex size-14 items-center justify-center rounded-2xl bg-tint-blue text-brand-blue"
     >
       {children}
     </span>

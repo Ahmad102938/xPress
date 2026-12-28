@@ -69,7 +69,7 @@ export function ProfileSwitcher({
         <DropdownMenuTrigger
           disabled={pending}
           className={cn(
-            "inline-flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-line bg-panel py-2 pr-3 pl-2 text-left shadow-sm hover:border-brand-blue/50 hover:bg-tint-blue-soft focus-visible:outline-2 focus-visible:outline-brand-blue",
+            "flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-xl border border-line bg-panel px-4 py-3 text-left shadow-sm hover:border-brand-blue/50 hover:bg-tint-blue-soft focus-visible:outline-2 focus-visible:outline-brand-blue sm:w-auto sm:max-w-xs",
             className,
           )}
         >
@@ -80,7 +80,7 @@ export function ProfileSwitcher({
             <UserRound className="size-5" />
           </span>
           {/* Visible text is the accessible name (WCAG 2.5.3); the hint is added for screen readers. */}
-          <span className="flex min-w-0 flex-col">
+          <span className="flex min-w-0 flex-1 flex-col">
             <span className="text-[13px] font-semibold tracking-wide text-body uppercase">
               {t("bookingForCaption")}
             </span>{" "}
@@ -92,7 +92,7 @@ export function ProfileSwitcher({
             </span>
           </span>
           <span className="sr-only">{t("changeWho")}</span>
-          <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-body" />
+          <ChevronDown aria-hidden="true" className="size-5 shrink-0 text-body" />
         </DropdownMenuTrigger>
       ) : (
         <DropdownMenuTrigger
@@ -117,7 +117,10 @@ export function ProfileSwitcher({
           <ChevronDown aria-hidden="true" className="size-4 text-body" />
         </DropdownMenuTrigger>
       )}
-      <DropdownMenuContent className="w-64">
+      <DropdownMenuContent
+        align={mode === "card" ? "end" : "center"}
+        className={mode === "card" ? "w-(--radix-dropdown-menu-trigger-width) min-w-64" : "w-64"}
+      >
         <DropdownMenuLabel>{t("switchTo")}</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={selected?.id ?? ""} onValueChange={choose}>
           {profiles.map((profile) => (

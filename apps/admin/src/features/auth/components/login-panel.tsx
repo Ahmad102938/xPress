@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ArrowLeft, Info, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { maskEmail } from "@acurexpress/core";
 import { EmailStep, OtpStep, TurnstileWidget, isCaptchaEnabled } from "@acurexpress/ui/auth";
@@ -53,7 +53,10 @@ export function LoginPanel() {
         <h1 className="mt-3 text-sm font-semibold tracking-wide text-body uppercase">
           {t("title")}
         </h1>
-        <h2 id="code-title" className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+        <h2
+          id="code-title"
+          className="mt-1 text-[1.75rem] leading-tight font-extrabold tracking-tight text-ink sm:text-4xl"
+        >
           {t("codeTitle")}
         </h2>
         <p role="status" className="mt-2 text-body">
@@ -81,13 +84,9 @@ export function LoginPanel() {
 
   return (
     <section>
-      <span
-        aria-hidden="true"
-        className="inline-flex size-14 items-center justify-center rounded-2xl bg-tint-blue text-brand-blue"
-      >
-        <ShieldCheck className="size-7" />
-      </span>
-      <h1 className="mt-5 text-2xl font-bold tracking-tight text-ink sm:text-3xl">{t("title")}</h1>
+      <h1 className="text-[1.75rem] leading-tight font-extrabold tracking-tight text-ink sm:text-4xl">
+        {t("title")}
+      </h1>
       <p className="mt-2 text-body">{t("body")}</p>
       <EmailStep pending={pending} error={error} onSubmit={(destination) => send(destination)}>
         <p className="mt-2 flex items-start gap-1.5 text-sm text-body">

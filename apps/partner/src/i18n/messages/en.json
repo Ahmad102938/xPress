@@ -63,6 +63,7 @@
       "slides": {
         "shop": {
           "tab": "Medical shop",
+          "tabShort": "Medical shop",
           "badge": "For medical shops and pharmacies",
           "title": "Get your medical shop found by patients nearby.",
           "body": "List your medical shop or pharmacy on A-CureXpress. HCQ checks your licence before you go live.",
@@ -73,6 +74,7 @@
         },
         "clinic": {
           "tab": "Clinic",
+          "tabShort": "Clinic",
           "badge": "For clinics",
           "title": "Let patients book your clinic online.",
           "body": "One profile for your clinic. Add your doctors and take appointments once HCQ approves you.",
@@ -83,6 +85,7 @@
         },
         "doctor": {
           "tab": "Independent doctor",
+          "tabShort": "Doctor",
           "badge": "For independent doctors",
           "title": "Your own profile as an independent doctor.",
           "body": "Consult online, in your clinic or both. HCQ checks your registration before you go live.",
@@ -145,9 +148,16 @@
     "need": {
       "title": "What you will need",
       "intro": "Just a few documents. We guide you through each one when you apply.",
-      "shop": "ID proof, drug licence, shop registration, your logo and a photo of your shop.",
-      "clinic": "ID proof, clinic registration certificate and your logo.",
-      "doctor": "ID proof, medical registration, qualification certificate and your logo.",
+      "items": {
+        "idProof": "ID proof",
+        "drugLicence": "Drug licence",
+        "shopRegistration": "Shop registration",
+        "clinicCertificate": "Clinic registration certificate",
+        "medicalRegistration": "Medical registration",
+        "qualification": "Qualification certificate",
+        "logo": "Your logo",
+        "shopPhoto": "A photo of your shop"
+      },
       "photoTip": "A clear phone photo works. You can upload straight from your phone."
     },
     "get": {

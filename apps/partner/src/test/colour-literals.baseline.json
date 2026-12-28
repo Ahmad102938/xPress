@@ -4,7 +4,7 @@
   "app/[locale]/(private)/onboarding/status/page.tsx": ["#0b5e5d", "#a1121a", "#e6f7f7", "#fdecec"],
   "app/[locale]/(public)/page.tsx": ["#0b3bc4"],
   "app/[locale]/layout.tsx": ["#155DFC"],
-  "components/landing/hero-carousel.tsx": [
+  "components/landing/type-theme.ts": [
     "#0b3a4a",
     "#0b3bc4",
     "#0b4d2a",

@@ -11,7 +11,7 @@ export async function PartnerBrand() {
       className="inline-flex min-h-11 items-center gap-2 rounded-lg focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
     >
       <Logo className="shrink-0" />
-      <span className="sr-only rounded-full bg-tint-blue px-2.5 py-0.5 text-xs font-bold text-deep-blue min-[400px]:not-sr-only">
+      <span className="rounded-full bg-tint-blue px-2.5 py-0.5 text-xs font-bold text-deep-blue max-[399px]:sr-only">
         {" "}
         {t("partners")}
       </span>

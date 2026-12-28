@@ -12,6 +12,12 @@ export const LANDING_SECTIONS = {
     { type: "independent_doctor", key: "doctor" },
   ] satisfies Array<{ type: PartnerType; key: "shop" | "clinic" | "doctor" }>,
   how: ["s1", "s2", "s3", "s4"] as const,
+  /** Documents per partner type (messages `landing.need.items.*`). */
+  need: {
+    shop: ["idProof", "drugLicence", "shopRegistration", "logo", "shopPhoto"],
+    clinic: ["idProof", "clinicCertificate", "logo"],
+    doctor: ["idProof", "medicalRegistration", "qualification", "logo"],
+  } as const,
   get: ["appointments", "orders", "dashboard", "statements"] as const,
   faq: [
     { q: "q1", a: "a1" },

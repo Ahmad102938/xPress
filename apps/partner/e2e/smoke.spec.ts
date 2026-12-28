@@ -42,7 +42,9 @@ test("landing cards carry the partner type through sign-up", async ({ page }) =>
     "/signup?next=%2Fonboarding%2Fstart%3Ftype%3Dclinic",
   );
   // The landing page keeps documents to a friendly summary; formats and sizes live on the Documents step.
-  await expect(page.getByText(/ID proof, drug licence, shop registration/)).toBeVisible();
+  for (const item of ["Drug licence", "Clinic registration certificate", "Medical registration"]) {
+    await expect(page.locator("#need").getByText(item, { exact: true })).toBeVisible();
+  }
   await expect(page.getByText(/5 MB/)).toHaveCount(0);
 });
 

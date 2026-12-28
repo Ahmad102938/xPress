@@ -46,6 +46,7 @@ export {
 
 export { Logo } from "./brand/logo";
 export { LogoMark } from "./brand/logo-mark";
+export { Rings } from "./brand/rings";
 export {
   DoctorBadge,
   RegisteredBadge,
