@@ -1,0 +1,118 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { CalendarDays, IndianRupee, MapPin, type LucideIcon } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
+import { cn, RegisteredBadge, VerifiedBadge } from "@acurexpress/ui";
+import { cardClass } from "@/features/directory/clinic/chips";
+import { DoctorAvatar } from "@/features/directory/clinic/doctor-avatar";
+
+export interface VisitDoctor {
+  reference: string;
+  name: string;
+  verified: boolean;
+  /** Speciality and qualification, whatever is listed. */
+  line: string | null;
+}
+export interface VisitClinic {
+  reference: string;
+  name: string;
+  address: string;
+}
+
+/** "Mon, 28 Dec, 10:00 AM" in IST. */
+export function useVisitTime(): (iso: string) => string {
+  const format = useFormatter();
+  return (iso) =>
+    format.dateTime(new Date(iso), {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+      timeZone: "Asia/Kolkata",
+    });
+}
+export function useRupees(): (paise: number) => string {
+  const format = useFormatter();
+  return (paise) =>
+    format.number(paise / 100, { style: "currency", currency: "INR", maximumFractionDigits: 0 });
+}
+
+export interface VisitRow {
+  Icon: LucideIcon;
+  label: string;
+  value: string;
+  note?: string;
+}
+
+/** Label and value rows with an icon, shared by the summary and the review step. */
+export function VisitRows({ rows, className }: { rows: VisitRow[]; className?: string }) {
+  return (
+    <dl className={cn("grid gap-3.5", className)}>
+      {rows.map(({ Icon, label, value, note }) => (
+        <div key={label} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3">
+          <dt className="col-start-2 text-[13px] leading-[18px] text-body">{label}</dt>
+          <dd className="col-start-2 font-semibold break-words text-ink tabular-nums">
+            {value}
+            {note && (
+              <span className="block text-[13px] leading-[18px] font-normal text-body">{note}</span>
+            )}
+          </dd>
+          <Icon
+            aria-hidden="true"
+            className="col-start-1 row-span-2 row-start-1 mt-1 size-5 text-brand-blue"
+          />
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** "Your visit": the live choice beside the steps. `action` holds the one primary button, when it belongs here. */
+export function VisitSummary({
+  doctor,
+  clinic,
+  startsAt,
+  feePaise,
+  action,
+  className,
+}: {
+  doctor: VisitDoctor;
+  clinic: VisitClinic;
+  startsAt: string | null;
+  feePaise: number;
+  action?: ReactNode;
+  className?: string;
+}) {
+  const t = useTranslations("booking");
+  const when = useVisitTime();
+  const rupees = useRupees();
+  const rows: VisitRow[] = [
+    { Icon: MapPin, label: t("clinic"), value: clinic.name, note: clinic.address },
+    {
+      Icon: CalendarDays,
+      label: t("time"),
+      value: startsAt ? t("whenIst", { when: when(startsAt) }) : t("notChosen"),
+    },
+    { Icon: IndianRupee, label: t("fee"), value: rupees(feePaise), note: t("payNote") },
+  ];
+  return (
+    <section aria-labelledby="visit-summary" className={cn(cardClass, "p-5", className)}>
+      <h2 id="visit-summary" className="text-base leading-6 font-semibold">
+        {t("review")}
+      </h2>
+      <div className="mt-4 flex items-start gap-3 border-b border-line pb-4">
+        <DoctorAvatar name={doctor.name} className="size-12" />
+        <div className="min-w-0">
+          <p className="font-semibold break-words text-ink">{doctor.name}</p>
+          <div className="mt-1">{doctor.verified ? <VerifiedBadge /> : <RegisteredBadge />}</div>
+          {doctor.line && <p className="mt-1 text-[15px] text-body">{doctor.line}</p>}
+        </div>
+      </div>
+      <VisitRows rows={rows} className="mt-4" />
+      {action && <div className="mt-5">{action}</div>}
+    </section>
+  );
+}

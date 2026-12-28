@@ -1,148 +1,161 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@acurexpress/ui";
+import { cn } from "@acurexpress/ui";
+import { HERO_PHOTOS } from "./gallery-size";
+import { PhotoLightbox, photoSrc, type GalleryLabels } from "./photo-lightbox";
 
-export interface GalleryLabels {
-  title: string;
-  /** "Photo {n} of {name}", already filled per photo. */
-  alts: string[];
-  /** "Open photo {n} of {total}", already filled per photo. */
-  opens: string[];
-  /** "Photo {n} of {total}", already filled per photo. */
-  counters: string[];
-  previous: string;
-  next: string;
-  close: string;
-}
+export type { GalleryLabels };
+
+/** The desktop mosaic by number of photos (UI-P1 §6): [the grid, the first photo]. The others take one cell each. */
+const MOSAIC: Record<number, [string, string]> = {
+  1: ["md:grid-cols-1", ""],
+  2: ["md:grid-cols-2", ""],
+  3: ["md:grid-cols-3 md:grid-rows-2", "md:col-span-2 md:row-span-2"],
+  4: ["md:grid-cols-4 md:grid-rows-3", "md:col-span-3 md:row-span-3"],
+  5: ["md:grid-cols-4 md:grid-rows-2", "md:col-span-2 md:row-span-2"],
+};
 
 /**
- * C11 (docs/specs/clinic-c11-tags-and-photos.md §6.5): a clinic's photos, as a strip of lazy thumbnails; one opens
- * large in a dialog with Previous and Next (also the arrow keys), Escape closes and focus goes back to the tile.
- * Labels arrive translated from the server component. A tile whose image fails (hidden in the last minute) goes.
+ * C11 (docs/specs/clinic-c11-tags-and-photos.md §6.5), restyled by UI-P1: a clinic's photos. "hero" is a swipeable
+ * row with a counter on phones and a mosaic from md; "grid" is every photo as a tile. One opens large in the
+ * lightbox. Labels arrive translated from the server component. A photo that fails (hidden in the last minute) goes.
  */
 export function PhotoGallery({
   reference,
   photoIds,
   labels,
+  variant = "grid",
+  viewAll,
+  className,
 }: {
   reference: string;
   photoIds: string[];
   labels: GalleryLabels;
+  variant?: "hero" | "grid";
+  /** Hero only: "View all {n} photos", already filled. */
+  viewAll?: string;
+  className?: string;
 }) {
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
   const [open, setOpen] = useState<number | null>(null);
+  const [at, setAt] = useState(0);
   const tiles = useRef<(HTMLButtonElement | null)[]>([]);
-  // The tile that opened the dialog gets focus back when it closes.
-  const opener = useRef<number | null>(null);
+  const all = useRef<HTMLButtonElement>(null);
+  // What opened the dialog gets focus back when it closes: a photo's tile, or the "View all" button.
+  const opener = useRef<number | "all">("all");
   const visible = photoIds.map((id, i) => ({ id, i })).filter((p) => !failed.has(p.id));
   if (visible.length === 0) return null;
-  const src = (id: string) => `/api/directory/photo/${reference}/${id}`;
-  const fail = (id: string) =>
-    setFailed((prev) => {
-      const next = new Set(prev);
-      next.add(id);
-      return next;
-    });
-  const pos = open === null ? -1 : visible.findIndex((p) => p.i === open);
-  const current = pos >= 0 ? visible[pos] : undefined;
-  const step = (by: number) => {
-    if (pos < 0) return;
-    const next = visible[(pos + by + visible.length) % visible.length];
-    if (next) setOpen(next.i);
-  };
+  const fail = (id: string) => setFailed((prev) => new Set(prev).add(id));
+  const hero = variant === "hero";
+  const [grid, first] = MOSAIC[Math.min(visible.length, HERO_PHOTOS)]!;
 
-  return (
-    <section aria-labelledby="photos-title" className="rounded-lg border border-line bg-panel p-4">
-      <h2 id="photos-title" className="text-lg font-bold">
-        {labels.title}
-      </h2>
-      <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {visible.map(({ id, i }) => (
-          <li key={id}>
-            <button
-              ref={(el) => {
-                tiles.current[i] = el;
-              }}
-              type="button"
-              aria-label={labels.opens[i]}
-              onClick={() => {
-                opener.current = i;
-                setOpen(i);
-              }}
-              className="block w-full overflow-hidden rounded-md border border-line focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element -- our own byte route, already sized */}
-              <img
-                src={src(id)}
-                alt={labels.alts[i] ?? ""}
-                loading="lazy"
-                decoding="async"
-                onError={() => fail(id)}
-                className="aspect-[4/3] w-full bg-tint-blue-soft object-cover"
-              />
-            </button>
-          </li>
-        ))}
-      </ul>
-      <Dialog
-        open={current !== undefined}
-        onOpenChange={(next) => {
-          if (!next) setOpen(null);
+  const tile = ({ id, i }: { id: string; i: number }, k: number) => (
+    <li
+      key={id}
+      className={
+        hero
+          ? cn("w-full shrink-0 md:w-auto", k === 0 && first, k >= HERO_PHOTOS && "md:hidden")
+          : undefined
+      }
+    >
+      <button
+        ref={(el) => {
+          tiles.current[i] = el;
         }}
-      >
-        {current && (
-          <DialogContent
-            closeLabel={labels.close}
-            className="max-w-3xl gap-3 p-4 sm:p-5"
-            onCloseAutoFocus={(e) => {
-              const tile = tiles.current[opener.current ?? current.i];
-              if (tile && !failed.has(photoIds[opener.current ?? current.i] ?? "")) {
-                e.preventDefault();
-                tile.focus();
-              }
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowLeft") step(-1);
-              if (e.key === "ArrowRight") step(1);
-            }}
-          >
-            <DialogTitle className="pr-10">{labels.alts[current.i]}</DialogTitle>
-            <DialogDescription aria-live="polite">{labels.counters[current.i]}</DialogDescription>
-            {/* eslint-disable-next-line @next/next/no-img-element -- our own byte route */}
-            <img
-              src={src(current.id)}
-              alt={labels.alts[current.i] ?? ""}
-              onError={() => {
-                fail(current.id);
-                setOpen(null);
-              }}
-              className="max-h-[70dvh] w-full rounded-md bg-tint-blue-soft object-contain"
-            />
-            {visible.length > 1 && (
-              <div className="flex justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => step(-1)}
-                  className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line px-4 font-semibold text-ink hover:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
-                >
-                  <ChevronLeft aria-hidden="true" className="size-4" />
-                  {labels.previous}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => step(1)}
-                  className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line px-4 font-semibold text-ink hover:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
-                >
-                  {labels.next}
-                  <ChevronRight aria-hidden="true" className="size-4" />
-                </button>
-              </div>
-            )}
-          </DialogContent>
+        type="button"
+        aria-label={labels.opens[i]}
+        onClick={() => {
+          opener.current = i;
+          setOpen(i);
+        }}
+        className={cn(
+          "block w-full cursor-pointer overflow-hidden focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-brand-blue",
+          hero ? "h-full" : "rounded-lg border border-line",
         )}
-      </Dialog>
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- our own byte route, already sized */}
+        <img
+          src={photoSrc(reference, id)}
+          alt={labels.alts[i] ?? ""}
+          loading={hero && k === 0 ? "eager" : "lazy"}
+          fetchPriority={hero && k === 0 ? "high" : undefined}
+          decoding="async"
+          onError={() => fail(id)}
+          className={cn(
+            "w-full bg-tint-blue-soft object-cover hover:opacity-95 motion-safe:transition-opacity",
+            hero ? "aspect-[16/10] md:aspect-auto md:h-full" : "aspect-[4/3]",
+          )}
+        />
+      </button>
+    </li>
+  );
+  const lightbox = (
+    <PhotoLightbox
+      reference={reference}
+      photos={visible}
+      index={open}
+      labels={labels}
+      onIndex={setOpen}
+      onFail={fail}
+      onReturnFocus={() => {
+        const el = opener.current === "all" ? all.current : tiles.current[opener.current];
+        el?.focus();
+        return !!el;
+      }}
+    />
+  );
+
+  if (!hero)
+    return (
+      <section
+        id="photos"
+        aria-labelledby="photos-title"
+        className={cn("rounded-card border border-line bg-panel p-4 shadow-card md:p-5", className)}
+      >
+        <h2 id="photos-title" className="text-xl leading-7 font-bold text-ink">
+          {labels.title}
+        </h2>
+        <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{visible.map(tile)}</ul>
+        {lightbox}
+      </section>
+    );
+  return (
+    <section
+      aria-label={labels.title}
+      className={cn("relative overflow-hidden rounded-card", className)}
+    >
+      <ul
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          setAt(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
+        }}
+        className={cn("scroller scroll-p-0 md:grid md:h-90 md:gap-2 md:overflow-hidden", grid)}
+      >
+        {visible.map(tile)}
+      </ul>
+      {visible.length > 1 && (
+        <span
+          aria-hidden="true"
+          className="absolute right-3 bottom-3 rounded-full bg-ink/75 px-2.5 py-1 text-[13px] leading-[18px] font-semibold text-white tabular-nums md:hidden"
+        >
+          {Math.min(at + 1, visible.length)} / {visible.length}
+        </span>
+      )}
+      {viewAll && visible.length >= HERO_PHOTOS && (
+        <button
+          ref={all}
+          type="button"
+          onClick={() => {
+            opener.current = "all";
+            setOpen(visible[0]!.i);
+          }}
+          className="absolute right-4 bottom-4 hidden min-h-11 cursor-pointer items-center rounded-md border border-line bg-panel px-4 text-sm font-semibold text-ink shadow-card hover:text-brand-blue md:inline-flex"
+        >
+          {viewAll}
+        </button>
+      )}
+      {lightbox}
     </section>
   );
 }

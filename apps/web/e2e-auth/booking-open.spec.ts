@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { seed } from "./booking-fixture";
+import { asUser, mail, seed, selfProfile, TOMORROW } from "./booking-fixture";
 import { deleteTestUsers, resetLimits, signUpWithEmail, uniqueEmail } from "./helpers";
 import { localSql, purgeTestUsers } from "./local-db";
 
@@ -98,4 +98,58 @@ test("switch open, doctor's own booking off: no Book button and /book explains w
         "This doctor is not taking bookings at this clinic right now. Call the clinic to book.",
       ),
   ).toBeVisible();
+});
+
+test("signed out: /book names the visit, keeps the chosen time through sign-in, and is private (UI-P1)", async ({
+  page,
+}) => {
+  setOpen(true);
+  const date = /'(\d{4}-\d{2}-\d{2})/.exec(TOMORROW("10:00"))![1]!;
+  const path = `/book/${open.clinic}/${open.doctor}?date=${date}&time=10%3A00`;
+  const response = await page.goto(path);
+  expect(response?.headers()["cache-control"]).toBe("private, no-store, max-age=0");
+  expect(response?.headers()["x-robots-tag"]).toBe("noindex, nofollow");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { name: "Sign in to book" })).toBeVisible();
+  await expect(page.locator('input[name="time"]')).toHaveCount(0);
+  const login = new URL(
+    (await main.getByRole("link", { name: "Sign in" }).getAttribute("href"))!,
+    "http://localhost",
+  );
+  expect(login.pathname).toBe("/login");
+  expect(login.searchParams.get("next")).toBe(path);
+
+  await resetLimits();
+  await signUpWithEmail(page, uniqueEmail("p1-kept"), "Kept Patient");
+  await page.goto(login.searchParams.get("next")!);
+  await expect(page.getByRole("group", { name: "Days", exact: true })).toBeVisible();
+  await expect(page.locator('input[name="time"]:checked')).toHaveCount(1);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("radio", { name: "Kept Patient (you)" })).toBeChecked();
+});
+
+test("a confirmation address never shows a visit that is not the account's own (UI-P1 D5)", async ({
+  page,
+}) => {
+  setOpen(true);
+  await resetLimits();
+  await signUpWithEmail(page, uniqueEmail("p1-other"), "Other Patient");
+  localSql(`begin; ${asUser(mail("open", "p1"))}
+    select public.book_clinic_appointment('${selfProfile(mail("open", "p1"))}', '${open.clinic}', '${open.doctor}', ${TOMORROW("11:00")}, 50000);
+    commit;`);
+  const id =
+    localSql(`select a.id from public.appointments a join auth.users u on u.id = a.booked_by
+    where u.email = '${mail("open", "p1")}'`).trim();
+  for (const booked of [id, "3f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f", "not-an-id"]) {
+    await page.goto(`/book/${open.clinic}/${open.doctor}?booked=${booked}`);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Appointment not found" }),
+      booked,
+    ).toBeVisible();
+    await expect(page.getByText("Your visit is booked")).toHaveCount(0);
+  }
+  // Signed out: to sign-in, and the id stays out of its address.
+  await page.context().clearCookies();
+  await page.goto(`/book/${open.clinic}/${open.doctor}?booked=${id}`);
+  await expect(page).toHaveURL(/\/login\?next=%2Fappointments$/);
 });

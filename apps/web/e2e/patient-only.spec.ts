@@ -118,9 +118,8 @@ test("removed partner stubs and admin paths do not serve a page on web", async (
     "/hi/for-doctors",
   ]) {
     const response = await page.goto(path);
-    const notFound =
-      response?.status() === 404 ||
-      (await page.getByText("This page could not be found").count()) > 0;
-    expect(notFound, path).toBe(true);
+    // The first visit to an unknown address streams the not-found page with a 200; later visits get the 404.
+    if (response?.status() !== 404)
+      await expect(page.getByText("This page could not be found"), path).toBeVisible();
   }
 });

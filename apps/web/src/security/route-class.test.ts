@@ -15,18 +15,24 @@ describe("routeClass", () => {
     ["/hi/profile"],
     ["/account/"],
     ["/support"],
+    ["/book/CLN-ABCDEF/DOC-ABCDEF"],
+    ["/hi/book/CLN-ABCDEF/DOC-ABCDEF"],
     ["/home"],
     ["/hi/home"],
   ])("%s is private", (path) => {
     expect(cls(path)).toBe("private");
   });
 
-  it.each([["/doctors"], ["/appointmentsX"], ["/hi/doctors"], ["/login"], ["/accounting"]])(
-    "%s is public",
-    (path) => {
-      expect(cls(path)).toBe("public");
-    },
-  );
+  it.each([
+    ["/doctors"],
+    ["/appointmentsX"],
+    ["/hi/doctors"],
+    ["/login"],
+    ["/accounting"],
+    ["/booking"],
+  ])("%s is public", (path) => {
+    expect(cls(path)).toBe("public");
+  });
 
   it("treats /auth/* as auth", () => {
     expect(cls("/auth/callback")).toBe("auth");
@@ -38,6 +44,7 @@ describe("routeClass", () => {
       "/profile",
       "/account",
       "/support",
+      "/book",
       "/home",
     ]);
   });

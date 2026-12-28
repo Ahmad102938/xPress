@@ -9,9 +9,11 @@ import {
   nearestDirectory,
   onlineDoctors,
   searchDirectory,
+  type DirectoryEntry,
   type DirectoryQuery,
   type DirectoryType,
 } from "@acurexpress/db/directory";
+import { REFERENCE_PREFIX } from "./links";
 
 /**
  * Directory reads for the patient site (docs/specs/listing-l1-public-directory.md §6.2): cached for 60
@@ -30,6 +32,15 @@ export async function cachedEntry(reference: string) {
   "use cache";
   cacheLife(LIFE);
   return getDirectoryEntry(reference);
+}
+
+/** The entry for a reference on this page's type, "missing", or null (directory unavailable). */
+export async function entryFor(
+  type: DirectoryType,
+  reference: string,
+): Promise<DirectoryEntry | "missing" | null> {
+  if (!reference.startsWith(REFERENCE_PREFIX[type])) return "missing";
+  return cachedEntry(reference);
 }
 
 /** C6: a clinic's doctors or a doctor's places (null when unavailable: the section is then hidden). */

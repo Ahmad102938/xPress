@@ -48,7 +48,7 @@ test("a new account sees greeting, Booking for, Up next 'Find a doctor', Near yo
   await gotoReady(page, "/");
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { name: /Fresh$/ })).toBeVisible();
-  await expect(main.getByRole("heading", { name: "No upcoming appointments" })).toBeVisible();
+  await expect(main.getByRole("heading", { name: /^No (upcoming )?appointments$/ })).toBeVisible();
   // BP0a: booking is closed in this suite, so Up next offers "Find a doctor"; Consult online stays (OWN-5).
   await expect(main.getByRole("link", { name: "Find a doctor" }).first()).toBeVisible();
   await expect(main.getByRole("link", { name: "Consult online" }).first()).toHaveAttribute(
@@ -57,7 +57,7 @@ test("a new account sees greeting, Booking for, Up next 'Find a doctor', Near yo
   );
   // Up next is compact: the heading opens My appointments, details expand on demand.
   await expect(
-    main.getByRole("heading", { name: "No upcoming appointments" }).getByRole("link"),
+    main.getByRole("heading", { name: /^No (upcoming )?appointments$/ }).getByRole("link"),
   ).toHaveAttribute("href", "/appointments");
   const toggle = main.getByRole("button", { name: "Show more" });
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -109,7 +109,7 @@ test("the Complete your profile card can be dismissed and stays dismissed", asyn
   await expect(
     main
       .getByRole("heading", { name: "Up next" })
-      .or(main.getByRole("heading", { name: "No upcoming appointments" })),
+      .or(main.getByRole("heading", { name: /^No (upcoming )?appointments$/ })),
   ).toBeVisible();
   await expect(main.getByRole("heading", { name: "Complete your profile" })).toHaveCount(0);
 });

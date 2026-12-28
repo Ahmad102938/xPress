@@ -61,6 +61,7 @@ test.describe("security headers", () => {
       "/profile",
       "/account",
       "/support",
+      "/book",
       "/hi/profile",
       "/auth/",
     ]) {

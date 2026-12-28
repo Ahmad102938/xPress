@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { Link, usePathname } from "@/i18n/navigation";
+import { getPathname, usePathname } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
 import { cn } from "@acurexpress/ui";
 
@@ -12,6 +12,8 @@ const localeLabels: Record<Locale, { short: string; lang: string }> = {
 
 /**
  * EN / हिन्दी switcher. Keeps the current page; switches only the locale prefix.
+ * A plain link (full page load) on purpose: a client-side visit or prefetch of "/en" teaches Next's route prediction
+ * that "/<word>" is the Home route (English has no prefix), and it then re-requests e.g. /account in a tight loop.
  * Query strings are not carried over yet (reading them would opt the static shell out of prerendering).
  */
 export function LanguageSwitcher({
@@ -40,9 +42,8 @@ export function LanguageSwitcher({
                   |
                 </span>
               )}
-              <Link
-                href={pathname}
-                locale={code}
+              <a
+                href={getPathname({ href: pathname, locale: code, forcePrefix: true })}
                 lang={localeLabels[code].lang}
                 aria-current={current ? "true" : undefined}
                 className={cn(
@@ -57,7 +58,7 @@ export function LanguageSwitcher({
                 )}
               >
                 {localeLabels[code].short}
-              </Link>
+              </a>
             </li>
           );
         })}

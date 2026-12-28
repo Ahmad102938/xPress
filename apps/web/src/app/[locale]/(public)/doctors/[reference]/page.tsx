@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { DirectoryDetailsPage, entryFor } from "@/features/directory/components/details-page";
+import { DirectoryDetailsPage } from "@/features/directory/components/details-page";
+import { entryFor } from "@/features/directory/server";
 import type { Locale } from "@/i18n/routing";
 
 /** L1 directory details (docs/specs/listing-l1-public-directory.md §6.1): indexable when listed (L-11). */

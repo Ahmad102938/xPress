@@ -10,12 +10,15 @@ export function ClinicLogo({
   logo,
   name,
   small = false,
+  large = false,
 }: {
   reference: string;
   logo: string | null;
   name: string;
   /** A 24 px tile for one-line rows (the list); 48 px otherwise. */
   small?: boolean;
+  /** UI-P1: a 72 px tile beside a page title. */
+  large?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   if (logo && !failed)
@@ -24,13 +27,15 @@ export function ClinicLogo({
       <img
         src={`/api/directory/logo/${reference}?v=${logo}`}
         alt=""
-        width={small ? 24 : 48}
-        height={small ? 24 : 48}
+        width={small ? 24 : large ? 72 : 48}
+        height={small ? 24 : large ? 72 : 48}
         onError={() => setFailed(true)}
         className={
           small
             ? "size-6 shrink-0 rounded-md border border-line bg-panel object-contain"
-            : "size-12 shrink-0 rounded-xl border border-line bg-panel object-contain"
+            : large
+              ? "size-14 shrink-0 rounded-2xl border border-line bg-panel object-contain md:size-18"
+              : "size-12 shrink-0 rounded-xl border border-line bg-panel object-contain"
         }
       />
     );
@@ -47,7 +52,9 @@ export function ClinicLogo({
       className={
         small
           ? "flex size-6 shrink-0 items-center justify-center rounded-md bg-tint-green text-[10px] font-bold text-green-ink"
-          : "flex size-12 shrink-0 items-center justify-center rounded-xl bg-tint-green text-sm font-bold text-green-ink"
+          : large
+            ? "flex size-14 shrink-0 items-center justify-center rounded-2xl bg-tint-green text-lg font-bold text-green-ink md:size-18 md:text-xl"
+            : "flex size-12 shrink-0 items-center justify-center rounded-xl bg-tint-green text-sm font-bold text-green-ink"
       }
     >
       {initials}

@@ -11,43 +11,28 @@ import {
 } from "lucide-react";
 import { headers } from "next/headers";
 import { getFormatter, getTranslations } from "next-intl/server";
-import type { DirectoryEntry, DirectoryType } from "@acurexpress/db/directory";
+import type { DirectoryType } from "@acurexpress/db/directory";
 import { RegisteredBadge, VerifiedBadge } from "@acurexpress/ui";
 import { Link } from "@/i18n/navigation";
-import {
-  addressText,
-  DIRECTORY_PATHS,
-  directionsUrl,
-  formatPhone,
-  REFERENCE_PREFIX,
-  telHref,
-} from "../links";
+import { addressText, DIRECTORY_PATHS, directionsUrl, formatPhone, telHref } from "../links";
 import { bookingOpen } from "@/features/booking/open";
 import { doctorPlace } from "../doctor-place";
-import { cachedEntry, cachedPlaces, directoryGate } from "../server";
-import { ClinicDoctors, DoctorPlaces } from "./places";
+import { cachedPlaces, directoryGate, entryFor } from "../server";
+import { DoctorPlaces } from "./places";
 import { DirectoryMap } from "./directory-map";
-import { PhotoGallery } from "./photo-gallery";
 import { WeekHours } from "./week-hours";
+
+type DetailsType = Exclude<DirectoryType, "clinic">;
 
 const action =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-line px-4 font-semibold text-ink hover:border-brand-blue hover:text-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none";
 
-/** The entry for a reference on this page's type, "missing", or null (directory unavailable). */
-export async function entryFor(
-  type: DirectoryType,
-  reference: string,
-): Promise<DirectoryEntry | "missing" | null> {
-  if (!reference.startsWith(REFERENCE_PREFIX[type])) return "missing";
-  return cachedEntry(reference);
-}
-
-/** A details page (docs/specs/listing-l1-public-directory.md §3, §6.1). */
+/** A shop's or doctor's details page (docs/specs/listing-l1-public-directory.md §3, §6.1). Clinics: ../clinic. */
 export function DirectoryDetailsPage({
   type,
   params,
 }: {
-  type: DirectoryType;
+  type: DetailsType;
   params: Promise<{ reference: string }>;
 }) {
   return (
@@ -70,7 +55,7 @@ async function Details({
   type,
   params,
 }: {
-  type: DirectoryType;
+  type: DetailsType;
   params: Promise<{ reference: string }>;
 }) {
   const { reference } = await params;
@@ -106,7 +91,7 @@ async function Details({
         {back}
       </div>
     );
-  if (entry === "missing")
+  if (entry === "missing" || entry.type === "clinic")
     return (
       <div className="rounded-lg border border-line bg-panel p-6">
         <h1 className="text-xl font-bold">{t("notAvailableTitle")}</h1>
@@ -193,14 +178,11 @@ async function Details({
                 {address}
               </span>
             </p>
-            {entry.type === "shop" && entry.licence_checked_on && (
+            {entry.licence_checked_on && (
               <p className="flex items-center gap-1.5 text-sm text-ink">
                 <ShieldCheck aria-hidden="true" className="size-4 text-brand-blue" />
                 {t("licenceChecked", { date: date(entry.licence_checked_on) })}
               </p>
-            )}
-            {entry.type === "clinic" && entry.specialities && entry.specialities.length > 0 && (
-              <p className="text-body">{entry.specialities.join(", ")}</p>
             )}
             <div className="mt-2 flex flex-wrap gap-2">
               {tel && entry.phone && (
@@ -220,9 +202,7 @@ async function Details({
         )}
       </header>
 
-      {entry.type === "clinic" && (entry.photos ?? []).length > 0 && <ClinicPhotos entry={entry} />}
-
-      {(entry.type === "shop" || (entry.type === "clinic" && entry.has_hours === true)) && (
+      {entry.type === "shop" && (
         <section
           aria-labelledby="hours-title"
           className="rounded-lg border border-line bg-panel p-4"
@@ -264,16 +244,9 @@ async function Details({
               ))}
             </ul>
           )}
-          {entry.type === "shop" && <p className="mt-3 text-sm text-body">{t("stockConfirm")}</p>}
+          <p className="mt-3 text-sm text-body">{t("stockConfirm")}</p>
         </section>
       )}
-      {entry.type === "clinic" && entry.has_hours !== true && (
-        <p className="text-sm text-body">{t("clinicTimings")}</p>
-      )}
-      {entry.type === "clinic" && places?.type === "clinic" && (
-        <ClinicDoctors places={places} clinicReference={entry.reference} booking={open} />
-      )}
-      {entry.type === "clinic" && <ClinicAbout entry={entry} />}
       {entry.type === "doctor" && entry.biography && (
         <section
           aria-labelledby="doctor-about"
@@ -303,96 +276,5 @@ async function Details({
         </section>
       )}
     </article>
-  );
-}
-
-const DEVANAGARI = /[\u0900-\u097F]/;
-
-/** C11 (docs/specs/clinic-c11-tags-and-photos.md §6.5): the clinic's photos, labels translated here. */
-async function ClinicPhotos({ entry }: { entry: Extract<DirectoryEntry, { type: "clinic" }> }) {
-  const t = await getTranslations("directory.gallery");
-  const ids = (entry.photos ?? []).map((p) => p.id);
-  const total = ids.length;
-  return (
-    <PhotoGallery
-      reference={entry.reference}
-      photoIds={ids}
-      labels={{
-        title: t("title"),
-        alts: ids.map((_, i) => t("alt", { n: i + 1, name: entry.name })),
-        opens: ids.map((_, i) => t("open", { n: i + 1, total })),
-        counters: ids.map((_, i) => t("counter", { n: i + 1, total })),
-        previous: t("previous"),
-        next: t("next"),
-        close: t("close"),
-      }}
-    />
-  );
-}
-
-/** C2b-1: the clinic's own profile (description, appointment instructions, facilities, accessibility). */
-async function ClinicAbout({ entry }: { entry: Extract<DirectoryEntry, { type: "clinic" }> }) {
-  const t = await getTranslations("directory.clinicAbout");
-  // C11 §5.4: the clinic's own tags follow the fixed options in the same lists.
-  const facilities = [
-    ...(entry.facilities ?? [])
-      .filter((k) => t.has(`facilities.${k}` as never))
-      .map((k) => ({ key: k, label: t(`facilities.${k}` as never) })),
-    ...(entry.custom_facilities ?? []).map((tag) => ({ key: `custom:${tag}`, label: tag })),
-  ];
-  const access = [
-    ...(entry.accessibility ?? [])
-      .filter((k) => t.has(`accessibility.${k}` as never))
-      .map((k) => ({ key: k, label: t(`accessibility.${k}` as never) })),
-    ...(entry.custom_accessibility ?? []).map((tag) => ({ key: `custom:${tag}`, label: tag })),
-  ];
-  if (!entry.description && !entry.appointment_instructions && !facilities.length && !access.length)
-    return null;
-  return (
-    <section aria-labelledby="about-title" className="rounded-lg border border-line bg-panel p-4">
-      <h2 id="about-title" className="flex items-center gap-2 text-lg font-bold">
-        <Info aria-hidden="true" className="size-5 text-brand-blue" />
-        {t("title")}
-      </h2>
-      {entry.description && <p className="mt-2 text-ink">{entry.description}</p>}
-      {entry.appointment_instructions && (
-        <div className="mt-3">
-          <h3 className="text-sm font-bold text-ink">{t("instructions")}</h3>
-          <p className="mt-1 text-sm text-body">{entry.appointment_instructions}</p>
-        </div>
-      )}
-      {facilities.length > 0 && (
-        <div className="mt-3">
-          <h3 className="text-sm font-bold text-ink">{t("facilitiesTitle")}</h3>
-          <ul className="mt-1 flex flex-wrap gap-2 text-sm">
-            {facilities.map((c) => (
-              <li
-                key={c.key}
-                lang={DEVANAGARI.test(c.label) ? "hi" : undefined}
-                className="rounded-md bg-tint-blue px-2 py-1 text-deep-blue"
-              >
-                {c.label}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {access.length > 0 && (
-        <div className="mt-3">
-          <h3 className="text-sm font-bold text-ink">{t("accessibilityTitle")}</h3>
-          <ul className="mt-1 flex flex-wrap gap-2 text-sm">
-            {access.map((c) => (
-              <li
-                key={c.key}
-                lang={DEVANAGARI.test(c.label) ? "hi" : undefined}
-                className="rounded-md bg-tint-blue px-2 py-1 text-deep-blue"
-              >
-                {c.label}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </section>
   );
 }

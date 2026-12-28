@@ -1,226 +1,446 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
-import { CalendarCheck } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import {
+  CalendarCheck,
+  CalendarDays,
+  IndianRupee,
+  LoaderCircle,
+  MapPin,
+  Stethoscope,
+  UserRound,
+} from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button, cn } from "@acurexpress/ui";
-import { Link } from "@/i18n/navigation";
-import { bookAppointment, rescheduleAppointment } from "./actions";
+import { cardClass } from "@/features/directory/clinic/chips";
+import { Link, useRouter } from "@/i18n/navigation";
+import { bookAppointment, rescheduleAppointment, type BookingError } from "./actions";
+import { ERROR_PLAN, type Way } from "./booking/errors";
+import { BookingNotice, CallClinic, OtherDoctors } from "./booking/notice";
+import { PhoneBar } from "./booking/phone-bar";
+import { DayStrip, SlotGroups } from "./booking/slot-picker";
+import { chosenInstant, slotDate, slotDays, slotTime, type Slot } from "./booking/slots";
+import { StepCard } from "./booking/step-card";
+import {
+  useRupees,
+  useVisitTime,
+  VisitRows,
+  VisitSummary,
+  type VisitClinic,
+  type VisitDoctor,
+} from "./booking/visit-summary";
 
-/** C7a: choose who, which day and which time; review; confirm. Pay at the clinic. */
+type Step = 1 | 2 | 3;
+
+/**
+ * C7a, UI-P1 §7: when, who, then check and confirm. Pay at the clinic. Everything it shows as free, bookable or
+ * priced comes from the page's own read; the database decides again when the person confirms. The chosen day and time
+ * live in the address, so they survive a refresh and a sign-in.
+ */
 export function BookingForm({
   clinic,
   doctor,
   feePaise,
   cancelNoticeMinutes,
   slots,
+  today,
+  chosen = { date: null, time: null },
   profiles,
   change,
 }: {
-  clinic: { reference: string; name: string };
-  doctor: { reference: string; name: string };
+  clinic: VisitClinic & { phone?: string | undefined };
+  doctor: VisitDoctor;
   feePaise: number;
   cancelNoticeMinutes: number;
-  slots: { startsAt: string; endsAt: string }[];
+  slots: Slot[];
+  /** Today's IST date, from the server. */
+  today: string;
+  /** The day and time the address asked for; only a time that is still free is used. */
+  chosen?: { date: string | null; time: string | null };
   profiles: { id: string; name: string; isSelf: boolean }[];
   /** C7b-1: moving an existing visit (the person is fixed). */
-  change?: { id: string; patientName: string };
+  change?: { id: string; patientName: string } | undefined;
 }) {
   const t = useTranslations("booking");
-  const format = useFormatter();
+  const router = useRouter();
+  const when = useVisitTime();
+  const rupees = useRupees();
+  const days = useMemo(() => slotDays(slots, today), [slots, today]);
+  const [step, setStep] = useState<Step>(1);
+  const [day, setDay] = useState<string | null>(
+    () =>
+      days.find((d) => d.date === chosen.date)?.date ??
+      days.find((d) => d.slots.length > 0)?.date ??
+      null,
+  );
+  const [startsAt, setStartsAt] = useState<string | null>(() => chosenInstant(chosen));
   const [profileId, setProfileId] = useState(
     profiles.find((p) => p.isSelf)?.id ?? profiles[0]?.id ?? "",
   );
-  const days = useMemo(() => {
-    const map = new Map<string, { startsAt: string; endsAt: string }[]>();
-    for (const s of slots) {
-      const key = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(
-        new Date(s.startsAt),
-      );
-      map.set(key, [...(map.get(key) ?? []), s]);
-    }
-    return [...map.entries()];
-  }, [slots]);
-  const [day, setDay] = useState(days[0]?.[0] ?? "");
-  const [startsAt, setStartsAt] = useState<string | null>(null);
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
+  /** The fee the person has seen on the Confirm button. A different fee needs its own press. */
+  const [agreedFee, setAgreedFee] = useState(feePaise);
+  const [error, setError] = useState<BookingError | "choose" | "chooseTime" | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  const rupees = format.number(feePaise / 100, {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  });
-  const time = (iso: string) =>
-    format.dateTime(new Date(iso), {
-      hour: "numeric",
-      minute: "2-digit",
-      timeZone: "Asia/Kolkata",
-    });
-  const dayLabel = (key: string) =>
-    format.dateTime(new Date(`${key}T12:00:00+05:30`), {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      timeZone: "Asia/Kolkata",
-    });
+  const [pending, startSending] = useTransition();
+  const [refreshing, startRefresh] = useTransition();
+  const sending = useRef(false);
 
+  // The free times are compared as instants: the database and the browser write the same moment differently.
+  const slot = startsAt
+    ? (slots.find((s) => Date.parse(s.startsAt) === Date.parse(startsAt)) ?? null)
+    : null;
+  const gone = startsAt !== null && !slot;
+  const at: Step = slot ? step : 1;
+  const busy = pending || refreshing;
+  const feeChanged = feePaise !== agreedFee;
+  const patient = change?.patientName ?? profiles.find((p) => p.id === profileId)?.name ?? "";
+
+  const focusNext = useRef<string | null>(null);
+  useEffect(() => {
+    if (!focusNext.current) return;
+    const el = document.getElementById(focusNext.current);
+    focusNext.current = null;
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView?.({ block: "start" });
+  });
+  useEffect(() => {
+    if (error) document.getElementById("booking-error")?.scrollIntoView?.({ block: "center" });
+  }, [error]);
+
+  const go = (to: Step) => {
+    setError(null);
+    setStep(to);
+    focusNext.current = `booking-step-${to}`;
+  };
+  const remember = (date: string, time: string | null) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("date", date);
+    if (time) url.searchParams.set("time", time);
+    else url.searchParams.delete("time");
+    window.history.replaceState(null, "", url);
+  };
+  const refresh = () => {
+    setError(null);
+    startRefresh(() => router.refresh());
+  };
+
+  const confirm = () => {
+    if (sending.current || !slot) return;
+    if (!change && !profileId) return setError("choose");
+    sending.current = true;
+    setAgreedFee(feePaise);
+    setError(null);
+    startSending(async () => {
+      try {
+        const r = change
+          ? await rescheduleAppointment({
+              id: change.id,
+              startsAt: slot.startsAt,
+              expectedFeePaise: feePaise,
+            })
+          : await bookAppointment({
+              profileId,
+              clinicReference: clinic.reference,
+              doctorReference: doctor.reference,
+              startsAt: slot.startsAt,
+              expectedFeePaise: feePaise,
+            });
+        if (r.ok) {
+          setDone(r.reference);
+          // D5: the confirmation is read back from the database and survives a refresh. Replaced, not pushed, so
+          // Back never returns to a finished form.
+          return router.replace(
+            `/book/${clinic.reference}/${doctor.reference}?booked=${encodeURIComponent(r.id)}`,
+          );
+        }
+        const plan = ERROR_PLAN[r.error];
+        setError(r.error);
+        if (plan.dropTime) {
+          setStartsAt(null);
+          setStep(1);
+          if (day) remember(day, null);
+        }
+        if (plan.refresh) startRefresh(() => router.refresh());
+      } catch {
+        setError("unavailable"); // the request never arrived (offline)
+      } finally {
+        sending.current = false;
+      }
+    });
+  };
+
+  // Shown for the moment the confirmation takes to load, and if it cannot be reached.
   if (done)
     return (
-      <div role="status" className="panel flex flex-col items-start gap-3 border border-line p-6">
+      <div
+        role="status"
+        className={cn(cardClass, "flex max-w-2xl flex-col items-start gap-3 p-5 md:p-6")}
+      >
         <CalendarCheck aria-hidden="true" className="size-8 text-brand-blue" />
-        <p className="text-lg font-bold text-ink">{change ? t("moved") : t("booked")}</p>
-        <p className="text-body">{t("bookedBody", { reference: done, fee: rupees })}</p>
+        <h2 className="text-lg font-bold text-ink">{change ? t("moved") : t("booked")}</h2>
+        <p className="text-body">{t("bookedBody", { reference: done, fee: rupees(agreedFee) })}</p>
         <Button asChild>
           <Link href="/appointments">{t("seeAppointments")}</Link>
         </Button>
       </div>
     );
-  if (days.length === 0)
-    return <p className="panel border border-line p-6 text-body">{t("noTimes")}</p>;
 
-  const confirm = () =>
-    start(async () => {
-      if (!startsAt || (!change && !profileId)) return setError(t("errors.choose"));
-      const r = change
-        ? await rescheduleAppointment({ id: change.id, startsAt, expectedFeePaise: feePaise })
-        : await bookAppointment({
-            profileId,
-            clinicReference: clinic.reference,
-            doctorReference: doctor.reference,
-            startsAt,
-            expectedFeePaise: feePaise,
-          });
-      if (!r.ok)
-        return setError(
-          t.has(`errors.${r.error}` as never)
-            ? t(`errors.${r.error}` as never)
-            : t("errors.unavailable"),
-        );
-      setError(null);
-      setDone(r.reference);
-    });
+  const way: Record<Way, React.ReactNode> = {
+    call: <CallClinic key="call" phone={clinic.phone} />,
+    doctors: <OtherDoctors key="doctors" clinic={clinic.reference} />,
+    appointments: (
+      <Button key="appointments" asChild variant="outline">
+        <Link href="/appointments">{t("seeAppointments")}</Link>
+      </Button>
+    ),
+    day: (
+      <Button key="day" type="button" variant="outline" onClick={() => go(1)}>
+        {t("anotherDay")}
+      </Button>
+    ),
+    time: (
+      <Button key="time" type="button" variant="outline" onClick={() => go(1)}>
+        {t("anotherTime")}
+      </Button>
+    ),
+    retry: (
+      <Button key="retry" type="button" variant="outline" onClick={confirm}>
+        {t("tryAgain")}
+      </Button>
+    ),
+    refresh: (
+      <Button key="refresh" type="button" variant="outline" onClick={refresh}>
+        {t("refresh")}
+      </Button>
+    ),
+  };
+  const plan = error && error !== "choose" && error !== "chooseTime" ? ERROR_PLAN[error] : null;
+  if (plan?.stop)
+    return (
+      <BookingNotice page alert actions={plan.ways.map((w) => way[w])}>
+        {t(`errors.${error!}`, { name: patient })}
+      </BookingNotice>
+    );
+  if (slots.length === 0)
+    return (
+      <BookingNotice page actions={[way.call, way.doctors]}>
+        {t("noTimes")}
+      </BookingNotice>
+    );
 
+  // One notice at a time. A fee the page has already re-read is shown as old and new, not as an error.
+  const message =
+    error === "fee_changed" && (feeChanged || refreshing)
+      ? null
+      : error
+        ? t(`errors.${error}`, { name: patient })
+        : gone
+          ? t("timeGone")
+          : null;
+
+  const whenText = slot ? when(slot.startsAt) : null;
+  const primary = (className: string) =>
+    at === 3 ? (
+      <Button type="button" size="lg" className={className} onClick={confirm} disabled={busy}>
+        {busy && (
+          <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
+        )}
+        {pending
+          ? t("booking")
+          : feeChanged
+            ? t("confirmAt", { fee: rupees(feePaise) })
+            : change
+              ? t("confirmChange")
+              : t("confirm")}
+      </Button>
+    ) : (
+      <Button
+        type="button"
+        size="lg"
+        className={className}
+        disabled={refreshing}
+        onClick={() => {
+          if (!slot) return setError("chooseTime");
+          go(at === 1 && !change ? 2 : 3);
+        }}
+      >
+        {t("continue")}
+      </Button>
+    );
+
+  const stateOf = (n: Step) => (n === at ? "open" : n < at ? "done" : "next");
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-      <div className="grid gap-6">
-        {change ? (
-          <p className="panel border border-line p-4 text-ink">
+    // A form of its own: while the page streams in, a second, hidden copy of these radios exists for a moment, and
+    // React only leaves same-named radios alone when they belong to another form.
+    <form
+      onSubmit={(event) => event.preventDefault()}
+      aria-busy={busy}
+      className="grid items-start gap-4 md:gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
+    >
+      <div className="grid min-w-0 gap-4">
+        {change && (
+          <p className="rounded-card border border-line bg-tint-blue px-4 py-3 font-medium text-ink">
             {t("changeFor", { name: change.patientName })}
           </p>
-        ) : (
-          <fieldset className="panel grid gap-2 border border-line p-4">
-            <legend className="px-1 font-bold text-ink">{t("who")}</legend>
-            {profiles.map((p) => (
-              <label key={p.id} className="flex min-h-11 items-center gap-2">
-                <input
-                  type="radio"
-                  name="profile"
-                  value={p.id}
-                  checked={profileId === p.id}
-                  onChange={() => setProfileId(p.id)}
-                />
-                <span className="text-ink">
-                  {p.isSelf ? t("myself", { name: p.name }) : p.name}
-                </span>
-              </label>
-            ))}
-          </fieldset>
         )}
-        <fieldset className="panel grid gap-3 border border-line p-4">
-          <legend className="px-1 font-bold text-ink">{t("when")}</legend>
-          <div className="flex flex-wrap gap-2" role="group" aria-label={t("days")}>
-            {days.map(([key]) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={day === key}
-                onClick={() => {
-                  setDay(key);
-                  setStartsAt(null);
-                }}
-                className={cn(
-                  "min-h-11 rounded-md border px-3 font-semibold",
-                  day === key
-                    ? "border-brand-blue bg-tint-blue text-deep-blue"
-                    : "border-line text-ink",
-                )}
-              >
-                {dayLabel(key)}
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {(days.find(([key]) => key === day)?.[1] ?? []).map((s) => (
-              <label
-                key={s.startsAt}
-                className={cn(
-                  "flex min-h-11 cursor-pointer items-center rounded-md border px-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-blue",
-                  startsAt === s.startsAt
-                    ? "border-brand-blue bg-tint-blue text-deep-blue"
-                    : "border-line text-ink",
-                )}
-              >
-                <input
-                  type="radio"
-                  name="time"
-                  className="sr-only"
-                  value={s.startsAt}
-                  checked={startsAt === s.startsAt}
-                  onChange={() => setStartsAt(s.startsAt)}
+        {message && (
+          <BookingNotice id="booking-error" alert actions={plan?.ways.map((w) => way[w])}>
+            {message}
+          </BookingNotice>
+        )}
+        {feeChanged && (
+          <BookingNotice alert>
+            {t("feeChanged", { old: rupees(agreedFee), new: rupees(feePaise) })}
+          </BookingNotice>
+        )}
+        <ol className="grid min-w-0 gap-4">
+          <StepCard
+            n={1}
+            title={t("when")}
+            state={stateOf(1)}
+            answer={whenText && t("whenIst", { when: whenText })}
+            onEdit={busy ? undefined : () => go(1)}
+          >
+            <DayStrip
+              days={days}
+              today={today}
+              value={day}
+              onChange={(date) => {
+                setDay(date);
+                setStartsAt(null);
+                setError(null);
+                remember(date, null);
+              }}
+            />
+            <div className="mt-5">
+              {days.find((d) => d.date === day)?.slots.length ? (
+                <SlotGroups
+                  slots={days.find((d) => d.date === day)!.slots}
+                  value={slot?.startsAt ?? null}
+                  onChange={(iso) => {
+                    setStartsAt(iso);
+                    setError(null);
+                    remember(slotDate(iso), slotTime(iso));
+                  }}
                 />
-                {time(s.startsAt)}
-              </label>
-            ))}
-          </div>
-          <p className="text-sm text-body">{t("ist")}</p>
-        </fieldset>
+              ) : (
+                <p className="text-body">{t("noTimesThatDay")}</p>
+              )}
+            </div>
+            <p className="mt-4 text-sm text-body">
+              {t("ist")} {t("reserved")}
+            </p>
+          </StepCard>
+
+          <StepCard
+            n={2}
+            title={t("who")}
+            state={change ? "done" : stateOf(2)}
+            answer={patient}
+            onEdit={change || busy ? undefined : () => go(2)}
+          >
+            <fieldset className="grid gap-2">
+              <legend className="sr-only">{t("who")}</legend>
+              {profiles.map((p) => (
+                <label
+                  key={p.id}
+                  className={cn(
+                    "flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-3.5 py-2.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-blue",
+                    profileId === p.id
+                      ? "border-brand-blue bg-tint-blue"
+                      : "border-line hover:border-brand-blue",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="profile"
+                    value={p.id}
+                    checked={profileId === p.id}
+                    onChange={() => {
+                      setProfileId(p.id);
+                      setError(null);
+                    }}
+                    className="size-5 shrink-0 accent-brand-blue"
+                  />
+                  <span className="min-w-0 font-semibold break-words text-ink">
+                    {p.isSelf ? t("myself", { name: p.name }) : p.name}
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            <Link
+              href="/account#family"
+              aria-describedby="add-family-note"
+              className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-brand-blue underline-offset-4 hover:underline"
+            >
+              {t("addFamily")}
+            </Link>
+            <p id="add-family-note" className="text-sm text-body">
+              {t("addFamilyNote")}
+            </p>
+          </StepCard>
+
+          <StepCard n={3} title={t("checkTitle")} state={stateOf(3)}>
+            <VisitRows
+              rows={[
+                {
+                  Icon: CalendarDays,
+                  label: t("time"),
+                  value: whenText ? t("whenIst", { when: whenText }) : t("notChosen"),
+                },
+                { Icon: UserRound, label: t("patient"), value: patient },
+                { Icon: Stethoscope, label: t("doctor"), value: doctor.name },
+                {
+                  Icon: MapPin,
+                  label: t("clinic"),
+                  value: clinic.name,
+                  note: clinic.address,
+                },
+                {
+                  Icon: IndianRupee,
+                  label: t("fee"),
+                  value: rupees(feePaise),
+                  note: t("payAtClinic"),
+                },
+              ]}
+            />
+            <div className="mt-5 grid gap-1.5 border-t border-line pt-4 text-sm text-body">
+              <p className="font-medium text-ink">{t("reserved")}</p>
+              <p>{t("cancelRule", { hours: Math.ceil(cancelNoticeMinutes / 60) })}</p>
+              <p>
+                {t.rich("legal", {
+                  terms: (text) => <LegalLink href="/terms">{text}</LegalLink>,
+                  privacy: (text) => <LegalLink href="/privacy">{text}</LegalLink>,
+                })}
+              </p>
+            </div>
+            {primary("mt-5 hidden w-full md:inline-flex")}
+          </StepCard>
+        </ol>
       </div>
-      <aside
-        aria-labelledby="review-title"
-        className="panel grid content-start gap-2 border border-line p-4"
-      >
-        <h2 id="review-title" className="font-bold text-ink">
-          {t("review")}
-        </h2>
-        <dl className="grid gap-1 text-sm">
-          <div>
-            <dt className="text-body">{t("doctor")}</dt>
-            <dd className="text-ink">{doctor.name}</dd>
-          </div>
-          <div>
-            <dt className="text-body">{t("clinic")}</dt>
-            <dd className="text-ink">{clinic.name}</dd>
-          </div>
-          <div>
-            <dt className="text-body">{t("time")}</dt>
-            <dd className="text-ink">
-              {startsAt ? `${dayLabel(day)}, ${time(startsAt)}` : t("notChosen")}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-body">{t("fee")}</dt>
-            <dd className="font-semibold text-ink">{rupees}</dd>
-          </div>
-        </dl>
-        <p className="text-sm text-ink">{t("payAtClinic")}</p>
-        <p className="text-sm text-body">
-          {t("cancelRule", { hours: Math.round(cancelNoticeMinutes / 60) })}
-        </p>
-        {error && (
-          <p role="alert" className="text-sm font-semibold text-error">
-            {error}
-          </p>
-        )}
-        <Button
-          type="button"
-          onClick={confirm}
-          disabled={pending || !startsAt}
-          className="min-h-11"
-        >
-          {pending ? t("booking") : change ? t("confirmChange") : t("confirm")}
-        </Button>
-      </aside>
-    </div>
+      <VisitSummary
+        className={cn("lg:sticky lg:top-24", at === 3 && "max-lg:hidden")}
+        doctor={doctor}
+        clinic={clinic}
+        startsAt={slot?.startsAt ?? null}
+        feePaise={feePaise}
+        action={at === 3 ? undefined : primary("hidden w-full md:inline-flex")}
+      />
+      <PhoneBar fee={rupees(feePaise)} when={whenText ?? t("notChosen")}>
+        {primary("shrink-0 px-5")}
+      </PhoneBar>
+    </form>
+  );
+}
+
+function LegalLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      target="_blank"
+      className="font-semibold text-brand-blue underline underline-offset-2"
+    >
+      {children}
+    </Link>
   );
 }

@@ -152,30 +152,43 @@ export async function UpNextSection({ source, ctx }: { source: HomeSource; ctx: 
         collapseLabel={t("collapse")}
         className={cn(homeCard, "h-full")}
         summary={
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
             <div className="flex min-w-0 items-center gap-4">
               <IconTile icon={CalendarPlus} />
               <div className="min-w-0">
                 <h2 id="home-up-next" className={panelTitle}>
-                  <UpNextHeadingLink>{t("bookTitle")}</UpNextHeadingLink>
+                  <UpNextHeadingLink>
+                    <span className="sm:hidden">{t("bookTitleShort")}</span>
+                    <span className="hidden sm:inline">{t("bookTitle")}</span>
+                  </UpNextHeadingLink>
                 </h2>
                 <p className="mt-1 text-sm text-body">{open ? t("bookBody") : t("findBody")}</p>
               </div>
             </div>
-            <div className="flex flex-wrap gap-3 md:shrink-0">
-              <Button asChild variant="book">
-                <Link href="/doctors">
-                  <CalendarPlus aria-hidden="true" />
-                  {open ? t("bookCta") : t("findCta")}
-                </Link>
-              </Button>
-              <Button asChild variant="outline">
-                <Link href="/consult">
-                  <Video aria-hidden="true" />
-                  {t("consultCta")}
-                </Link>
-              </Button>
-            </div>
+          </div>
+        }
+        actions={
+          <div className="flex gap-2 md:gap-3">
+            <Button
+              asChild
+              variant="book"
+              className="flex-1 px-3 md:flex-none md:px-4 max-[399px]:[&_svg]:hidden"
+            >
+              <Link href="/doctors">
+                <CalendarPlus aria-hidden="true" />
+                {open ? t("bookCta") : t("findCta")}
+              </Link>
+            </Button>
+            <Button
+              asChild
+              variant="outline"
+              className="flex-1 px-3 md:flex-none md:px-4 max-[399px]:[&_svg]:hidden"
+            >
+              <Link href="/consult">
+                <Video aria-hidden="true" />
+                {t("consultCta")}
+              </Link>
+            </Button>
           </div>
         }
         details={

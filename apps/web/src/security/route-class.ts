@@ -16,6 +16,7 @@ export const PRIVATE_PREFIXES = [
   "/profile",
   "/account",
   "/support",
+  "/book",
   "/home",
 ] as const;
 

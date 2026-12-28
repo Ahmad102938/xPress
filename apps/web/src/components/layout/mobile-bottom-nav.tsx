@@ -39,6 +39,7 @@ const patientItems: { key: NavKey; href: string; icon: LucideIcon }[] = [
 /**
  * Bottom tab bar on small screens only, with safe-area padding and 44px+ targets. Shops follows
  * the shop-network flag; Medicines (signed-in tabs) follows the medicine-sales flag, hidden when off.
+ * UI-P1 D3: hidden while a page's own action bar shows (html[data-action-bar], clinic/action-bar.tsx).
  */
 export function MobileBottomNav({
   showShops,
@@ -59,7 +60,7 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label={t("bottomLabel")}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] md:hidden [html[data-action-bar]_&]:hidden"
     >
       <ul className="flex">
         {visible.map(({ key, href, icon: Icon }) => {

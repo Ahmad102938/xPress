@@ -1,12 +1,11 @@
-import { Building2, Clock, Stethoscope, Video } from "lucide-react";
+import { Building2, Clock, Video } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { DirectoryPlaces } from "@acurexpress/db/directory";
-import { RegisteredBadge, VerifiedBadge } from "@acurexpress/ui";
 import { Link } from "@/i18n/navigation";
 import { DIRECTORY_PATHS } from "../links";
 
 /**
- * C6 (docs/specs/clinic-c6-public-roster.md §3, §5): a clinic's doctors and a doctor's places. Only data the
+ * C6 (docs/specs/clinic-c6-public-roster.md §3, §5): a doctor's places (a clinic's doctors: ../clinic/doctor-list.tsx). Only data the
  * database marks public. BP0a B1: "Book a visit" shows only when booking is open (flag and database switch) AND
  * the database marks that doctor-at-clinic bookable, always with "Pay at the clinic".
  */
@@ -54,79 +53,6 @@ async function feeFormatter() {
             maximumFractionDigits: 0,
           }),
         });
-}
-
-export async function ClinicDoctors({
-  places,
-  clinicReference,
-  booking,
-}: {
-  places: Extract<DirectoryPlaces, { type: "clinic" }>;
-  clinicReference: string;
-  /** BP0a: bookingOpen() for this request (flag and database switch). */
-  booking: boolean;
-}) {
-  const t = await getTranslations("directory.places");
-  const fee = await feeFormatter();
-  return (
-    <section
-      aria-labelledby="clinic-doctors"
-      className="rounded-lg border border-line bg-panel p-4"
-    >
-      <h2 id="clinic-doctors" className="flex items-center gap-2 text-lg font-bold">
-        <Stethoscope aria-hidden="true" className="size-5 text-brand-blue" />
-        {t("doctorsTitle")}
-      </h2>
-      {places.doctors.length === 0 ? (
-        <p className="mt-2 text-body">{t("noDoctors")}</p>
-      ) : (
-        <>
-          <p className="mt-1 text-sm text-body">{booking ? t("timesNoteOpen") : t("timesNote")}</p>
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-            {places.doctors.map((d) => (
-              <li
-                key={d.reference}
-                className="flex flex-col gap-1.5 rounded-lg border border-line p-3"
-              >
-                <Link
-                  href={`${DIRECTORY_PATHS.independent_doctor}/${d.reference}`}
-                  className="font-semibold text-brand-blue underline-offset-4 hover:underline"
-                >
-                  {d.name}
-                </Link>
-                {d.verified ? (
-                  <VerifiedBadge className="self-start" />
-                ) : (
-                  <RegisteredBadge className="self-start" />
-                )}
-                {d.speciality && <p className="text-sm text-ink">{d.speciality}</p>}
-                {fee(d.fee_paise) && (
-                  <p className="text-sm font-semibold text-ink">{fee(d.fee_paise)}</p>
-                )}
-                <WeekLines week={d.week} />
-                {booking && d.bookable === true && (
-                  <BookAction>
-                    <Link
-                      href={`/book/${clinicReference}/${d.reference}`}
-                      className="inline-flex min-h-11 items-center justify-center self-start rounded-md bg-brand-blue px-4 font-semibold text-white hover:bg-deep-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none"
-                    >
-                      {t("book")}
-                      <span className="sr-only">: {d.name}</span>
-                    </Link>
-                  </BookAction>
-                )}
-              </li>
-            ))}
-          </ul>
-          {typeof places.total === "number" && places.total > places.doctors.length && (
-            <p className="mt-2 text-sm text-body">
-              {t("more", { count: places.total - places.doctors.length })}
-            </p>
-          )}
-        </>
-      )}
-    </section>
-  );
 }
 
 export async function DoctorPlaces({

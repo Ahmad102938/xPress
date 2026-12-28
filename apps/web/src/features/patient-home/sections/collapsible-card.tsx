@@ -18,10 +18,13 @@ export function CollapsibleCard({
   labelledBy,
   className,
   header,
+  actions,
 }: {
   /** Optional line above the summary row (e.g. a label pill); the toggle then centres on the summary row. */
   header?: ReactNode;
   summary: ReactNode;
+  /** Optional buttons: a full-width row under the summary on phones, beside the toggle from md. */
+  actions?: ReactNode;
   details: ReactNode;
   expandLabel: string;
   collapseLabel: string;
@@ -34,14 +37,28 @@ export function CollapsibleCard({
   return (
     <section aria-labelledby={labelledBy} className={className}>
       {header ? <div className="mb-3">{header}</div> : null}
-      <div className={cn("flex gap-3", header ? "items-start md:items-center" : "items-start")}>
-        <div className="min-w-0 flex-1">{summary}</div>
+      <div
+        className={cn(
+          "grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-4",
+          actions && "md:grid-cols-[minmax(0,1fr)_auto_auto]",
+          header || actions ? "items-start md:items-center" : "items-start",
+        )}
+      >
+        <div className="min-w-0">{summary}</div>
+        {actions ? (
+          <div className="col-span-2 row-start-2 md:col-span-1 md:col-start-2 md:row-start-1">
+            {actions}
+          </div>
+        ) : null}
         <button
           type="button"
           aria-expanded={open}
           aria-controls={detailsId}
           onClick={() => setOpen((value) => !value)}
-          className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line text-ink hover:bg-tint-blue"
+          className={cn(
+            "col-start-2 row-start-1 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line text-ink hover:bg-tint-blue",
+            actions && "md:col-start-3",
+          )}
         >
           <ChevronDown
             aria-hidden="true"

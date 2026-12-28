@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { DirectoryDetailsPage, entryFor } from "@/features/directory/components/details-page";
+import { ClinicDetailsPage } from "@/features/directory/clinic/clinic-page";
+import { entryFor } from "@/features/directory/server";
 import type { Locale } from "@/i18n/routing";
 
 /** L1 directory details (docs/specs/listing-l1-public-directory.md §6.1): indexable when listed (L-11). */
@@ -18,5 +19,5 @@ export async function generateMetadata({
 export default async function Page({ params }: PageProps<"/[locale]/clinics/[reference]">) {
   const { locale } = await params;
   setRequestLocale(locale as Locale);
-  return <DirectoryDetailsPage type="clinic" params={params} />;
+  return <ClinicDetailsPage params={params} />;
 }

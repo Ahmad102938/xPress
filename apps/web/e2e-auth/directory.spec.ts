@@ -416,7 +416,7 @@ test("clinic details: opening hours and the clinic's own profile (C2b-1)", async
   await page.goto("/clinics?city=motihari");
   await page.getByRole("link", { name: "Directory Test Clinic", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Opening hours" })).toBeVisible();
-  await expect(page.getByText("Open now").first()).toBeVisible();
+  await expect(page.getByText(/^(Open now|Closes soon)/).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "About this clinic" })).toBeVisible();
   await expect(page.getByText("A test family clinic.")).toBeVisible();
   await expect(page.getByText("Parking")).toBeVisible();
@@ -516,9 +516,12 @@ test("a clinic page lists its doctors; the doctor page shows where to consult (C
   await page.getByRole("link", { name: "Directory Test Clinic", exact: true }).click();
   const doctors = page.getByRole("region", { name: "Doctors at this clinic" });
   await expect(doctors.getByRole("link", { name: "Dr Roster Test", exact: true })).toBeVisible();
-  await expect(doctors.getByText("Fee ₹600")).toBeVisible();
+  await expect(doctors.getByText("₹600", { exact: true })).toBeVisible();
   await expect(doctors.getByText("Registered Doctor", { exact: true })).toBeVisible();
-  await expect(doctors.getByText("10:00-12:00").first()).toBeVisible();
+  // UI-P1: usual timings in 12-hour time; the switch is closed, so the card offers a call, never Book.
+  await expect(doctors.getByText(/10:00\sAM – 12:00\sPM/).first()).toBeVisible();
+  await expect(doctors.getByText("Booking is not open yet.")).toBeVisible();
+  await expect(doctors.getByRole("link", { name: /^Book a visit/ })).toHaveCount(0);
   expect(
     (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations.filter(
       (v) => v.impact === "critical" || v.impact === "serious",
@@ -550,18 +553,16 @@ test("a patient books a visit, moves it, and sees the clinic cancel it (C7a, C7b
     await page.getByRole("link", { name: "Directory Test Clinic", exact: true }).click();
     // BP0a B1: open and bookable: the button comes with the pay-at-the-clinic line.
     const doctorsHere = page.getByRole("region", { name: "Doctors at this clinic" });
-    await expect(doctorsHere.getByText("Pay at the clinic for this visit.")).toBeVisible();
+    await expect(doctorsHere.getByText("Pay at the clinic", { exact: true })).toBeVisible();
     await page.getByRole("link", { name: /^Book a visit\s*: Dr Roster Test/ }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Book a visit" })).toBeVisible();
-    await expect(page.getByText("Pay at the clinic. Nothing is charged now.")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Book a clinic visit" }),
+    ).toBeVisible();
     // Pick a slot on a later day: "Change time" needs the visit to be 2+ hours away, so the first slot of the
     // first day (later today, in the morning) would make this test depend on the clock (TESTING.md §1.6).
     const slotOnDay = async (dayIndex: number) => {
-      await page
-        .getByRole("group", { name: "Days", exact: true })
-        .getByRole("button")
-        .nth(dayIndex)
-        .click();
+      await expect(page.getByRole("group", { name: "Days", exact: true })).toBeVisible();
+      await page.locator('input[name="day"]:enabled').nth(dayIndex).check({ force: true });
       const slot = page.locator('input[name="time"]').first();
       expect(Date.parse(await slot.inputValue())).toBeGreaterThan(Date.now() + 3 * 3_600_000);
       await slot.check({ force: true });
@@ -572,22 +573,45 @@ test("a patient books a visit, moves it, and sees the clinic cancel it (C7a, C7b
         (v) => v.impact === "critical" || v.impact === "serious",
       ),
     ).toEqual([]);
+    // UI-P1: when, who (the account holder is chosen already), then check and confirm.
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByRole("radio", { name: "Booking Patient (you)" })).toBeChecked();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByText("Pay at the clinic. Nothing is charged now.")).toBeVisible();
     await page.getByRole("button", { name: "Confirm booking" }).click();
-    await expect(page.getByText("Your visit is booked")).toBeVisible();
-    await expect(
-      page.getByText(/^Booking reference APT-[A-Z2-9]{8}\. Pay ₹600 at the clinic\.$/),
-    ).toBeVisible();
+    // UI-P1 D5: the confirmation is its own address, read back from the database, so a refresh keeps it.
+    const booked = page.getByRole("heading", { level: 1, name: "Your visit is booked" });
+    await expect(booked).toBeVisible();
+    await page.waitForURL(/\?booked=[0-9a-f-]{36}$/);
+    const confirmation = page.url();
+    await page.reload();
+    await expect(booked).toBeVisible();
+    // Inside main only: while a page streams in, a hidden copy sits outside it for a moment.
+    await expect(page.locator("main").getByText(/^APT-[A-Z2-9]{8}$/)).toBeVisible();
+    await expect(page.locator("main").getByText("Pay ₹600 at the clinic")).toBeVisible();
+    await expect(page.locator("main").getByText("Bring earlier reports.")).toBeVisible();
+    expect(
+      (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations.filter(
+        (v) => v.impact === "critical" || v.impact === "serious",
+      ),
+    ).toEqual([]);
     await page.getByRole("link", { name: "See my appointments" }).click();
     await expect(page.getByText("Dr Roster Test").first()).toBeVisible();
-    await expect(page.getByText("Booked", { exact: true })).toBeVisible();
+    await expect(page.locator("main").getByText("Booked", { exact: true })).toBeVisible();
     // C7b-1: move the visit to another time, then cancel it.
     await page.getByRole("link", { name: /^Change time/ }).click();
     await expect(page.getByText(/^Changing the time of the visit for/)).toBeVisible();
     await slotOnDay(2);
+    await page.getByRole("button", { name: "Continue" }).click();
     await page.getByRole("button", { name: "Move my visit" }).click();
-    await expect(page.getByText("Your visit has been moved")).toBeVisible();
-    await page.getByRole("link", { name: "See my appointments" }).click();
-    await expect(page.getByText("Booked", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Your visit has been moved" }),
+    ).toBeVisible();
+    // The first confirmation is now about a visit that was moved away: it never says "booked" again.
+    await page.goto(confirmation);
+    await page.waitForURL(/\/appointments\/[0-9a-f-]{36}$/);
+    await page.goto("/appointments");
+    await expect(page.locator("main").getByText("Booked", { exact: true })).toBeVisible();
     // BP0a B7: outcomes need visits whose start has passed, and booking refuses past times, so two past visits
     // are seeded for this patient. The clinic owner and the doctor then move them through the real status
     // functions (as their sessions would call them); the patient sees each state under Past.
