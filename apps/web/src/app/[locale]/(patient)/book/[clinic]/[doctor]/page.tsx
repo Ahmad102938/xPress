@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { getFlags, uuidSchema } from "@acurexpress/core";
+import { getFlags, keptDiscount, uuidSchema } from "@acurexpress/core";
 import { getFreeSlots } from "@acurexpress/db/directory";
 import { createClient } from "@acurexpress/db/server";
 import { Button } from "@acurexpress/ui";
@@ -26,6 +26,7 @@ import { loginHref, requirePatient } from "@/features/auth/server/require-patien
 import { bookingOpen } from "@/features/booking/open";
 import { addressText } from "@/features/directory/links";
 import { cachedEntry, directoryGate } from "@/features/directory/server";
+import { loadVisitOffers } from "@/features/offers/price";
 import { loadProfileContext } from "@/features/profiles/server/selected-profile";
 import { Link, redirect } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
@@ -120,12 +121,14 @@ async function BookingContent({ params, searchParams }: Pick<Props, "params" | "
 
   const supabase = await createClient();
   const today = todayIst();
-  const [clinicEntry, doctorEntry, slots, context, hold] = await Promise.all([
+  const [clinicEntry, doctorEntry, slots, context, hold, offers] = await Promise.all([
     cachedEntry(clinic),
     cachedEntry(doctor),
     getFreeSlots(clinic, doctor, today, BOOKING_DAYS),
     loadProfileContext(supabase, user.id),
     loadOwnHold(supabase),
+    // OF1: a moved visit keeps the price it has, so only a new one is offered anything.
+    getFlags().offers && changeId === undefined ? loadVisitOffers(supabase, clinic, doctor) : null,
   ]);
   if (clinicEntry === "missing" || doctorEntry === "missing") notFound();
   if (!clinicEntry || !doctorEntry || !slots)
@@ -136,7 +139,7 @@ async function BookingContent({ params, searchParams }: Pick<Props, "params" | "
     );
   if (clinicEntry.type !== "clinic" || doctorEntry.type !== "doctor") notFound();
   // C7b-1: change mode moves one of the account's own visits with this doctor at this clinic.
-  let change: { id: string; patientName: string } | undefined;
+  let change: React.ComponentProps<typeof BookingForm>["change"];
   if (typeof changeId === "string") {
     const upcoming = await loadAppointments(supabase, "upcoming");
     const found = upcoming?.find(
@@ -147,7 +150,18 @@ async function BookingContent({ params, searchParams }: Pick<Props, "params" | "
         a.doctor.reference === doctor,
     );
     if (!found) notFound();
-    change = { id: found.id, patientName: found.patientName };
+    change = {
+      id: found.id,
+      patientName: found.patientName,
+      ...(found.discountPaise > 0 &&
+        slots.fee_paise !== undefined && {
+          offer: {
+            titleEn: found.offer?.titleEn ?? "",
+            titleHi: found.offer?.titleHi ?? "",
+            discountPaise: keptDiscount(found.discountPaise, slots.fee_paise),
+          },
+        }),
+    };
   }
   // BP0a B10.3: a plain reason; the switch being closed reads differently from this doctor not taking bookings.
   if (!slots.bookable || slots.fee_paise === undefined)
@@ -197,6 +211,7 @@ async function BookingContent({ params, searchParams }: Pick<Props, "params" | "
       chosen={chosen}
       profiles={context.active.map((p) => ({ id: p.id, name: p.fullName, isSelf: p.isSelf }))}
       change={change}
+      offers={offers}
     />
   );
 }

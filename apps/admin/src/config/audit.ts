@@ -2,7 +2,7 @@
  * Actions the audit filter offers (the database allows staff.*, partner_application.*, partner_document.*
  * and, since P1 M8 (D5), shop.*, shop_change.*, shop_file.*; since L1, listing.*; since C2a, clinic_team.* and
  * clinic_profile.*; since C8a, settlement.*; since BP0a, appointment.* and clinic_lifecycle.*, with patients'
- * own booking actions shown without an actor).
+ * own booking actions shown without an actor; since OF1, offer.*).
  */
 export const AUDIT_ACTIONS = [
   "staff.invited",
@@ -131,6 +131,24 @@ export const AUDIT_ACTIONS = [
   // C8a statements and settings.
   "settlement.issued",
   "settlement.settled",
+  // OF1 offers (docs/specs/offers-of1-discounts.md). A patient's use shows no actor.
+  "settlement.payout_recorded",
+  "settlement.offer_excluded",
+  "settlement.adjusted",
+  "clinic_profile.offers_accepted",
+  "clinic_profile.offers_declined",
+  "offer.created",
+  "offer.updated",
+  "offer.submitted",
+  "offer.approved",
+  "offer.rejected",
+  "offer.withdrawn",
+  "offer.activated",
+  "offer.paused",
+  "offer.resumed",
+  "offer.ended",
+  "offer.discarded",
+  "offer.used",
   "staff.setting_changed",
   // BP0a booking events (docs/specs/booking-bp0a.md B4). A patient's own actions show no actor.
   "appointment.booked",

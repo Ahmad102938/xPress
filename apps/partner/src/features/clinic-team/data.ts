@@ -48,6 +48,8 @@ function parseLifecycle(v: unknown): ClinicLifecycle {
 export interface ClinicProfileData {
   reference: string;
   role: "owner" | "clinic_admin" | "clinic_staff";
+  /** OF1: the owner agreed to HCQ-funded offers at this clinic. */
+  acceptsOffers: boolean;
   name: string;
   phone: string;
   address: string;
@@ -141,6 +143,7 @@ export function parseClinicProfile(raw: unknown): ClinicProfileData | null {
   return {
     reference: r.reference,
     role: r.role,
+    acceptsOffers: r.accepts_offers === true,
     name: str(r.name) ?? "",
     phone: str(r.phone) ?? "",
     address: str(r.address) ?? "",

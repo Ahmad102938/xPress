@@ -177,8 +177,8 @@ select is(pg_temp.shared(pg_temp.detail('PA', pg_temp.id('past'))), pg_temp.list
 select is(pg_temp.shared(pg_temp.detail('PA', pg_temp.id('cxl'))), pg_temp.list_elem('cancelled', pg_temp.id('cxl')),
   'cancelled: the shared keys equal my_appointments');
 select is((select array_agg(k order by k) from jsonb_object_keys(pg_temp.detail('PA', pg_temp.id('up'))) k),
-  array['can_cancel','can_reschedule','cancel_code','cancelled_side','clinic','created_at','directions','doctor','ends_at',
-        'fee_paise','history','id','patient_name','payment_mode','phase','reference','starts_at','status'],
+  array['can_cancel','can_reschedule','cancel_code','cancelled_side','clinic','created_at','directions','discount_paise','doctor','ends_at',
+        'fee_paise','history','id','offer','patient_name','payment_mode','phase','reference','starts_at','status','to_pay_paise'],
   'exactly the documented keys');
 
 -- 3. Listing, logo and pin ----------------------------------------------------------------------------------------

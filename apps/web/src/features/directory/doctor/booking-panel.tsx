@@ -18,6 +18,7 @@ import { PhoneBar } from "@/features/appointments/booking/phone-bar";
 import { useVisitWords, VisitTimes } from "@/features/appointments/booking/slot-picker";
 import { slotDate, slotDays, slotTime } from "@/features/appointments/booking/slots";
 import { checkVisitTime } from "@/features/appointments/check-visit-time";
+import { OfferLine } from "@/features/offers/offer-line";
 import { useOptionalAuth } from "@/features/auth/components/auth-provider";
 import { getPathname, Link, useRouter } from "@/i18n/navigation";
 import { cardClass } from "../clinic/chips";
@@ -341,6 +342,7 @@ function VisitPicker({ sheet = false }: { sheet?: boolean }) {
         ) : (
           <>
             <ClinicSelect />
+            {clinic.offer && <OfferLine offer={clinic.offer} />}
             {canChoose ? (
               <VisitTimes
                 key={clinic.reference}

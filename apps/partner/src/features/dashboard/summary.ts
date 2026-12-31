@@ -1,5 +1,9 @@
 import type { HoursVM } from "@/portal/data";
-import type { PartnerAppointment, WorkspaceNotice } from "@/features/appointments/data";
+import type {
+  OffersUnmarked,
+  PartnerAppointment,
+  WorkspaceNotice,
+} from "@/features/appointments/data";
 import type {
   ClinicLifecycle,
   ClinicProfileData,
@@ -215,6 +219,7 @@ export type NeedKind =
   | "clinicClosed"
   | "clinicPaused"
   | "ownerTransfer"
+  | "offersUnmarked"
   | "visitsAttention"
   | "licenceExpired"
   | "licenceDueSoon"
@@ -237,6 +242,8 @@ export interface NeedsInput {
   doctors: Settled<DoctorsSummary>;
   /** Best-effort (§10.3): null = nothing to show. */
   transfer: OwnerTransfer | null;
+  /** OF1, best-effort: offer visits to mark before HCQ stops repaying them. */
+  unmarked?: OffersUnmarked | null;
 }
 
 /** The ordered list, and whether "All set" may be claimed (only when every read it depends on loaded). */
@@ -249,6 +256,12 @@ export function needsYou(input: NeedsInput): { items: Need[]; complete: boolean 
   else if (lifecycle?.state === "paused")
     items.push({ kind: "clinicPaused", segment: "clinic/profile" });
   if (input.transfer) items.push({ kind: "ownerTransfer", segment: "clinic/team" });
+  if (input.unmarked)
+    items.push({
+      kind: "offersUnmarked",
+      segment: "clinic/appointments?view=past",
+      count: input.unmarked.visits,
+    });
   if (input.visits.ok && input.visits.data.attention > 0)
     items.push({
       kind: "visitsAttention",
@@ -434,11 +447,15 @@ export interface FeesWeek {
   lastWeekPaise: number | null;
 }
 
-/** Fees of completed visits this IST week (Past view for earlier days, the Upcoming view for today). */
+/**
+ * Fees of completed visits this IST week (Past view for earlier days, the Upcoming view for today). OF1: a clinic counts
+ * what patients paid at the desk ("toPayPaise"); a doctor keeps the full fee, because HCQ repays the clinic.
+ */
 export function feesThisWeek(
   past: { rows: PartnerAppointment[]; truncated: boolean } | null,
   upcoming: PartnerAppointment[],
   now: Date,
+  key: "feePaise" | "toPayPaise" = "feePaise",
 ): FeesWeek {
   const today = istDay(now);
   const monday = weekStartOf(today);
@@ -447,7 +464,7 @@ export function feesThisWeek(
     ...upcoming.filter((a) => istDay(a.startsAt) === today),
   ].filter((a) => a.status === "completed");
   const sumOn = (day: string) =>
-    done.filter((a) => istDay(a.startsAt) === day).reduce((n, a) => n + a.feePaise, 0);
+    done.filter((a) => istDay(a.startsAt) === day).reduce((n, a) => n + a[key], 0);
   const daily = Array.from({ length: 7 }, (_, i) => {
     const day = addDays(monday, i);
     return day > today ? null : sumOn(day);
@@ -466,10 +483,10 @@ export function feesThisWeek(
             const d = istDay(a.startsAt);
             return a.status === "completed" && d >= lastMonday && d <= lastSame;
           })
-          .reduce((n, a) => n + a.feePaise, 0);
+          .reduce((n, a) => n + a[key], 0);
   return {
     weekStart: monday,
-    totalPaise: thisWeek.reduce((n, a) => n + a.feePaise, 0),
+    totalPaise: thisWeek.reduce((n, a) => n + a[key], 0),
     visits: thisWeek.length,
     daily,
     lastWeekPaise,

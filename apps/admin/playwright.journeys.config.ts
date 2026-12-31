@@ -49,6 +49,8 @@ export default defineConfig({
       NEXT_DIST_DIR: ".next-admin-e2e",
       // BP0a B7: the booking switch can open only while this flag is on (B10.2; refusal is unit-tested).
       FLAG_CLINIC_BOOKING: "true",
+      // OF1: the opt-in and the offers switch.
+      FLAG_OFFERS: "true",
     },
   },
 });

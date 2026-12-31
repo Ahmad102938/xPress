@@ -5,9 +5,15 @@ import { InlineAlert, cn } from "@acurexpress/ui";
 import { PageHeader } from "@/components/page-header";
 import { StaffShell } from "@/components/staff-shell";
 import { requireStaff } from "@/features/gate/require-staff";
-import { IssueButton, SettleForm } from "@/features/settlements/controls";
-import { finishedWeeks, istToday, rupees, settlementWeek } from "@/features/settlements/data";
-import { card, tableHead } from "@/lib/ui";
+import { ConfirmPayout, IssueButton, SettleForm } from "@/features/settlements/controls";
+import {
+  finishedWeeks,
+  istToday,
+  rupees,
+  settlementWeek,
+  type SettlementRow,
+} from "@/features/settlements/data";
+import { card, tableHead, textLink } from "@/lib/ui";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("settlements");
@@ -71,7 +77,7 @@ export default async function SettlementsPage({ searchParams }: PageProps<"/sett
             <p className={`${card} mt-3 p-4 text-body md:mt-4 md:p-5`}>{t("empty")}</p>
           ) : (
             <div className={`${card} relative mt-3 overflow-x-auto md:mt-4`}>
-              <table className="w-full min-w-[760px] text-left text-sm">
+              <table className="w-full min-w-[960px] text-left text-sm">
                 <thead className={tableHead}>
                   <tr>
                     <th scope="col" className="px-4 py-3">
@@ -82,6 +88,12 @@ export default async function SettlementsPage({ searchParams }: PageProps<"/sett
                     </th>
                     <th scope="col" className="px-4 py-3">
                       {t("fees")}
+                    </th>
+                    <th scope="col" className="px-4 py-3">
+                      {t("platformFee")}
+                    </th>
+                    <th scope="col" className="px-4 py-3">
+                      {t("offers")}
                     </th>
                     <th scope="col" className="px-4 py-3">
                       {t("due")}
@@ -105,8 +117,32 @@ export default async function SettlementsPage({ searchParams }: PageProps<"/sett
                         </span>
                       </td>
                       <td className="px-4 py-2 text-ink">₹{rupees(r.feesPaise)}</td>
+                      <td className="px-4 py-2 text-ink">₹{rupees(r.platformFeePaise)}</td>
+                      <td className="px-4 py-2 text-ink">
+                        ₹{rupees(r.offersPaise)}
+                        {r.adjustmentsPaise !== 0 && (
+                          <span className="block text-xs text-body">
+                            {t("adjustments")}: {r.adjustmentsPaise < 0 ? "−" : "+"}₹
+                            {rupees(Math.abs(r.adjustmentsPaise))}
+                          </span>
+                        )}
+                        {r.unmarkedOffersPaise > 0 && (
+                          <span className="block text-xs text-body">
+                            {t("unmarkedOffers", { amount: `₹${rupees(r.unmarkedOffersPaise)}` })}
+                          </span>
+                        )}
+                      </td>
                       <td className="px-4 py-2 font-semibold text-ink">
                         ₹{rupees(r.amountDuePaise)}
+                        <span className="block text-xs font-normal text-body">
+                          {t(
+                            r.amountDuePaise === 0
+                              ? "nothingDue"
+                              : r.dueTo === "partner"
+                                ? "dueToClinic"
+                                : "dueToHcq",
+                          )}
+                        </span>
                       </td>
                       <td className="px-4 py-2 text-ink">
                         {!r.statement ? (
@@ -117,8 +153,15 @@ export default async function SettlementsPage({ searchParams }: PageProps<"/sett
                             reference: r.statement.bankReference ?? "",
                           })
                         ) : (
-                          <SettleForm id={r.statement.id} clinic={r.clinic.name} today={today} />
+                          <StatementActions r={r} today={today} />
                         )}
+                        <Link
+                          href={`/settlements/visits?week=${week}&clinic=${r.clinic.id}`}
+                          className={textLink}
+                        >
+                          {t("visitsLink")}
+                          <span className="sr-only">: {r.clinic.name}</span>
+                        </Link>
                       </td>
                     </tr>
                   ))}
@@ -129,5 +172,42 @@ export default async function SettlementsPage({ searchParams }: PageProps<"/sett
         </>
       )}
     </StaffShell>
+  );
+}
+
+/** An issued statement: the clinic paid HCQ, or HCQ paid the clinic (recorded by one person, confirmed by another). */
+async function StatementActions({ r, today }: { r: SettlementRow; today: string }) {
+  const t = await getTranslations("settlements");
+  const s = r.statement;
+  if (!s) return null;
+  const form = (
+    <SettleForm id={s.id} clinic={r.clinic.name} today={today} payout={r.dueTo === "partner"} />
+  );
+  if (!s.payout) return form;
+  return (
+    <div className="grid justify-items-start gap-2">
+      <p className="max-w-[34ch]">
+        {t("payoutRecorded", {
+          name: s.payout.by ?? "",
+          date: s.payout.on,
+          reference: s.payout.reference,
+        })}
+      </p>
+      {s.payout.canConfirm && (
+        <ConfirmPayout
+          id={s.id}
+          clinic={r.clinic.name}
+          amount={`₹${rupees(r.amountDuePaise)}`}
+          on={s.payout.on}
+          reference={s.payout.reference}
+        />
+      )}
+      <details>
+        <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-brand-blue">
+          {t("changePayout")}
+        </summary>
+        {form}
+      </details>
+    </div>
   );
 }

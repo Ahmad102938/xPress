@@ -145,6 +145,27 @@ export function AppointmentDetail({
         <Card id="payment" title={t("detail.paymentTitle")} icon={IndianRupee}>
           <dl className="grid gap-3 md:px-5 md:pb-5">
             {row(t("detail.fee"), rupees(format, visit.feePaise / 100))}
+            {/* OF1: shown whenever a visit has a discount, whatever the offers flag says now. */}
+            {visit.discountPaise > 0 && (
+              <>
+                {row(
+                  t("detail.offer"),
+                  <>
+                    −{rupees(format, visit.discountPaise / 100)}
+                    <span className="block text-sm font-normal text-body">
+                      {t(`detail.offerNote.${side}`)}
+                    </span>
+                  </>,
+                )}
+                {(visit.status === "confirmed" || visit.status === "checked_in") &&
+                  row(
+                    t(`detail.collect.${side}`),
+                    <strong className="text-lg">{rupees(format, visit.toPayPaise / 100)}</strong>,
+                  )}
+                {visit.status === "completed" &&
+                  row(t("detail.collected"), rupees(format, visit.toPayPaise / 100))}
+              </>
+            )}
             {visit.paymentMode &&
               row(
                 t("detail.payment"),

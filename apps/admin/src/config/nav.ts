@@ -12,7 +12,8 @@ export type NavKey =
   | "roles"
   | "audit"
   | "settlements"
-  | "reviews";
+  | "reviews"
+  | "offers";
 export type NavGroup = "overview" | "partners" | "administration";
 
 export const NAV_GROUPS: readonly NavGroup[] = ["overview", "partners", "administration"];
@@ -65,6 +66,8 @@ export const NAV_ITEMS: ReadonlyArray<{
     permission: "settings.manage",
     group: "administration",
   },
+  // OF1: discounts on clinic visits, paid for by HCQ.
+  { key: "offers", href: "/offers", permission: "offers.manage", group: "administration" },
 ];
 
 /** Only the items the caller has the permission for (S3/S4: union over active roles). */

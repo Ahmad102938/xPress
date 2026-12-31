@@ -4,6 +4,7 @@ import {
   loadAppointmentList,
   loadClinicStatements,
   loadDoctorWeeks,
+  loadOffersUnmarked,
   loadWorkspaceNotices,
 } from "@/features/appointments/data";
 import {
@@ -64,6 +65,8 @@ export const notices = cache((ws: string) => settle(() => loadWorkspaceNotices(w
 export const transfer = cache(
   async (ws: string) => (await loadOwnerTransfer(ws).catch(() => null)) ?? null,
 );
+/** OF1. */
+export const offersUnmarked = cache((ws: string) => loadOffersUnmarked(ws).catch(() => null));
 export const listing = cache(
   async (ws: string) => (await myListingStatus(ws).catch(() => null)) ?? null,
 );

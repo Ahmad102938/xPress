@@ -26,6 +26,7 @@ import {
   YourDoctorsSection,
 } from "@/features/patient-home/sections/home-sections";
 import { SectionBoundary } from "@/features/patient-home/sections/section-boundary";
+import { HomeOffers } from "@/features/offers/home-offers";
 import { getHomeSource } from "@/features/patient-home/sources/get-source";
 import { DISMISS_PROFILE_CARD_COOKIE } from "@/features/profiles/server/profile-cookie";
 import { ProfileSwitcher } from "@/features/profiles/components/profile-switcher";
@@ -141,6 +142,8 @@ async function HomeContent({
         );
       case "promo_banner":
         return <PromoBannerSection key={id} flags={flags} />;
+      case "offers":
+        return <HomeOffers key={id} />;
       case "continue_where_left":
         return (
           <SectionBoundary key={id} section={id} minHeight="">

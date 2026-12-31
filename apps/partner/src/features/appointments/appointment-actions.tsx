@@ -22,7 +22,7 @@ export function AppointmentActions({
 }: {
   workspaceId: string;
   side: "clinic" | "doctor";
-  visit: Pick<PartnerAppointment, "id" | "patientName" | "can">;
+  visit: Pick<PartnerAppointment, "id" | "patientName" | "can" | "status">;
 }) {
   const t = useTranslations("portal.appointments");
   const tErr = useTranslations("portal.shop.errors");
@@ -51,6 +51,33 @@ export function AppointmentActions({
     return true;
   };
   const { can } = visit;
+  // OF1: the clinic corrects a wrong outcome; an offer's repayment follows the corrected one.
+  const correctTo =
+    side === "clinic" && can.correct
+      ? visit.status === "completed"
+        ? "no_show"
+        : visit.status === "no_show"
+          ? "completed"
+          : null
+      : null;
+  if (correctTo)
+    return (
+      <div className="grid justify-items-start gap-2">
+        <p className="text-sm text-body">{t("correct.hint")}</p>
+        <ConfirmDialog
+          trigger={
+            <button type="button" className={buttonClass.outline}>
+              {t(`correct.${correctTo}.label`)}
+            </button>
+          }
+          title={t(`correct.${correctTo}.title`)}
+          description={t(`correct.${correctTo}.body`)}
+          confirmLabel={t(`correct.${correctTo}.label`)}
+          destructive={false}
+          onConfirm={() => act(correctTo, null)}
+        />
+      </div>
+    );
   if (!can.checkIn && !can.complete && !can.noShow && !can.cancel)
     return <p className="text-body">{t("detail.noActions")}</p>;
   return (

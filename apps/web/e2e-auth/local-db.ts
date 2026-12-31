@@ -73,6 +73,20 @@ export function purgeTestUsers() {
     delete from public.partner_notifications where params ->> 'reference' in (select reference from public.appointments
       where patient_profile_id in (select id from doomed_profiles) or booked_by in (select id from doomed));
     alter table public.partner_notifications enable trigger partner_notifications_no_delete;
+    -- OF1: offers, their uses, exclusions and corrections (local test data only; guards paused here).
+    alter table public.offer_uses disable trigger user;
+    alter table public.settlement_adjustments disable trigger user;
+    alter table public.settlement_exclusions disable trigger user;
+    alter table public.offers disable trigger user;
+    delete from public.settlement_adjustments;
+    delete from public.settlement_exclusions;
+    delete from public.offer_uses;
+    delete from public.offers;
+    alter table public.offer_uses enable trigger user;
+    alter table public.settlement_adjustments enable trigger user;
+    alter table public.settlement_exclusions enable trigger user;
+    alter table public.offers enable trigger user;
+    update public.app_settings set int_value = 0 where key = 'offers_open';
     -- C8a: statements reference visits, clinics and staff (local test data only; guards paused here).
     -- C10b: ownership proposals reference clinics, people and staff (local test data only).
     alter table public.clinic_owner_transfers disable trigger clinic_owner_transfers_no_delete;

@@ -8,10 +8,12 @@ import {
   Navigation,
 } from "lucide-react";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import type { DoctorReview, SimilarDoctor } from "@acurexpress/db/directory";
+import { getFlags } from "@acurexpress/core";
+import type { DoctorReview, SimilarDoctor, SiteOffer } from "@acurexpress/db/directory";
 import { Button, cn, RegisteredBadge, VerifiedBadge } from "@acurexpress/ui";
 import { ClinicLogo } from "@/features/appointments/detail-client";
 import { bookingOpen } from "@/features/booking/open";
+import { OfferLine } from "@/features/offers/offer-line";
 import { SaveDoctorButton } from "@/features/saved-doctors/save-button";
 import { Link } from "@/i18n/navigation";
 import { cardClass } from "../clinic/chips";
@@ -33,6 +35,7 @@ import {
   cachedVisitTimes,
   cachedPlaces,
   cachedSimilarDoctors,
+  cachedSiteOffers,
   directoryGate,
   entryFor,
 } from "../server";
@@ -158,7 +161,7 @@ async function Doctor({ params }: { params: Promise<{ reference: string }> }) {
       </Notice>
     );
   // C6: the other reads run with the entry, after the one rate-limit count.
-  const [entry, places, similar, reviews, open] =
+  const [entry, places, similar, reviews, open, offers] =
     gate === "ok"
       ? await Promise.all([
           entryFor("independent_doctor", reference),
@@ -166,8 +169,9 @@ async function Doctor({ params }: { params: Promise<{ reference: string }> }) {
           cachedSimilarDoctors(reference),
           cachedDoctorReviews(reference),
           bookingOpen(), // BP0a B1 / TC-1: read per request, never cached.
+          getFlags().offers ? cachedSiteOffers(reference) : [],
         ])
-      : [null, null, [], [], false];
+      : [null, null, [], [], false, []];
   if (entry === null)
     return (
       <Notice alert>
@@ -209,6 +213,7 @@ async function Doctor({ params }: { params: Promise<{ reference: string }> }) {
       open={open}
       times={times}
       now={now}
+      offers={offers}
     />
   );
 }
@@ -222,6 +227,7 @@ export async function DoctorView({
   open,
   times,
   now,
+  offers = [],
 }: {
   entry: DoctorEntry;
   /** null: the clinics could not be read. */
@@ -232,10 +238,12 @@ export async function DoctorView({
   open: boolean;
   times: Record<string, VisitTimesRead>;
   now: Date;
+  /** OF1: offers shown on the site that apply to this doctor. */
+  offers?: SiteOffer[];
 }) {
   const t = await getTranslations("directory.doctor");
   const clinics = places?.clinics ?? [];
-  const booking = bookingClinics(clinics, { open, now, times });
+  const booking = bookingClinics(clinics, { open, now, times, offers });
   const items = timeline(entry);
   const questions = faqs(entry, clinics);
   const conditions = entry.conditions ?? [];
@@ -577,6 +585,8 @@ async function ClinicRow({
             )}
           </p>
           <OpenLine clinic={clinic} now={now} />
+          {/* Beside the page, the booking panel says it. */}
+          {booking?.offer && <OfferLine offer={booking.offer} className="mt-1 md:hidden" />}
         </div>
       </div>
       <div className="md:pl-[5.25rem]">

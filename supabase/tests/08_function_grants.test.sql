@@ -98,8 +98,8 @@ select is(
      and has_function_privilege('service_role', p.oid, 'execute')
      and not has_function_privilege('anon', p.oid, 'execute')
      and not has_function_privilege('authenticated', p.oid, 'execute')),
-  array['directory_cities', 'directory_clinic_photo', 'directory_doctor_photo', 'directory_doctor_reviews', 'directory_entry', 'directory_free_slots', 'directory_logo', 'directory_nearest', 'directory_online_doctors', 'directory_places', 'directory_search', 'directory_similar_doctors'],
-  'L1/L1.1/C2b-3c/C6/C7a/C11/DP1/DP4: the 12 public directory reads are for the web server (service_role) only; directory_row, directory_city_key, directory_doctor_city_keys and directory_public_fee are internal');
+  array['directory_cities', 'directory_clinic_photo', 'directory_doctor_photo', 'directory_doctor_reviews', 'directory_entry', 'directory_free_slots', 'directory_logo', 'directory_nearest', 'directory_offers', 'directory_online_doctors', 'directory_places', 'directory_search', 'directory_similar_doctors'],
+  'L1/L1.1/C2b-3c/C6/C7a/C11/DP1/DP4/OF1: the 13 public directory reads are for the web server (service_role) only; directory_row, directory_city_key, directory_doctor_city_keys and directory_public_fee are internal');
 select is(
   (select array_agg(p.proname::text order by p.proname::text) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and (p.proname like 'admin\_listing%' or p.proname like 'admin\_%\_listing%' or p.proname like 'partner\_listing%')

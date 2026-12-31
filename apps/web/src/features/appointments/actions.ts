@@ -3,12 +3,14 @@
 import { revalidatePath } from "next/cache";
 import {
   appointmentIdInput,
-  clinicBookInput,
   getFlags,
-  rescheduleInput,
+  visitBookInput,
+  visitMoveInput,
+  visitOfferInput,
   visitTimeInput,
 } from "@acurexpress/core";
 import { profileGuard } from "@/features/auth/server/profile-guard";
+import { parseVisitPrice, type VisitPrice } from "@/features/offers/price";
 import { isBusy, withOneRetry, type RpcResult } from "./retry";
 
 /**
@@ -20,6 +22,7 @@ export type BookingError =
   | "not_found"
   | "not_bookable"
   | "fee_changed"
+  | "offer_changed"
   | "slot_taken"
   | "already_booked"
   | "overlaps_own"
@@ -36,6 +39,7 @@ const KNOWN = new Set<string>([
   "not_found",
   "not_bookable",
   "fee_changed",
+  "offer_changed",
   "slot_taken",
   "already_booked",
   "overlaps_own",
@@ -62,18 +66,28 @@ export async function bookAppointment(
   input: unknown,
 ): Promise<{ ok: true; reference: string; id: string } | { ok: false; error: BookingError }> {
   if (!getFlags().clinicBooking) return { ok: false, error: "booking_closed" };
-  const p = clinicBookInput.safeParse(input);
+  const p = visitBookInput.safeParse(input);
   if (!p.success) return { ok: false, error: "invalid_input" };
+  // OF1: the database compares the offer and the discount with its own, and refuses any difference.
+  const { offer } = p.data;
+  if (offer && !getFlags().offers) return { ok: false, error: "offer_changed" };
   const guard = await profileGuard();
   if (!guard.ok) return { ok: false, error: "unavailable" };
   const { data, error } = await withOneRetry(() =>
-    (guard.supabase.rpc as unknown as Rpc).bind(guard.supabase)("book_clinic_appointment", {
-      p_profile: p.data.profileId,
-      p_clinic_reference: p.data.clinicReference,
-      p_doctor_reference: p.data.doctorReference,
-      p_starts_at: p.data.startsAt,
-      p_expected_fee_paise: p.data.expectedFeePaise,
-    }),
+    (guard.supabase.rpc as unknown as Rpc).bind(guard.supabase)(
+      offer ? "book_clinic_visit" : "book_clinic_appointment",
+      {
+        p_profile: p.data.profileId,
+        p_clinic_reference: p.data.clinicReference,
+        p_doctor_reference: p.data.doctorReference,
+        p_starts_at: p.data.startsAt,
+        p_expected_fee_paise: p.data.expectedFeePaise,
+        ...(offer && {
+          p_offer_reference: offer.reference,
+          p_expected_discount_paise: offer.discountPaise,
+        }),
+      },
+    ),
   );
   if (error) return { ok: false, error: toError(error) };
   const r = (data ?? {}) as { id?: unknown; reference?: unknown };
@@ -114,6 +128,30 @@ export async function holdVisitTime(
     : { ok: false, error: "unavailable" };
 }
 
+/**
+ * OF1: the price of a visit with a code, or with none (the automatic offer, if there is one). A refused code is an answer,
+ * not an error. While the time is held, the offer is held with it; booking decides again either way.
+ */
+export async function applyVisitOffer(
+  input: unknown,
+): Promise<{ ok: true; price: VisitPrice } | { ok: false }> {
+  const flags = getFlags();
+  const p = visitOfferInput.safeParse(input);
+  if (!flags.clinicBooking || !flags.offers || !p.success) return { ok: false };
+  const guard = await profileGuard();
+  if (!guard.ok) return { ok: false };
+  const { data, error } = await withOneRetry(() =>
+    (guard.supabase.rpc as unknown as Rpc).bind(guard.supabase)("apply_visit_offer", {
+      p_clinic_reference: p.data.clinicReference,
+      p_doctor_reference: p.data.doctorReference,
+      p_starts_at: p.data.startsAt,
+      p_code: p.data.code,
+    }),
+  );
+  const price = error ? null : parseVisitPrice(data);
+  return price ? { ok: true, price } : { ok: false };
+}
+
 export async function cancelAppointment(
   input: unknown,
 ): Promise<{ ok: true } | { ok: false; error: BookingError }> {
@@ -136,16 +174,29 @@ export async function rescheduleAppointment(
   input: unknown,
 ): Promise<{ ok: true; reference: string; id: string } | { ok: false; error: BookingError }> {
   if (!getFlags().clinicBooking) return { ok: false, error: "booking_closed" };
-  const p = rescheduleInput.safeParse(input);
+  const p = visitMoveInput.safeParse(input);
   if (!p.success) return { ok: false, error: "invalid_input" };
   const guard = await profileGuard();
   if (!guard.ok) return { ok: false, error: "unavailable" };
+  const { id, startsAt, expectedFeePaise, discountPaise } = p.data;
+  // OF1: a visit booked with an offer keeps its discount (whatever the flag says now).
+  const [fn, args]: [string, Record<string, unknown>] =
+    discountPaise === undefined
+      ? [
+          "reschedule_my_appointment",
+          { p_id: id, p_new_starts_at: startsAt, p_expected_fee_paise: expectedFeePaise },
+        ]
+      : [
+          "move_my_visit",
+          {
+            p_id: id,
+            p_starts_at: startsAt,
+            p_expected_fee_paise: expectedFeePaise,
+            p_expected_discount_paise: discountPaise,
+          },
+        ];
   const { data, error } = await withOneRetry(() =>
-    (guard.supabase.rpc as unknown as Rpc).bind(guard.supabase)("reschedule_my_appointment", {
-      p_id: p.data.id,
-      p_new_starts_at: p.data.startsAt,
-      p_expected_fee_paise: p.data.expectedFeePaise,
-    }),
+    (guard.supabase.rpc as unknown as Rpc).bind(guard.supabase)(fn, args),
   );
   if (error) return { ok: false, error: toError(error) };
   const r = (data ?? {}) as { id?: unknown; reference?: unknown };

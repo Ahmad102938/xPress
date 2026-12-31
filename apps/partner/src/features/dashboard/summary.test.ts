@@ -49,11 +49,13 @@ const visit = (
   startsAt,
   endsAt: new Date(new Date(startsAt).getTime() + 30 * 60000).toISOString(),
   feePaise: 50000,
+  discountPaise: 0,
+  toPayPaise: 50000,
   status,
   cancelledSide: null,
   cancelCode: null,
   needsAttention: attention,
-  can: { checkIn: false, complete: false, noShow: false, cancel: false },
+  can: { checkIn: false, complete: false, noShow: false, cancel: false, correct: false },
 });
 
 describe("summariseVisits (§10.5-6)", () => {
@@ -283,6 +285,19 @@ describe("needsYou (§5, §10.3)", () => {
     expect(complete).toBe(true);
   });
 
+  it("asks for the offer visits still to be marked, on the Past list (OF1)", () => {
+    const { items } = needsYou({
+      profile: profile(),
+      visits: visits(0),
+      doctors: doctors({}),
+      transfer: null,
+      unmarked: { visits: 2, offersPaise: 20000, firstDeadline: "2026-12-30T05:00:00Z" },
+    });
+    expect(items).toEqual([
+      { kind: "offersUnmarked", segment: "clinic/appointments?view=past", count: 2 },
+    ]);
+  });
+
   it("never claims All set when a read it depends on failed", () => {
     const r = needsYou({
       profile: profile(),
@@ -455,6 +470,10 @@ describe("D2 redesign helpers", () => {
     expect([f.totalPaise, f.visits, f.lastWeekPaise]).toEqual([100000, 2, 50000]);
     expect(f.daily).toEqual([50000, 0, 0, 0, 0, 50000, null]);
     expect(feesThisWeek(null, up, NOW).lastWeekPaise).toBeNull();
+    // OF1: a clinic counts what patients paid at the desk; the doctor's figure keeps the full fee.
+    const reduced = up.map((a) => ({ ...a, discountPaise: 10000, toPayPaise: 40000 }));
+    expect(feesThisWeek(null, reduced, NOW, "toPayPaise").totalPaise).toBe(40000);
+    expect(feesThisWeek(null, reduced, NOW).totalPaise).toBe(50000);
     expect(percentChange(100000, 50000)).toBe(100);
     expect(percentChange(5, 0)).toBeNull();
   });

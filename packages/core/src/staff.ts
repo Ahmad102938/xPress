@@ -17,6 +17,7 @@ export const STAFF_PERMISSIONS = [
   "audit.read",
   "settings.manage",
   "review.moderate", // DP4 (20261231090100)
+  "offers.manage", // OF1 (20261231110000)
 ] as const;
 export type StaffPermission = (typeof STAFF_PERMISSIONS)[number];
 

@@ -147,3 +147,9 @@ separate helpers OR-ed into future policies; these helpers grant nothing to non-
   `profiles`, `legal_versions` and the five signed-in-home tables.
 - `profiles_mirror_name` on `profiles` (after update of `full_name`): copies a name change to the
   self patient profile (definer, depth-guarded).
+| `admin_offers(text, integer)`, `admin_offer(uuid)`, `admin_save_offer(uuid, integer, jsonb)`, `admin_submit_offer(uuid, integer)`, `admin_decide_offer(uuid, integer, text, text)`, `admin_set_offer_state(uuid, integer, text)`, `admin_copy_offer(uuid)`, `admin_set_offers_open(boolean)` | — | X | — | | OF1 (docs/specs/offers-of1-discounts.md). `offers.manage` (Super Admin). Terms are frozen once submitted; larger budgets need a second person who neither made nor edited the offer. |
+| `visit_offers(text, text)`, `apply_visit_offer(text, text, timestamptz, text)`, `book_clinic_visit(uuid, text, text, timestamptz, integer, text, integer)`, `move_my_visit(uuid, timestamptz, integer, integer)` | — | X | — | | OF1. The caller's own account and profiles they may book for. Unknown, ended and paused codes look the same; ten wrong codes an hour. No budgets or counts. |
+| `set_clinic_offers(uuid, boolean)`, `my_clinic_offers_unmarked(uuid)` | — | X | — | | OF1. The clinic owner; the warning for every active member. |
+| `admin_confirm_payout(uuid, text)`, `admin_settlement_visits(date, uuid)`, `admin_exclude_offer_visit(uuid, text)`, `admin_add_adjustment(uuid, bigint, text)` | — | X | — | | OF1. `settings.manage`. Whoever recorded a payment to a clinic cannot confirm it. No patient details. |
+| `directory_offers(text)` | — | — | X | | OF1. Running offers marked for the site, where a listed doctor and clinic take part; no budgets or counts. |
+| Tables `offers`, `offer_uses`, `settlement_exclusions`, `settlement_adjustments` | — | — | — | | OF1. RLS on, no privileges for any API role; reached only through the functions above. |

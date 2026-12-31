@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { JPEG_HEAD_BYTES, photoHeaderOk, readJpegHeader } from "@acurexpress/core";
+import {
+  JPEG_HEAD_BYTES,
+  photoHeaderOk,
+  publicOfferSchema,
+  readJpegHeader,
+} from "@acurexpress/core";
 import { createAdminClient } from "./admin";
 import { within } from "./auth/limiter";
 import { clientIp, limiterKey } from "./auth/rate-limit";
@@ -388,6 +393,28 @@ export async function getDoctorReviews(reference: string): Promise<DoctorReview[
     if (error) return [];
     const parsed = doctorReviewsSchema.safeParse(data);
     return parsed.success ? parsed.data.reviews : [];
+  } catch {
+    return [];
+  }
+}
+
+/** OF1: offers marked for the site that somebody can still use; for one doctor, with the clinics where they apply. */
+export const siteOffersSchema = z
+  .array(publicOfferSchema.extend({ clinics: z.array(text).default([]) }))
+  .max(12);
+export type SiteOffer = z.infer<typeof siteOffersSchema>[number];
+
+/** [] when there are none or on any failure (including a database without offers): nothing is then shown. */
+export async function getSiteOffers(doctorReference: string | null): Promise<SiteOffer[]> {
+  if (doctorReference !== null && !DOCTOR_REFERENCE.test(doctorReference)) return [];
+  try {
+    const { data, error } = await createAdminClient().rpc(
+      "directory_offers",
+      doctorReference === null ? {} : { p_doctor_reference: doctorReference },
+    );
+    if (error) return [];
+    const parsed = siteOffersSchema.safeParse(data);
+    return parsed.success ? parsed.data : [];
   } catch {
     return [];
   }

@@ -1047,14 +1047,23 @@ test("C7a: a clinic marks a patient arrived and the visit completed", async ({ p
     join public.partners d on d.id = l.doctor_id where d.application_id = '${doctorApp}';
     with p as (insert into public.patient_profiles (full_name) values ('E2E Visit Patient') returning id)
     insert into public.profile_access (account_id, patient_profile_id, relationship) select '${patientUid}', id, 'self' from p;
+    -- Started 5 minutes ago, but never yesterday (just after midnight it would leave today's list).
     insert into public.appointments (reference, patient_profile_id, booked_by, patient_name, patient_phone, doctor_id, clinic_id, link_id,
       starts_at, ends_at, fee_paise, fee_id)
     select 'APT-E2EVISIT', pa.patient_profile_id, '${patientUid}', 'E2E Visit Patient', '+919000000088', l.doctor_id, l.clinic_id, l.id,
-      now() - interval '5 minutes', now() + interval '25 minutes', 50000, f.id
+      greatest(now() - interval '5 minutes', public.ist_today()::timestamp at time zone 'Asia/Kolkata'), now() + interval '25 minutes', 50000, f.id
     from public.clinic_doctor_links l join public.partners d on d.id = l.doctor_id
     join public.doctor_fees f on f.link_id = l.id
     join public.profile_access pa on pa.account_id = '${patientUid}'
     where d.application_id = '${doctorApp}';`);
+
+  // OF1: the visit was booked with an HCQ offer of ₹100.
+  localSql(`with o as (insert into public.offers (reference, state, name, title_en, title_hi, kind, amount_paise, starts_at, ends_at,
+        max_uses, max_uses_per_account, budget_paise, clinic_budget_paise, created_by, activated_at)
+      values ('OFR-E2EVST', 'active', 'E2E offer', 'E2E 100 off', 'E2E 100 off', 'automatic', 10000, now() - interval '1 day',
+        now() + interval '9 days', 100, 5, 1000000, 500000, gen_random_uuid(), now()) returning id)
+    insert into public.offer_uses (appointment_id, offer_id, used_by, discount_paise)
+    select a.id, o.id, a.booked_by, 10000 from public.appointments a, o where a.reference = 'APT-E2EVISIT'`);
 
   // Booking notices (C7b-2): what the booking function sends, so the bell and the Appointments badge count it.
   localSql(
@@ -1083,6 +1092,13 @@ test("C7a: a clinic marks a patient arrived and the visit completed", async ({ p
   ).toBeVisible();
   await expect(page.getByRole("link", { name: /\+919000000088/ })).toBeVisible();
   await expect(page.getByText("Pay at the clinic", { exact: true })).toBeVisible();
+  // OF1: the front desk sees the amount to collect and who pays the rest.
+  const payment = page.locator("section").filter({ hasText: "Fee and payment" }).last();
+  await expect(payment.getByText("₹500", { exact: true })).toBeVisible();
+  await expect(payment.getByText("Collect from the patient")).toBeVisible();
+  await expect(payment.getByText("₹400", { exact: true })).toBeVisible();
+  await expect(payment.getByText(/HCQ repays this to your clinic/)).toBeVisible();
+  await page.screenshot({ path: "test-results/of1-partner-visit-1280.png", fullPage: true });
   // The journey inserts the visit directly (no booking audit row), so the history starts empty.
   await expect(page.getByText("Nothing recorded yet.")).toBeVisible();
   // Opening the visit marks its notice read: the bell and the badge clear without "Mark all as read".
@@ -1096,7 +1112,18 @@ test("C7a: a clinic marks a patient arrived and the visit completed", async ({ p
   await expect(page.getByText("by your clinic")).toBeVisible();
   await page.getByRole("button", { name: /^Completed/ }).click();
   await expect(page.getByRole("button", { name: /^Completed/ })).toHaveCount(0);
-  await expect(page.getByText("Nothing to do for this visit right now.")).toBeVisible();
+  // OF1: a wrong outcome can be corrected, and corrected back.
+  const outcome = async (name: string) => {
+    await page.getByRole("button", { name, exact: true }).click();
+    const dialog = page.getByRole("alertdialog");
+    await dialog.getByRole("button", { name, exact: true }).click();
+    await expect(dialog).toBeHidden();
+  };
+  await outcome("Change to no-show");
+  await expect(page.getByRole("button", { name: "Change to completed" })).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await outcome("Change to completed");
+  await expect(page.getByRole("button", { name: "Change to no-show" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "E2E Visit Patient" })).toBeVisible();
 
   // Back returns to the list; the row now says Completed. Past keeps its view through the detail and back.
@@ -1129,6 +1156,9 @@ test("C7a: a clinic marks a patient arrived and the visit completed", async ({ p
   await doctorPage.getByRole("link", { name: /E2E Visit Patient/ }).click();
   await doctorPage.waitForURL(`**/w/${doctorApp}/doctor/consultations/APT-E2EVISIT`);
   await expect(doctorPage.getByText("by the clinic").first()).toBeVisible();
+  // OF1: the doctor's fee is unchanged, and only the clinic corrects an outcome.
+  await expect(doctorPage.getByText(/Your fee does not change/)).toBeVisible();
+  await expect(doctorPage.getByRole("button", { name: /^Change to/ })).toHaveCount(0);
   await expect(doctorPage.getByRole("link", { name: /Back to appointments/ })).toBeVisible();
   expect(await axe(doctorPage)).toEqual([]);
 
@@ -1266,6 +1296,14 @@ test("C8a: a clinic sees its weekly statement settled by HCQ", async ({ page }) 
   await expect(page.getByText(/Settled on/)).toBeVisible();
   await expect(page.getByText("E2E Weekly Patient")).toHaveCount(0);
   expect(await axe(page)).toEqual([]);
+  // OF1: the statement visit by visit, without the patient; another clinic's id is not found.
+  await page.getByRole("link", { name: /^See visits/ }).click();
+  await page.waitForURL(`**/w/${clinicApp}/earnings/*`);
+  await expect(page.getByText(/APT-E2EWEEKL/)).toBeVisible();
+  await expect(page.getByText("E2E Weekly Patient")).toHaveCount(0);
+  expect(await axe(page)).toEqual([]);
+  await page.goto(`/w/${clinicApp}/earnings/11111111-1111-4111-8111-111111111111`);
+  await expect(page.getByText(/APT-E2EWEEKL/)).toHaveCount(0);
 });
 
 /** C10a (docs/specs/clinic-c10a-pause-close-offboarding.md §6): a clinic pauses and resumes its bookings. */
@@ -1287,6 +1325,36 @@ test("C10a: a clinic pauses and resumes bookings", async ({ page }) => {
   expect(await axe(page)).toEqual([]);
   await card.getByRole("button", { name: "Resume bookings" }).click();
   await expect(card.getByText("Open", { exact: true })).toBeVisible();
+});
+
+/** OF1 (docs/specs/offers-of1-discounts.md §3): the owner accepts HCQ offers, off by default. */
+test("OF1: a clinic owner accepts HCQ offers and stops again", async ({ page }) => {
+  const clinicEmail = await signUp(page, "of1-clinic");
+  const clinicApp = approve(clinicEmail, "clinic");
+  clinicRecord(clinicApp);
+  const stored = () =>
+    localSql(`select coalesce(bool_or(c.accepts_offers), false) from public.clinic_profiles c
+      join public.partners p on p.id = c.partner_id where p.application_id = '${clinicApp}'`);
+  await page.goto(`/w/${clinicApp}/clinic/profile`);
+  await expect(page.getByText("Your clinic does not accept HCQ offers")).toBeVisible();
+  for (const [button, text, value] of [
+    ["Accept offers", "Your clinic accepts HCQ offers", "t"],
+    ["Stop accepting offers", "Your clinic does not accept HCQ offers", "f"],
+  ] as const) {
+    await page.getByRole("button", { name: button, exact: true }).click();
+    const dialog = page.getByRole("alertdialog");
+    await dialog.getByRole("button", { name: button, exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText(text, { exact: true })).toBeVisible();
+    expect(stored()).toBe(value);
+    expect(await axe(page)).toEqual([]);
+  }
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto(`/hi/w/${clinicApp}/clinic/profile`);
+  await expect(page.getByText("आपका क्लिनिक HCQ ऑफ़र स्वीकार नहीं करता")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
 });
 
 /** C10b (docs/specs/clinic-c10b-ownership-transfer.md §8): a clinic admin accepts HCQ's ownership proposal. */

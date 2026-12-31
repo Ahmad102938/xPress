@@ -56,6 +56,8 @@ const CLIENT_NAMESPACES = [
   // C7a booking (docs/specs/clinic-c7a-at-clinic-booking.md): the booking form and the appointment list
   "booking",
   "appointments",
+  // OF1 (docs/specs/offers-of1-discounts.md): price lines, the offer at the check step, offers on Home
+  "offers",
 ] as const;
 
 export function generateStaticParams() {

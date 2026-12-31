@@ -52,6 +52,8 @@ export const ownerTransferResponseInput = z.strictObject({
 });
 /** C10a: the clinic pauses or resumes itself. */
 export const clinicPauseInput = z.strictObject({ workspaceId: uuid, paused: z.boolean() });
+/** OF1: the owner accepts or stops HCQ-funded offers. */
+export const clinicOffersInput = z.strictObject({ workspaceId: uuid, on: z.boolean() });
 export const clinicInviteResponseInput = z.strictObject({
   invitationId: uuid,
   accept: z.boolean(),

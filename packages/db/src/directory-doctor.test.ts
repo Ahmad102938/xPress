@@ -11,7 +11,7 @@ vi.mock("./admin", async (orig) => ({
   }),
 }));
 
-import { directoryDoctorPhoto, getSimilarDoctors } from "./directory";
+import { directoryDoctorPhoto, getSimilarDoctors, getSiteOffers } from "./directory";
 
 const REF = "DOC-ABCD23";
 /** SOI, then a baseline frame header (SOF0) of the given size, then start of scan. */
@@ -84,5 +84,32 @@ describe("getSimilarDoctors", () => {
   it("asks nothing for a malformed reference", async () => {
     expect(await getSimilarDoctors("nope")).toEqual([]);
     expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("getSiteOffers", () => {
+  const offer = {
+    reference: "OFR-ABCD23",
+    kind: "code",
+    code: "TEST100",
+    title_en: "100 off",
+    title_hi: "100 off",
+    first_visit_only: false,
+    ends_at: "2027-01-10T00:00:00Z",
+  };
+  it("reads every site offer, or one doctor's with the clinics where it applies", async () => {
+    rpc.mockResolvedValue({ data: [offer], error: null });
+    expect((await getSiteOffers(null))[0]?.clinics).toEqual([]);
+    expect(rpc).toHaveBeenLastCalledWith("directory_offers", {});
+    rpc.mockResolvedValue({ data: [{ ...offer, clinics: ["CLN-ABCD23"] }], error: null });
+    expect((await getSiteOffers(REF))[0]?.clinics).toEqual(["CLN-ABCD23"]);
+    expect(rpc).toHaveBeenLastCalledWith("directory_offers", { p_doctor_reference: REF });
+  });
+  it.each([
+    ["an error", { data: null, error: { code: "PGRST202" } }],
+    ["an unknown shape", { data: [{ reference: "x" }], error: null }],
+  ])("is empty for %s", async (_label, answer) => {
+    rpc.mockResolvedValue(answer);
+    expect(await getSiteOffers(null)).toEqual([]);
   });
 });

@@ -8,6 +8,7 @@ describe("parseFlags", () => {
     expect(flags.onlinePrescribing).toBe(false);
     expect(flags.aiConsultant).toBe(false);
     expect(flags.nativeAppFeatures).toBe(false);
+    expect(flags.offers).toBe(false);
   });
 
   it("defaults the shop network on (Phase 1, not regulated)", () => {

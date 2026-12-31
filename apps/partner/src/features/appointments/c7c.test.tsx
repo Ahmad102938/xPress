@@ -1,4 +1,5 @@
-import { act, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
+import { FeedbackProvider } from "@acurexpress/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@/test/render";
 import { visitReference } from "@/features/portal-shell/top-bar";
@@ -7,6 +8,7 @@ import { AppointmentRows } from "./appointment-rows";
 import {
   parseAppointmentDetail,
   parseAppointmentList,
+  parseStatementDetail,
   type AppointmentDetail as Detail,
 } from "./data";
 import {
@@ -17,6 +19,7 @@ import {
   parseView,
   shiftDay,
 } from "./links";
+import { setAppointmentStatus } from "./actions";
 import { MarkNoticesRead } from "./mark-notices-read";
 
 const h = vi.hoisted(() => ({ refresh: vi.fn(), mark: vi.fn(async () => ({ ok: true })) }));
@@ -292,5 +295,72 @@ describe("AppointmentDetail", () => {
       "href",
       `/w/${WS}/clinic/appointments`,
     );
+  });
+});
+
+describe("OF1: reduced price and corrections", () => {
+  const detail = (over: Record<string, unknown>) => parseAppointmentDetail(raw(over))!;
+  const show = (side: "clinic" | "doctor", over: Record<string, unknown>) =>
+    renderWithIntl(
+      <FeedbackProvider>
+        <AppointmentDetail
+          workspaceId={WS}
+          side={side}
+          view="upcoming"
+          from={null}
+          visit={detail({ unread_notice_ids: [], ...over })}
+        />
+      </FeedbackProvider>,
+    );
+  const offer = { discount_paise: 10000, to_pay_paise: 50000 };
+
+  it("tells the front desk the amount to collect, and the doctor that the fee stays", () => {
+    const { unmount } = show("clinic", offer);
+    expect(screen.getByText("Collect from the patient").nextSibling).toHaveTextContent("₹500");
+    expect(screen.getByText(/HCQ repays this to your clinic/)).toBeVisible();
+    unmount();
+    show("doctor", offer);
+    expect(screen.getByText("Patient pays at the clinic").nextSibling).toHaveTextContent("₹500");
+    expect(screen.getByText(/Your fee does not change/)).toBeVisible();
+  });
+  it("shows no offer lines without a discount, and nothing to collect once cancelled", () => {
+    const { unmount } = show("clinic", {});
+    expect(screen.queryByText("HCQ offer")).toBeNull();
+    unmount();
+    show("clinic", { ...offer, status: "cancelled", can_cancel: false });
+    expect(screen.queryByText("Collect from the patient")).toBeNull();
+  });
+  it("an older database without the new keys means the full fee", () => {
+    expect(detail({})).toMatchObject({ discountPaise: 0, toPayPaise: 60000 });
+    expect(detail({}).can.correct).toBe(false);
+  });
+  it("only the clinic can correct an outcome, after a confirmation", async () => {
+    const done = { status: "no_show", can_cancel: false, can_correct: true };
+    const { unmount } = show("doctor", done);
+    expect(screen.queryByRole("button", { name: "Change to completed" })).toBeNull();
+    unmount();
+    vi.mocked(setAppointmentStatus).mockResolvedValueOnce({ ok: true });
+    show("clinic", done);
+    fireEvent.click(screen.getByRole("button", { name: "Change to completed" }));
+    expect(setAppointmentStatus).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(
+        within(screen.getByRole("alertdialog")).getByRole("button", {
+          name: "Change to completed",
+        }),
+      );
+    });
+    expect(setAppointmentStatus).toHaveBeenCalledWith("clinic", {
+      workspaceId: WS,
+      id: "11111111-2222-4333-8444-555555555555",
+      status: "completed",
+      code: null,
+    });
+  });
+  it("reads who owes whom; an unknown direction never says HCQ pays", () => {
+    const s = { id: "s1", week_start: "2026-12-21", amount_due_paise: 100 };
+    expect(parseStatementDetail({ ...s, due_to: "partner" })?.dueTo).toBe("partner");
+    expect(parseStatementDetail({ ...s, due_to: "nobody" })?.dueTo).toBe("hcq");
+    expect(parseStatementDetail({ week_start: "2026-12-21" })).toBeNull();
   });
 });

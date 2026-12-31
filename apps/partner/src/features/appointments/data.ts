@@ -15,6 +15,9 @@ export interface PartnerAppointment {
   startsAt: string;
   endsAt: string;
   feePaise: number;
+  /** OF1: what an HCQ offer takes off, and what the patient pays at the clinic. The database decides both. */
+  discountPaise: number;
+  toPayPaise: number;
   status: "confirmed" | "checked_in" | "completed" | "no_show" | "cancelled";
   cancelledSide: string | null;
   cancelCode: string | null;
@@ -23,7 +26,14 @@ export interface PartnerAppointment {
    * BP0a B6: what the clinic or doctor may do now, decided by the database (`appointment_status_allowed`,
    * windows from settings). The list shows only these buttons; a missing key means no (fail closed).
    */
-  can: { checkIn: boolean; complete: boolean; noShow: boolean; cancel: boolean };
+  can: {
+    checkIn: boolean;
+    complete: boolean;
+    noShow: boolean;
+    cancel: boolean;
+    /** OF1: the clinic may change completed into no-show and back while the marking window is open. */
+    correct: boolean;
+  };
 }
 
 type Obj = Record<string, unknown>;
@@ -49,6 +59,13 @@ export function parsePartnerAppointments(raw: unknown): PartnerAppointment[] {
         startsAt: str(a.starts_at) ?? "",
         endsAt: str(a.ends_at) ?? "",
         feePaise: typeof a.fee_paise === "number" ? a.fee_paise : 0,
+        discountPaise: typeof a.discount_paise === "number" ? a.discount_paise : 0,
+        toPayPaise:
+          typeof a.to_pay_paise === "number"
+            ? a.to_pay_paise
+            : typeof a.fee_paise === "number"
+              ? a.fee_paise
+              : 0,
         status: a.status as PartnerAppointment["status"],
         cancelledSide: str(a.cancelled_side),
         cancelCode: str(a.cancel_code),
@@ -58,6 +75,7 @@ export function parsePartnerAppointments(raw: unknown): PartnerAppointment[] {
           complete: a.can_complete === true,
           noShow: a.can_no_show === true,
           cancel: a.can_cancel === true,
+          correct: a.can_correct === true,
         },
       },
     ];
@@ -297,7 +315,13 @@ export interface ClinicStatement {
   feesPaise: number;
   feeBps: number;
   platformFeePaise: number;
+  /** OF1: discounts HCQ repays, those lost because the visit was not marked, and corrections (positive: to the clinic). */
+  offersPaise: number;
+  unmarkedOffersPaise: number;
+  adjustmentsPaise: number;
   amountDuePaise: number;
+  /** OF1: who pays: the clinic pays HCQ, or HCQ pays the clinic ("partner"). */
+  dueTo: "hcq" | "partner";
   status: "issued" | "settled";
   settledOn: string | null;
 }
@@ -329,24 +353,104 @@ export async function loadClinicStatements(workspaceId: string): Promise<ClinicS
   return rows === null
     ? null
     : rows.flatMap((x): ClinicStatement[] => {
-        const s = obj(x);
-        if (typeof s.id !== "string") return [];
-        return [
-          {
-            id: s.id,
-            weekStart: str(s.week_start) ?? "",
-            visits: n(s.visits),
-            unmarked: n(s.unmarked),
-            noShows: n(s.no_shows),
-            feesPaise: n(s.fees_paise),
-            feeBps: n(s.fee_bps),
-            platformFeePaise: n(s.platform_fee_paise),
-            amountDuePaise: n(s.amount_due_paise),
-            status: s.status === "settled" ? "settled" : "issued",
-            settledOn: str(s.settled_on),
-          },
-        ];
+        const s = parseStatement(x);
+        return s ? [s] : [];
       });
+}
+
+function parseStatement(raw: unknown): ClinicStatement | null {
+  const s = obj(raw);
+  if (typeof s.id !== "string") return null;
+  return {
+    id: s.id,
+    weekStart: str(s.week_start) ?? "",
+    visits: n(s.visits),
+    unmarked: n(s.unmarked),
+    noShows: n(s.no_shows),
+    feesPaise: n(s.fees_paise),
+    feeBps: n(s.fee_bps),
+    platformFeePaise: n(s.platform_fee_paise),
+    offersPaise: n(s.offers_paise),
+    unmarkedOffersPaise: n(s.unmarked_offers_paise),
+    adjustmentsPaise: n(s.adjustments_paise),
+    amountDuePaise: n(s.amount_due_paise),
+    dueTo: s.due_to === "partner" ? "partner" : "hcq",
+    status: s.status === "settled" ? "settled" : "issued",
+    settledOn: str(s.settled_on),
+  };
+}
+
+/** OF1: one statement with its visits (never the patient) and corrections. */
+export interface ClinicStatementDetail extends ClinicStatement {
+  items: {
+    reference: string;
+    startsAt: string;
+    doctor: string;
+    feePaise: number;
+    offerPaise: number;
+    /** HCQ's reason for not repaying this visit's offer. */
+    excluded: string | null;
+  }[];
+  adjustments: { reference: string; amountPaise: number; reason: string }[];
+}
+
+export function parseStatementDetail(raw: unknown): ClinicStatementDetail | null {
+  const s = parseStatement(raw);
+  const o = obj(raw);
+  return (
+    s && {
+      ...s,
+      items: (Array.isArray(o.items) ? o.items : []).map((x) => ({
+        reference: str(obj(x).reference) ?? "",
+        startsAt: str(obj(x).starts_at) ?? "",
+        doctor: str(obj(x).doctor) ?? "",
+        feePaise: n(obj(x).fee_paise),
+        offerPaise: n(obj(x).offer_paise),
+        excluded: str(obj(x).offer_excluded),
+      })),
+      adjustments: (Array.isArray(o.adjustments) ? o.adjustments : []).map((x) => ({
+        reference: str(obj(x).reference) ?? "",
+        amountPaise: n(obj(x).amount_paise),
+        reason: str(obj(x).reason) ?? "",
+      })),
+    }
+  );
+}
+
+/** OF1: null when the statement is not this clinic's. */
+export async function loadClinicStatement(
+  workspaceId: string,
+  id: string,
+): Promise<ClinicStatementDetail | null> {
+  if (!UUID.test(id)) return null;
+  const supabase = await createClient();
+  const { data, error } = await (supabase.rpc as unknown as Rpc)("my_clinic_statement", {
+    p_workspace: workspaceId,
+    p_id: id,
+  });
+  if (error) {
+    if (notAvailable(error.message)) return null;
+    throw new GateUnavailableError();
+  }
+  return parseStatementDetail(data);
+}
+
+/** OF1: visits with an offer that ended and still need an outcome, or HCQ does not repay them. Best-effort. */
+export interface OffersUnmarked {
+  visits: number;
+  offersPaise: number;
+  firstDeadline: string;
+}
+export async function loadOffersUnmarked(workspaceId: string): Promise<OffersUnmarked | null> {
+  const supabase = await createClient();
+  const { data, error } = await (supabase.rpc as unknown as Rpc)("my_clinic_offers_unmarked", {
+    p_workspace: workspaceId,
+  });
+  const o = obj(data);
+  const firstDeadline = str(o.first_deadline);
+  return error || !firstDeadline || n(o.visits) < 1
+    ? null
+    : { visits: n(o.visits), offersPaise: n(o.offers_paise), firstDeadline };
 }
 
 export async function loadDoctorWeeks(workspaceId: string): Promise<DoctorWeek[] | null> {

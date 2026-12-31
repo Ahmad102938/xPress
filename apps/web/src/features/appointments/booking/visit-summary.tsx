@@ -67,6 +67,7 @@ export function VisitSummary({
   clinic,
   startsAt,
   feePaise,
+  price,
   action,
   className,
 }: {
@@ -74,6 +75,8 @@ export function VisitSummary({
   clinic: VisitClinic;
   startsAt: string | null;
   feePaise: number;
+  /** OF1: the price lines of a visit with an offer, in place of the fee. */
+  price?: ReactNode;
   action?: ReactNode;
   className?: string;
 }) {
@@ -87,7 +90,9 @@ export function VisitSummary({
       label: t("time"),
       value: startsAt ? t("whenIst", { when: when(startsAt) }) : t("notChosen"),
     },
-    { Icon: IndianRupee, label: t("fee"), value: rupees(feePaise), note: t("payNote") },
+    ...(price
+      ? []
+      : [{ Icon: IndianRupee, label: t("fee"), value: rupees(feePaise), note: t("payNote") }]),
   ];
   return (
     <section aria-labelledby="visit-summary" className={cn(cardClass, "p-3.5 md:p-5", className)}>
@@ -107,6 +112,7 @@ export function VisitSummary({
         </div>
       </div>
       <VisitRows rows={rows} className="mt-3 md:mt-4" />
+      {price && <div className="mt-3 border-t border-line pt-3">{price}</div>}
       {action && <div className="mt-5">{action}</div>}
     </section>
   );

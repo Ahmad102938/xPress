@@ -40,6 +40,7 @@ export function AppointmentList({
   reviews?: Record<string, ReviewSummary>;
 }) {
   const t = useTranslations("appointments");
+  const to = useTranslations("offers");
   const format = useFormatter();
   const when = (iso: string) =>
     format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short", ...ist });
@@ -137,7 +138,19 @@ export function AppointmentList({
                 </li>
                 <li className="inline-flex items-center gap-1">
                   <IndianRupee aria-hidden="true" className="size-3.5 shrink-0" />
-                  {t("feePayAtClinic", { fee: rupees(a.feePaise) })}
+                  {a.discountPaise === 0
+                    ? t("feePayAtClinic", { fee: rupees(a.feePaise) })
+                    : to("inList", {
+                        last:
+                          a.status === "completed"
+                            ? "paid"
+                            : a.status === "cancelled" || a.status === "no_show"
+                              ? "none"
+                              : "pay",
+                        fee: rupees(a.feePaise),
+                        discount: rupees(a.discountPaise),
+                        amount: rupees(a.toPayPaise),
+                      })}
                 </li>
                 <li className="font-mono tracking-wide">{t("ref", { reference: a.reference })}</li>
               </ul>

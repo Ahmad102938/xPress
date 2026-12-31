@@ -17,6 +17,8 @@ import { todayHours } from "@/features/dashboard/summary";
 import { RegisteredDetails } from "@/features/clinic-team/registered-details";
 import { ClinicProfileForm } from "@/features/clinic/profile-form";
 import { ModulePlaceholder } from "@/features/portal-shell/module-placeholder";
+import { offersOn } from "@/features/offers/flag";
+import { OffersPanel } from "@/features/offers/offers-panel";
 import { portalMetadata } from "@/features/portal-shell/metadata";
 import { PortalPage } from "@/features/portal-shell/portal-page";
 import { PageHeader } from "@/features/portal-shell/ui/page-header";
@@ -105,6 +107,13 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/cl
               />
               {photos && (
                 <ClinicPhotosPanel workspaceId={ws.id} clinicName={data.name} photos={photos} />
+              )}
+              {offersOn() && data.lifecycle.state !== "closed" && (
+                <OffersPanel
+                  workspaceId={ws.id}
+                  on={data.acceptsOffers}
+                  owner={data.role === "owner"}
+                />
               )}
               <RegisteredDetails
                 workspaceId={ws.id}

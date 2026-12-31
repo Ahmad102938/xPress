@@ -7,6 +7,7 @@ import {
   clinicInviteInput,
   clinicInviteResponseInput,
   clinicMemberInput,
+  clinicOffersInput,
   clinicPauseInput,
   clinicProfileInput,
   clinicWorkspaceInput,
@@ -17,6 +18,7 @@ import {
   withOneRetry,
 } from "@acurexpress/core";
 import { createClient } from "@acurexpress/db/server";
+import { offersOn } from "@/features/offers/flag";
 import { requireActionState } from "@/features/gate/gate";
 import { fromDbError, type ShopActionResult } from "@/features/shop/result";
 import { partnerLog, type PartnerEvent } from "@/lib/log";
@@ -233,6 +235,17 @@ export async function setClinicPaused(input: unknown): Promise<ShopActionResult>
   return call("partner.clinic_profile", "clinic_set_paused", {
     p_workspace: parsed.data.workspaceId,
     p_paused: parsed.data.paused,
+  });
+}
+
+/** OF1: the owner accepts or stops HCQ-funded offers. While the feature is off, only stopping is possible. */
+export async function setClinicOffers(input: unknown): Promise<ShopActionResult> {
+  const parsed = clinicOffersInput.safeParse(input);
+  if (!parsed.success) return invalid("partner.clinic_profile");
+  if (parsed.data.on && !offersOn()) return { ok: false, error: "unavailable" };
+  return call("partner.clinic_profile", "set_clinic_offers", {
+    p_workspace: parsed.data.workspaceId,
+    p_on: parsed.data.on,
   });
 }
 

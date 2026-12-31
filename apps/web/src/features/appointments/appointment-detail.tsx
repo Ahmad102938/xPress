@@ -11,6 +11,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { getFlags } from "@acurexpress/core";
 import { Button, cn } from "@acurexpress/ui";
 import { directionsUrl } from "@/features/directory/links";
+import { PriceLines } from "@/features/offers/price-lines";
 import type { PatientReview } from "@/features/reviews/data";
 import { ReviewCard } from "@/features/reviews/review-card";
 import { Link } from "@/i18n/navigation";
@@ -37,6 +38,7 @@ export async function AppointmentDetail({
   locale: Locale;
 }) {
   const t = await getTranslations({ locale, namespace: "appointments" });
+  const tOffers = await getTranslations({ locale, namespace: "offers" });
   const format = await getFormatter({ locale });
   const when = (iso: string) =>
     format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short", ...ist });
@@ -243,8 +245,12 @@ export async function AppointmentDetail({
             <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
               <dt className="text-body">{t("detail.for")}</dt>
               <dd className="font-semibold break-words text-ink">{d.patientName}</dd>
-              <dt className="text-body">{t("detail.fee")}</dt>
-              <dd className="font-semibold text-ink">{t("feePayAtClinic", { fee })}</dd>
+              {d.discountPaise === 0 && (
+                <>
+                  <dt className="text-body">{t("detail.fee")}</dt>
+                  <dd className="font-semibold text-ink">{t("feePayAtClinic", { fee })}</dd>
+                </>
+              )}
               {d.createdAt && (
                 <>
                   <dt className="text-body">
@@ -256,6 +262,42 @@ export async function AppointmentDetail({
                 </>
               )}
             </dl>
+            {/* OF1: whatever the flag says, the price that was agreed shows. */}
+            {d.discountPaise > 0 && (
+              <div className="mt-3 border-t border-line pt-3">
+                <PriceLines
+                  feePaise={d.feePaise}
+                  discountPaise={d.discountPaise}
+                  title={d.offer && (locale === "hi" ? d.offer.titleHi : d.offer.titleEn)}
+                  last={
+                    d.status === "completed"
+                      ? "paid"
+                      : d.status === "cancelled" || d.status === "no_show"
+                        ? null
+                        : "pay"
+                  }
+                />
+                {d.status === "completed" && (
+                  <div className="mt-2 text-sm text-body">
+                    <p>
+                      {tOffers("youPaid", {
+                        amount: format.number(d.toPayPaise / 100, {
+                          style: "currency",
+                          currency: "INR",
+                          maximumFractionDigits: 0,
+                        }),
+                      })}
+                    </p>
+                    <Link
+                      href="/support"
+                      className="inline-flex min-h-11 items-center font-semibold text-brand-blue underline-offset-4 hover:underline"
+                    >
+                      {tOffers("reportProblem")}
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
           </section>
         </div>
       </div>

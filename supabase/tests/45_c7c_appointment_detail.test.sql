@@ -159,9 +159,9 @@ create function pg_temp.old_keys() returns text[] language sql security definer 
 grant execute on all functions in schema pg_temp to authenticated;
 
 -- 1. appointment_partner_rows keeps its keys (the deployed app reads them) -------------------------------------
-select is(pg_temp.old_keys(), array['can_cancel','can_check_in','can_complete','can_no_show','cancel_code','cancelled_side',
-  'clinic','doctor','ends_at','fee_paise','id','needs_attention','patient_name','patient_phone','reference','starts_at','status'],
-  'the list rows keep exactly the BP0a keys');
+select is(pg_temp.old_keys(), array['can_cancel','can_check_in','can_complete','can_correct','can_no_show','cancel_code','cancelled_side',
+  'clinic','discount_paise','doctor','ends_at','fee_paise','id','needs_attention','patient_name','patient_phone','reference','starts_at','status','to_pay_paise'],
+  'the list rows keep the BP0a keys, plus the OF1 price and correction keys');
 select throws_ok($$ select public.appointment_partner_rows(null, null, public.ist_today(), 15) $$, '22023', 'invalid_field:days',
   'the 14-day cap is unchanged');
 

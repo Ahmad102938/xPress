@@ -112,3 +112,15 @@ export { geocodeIndia, GeocodeError, type GeocodeInput } from "./geocode";
 
 // UI-R1 doctor verification period (docs/specs/partner-ui-r1-doctor-profile.md §9)
 export { verificationPeriod, type VerificationPeriod } from "./verification-period";
+
+// OF1 offers on clinic visits (docs/specs/offers-of1-discounts.md)
+export {
+  OFFER_MAX_SHARE_BPS,
+  OFFER_REFERENCE,
+  keptDiscount,
+  publicOfferSchema,
+  visitBookInput,
+  visitMoveInput,
+  visitOfferInput,
+  type PublicOffer,
+} from "./offers";

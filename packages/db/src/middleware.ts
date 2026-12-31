@@ -122,10 +122,11 @@ export async function proxyRpc<T>(
         },
       },
     });
-    const rpc = supabase.rpc.bind(supabase) as unknown as (
-      name: string,
-    ) => PromiseLike<{ data: unknown; error: unknown }>;
-    const { data, error } = await rpc(fn);
+    // Untyped on purpose: `rpc.bind` over every database function is more than TypeScript can resolve.
+    const caller = supabase as unknown as {
+      rpc(name: string): PromiseLike<{ data: unknown; error: unknown }>;
+    };
+    const { data, error } = await caller.rpc(fn);
     return error ? { ok: false } : { ok: true, data: data as T };
   } catch {
     return { ok: false };

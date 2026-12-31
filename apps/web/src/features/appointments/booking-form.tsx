@@ -10,11 +10,15 @@ import {
   Stethoscope,
   UserRound,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Button, cn } from "@acurexpress/ui";
 import { cardClass } from "@/features/directory/clinic/chips";
+import { OfferBlock } from "@/features/offers/offer-block";
+import type { VisitOffers, VisitPrice } from "@/features/offers/price";
+import { offerTitle, PriceLines } from "@/features/offers/price-lines";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
+  applyVisitOffer,
   bookAppointment,
   holdVisitTime,
   rescheduleAppointment,
@@ -61,6 +65,7 @@ export function BookingForm({
   chosen = { date: null, time: null },
   profiles,
   change,
+  offers = null,
 }: {
   clinic: VisitClinic & { phone?: string | undefined };
   doctor: VisitDoctor;
@@ -75,9 +80,19 @@ export function BookingForm({
   chosen?: { date: string | null; time: string | null };
   profiles: { id: string; name: string; isSelf: boolean }[];
   /** C7b-1: moving an existing visit (the person is fixed). */
-  change?: { id: string; patientName: string } | undefined;
+  change?:
+    | {
+        id: string;
+        patientName: string;
+        /** OF1: booked with an offer: its title, and the discount it keeps at today's fee (it can be 0). */
+        offer?: { titleEn: string; titleHi: string; discountPaise: number } | undefined;
+      }
+    | undefined;
+  /** OF1: the price with the automatic offer, and whether codes can be used; null: no offers here. */
+  offers?: VisitOffers | null;
 }) {
   const t = useTranslations("booking");
+  const locale = useLocale();
   const router = useRouter();
   const when = useVisitTime();
   const rupees = useRupees();
@@ -106,6 +121,10 @@ export function BookingForm({
   /** DP3: the time being kept, and until when. */
   const [held, setHeld] = useState<{ startsAt: string; until: string } | null>(null);
   const [holdOver, setHoldOver] = useState(false);
+  /** OF1: the price after the last check of a code (or of none). It belongs to the fee it was worked out for. */
+  const [checked, setChecked] = useState<VisitPrice | null>(null);
+  const [offerFailed, setOfferFailed] = useState(false);
+  const [applying, startApplying] = useTransition();
   /** What "Try again" repeats: the hold (step 2) or the booking (step 3). */
   const lastSent = useRef<"hold" | "confirm">("confirm");
 
@@ -115,8 +134,18 @@ export function BookingForm({
     : null;
   const gone = startsAt !== null && !slot;
   const at: Step = slot ? step : 1;
-  const busy = pending || refreshing;
+  const busy = pending || refreshing || applying;
   const feeChanged = feePaise !== agreedFee;
+  const offered = [checked, offers].find((o) => o?.feePaise === feePaise) ?? null;
+  const discountPaise = change ? (change.offer?.discountPaise ?? 0) : (offered?.discountPaise ?? 0);
+  const toPayPaise = feePaise - discountPaise;
+  const discountTitle = change
+    ? change.offer && (locale === "hi" ? change.offer.titleHi : change.offer.titleEn)
+    : offered?.offer && offerTitle(offered.offer, locale);
+  const lines =
+    discountPaise > 0 ? (
+      <PriceLines feePaise={feePaise} discountPaise={discountPaise} title={discountTitle || null} />
+    ) : null;
   const patient = change?.patientName ?? profiles.find((p) => p.id === profileId)?.name ?? "";
 
   const heldNow =
@@ -167,6 +196,34 @@ export function BookingForm({
     if (plan.refresh) startRefresh(() => router.refresh());
   };
 
+  /** OF1: ask for the price with this code (null: without one). Offers never stand in the way of booking. */
+  const reprice = async (code: string | null, at = slot?.startsAt): Promise<boolean> => {
+    if (!at) return false;
+    try {
+      const r = await applyVisitOffer({
+        clinicReference: clinic.reference,
+        doctorReference: doctor.reference,
+        startsAt: at,
+        code,
+      });
+      if (r.ok) setChecked(r.price);
+      return r.ok;
+    } catch {
+      return false;
+    }
+  };
+  const codeInUse = offered?.offer?.kind === "code" ? (offered.offer.code ?? null) : null;
+  const enterCode = (code: string | null) => {
+    if (sending.current) return;
+    sending.current = true;
+    setError(null);
+    setOfferFailed(false);
+    startApplying(async () => {
+      setOfferFailed(!(await reprice(code)));
+      sending.current = false;
+    });
+  };
+
   /** DP3: step 3 opens once the time is kept (or, when no hold can be had, without one). */
   const hold = () => {
     if (sending.current || !slot) return;
@@ -183,6 +240,9 @@ export function BookingForm({
         if (!r.ok) return refused(r.error);
         setHoldOver(false);
         setHeld(r.heldUntil ? { startsAt: slot.startsAt, until: r.heldUntil } : null);
+        // OF1: the offer is held with the time. Without an answer, the price already shown stays; booking decides.
+        setOfferFailed(false);
+        if (offers?.accepting) await reprice(codeInUse);
         go(3);
       } catch {
         setError("unavailable");
@@ -206,6 +266,7 @@ export function BookingForm({
               id: change.id,
               startsAt: slot.startsAt,
               expectedFeePaise: feePaise,
+              ...(change.offer && { discountPaise }),
             })
           : await bookAppointment({
               profileId,
@@ -213,6 +274,9 @@ export function BookingForm({
               doctorReference: doctor.reference,
               startsAt: slot.startsAt,
               expectedFeePaise: feePaise,
+              ...(offered?.offer && {
+                offer: { reference: offered.offer.reference, discountPaise },
+              }),
             });
         if (r.ok) {
           setDone(r.reference);
@@ -222,6 +286,8 @@ export function BookingForm({
             `/book/${clinic.reference}/${doctor.reference}?booked=${encodeURIComponent(r.id)}`,
           );
         }
+        // OF1: nothing was booked; show the price as it is now, and let them decide.
+        if (r.error === "offer_changed" && !change) await reprice(codeInUse);
         refused(r.error);
       } catch {
         setError("unavailable"); // the request never arrived (offline)
@@ -240,7 +306,7 @@ export function BookingForm({
       >
         <CalendarCheck aria-hidden="true" className="size-8 text-brand-blue" />
         <h2 className="text-lg font-bold text-ink">{change ? t("moved") : t("booked")}</h2>
-        <p className="text-body">{t("bookedBody", { reference: done, fee: rupees(agreedFee) })}</p>
+        <p className="text-body">{t("bookedBody", { reference: done, fee: rupees(toPayPaise) })}</p>
         <Button asChild>
           <Link href="/appointments">{t("seeAppointments")}</Link>
         </Button>
@@ -273,6 +339,27 @@ export function BookingForm({
         onClick={() => (lastSent.current === "hold" ? hold() : confirm())}
       >
         {t("tryAgain")}
+      </Button>
+    ),
+    fullFee: !change && discountPaise > 0 && offered && (
+      <Button
+        key="fullFee"
+        type="button"
+        variant="outline"
+        onClick={() => {
+          setError(null);
+          setChecked({
+            ...offered,
+            discountPaise: 0,
+            toPayPaise: feePaise,
+            offer: null,
+            reserved: false,
+            refused: null,
+            betterKept: false,
+          });
+        }}
+      >
+        {t("withoutOffer")}
       </Button>
     ),
     refresh: (
@@ -314,8 +401,8 @@ export function BookingForm({
         )}
         {pending
           ? t("booking")
-          : feeChanged
-            ? t("confirmAt", { fee: rupees(feePaise) })
+          : feeChanged || error === "offer_changed"
+            ? t("confirmAt", { fee: rupees(toPayPaise) })
             : change
               ? t("confirmChange")
               : t("confirm")}
@@ -456,14 +543,34 @@ export function BookingForm({
                   value: clinic.name,
                   note: clinic.address,
                 },
-                {
-                  Icon: IndianRupee,
-                  label: t("fee"),
-                  value: rupees(feePaise),
-                  note: t("payAtClinic"),
-                },
+                ...(lines
+                  ? []
+                  : [
+                      {
+                        Icon: IndianRupee,
+                        label: t("fee"),
+                        value: rupees(feePaise),
+                        note: t("payAtClinic"),
+                      },
+                    ]),
               ]}
             />
+            {offers?.accepting && offered && !change && (
+              <OfferBlock
+                price={offered}
+                codes={offers.codes}
+                pending={applying}
+                failed={offerFailed}
+                disabled={pending || refreshing}
+                onCode={enterCode}
+              />
+            )}
+            {lines && (
+              <div className="mt-3.5 border-t border-line pt-3 md:mt-5 md:pt-4">
+                {lines}
+                <p className="mt-1 text-[13px] leading-[18px] text-body">{t("nothingNow")}</p>
+              </div>
+            )}
             <div className="mt-3.5 grid gap-1.5 border-t border-line pt-3 text-sm text-body md:mt-5 md:pt-4">
               <p role="status" className="font-medium text-ink">
                 {!heldNow
@@ -491,9 +598,10 @@ export function BookingForm({
         clinic={clinic}
         startsAt={slot?.startsAt ?? null}
         feePaise={feePaise}
+        price={lines}
         action={at === 3 ? undefined : primary("hidden w-full md:inline-flex")}
       />
-      <PhoneBar fee={rupees(feePaise)} when={whenText ?? t("notChosen")}>
+      <PhoneBar fee={rupees(toPayPaise)} when={whenText ?? t("notChosen")}>
         {primary("shrink-0 px-5")}
       </PhoneBar>
     </form>

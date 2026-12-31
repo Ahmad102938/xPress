@@ -10,7 +10,12 @@ export interface PatientAppointment {
   clinic: { reference: string; name: string; address: string };
   startsAt: string;
   endsAt: string;
+  /** The doctor's fee. */
   feePaise: number;
+  /** OF1: what HCQ pays of it (0 without an offer), and what the patient pays at the clinic. */
+  discountPaise: number;
+  toPayPaise: number;
+  offer: { titleEn: string; titleHi: string } | null;
   status: "confirmed" | "checked_in" | "completed" | "no_show" | "cancelled";
   cancelledSide: string | null;
   cancelCode: string | null;
@@ -24,6 +29,10 @@ const obj = (v: unknown): Obj => (v && typeof v === "object" ? (v as Obj) : {});
 const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
 const STATUSES = new Set(["confirmed", "checked_in", "completed", "no_show", "cancelled"]);
 
+/** A discount is a whole amount above 0 and below the fee; anything else counts as none (an older database sends none). */
+const paidByOffer = (v: unknown, fee: number) =>
+  typeof v === "number" && Number.isInteger(v) && v > 0 && v < fee ? v : 0;
+
 export function parseAppointments(raw: unknown): PatientAppointment[] {
   return (Array.isArray(raw) ? raw : []).flatMap((x): PatientAppointment[] => {
     const a = obj(x);
@@ -31,6 +40,9 @@ export function parseAppointments(raw: unknown): PatientAppointment[] {
       return [];
     const d = obj(a.doctor);
     const c = obj(a.clinic);
+    const fee = typeof a.fee_paise === "number" ? a.fee_paise : 0;
+    const discount = paidByOffer(a.discount_paise, fee);
+    const o = obj(a.offer);
     return [
       {
         id: a.id,
@@ -48,7 +60,13 @@ export function parseAppointments(raw: unknown): PatientAppointment[] {
         },
         startsAt: str(a.starts_at) ?? "",
         endsAt: str(a.ends_at) ?? "",
-        feePaise: typeof a.fee_paise === "number" ? a.fee_paise : 0,
+        feePaise: fee,
+        discountPaise: discount,
+        toPayPaise: fee - discount,
+        offer:
+          discount > 0 && typeof o.title_en === "string" && typeof o.title_hi === "string"
+            ? { titleEn: o.title_en, titleHi: o.title_hi }
+            : null,
         status: a.status as PatientAppointment["status"],
         cancelledSide: str(a.cancelled_side),
         cancelCode: str(a.cancel_code),

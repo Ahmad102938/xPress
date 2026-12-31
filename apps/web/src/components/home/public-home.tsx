@@ -13,6 +13,7 @@ import { ServicePromises } from "@/components/home/service-promises";
 import { SpecialityGrid } from "@/components/home/speciality-grid";
 import { TrustStrip } from "@/components/home/trust-strip";
 import { WhyTrust } from "@/components/home/why-trust";
+import { HomeOffers } from "@/features/offers/home-offers";
 import { getFlags } from "@acurexpress/core";
 
 /**
@@ -39,6 +40,7 @@ export async function PublicHome() {
         <QuickActions flags={flags} />
         <TrustStrip />
         <SpecialityGrid />
+        {flags.offers && flags.clinicBooking && <HomeOffers className="panel p-3 md:p-4" />}
         <DoctorsRow />
         <ConsultPromo flags={flags} />
         <ClinicsRow />

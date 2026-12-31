@@ -50,6 +50,8 @@ export default defineConfig({
       VERCEL_ENV: "preview",
       // BP0a B7: booking copy follows the flag AND the database switch (still closed unless a test opens it).
       FLAG_CLINIC_BOOKING: "true",
+      // OF1: the opt-in and the offers switch.
+      FLAG_OFFERS: "true",
     },
   },
 });

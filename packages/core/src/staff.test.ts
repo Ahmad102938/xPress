@@ -16,6 +16,13 @@ const reviews = readFileSync(
   ),
   "utf8",
 );
+/** OF1 added one more. */
+const offers = readFileSync(
+  fileURLToPath(
+    new URL("../../../supabase/migrations/20261231110000_of1a_offers.sql", import.meta.url),
+  ),
+  "utf8",
+);
 const seed = readFileSync(
   fileURLToPath(
     new URL("../../../supabase/migrations/20261127090600_staff_core.sql", import.meta.url),
@@ -32,7 +39,7 @@ function section(start: string, sql = seed): string {
 describe("staff constants mirror the M1 seed", () => {
   it("permissions match exactly, in order (both directions)", () => {
     const insert = "insert into public.staff_permissions";
-    const block = section(insert) + section(insert, reviews);
+    const block = section(insert) + section(insert, reviews) + section(insert, offers);
     const keys = [...block.matchAll(/\('([a-z_.]+)',/g)].map((m) => m[1]);
     expect(keys).toEqual([...STAFF_PERMISSIONS]);
   });

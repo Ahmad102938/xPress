@@ -194,7 +194,7 @@ reset role;
 -- ---------------------------------------------------------------------------------------------
 set local role authenticated;
 select pg_temp.as_user('S1');
-select is(pg_temp.perms(), array['dashboard.view','partner.shop.read','partner.shop.decide','partner.clinic.read','partner.clinic.decide','partner.doctor.read','partner.doctor.decide','staff.read','staff.manage','audit.read','settings.manage','partner.escalations.decide','review.moderate'], 'super_admin holds all 13 permissions (P2 adds partner.escalations.decide, DP4 review.moderate)');
+select is(pg_temp.perms(), array['dashboard.view','partner.shop.read','partner.shop.decide','partner.clinic.read','partner.clinic.decide','partner.doctor.read','partner.doctor.decide','staff.read','staff.manage','audit.read','settings.manage','partner.escalations.decide','review.moderate','offers.manage'], 'super_admin holds all 14 permissions (P2 adds partner.escalations.decide, DP4 review.moderate, OF1 offers.manage)');
 select pg_temp.as_user('OA');
 select is(pg_temp.perms(), array['dashboard.view','partner.shop.read','partner.shop.decide','partner.clinic.read','partner.clinic.decide','partner.doctor.read','partner.doctor.decide','partner.escalations.decide'], 'ops_admin: dashboard, all partner types and escalations (P2), no staff/audit/settings');
 select pg_temp.as_user('RV');
@@ -512,7 +512,7 @@ select is((select count(*)::int from public.admin_staff_list(null, 'deactivated'
 select is((select is_self from public.admin_staff_get(pg_temp.uid('S1'))), true, 'staff detail flags yourself');
 select is((select holds_powerful_role from public.admin_staff_get(pg_temp.uid('S2'))), true, 'staff detail flags a powerful role');
 select throws_ok(format('select * from public.admin_staff_get(%L)', gen_random_uuid()), 'P0001', 'not_found', 'unknown staff id');
-select is(jsonb_array_length(public.admin_role_catalog() -> 'permissions'), 13, 'catalog lists 13 permissions (P2, DP4)');
+select is(jsonb_array_length(public.admin_role_catalog() -> 'permissions'), 14, 'catalog lists 14 permissions (P2, DP4, OF1)');
 select is((public.admin_role_catalog() -> 'roles' -> 0 ->> 'key'), 'super_admin', 'catalog roles are in sort order');
 
 reset role;

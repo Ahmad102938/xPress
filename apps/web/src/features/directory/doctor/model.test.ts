@@ -48,6 +48,27 @@ describe("booking entry", () => {
     expect(list[0]?.states).toEqual(states);
     expect(firstChoice(list)?.reference).toBe("CLN-BBBBBB");
   });
+  it("OF1: names an offer only at the clinics where it applies, and only while it runs", () => {
+    const offer = (clinics: string[], ends_at: string) => ({
+      reference: "OFR-ABCD23",
+      kind: "automatic" as const,
+      title_en: "Test 100 off",
+      title_hi: "Test 100 off",
+      first_visit_only: false,
+      ends_at,
+      clinics,
+    });
+    const at = (open: boolean, ends: string) =>
+      bookingClinics([clinic("AAAAAA"), clinic("BBBBBB")], {
+        open,
+        now: NOW,
+        times,
+        offers: [offer(["CLN-BBBBBB"], ends)],
+      }).map((c) => c.offer?.reference);
+    expect(at(true, "2027-01-10T00:00:00Z")).toEqual([undefined, "OFR-ABCD23"]);
+    expect(at(true, "2026-12-30T04:59:00Z")).toEqual([undefined, undefined]);
+    expect(at(false, "2027-01-10T00:00:00Z")).toEqual([undefined, undefined]);
+  });
   it("offers nothing while booking is closed, the clinic is closed or the database says no", () => {
     const actions = (open: boolean, more: Partial<PlaceClinic>) =>
       bookingClinics([clinic("AAAAAA", more)], { open, now: NOW, times })[0];

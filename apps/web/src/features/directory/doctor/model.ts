@@ -1,4 +1,5 @@
-import type { DirectoryEntry, DirectoryPlaces } from "@acurexpress/db/directory";
+import type { PublicOffer } from "@acurexpress/core";
+import type { DirectoryEntry, DirectoryPlaces, SiteOffer } from "@acurexpress/db/directory";
 import { cardAction, closedWithoutEnd, type CardAction } from "../clinic/card";
 import type { DayStateOf } from "@/features/appointments/booking/slots";
 import { istNow } from "../clinic/time";
@@ -25,6 +26,8 @@ export interface BookingClinic {
   states: DayStateOf[];
   /** The configured notice for cancelling; unknown: nothing is said about it. */
   cancelMinutes?: number | undefined;
+  /** OF1: an offer shown on the site that applies here (the one ending first). */
+  offer?: PublicOffer | undefined;
 }
 /** One clinic's times as read by server.ts. */
 export interface VisitTimesRead {
@@ -38,7 +41,7 @@ export const nextTime = (c: BookingClinic): string | null =>
 
 export function bookingClinics(
   clinics: PlaceClinic[],
-  o: { open: boolean; now: Date; times: Record<string, VisitTimesRead> },
+  o: { open: boolean; now: Date; times: Record<string, VisitTimesRead>; offers?: SiteOffer[] },
 ): BookingClinic[] {
   return clinics.map((c) => {
     const action = cardAction(c, {
@@ -56,6 +59,10 @@ export function bookingClinics(
       starts: (read?.starts ?? []).filter((s) => new Date(s) > o.now),
       states: read?.states ?? [],
       cancelMinutes: read?.cancelMinutes,
+      offer:
+        action === "book"
+          ? o.offers?.find((x) => x.clinics.includes(c.reference) && new Date(x.ends_at) > o.now)
+          : undefined,
     };
   });
 }

@@ -168,7 +168,9 @@ export function auditActorLabel(
   staffNames: Record<string, string>,
   t: (key: "patient" | "system" | "applicant" | "partner") => string,
 ): string {
-  if (!row.actor_id) return row.action.startsWith("appointment.") ? t("patient") : t("system");
+  // The database hides the actor only for a patient's own booking, review and offer events.
+  if (!row.actor_id)
+    return /^(appointment|review)\.|^offer\.used$/.test(row.action) ? t("patient") : t("system");
   const staff = staffNames[row.actor_id];
   if (staff) return staff;
   return /^partner_(application|document)\./.test(row.action) ? t("applicant") : t("partner");

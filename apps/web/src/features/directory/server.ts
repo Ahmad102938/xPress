@@ -9,6 +9,7 @@ import {
   getDoctorReviews,
   getFreeSlots,
   getSimilarDoctors,
+  getSiteOffers,
   nearestDirectory,
   onlineDoctors,
   searchDirectory,
@@ -59,6 +60,13 @@ export async function cachedSimilarDoctors(reference: string) {
   "use cache";
   cacheLife(LIFE);
   return getSimilarDoctors(reference);
+}
+
+/** OF1: offers shown on the site, for everyone (null) or one doctor. Whoever calls it checks the flags first. */
+export async function cachedSiteOffers(doctor: string | null) {
+  "use cache";
+  cacheLife(LIFE);
+  return getSiteOffers(doctor);
 }
 
 /** DP4 §11.4: approved reviews. A shorter life than the rest: one taken down is gone within about a minute. */

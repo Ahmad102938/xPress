@@ -15,6 +15,7 @@ export interface OutlineInput {
  * are hidden, never shown as empty boxes. "Continue where you left off" is decided on the client
  * (its data lives on the device), so it is always in the outline and renders nothing when empty.
  * Static discovery blocks (promo banner, explore tiles, help) carry no user data and no numbers;
+ * offers load on the client and render nothing when there are none (OF1);
  * the shop map follows the shop-network flag and the AI band the AI flag.
  */
 export function sectionsToRender(
@@ -27,6 +28,7 @@ export function sectionsToRender(
     up_next: true,
     needs_attention: presence.attention,
     promo_banner: true,
+    offers: flags.offers && flags.clinicBooking,
     continue_where_left: true,
     your_doctors: presence.yourDoctors,
     explore: true,

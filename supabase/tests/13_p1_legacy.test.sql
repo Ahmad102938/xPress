@@ -94,7 +94,7 @@ select is(pg_get_function_result('public.admin_audit_page(timestamptz, uuid, int
   'admin_audit_page output columns unchanged');
 select is((select string_agg(distinct trigger_name, ',' order by trigger_name) from information_schema.triggers
   where event_object_schema = 'public' and event_object_table = 'partner_applications'
-    and trigger_name not in ('partner_applications_create_shop', 'partner_applications_flag_suspended')),  -- C7b-2 adds the suspension flag
+    and trigger_name not in ('partner_applications_create_shop', 'partner_applications_flag_suspended', 'clinic_offers_owner_reset')),  -- C7b-2 adds the suspension flag, OF1 the offer reset
   'partner_applications_section_audit,partner_applications_set_updated_at,partner_applications_validate',
   'the pre-P1 triggers on partner_applications are unchanged');
 select ok(not exists (

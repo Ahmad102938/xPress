@@ -23,6 +23,9 @@ export const flagDefinitions = {
   // production stays false until the launch gate (docs/specs/booking-bp0a.md §9). The admin app refuses to open
   // the switch while its own copy is false.
   clinicBooking: { env: "FLAG_CLINIC_BOOKING", default: false },
+  // OF1 (docs/specs/offers-of1-discounts.md): offers and discounts on clinic visits. Off until all three apps can show a
+  // reduced price; the database switch offers_open must also be on.
+  offers: { env: "FLAG_OFFERS", default: false },
 } as const satisfies Record<string, { env: string; default: boolean }>;
 
 export type FlagName = keyof typeof flagDefinitions;

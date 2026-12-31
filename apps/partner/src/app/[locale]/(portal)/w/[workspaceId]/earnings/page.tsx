@@ -45,7 +45,12 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/ea
           return (
             <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 md:gap-5">
               <PageHeader eyebrowIcon={Wallet} title={te("title")} description={te("intro")} />
-              <EarningsView side={ws.type} statements={statements} weeks={weeks} />
+              <EarningsView
+                workspaceId={ws.id}
+                side={ws.type}
+                statements={statements}
+                weeks={weeks}
+              />
             </div>
           );
         }

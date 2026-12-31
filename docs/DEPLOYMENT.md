@@ -134,6 +134,13 @@ ended slot holds.
 **DP4 order:** database, then admin, then partner, then web. Admin first, so that HCQ can decide a review before patients can
 send one. Against a database without the DP4 functions the apps show no reviews, and Save answers with an error message.
 
+**OF1 order:** database, then partner and admin, then web. Offers stay off until all three show a reduced price: `FLAG_OFFERS`
+in each app, and the database switch `offers_open` (admin, audited). At least two active Super Admins are needed: large budgets
+and every payment to a clinic take a second person. **Rollback:** close `offers_open` first (stops new uses at once; booked visits keep
+their price). While this query returns a row, do not take the partner app below its OF1 version, or the clinic would collect the full fee:
+`select count(*) from public.appointments a join public.offer_uses u on u.appointment_id = a.id where a.status in ('confirmed', 'checked_in');`
+Do not take admin below its OF1 version while a statement with `due_to = 'partner'` is `issued`.
+
 ## 9. Clinic booking smoke test (by hand, local or staging, synthetic accounts only)
 
 Accounts: a test patient, a test clinic owner, a test doctor and a Super Admin with MFA. Check-in opens 60 minutes

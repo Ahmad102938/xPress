@@ -7,7 +7,8 @@ import { ERROR_PLAN } from "./booking/errors";
 import { SignInCard } from "./booking/sign-in-card";
 
 /** UI-P1 §7: the booking steps, every refusal, the fee re-confirm and moving a visit. Synthetic data. */
-const { book, hold, move, refresh, replace } = vi.hoisted(() => ({
+const { apply, book, hold, move, refresh, replace } = vi.hoisted(() => ({
+  apply: vi.fn(),
   book: vi.fn(),
   hold: vi.fn(),
   move: vi.fn(),
@@ -15,6 +16,7 @@ const { book, hold, move, refresh, replace } = vi.hoisted(() => ({
   replace: vi.fn(),
 }));
 vi.mock("./actions", () => ({
+  applyVisitOffer: apply,
   bookAppointment: book,
   holdVisitTime: hold,
   rescheduleAppointment: move,
@@ -401,6 +403,168 @@ describe("moving a visit", () => {
     await confirm("Move my visit");
     fireEvent.click(screen.getByRole("button", { name: "Choose another time" }));
     expect(screen.getByRole("group", { name: "Days" })).toBeInTheDocument();
+  });
+});
+
+describe("offers (OF1)", () => {
+  const offer = (more = {}) => ({
+    reference: "OFR-ABCD23",
+    kind: "automatic" as const,
+    title_en: "Test 100 off",
+    title_hi: "Test 100 off (hi)",
+    first_visit_only: false,
+    ends_at: "2027-01-10T00:00:00Z",
+    ...more,
+  });
+  const code = offer({
+    reference: "OFR-CODE22",
+    kind: "code",
+    code: "TEST150",
+    title_en: "Test 150 off",
+  });
+  const price = (discountPaise: number, more = {}) => ({
+    feePaise: 50000,
+    discountPaise,
+    toPayPaise: 50000 - discountPaise,
+    offer: discountPaise ? offer() : null,
+    reserved: discountPaise > 0,
+    refused: null,
+    betterKept: false,
+    ...more,
+  });
+  const offers = (discount: number, more = {}) =>
+    ({ ...price(discount), accepting: true, codes: [], ...more }) as NonNullable<Props["offers"]>;
+  const enter = async (value: string) => {
+    fireEvent.click(screen.getByRole("button", { name: "Have a code?" }));
+    fireEvent.change(screen.getByLabelText("Offer code"), { target: { value } });
+    await act(async () => press("Apply"));
+  };
+  const toPay = () =>
+    screen.getAllByText("Pay at the clinic", { selector: "dt" })[0]!.nextSibling!.textContent;
+  beforeEach(() => apply.mockResolvedValue({ ok: true, price: price(10000) }));
+
+  it("applies the automatic offer, holds it with the time and books at that price", async () => {
+    show({ offers: offers(10000) });
+    await toReview();
+    expect(apply).toHaveBeenCalledExactlyOnceWith({
+      clinicReference: "CLN-AAAAAA",
+      doctorReference: "DOC-AAAAAA",
+      startsAt: "2026-12-29T10:00:00+05:30",
+      code: null,
+    });
+    expect(screen.getByText("₹100 off your fee. HCQ pays it.")).toBeVisible();
+    expect(toPay()).toBe("₹400");
+    await confirm();
+    expect(book).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        expectedFeePaise: 50000,
+        offer: { reference: "OFR-ABCD23", discountPaise: 10000 },
+      }),
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Pay ₹400 at the clinic");
+  });
+
+  it("takes a code, keeps it when the time changes, and gives the automatic offer back", async () => {
+    show({ offers: offers(10000) });
+    await toReview();
+    apply.mockResolvedValue({ ok: true, price: price(15000, { offer: code }) });
+    await enter("test150");
+    expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ code: "TEST150" }));
+    expect(toPay()).toBe("₹350");
+    fireEvent.click(screen.getAllByRole("button", { name: /^Edit/ })[0]!);
+    pickTime(/^5:00\sPM$/);
+    press("Continue");
+    await goOn();
+    expect(apply).toHaveBeenLastCalledWith(
+      expect.objectContaining({ code: "TEST150", startsAt: "2026-12-29T17:00:00+05:30" }),
+    );
+    apply.mockResolvedValue({ ok: true, price: price(10000) });
+    await act(async () => press("Remove: TEST150"));
+    expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ code: null }));
+    expect(toPay()).toBe("₹400");
+  });
+
+  it.each([
+    ["not_valid", "This code does not work for this visit."],
+    ["min_fee", "The doctor's fee is too low for this offer."],
+    ["first_visit_only", "This offer is only for a first visit booked on A-CureXpress."],
+    ["already_used", "You have already used this offer."],
+    ["used_up", "This offer has been used up."],
+    ["rate_limited", "Too many tries. Wait an hour, or go on without a code."],
+  ])("says why a code was refused (%s) and keeps the price", async (refused, text) => {
+    show({ offers: offers(10000) });
+    await toReview();
+    apply.mockResolvedValue({ ok: true, price: price(10000, { refused }) });
+    await enter("NOPE22");
+    expect(screen.getByRole("alert")).toHaveTextContent(text);
+    expect(screen.getByLabelText("Offer code")).toHaveAccessibleDescription(text);
+    expect(toPay()).toBe("₹400");
+  });
+
+  it("says when the offer already there is better than the code", async () => {
+    show({ offers: offers(10000) });
+    await toReview();
+    apply.mockResolvedValue({ ok: true, price: price(10000, { betterKept: true }) });
+    await enter("SMALL50");
+    expect(screen.getByText(/takes more off, so we kept it/)).toBeVisible();
+  });
+
+  it("an empty code asks for one and sends nothing; no answer does not stop the booking", async () => {
+    show({ offers: offers(0) });
+    apply.mockResolvedValue({ ok: false });
+    await toReview();
+    apply.mockClear();
+    await enter("  ");
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a code.");
+    expect(apply).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Offer code"), { target: { value: "TEST150" } });
+    await act(async () => press("Apply"));
+    expect(screen.getByRole("alert")).toHaveTextContent("We could not check the offer.");
+    await confirm();
+    expect(book.mock.calls[0]![0]).not.toHaveProperty("offer");
+  });
+
+  it("a changed offer books nothing, shows the new price and can be left out", async () => {
+    show({ offers: offers(10000) });
+    await toReview();
+    book.mockResolvedValue({ ok: false, error: "offer_changed" });
+    apply.mockResolvedValue({ ok: true, price: price(5000) });
+    await confirm();
+    expect(screen.getByRole("alert")).toHaveTextContent("The offer has changed.");
+    expect(toPay()).toBe("₹450");
+    expect(screen.getAllByRole("button", { name: "Confirm at ₹450" })[0]).toBeEnabled();
+    press("Book without the offer");
+    await confirm();
+    expect(book.mock.lastCall![0]).not.toHaveProperty("offer");
+  });
+
+  it("asks nothing and shows no code field where the clinic takes no offers", async () => {
+    show({ offers: offers(0, { accepting: false }) });
+    await toReview();
+    expect(apply).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Have a code?" })).toBeNull();
+  });
+
+  it("ignores a price worked out for another fee", () => {
+    show({ offers: offers(10000), feePaise: 60000 });
+    expect(screen.queryByText("−₹100")).toBeNull();
+    expect(screen.getAllByText("₹600").length).toBeGreaterThan(0);
+  });
+
+  it("a moved visit keeps its discount and offers no code", async () => {
+    show({
+      change: {
+        id: "a1",
+        patientName: "Mina Test",
+        offer: { titleEn: "Test 100 off", titleHi: "", discountPaise: 10000 },
+      },
+    });
+    pickTime(/^10:00\sAM$/);
+    press("Continue");
+    expect(toPay()).toBe("₹400");
+    expect(screen.queryByRole("button", { name: "Have a code?" })).toBeNull();
+    await confirm("Move my visit");
+    expect(move).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ discountPaise: 10000 }));
   });
 });
 

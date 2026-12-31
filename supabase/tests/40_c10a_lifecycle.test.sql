@@ -197,7 +197,7 @@ select is((select count(*) from public.patient_notifications where appointment_i
 
 -- Role matrix ----------------------------------------------------------------------------------------
 set local role authenticated;
-select is(pg_temp.matrix('SC'), array['leave_clinic', 'mark_workspace_notifications_read', 'my_clinic_appointments',
+select is(pg_temp.matrix('SC'), array['leave_clinic', 'mark_workspace_notifications_read', 'my_clinic_appointments', 'my_clinic_offers_unmarked',
   'my_workspace_appointment', 'my_workspace_appointment_list', 'my_workspace_notifications', 'set_clinic_appointment_status'], 'front-desk staff reach only appointments, notices and leaving');
 select is(pg_temp.matrix('PB'), '{}'::text[], 'an outsider reaches nothing');
 select is(pg_temp.matrix('OD'), '{}'::text[], 'a doctor reaches nothing in a clinic workspace');
@@ -205,12 +205,12 @@ select is(pg_temp.matrix('OD'), '{}'::text[], 'a doctor reaches nothing in a cli
 -- stop there, the clinic admin's stop on a later rule. Both lists are pinned; a new workspace function changes them.
 -- C10b: both see an ownership proposal; only a clinic admin can answer one. C11: photo functions.
 select is(pg_temp.matrix('OC'), array['clinic_invite_member','clinic_invite_staff','clinic_set_paused','clinic_team','leave_clinic','mark_workspace_notifications_read','move_clinic_photo',
-  'my_clinic_appointments','my_clinic_doctor_links','my_clinic_doctor_schedules','my_clinic_hours','my_clinic_logo_files','my_clinic_owner_transfer','my_clinic_photo_file','my_clinic_photos','my_clinic_profile',
+  'my_clinic_appointments','my_clinic_doctor_links','my_clinic_doctor_schedules','my_clinic_hours','my_clinic_logo_files','my_clinic_offers_unmarked','my_clinic_owner_transfer','my_clinic_photo_file','my_clinic_photos','my_clinic_profile',
   'my_clinic_statements','my_listing_status','my_workspace_appointment','my_workspace_appointment_list','my_workspace_notifications','propose_doctor_schedule','request_clinic_change',
   'request_clinic_doctor_link','save_clinic_hours','save_clinic_profile','save_clinic_special_day','set_clinic_appointment_status',
-  'set_clinic_doctor_visits','start_clinic_logo','start_clinic_photo','submit_clinic_profile'], 'the owner reaches the clinic functions');
+  'set_clinic_doctor_visits','set_clinic_offers','start_clinic_logo','start_clinic_photo','submit_clinic_profile'], 'the owner reaches the clinic functions');
 select is(pg_temp.matrix('AC'), array['clinic_cancel_invite','clinic_invite_member','clinic_invite_staff','clinic_remove_member','clinic_set_paused','clinic_team','leave_clinic','mark_workspace_notifications_read','move_clinic_photo',
-  'my_clinic_appointments','my_clinic_doctor_links','my_clinic_doctor_schedules','my_clinic_hours','my_clinic_logo_files','my_clinic_owner_transfer','my_clinic_photo_file','my_clinic_photos','my_clinic_profile',
+  'my_clinic_appointments','my_clinic_doctor_links','my_clinic_doctor_schedules','my_clinic_hours','my_clinic_logo_files','my_clinic_offers_unmarked','my_clinic_owner_transfer','my_clinic_photo_file','my_clinic_photos','my_clinic_profile',
   'my_clinic_statements','my_listing_status','my_workspace_appointment','my_workspace_appointment_list','my_workspace_notifications','propose_doctor_schedule','request_clinic_change',
   'request_clinic_doctor_link','respond_clinic_owner_transfer','save_clinic_hours','save_clinic_profile','save_clinic_special_day','set_clinic_appointment_status',
   'set_clinic_doctor_visits','start_clinic_logo','start_clinic_photo','submit_clinic_profile'], 'a clinic admin reaches the same clinic functions');

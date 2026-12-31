@@ -62,6 +62,10 @@ describe("navFor (§9.6): only items the permissions allow", () => {
     expect(keys(["dashboard.view", "review.moderate"])).toEqual(["dashboard", "reviews"]);
     expect(keys(["dashboard.view", "partner.doctor.decide"])).not.toContain("reviews");
   });
+  it("Offers needs offers.manage (OF1)", () => {
+    expect(keys(["dashboard.view", "offers.manage"])).toEqual(["dashboard", "offers"]);
+    expect(keys(["dashboard.view", "settings.manage"])).not.toContain("offers");
+  });
   it("no permissions, no items", () => {
     expect(keys([])).toEqual([]);
   });

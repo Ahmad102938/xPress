@@ -29,6 +29,9 @@ const visit: PatientAppointmentDetail = {
   startsAt: "2026-12-29T04:30:00Z",
   endsAt: "2026-12-29T05:00:00Z",
   feePaise: 50000,
+  discountPaise: 0,
+  toPayPaise: 50000,
+  offer: null,
   status: "confirmed",
   cancelledSide: null,
   cancelCode: null,
@@ -125,5 +128,18 @@ describe("Confirmation", () => {
     });
     expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/[\u0900-\u097F]/);
     expect(screen.getByText("क्लिनिक पर ₹500 का भुगतान करें")).toBeInTheDocument();
+  });
+  it("shows what HCQ takes off and what is left to pay", () => {
+    show({
+      visit: {
+        ...visit,
+        discountPaise: 10000,
+        toPayPaise: 40000,
+        offer: { titleEn: "Test 100 off", titleHi: "Test 100 off (hi)" },
+      },
+    });
+    expect(screen.getByText("Test 100 off")).toBeInTheDocument();
+    expect(screen.getByText("−₹100")).toBeInTheDocument();
+    expect(screen.getByText("Pay ₹400 at the clinic")).toBeInTheDocument();
   });
 });

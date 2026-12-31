@@ -1,0 +1,43 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { InlineAlert } from "@acurexpress/ui";
+import { PageHeader } from "@/components/page-header";
+import { StaffShell } from "@/components/staff-shell";
+import { requireStaff } from "@/features/gate/require-staff";
+import { offerList } from "@/features/offers/data";
+import { emptyOfferForm } from "@/features/offers/model";
+import { OfferForm } from "@/features/offers/offer-form";
+import { textLink } from "@/lib/ui";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("offers");
+  return { title: t("newTitle") };
+}
+
+/** OF1: a new draft. Nothing starts here. */
+export default async function NewOfferPage() {
+  const staff = await requireStaff("offers.manage");
+  const t = await getTranslations("offers");
+  const list = await offerList("draft", 1); // for the share limit the form explains
+  return (
+    <StaffShell staff={staff}>
+      <Link href="/offers" className={textLink}>
+        {t("back")}
+      </Link>
+      <PageHeader title={t("newTitle")} description={t("newBody")} />
+      <div className="mt-4 md:mt-6">
+        {list ? (
+          <OfferForm
+            id={null}
+            version={null}
+            initial={emptyOfferForm(new Date())}
+            maxSharePercent={list.settings.maxShareBps / 100}
+          />
+        ) : (
+          <InlineAlert variant="error">{t("loadError")}</InlineAlert>
+        )}
+      </div>
+    </StaffShell>
+  );
+}

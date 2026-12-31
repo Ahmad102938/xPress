@@ -38,7 +38,8 @@
     "listings": "Listings",
     "settlements": "Settlements",
     "appointments": "Appointments",
-    "reviews": "Reviews"
+    "reviews": "Reviews",
+    "offers": "Offers"
   },
   "login": {
     "metaTitle": "Staff sign in",
@@ -358,7 +359,10 @@
       },
       "settlement": {
         "issued": "Statement issued",
-        "settled": "Statement settled"
+        "settled": "Statement settled",
+        "payout_recorded": "Payment to a clinic recorded",
+        "offer_excluded": "Offer visit left out of repayment",
+        "adjusted": "Statement adjustment added"
       },
       "appointment": {
         "booked": "Visit booked",
@@ -381,11 +385,27 @@
         "photos_reviewed": "Clinic photos marked reviewed",
         "photo_hidden": "Clinic photo hidden",
         "photo_unhidden": "Clinic photo shown again",
-        "tag_removed": "Clinic tag removed by HCQ"
+        "tag_removed": "Clinic tag removed by HCQ",
+        "offers_accepted": "Clinic accepted offers",
+        "offers_declined": "Clinic stopped offers"
       },
       "doctor_profile": {
         "photo_removed": "Doctor photo removed by the doctor",
         "photo_removed_by_staff": "Doctor photo removed by HCQ"
+      },
+      "offer": {
+        "created": "Offer created",
+        "updated": "Offer draft saved",
+        "submitted": "Offer sent for approval",
+        "approved": "Offer approved",
+        "rejected": "Offer sent back",
+        "withdrawn": "Offer withdrawn",
+        "activated": "Offer started",
+        "paused": "Offer paused",
+        "resumed": "Offer resumed",
+        "ended": "Offer ended",
+        "discarded": "Offer draft discarded",
+        "used": "Offer used for a visit"
       }
     },
     "patient": "Patient",
@@ -1905,7 +1925,7 @@
   },
   "settlements": {
     "title": "Settlements",
-    "subtitle": "Weekly statements per clinic for visits paid at the clinic. Clinics owe HCQ the platform fee; settle by bank transfer outside the app.",
+    "subtitle": "Weekly statements per clinic for visits paid at the clinic. The platform fee is due to HCQ; HCQ repays the discounts it offered. Pay by bank transfer outside the app.",
     "weeksLabel": "Finished weeks",
     "weekOf": "Week of {date}",
     "loadError": "We couldn't load this week. Try again.",
@@ -1919,8 +1939,8 @@
     "clinic": "Clinic",
     "visits": "Completed visits",
     "unmarkedNoShow": "{unmarked} not marked, {noShows} no-shows",
-    "fees": "Fees collected",
-    "due": "Due to HCQ",
+    "fees": "Doctors' fees",
+    "due": "To pay",
     "status": "Status",
     "notIssued": "Not issued",
     "settledOn": "Settled on {date} ({reference})",
@@ -1935,7 +1955,67 @@
       "reference": "Use 2 to 40 letters, digits, spaces, / or -.",
       "week_start": "Choose a finished week.",
       "invalid": "Please check what you entered.",
-      "unavailable": "Something went wrong. Try again."
+      "unavailable": "Something went wrong. Try again.",
+      "stale_request": "The payment details changed. Reload the page and check them again.",
+      "second_person": "The person who recorded the payment cannot confirm it.",
+      "reason_required": "Write a reason of at least 10 characters.",
+      "amount": "Enter a whole amount in rupees. All corrections of one visit together cannot be more than its fee.",
+      "already_excluded": "Already decided or issued. Reload the page.",
+      "visit_too_soon": "This week has no statement yet. Leave the visit out instead, or correct it at the clinic."
+    },
+    "feesNote": "Before offers",
+    "platformFee": "Platform fee",
+    "offers": "Offers repaid",
+    "unmarkedOffers": "{amount} not repaid: visits not marked",
+    "adjustments": "Adjustments",
+    "dueToHcq": "Clinic pays HCQ",
+    "dueToClinic": "HCQ pays the clinic",
+    "nothingDue": "Nothing to pay",
+    "recordPayout": "Record payment",
+    "payoutRecorded": "{name} recorded {date} ({reference}). A different Super Admin must confirm it.",
+    "confirmPayout": "Confirm payment",
+    "confirmTitle": "Confirm this payment to the clinic?",
+    "confirmBody": "Check in the bank account that {amount} left on {date} with reference {reference}. The clinic will then see it as paid.",
+    "changePayout": "Correct the details",
+    "visitsLink": "Visits and corrections",
+    "paidOn": "Payment date",
+    "visitsPage": {
+      "title": "Visits in this statement",
+      "subtitle": "{clinic}, week of {date}. Patients are not named here.",
+      "back": "Back to settlements",
+      "empty": "No visits this week.",
+      "loadError": "We couldn't load these visits. Try again.",
+      "when": "Visit",
+      "doctor": "Doctor",
+      "fee": "Fee",
+      "offer": "Offer",
+      "status": "Status",
+      "correct": "Correction",
+      "none": "None",
+      "state": {
+        "confirmed": "Not marked",
+        "checked_in": "Arrived, not completed",
+        "completed": "Completed",
+        "no_show": "No-show"
+      },
+      "excluded": "Not repaid: {reason}",
+      "exclude": "Do not repay",
+      "excludeTitle": "Leave this offer visit out?",
+      "excludeBody": "HCQ will not repay the discount for visit {reference}. The clinic sees your reason on its statement. This cannot be undone.",
+      "adjust": "Add correction",
+      "adjustTitle": "Correct visit {reference}",
+      "adjustBody": "The statement for this week is issued and does not change. The correction goes into the clinic's next statement, and the clinic sees the reason.",
+      "direction": "Who gets the money",
+      "toClinic": "The clinic gets more",
+      "toHcq": "HCQ gets more",
+      "amount": "Amount (₹)",
+      "reason": "Reason",
+      "add": "Add correction",
+      "adjustment": "{amount} {direction}: {reason}",
+      "counted": "in a statement",
+      "next": "in the next statement",
+      "up": "to the clinic",
+      "down": "to HCQ"
     }
   },
   "reviews": {
@@ -2000,6 +2080,221 @@
       "not_found": "This review is no longer here. The patient may have deleted it.",
       "not_authorised": "Your account cannot decide reviews.",
       "unavailable": "The decision was not saved. Try again."
+    }
+  },
+  "offers": {
+    "title": "Offers",
+    "subtitle": "Discounts on clinic visits. HCQ pays for them: the clinic collects less, and gets the difference back with its weekly statement.",
+    "tabsLabel": "Offers by state",
+    "tabs": {
+      "running": "Running",
+      "waiting": "Waiting for approval",
+      "draft": "Drafts",
+      "ended": "Ended"
+    },
+    "new": "New offer",
+    "newTitle": "New offer",
+    "newBody": "Save a draft first. Nothing is shown to patients until you start it.",
+    "back": "Back to offers",
+    "empty": {
+      "running": "No offer is running.",
+      "waiting": "Nothing is waiting for approval.",
+      "draft": "No drafts.",
+      "ended": "No offer has ended yet."
+    },
+    "loadError": "We couldn't load this. Try again.",
+    "pagesLabel": "More offers",
+    "newer": "Newer",
+    "older": "Older",
+    "automatic": "Applies by itself",
+    "withCode": "Code {code}",
+    "noCode": "No code yet",
+    "dates": "{from} to {to}",
+    "usage": "{uses} of {max} uses, {spent} of {budget} budget",
+    "valueAmount": "{amount} off",
+    "valuePercent": "{percent}% off, up to {max}",
+    "copy": "Copy as new draft",
+    "phase": {
+      "draft": "Draft",
+      "waiting": "Waiting for approval",
+      "live": "Running",
+      "scheduled": "Starts later",
+      "used_up": "Used up",
+      "finished": "Past its end",
+      "paused": "Paused",
+      "ended": "Ended",
+      "discarded": "Discarded"
+    },
+    "switch": {
+      "isOpen": "Offers are switched on",
+      "isClosed": "Offers are switched off",
+      "about": "{count, plural, =0 {No clinic accepts offers yet.} one {# clinic accepts offers.} other {# clinics accept offers.}}",
+      "open": "Switch offers on",
+      "close": "Switch offers off",
+      "openTitle": "Switch offers on?",
+      "openBody": "Patients can use running offers at clinics that accept them. First make sure the website and the partner site are updated and show the reduced price.",
+      "closeTitle": "Switch all offers off?",
+      "closeBody": "No offer can be used from this moment. Visits already booked keep their price.",
+      "locked": "To switch offers on, first turn on this admin site's offers setting (FLAG_OFFERS)."
+    },
+    "waitingYou": "Larger budgets need a second person. Check the terms, then approve it or send it back.",
+    "waitingOther": "A different Super Admin has to approve this offer: someone who neither made nor edited it.",
+    "rejected": "Sent back: {reason}",
+    "patientsSee": "What patients see",
+    "terms": "Terms",
+    "fact": {
+      "value": "Discount",
+      "how": "How it applies",
+      "dates": "Dates",
+      "used": "Used so far",
+      "createdBy": "Created by",
+      "approvedBy": "Approved by a second person"
+    },
+    "anyone": "No limit",
+    "none": "None",
+    "yes": "Yes",
+    "no": "No",
+    "someone": "A staff member",
+    "onePerson": "Not needed",
+    "byClinic": "Use by clinic",
+    "byClinicBody": "An unusually high share at one clinic is worth checking before you issue its statement.",
+    "notUsed": "No visit has used this offer yet.",
+    "col": {
+      "clinic": "Clinic",
+      "booked": "Upcoming",
+      "completed": "Completed",
+      "noShows": "No-shows",
+      "unmarked": "Not marked",
+      "owed": "HCQ repays"
+    },
+    "act": {
+      "start": {
+        "label": "Start offer",
+        "title": "Start this offer?",
+        "body": "Last saved terms: {terms}. Changes you haven't saved are not included. The terms can't be changed afterwards. If this budget and the other running offers together are above the limit for one person, it waits for a second Super Admin first."
+      },
+      "approve": {
+        "label": "Approve",
+        "title": "Approve and start this offer?",
+        "body": "{terms}. It starts at its start time, or now if that has passed. You are the second person for this budget."
+      },
+      "reject": {
+        "label": "Send back",
+        "title": "Send this offer back?",
+        "body": "It becomes a draft again. Your reason is shown on it."
+      },
+      "withdraw": {
+        "label": "Withdraw",
+        "title": "Withdraw this offer?",
+        "body": "It becomes a draft again and you can edit it."
+      },
+      "pause": {
+        "label": "Pause",
+        "title": "Pause this offer?",
+        "body": "Nobody can use it until you resume it. Visits already booked keep their price."
+      },
+      "resume": {
+        "label": "Resume",
+        "title": "Resume this offer?",
+        "body": "Patients can use it again until it ends or its budget is used up."
+      },
+      "end": {
+        "label": "End offer",
+        "title": "End this offer for good?",
+        "body": "It can't be started again, and its code can't be reused. Visits already booked keep their price."
+      },
+      "discard": {
+        "label": "Discard draft",
+        "title": "Discard this draft?",
+        "body": "It disappears from the lists."
+      },
+      "terms": "{value}, total budget {budget}, {from} to {to}"
+    },
+    "form": {
+      "partWords": "Name and wording",
+      "partValue": "Discount",
+      "partLimits": "Dates and limits",
+      "partWho": "Who can use it",
+      "name": "Internal name",
+      "nameHint": "Only staff see this.",
+      "titleEn": "Title for patients (English)",
+      "titleHi": "Title for patients (Hindi)",
+      "titleHint": "Short and true, for example: ₹100 off your visit. No medical claims.",
+      "lineEn": "Second line (English, optional)",
+      "lineHi": "Second line (Hindi, optional)",
+      "kind": "How it applies",
+      "kind_code": "Patients enter a code",
+      "kind_automatic": "Automatically",
+      "code": "Code",
+      "codeHint": "4 to 20 letters and digits. A code can never be reused.",
+      "valueKind": "Kind of discount",
+      "valueKind_amount": "Fixed amount",
+      "valueKind_percent": "Percentage",
+      "amount": "Amount off (₹)",
+      "percent": "Percent off",
+      "maxDiscount": "Maximum discount (₹)",
+      "share": "Whatever you enter, an offer never takes more than {percent}% off a fee, and always whole rupees.",
+      "startsAt": "Starts (IST)",
+      "endsAt": "Ends (IST)",
+      "budget": "Total budget (₹)",
+      "budgetHint": "The offer stops by itself when this is used up.",
+      "clinicBudget": "Budget per clinic (₹)",
+      "clinicBudgetHint": "The most any one clinic can be repaid for this offer.",
+      "maxUses": "Uses in total",
+      "maxUsesPerAccount": "Uses per patient account",
+      "minFee": "Minimum fee (₹, optional)",
+      "minFeeHint": "Leave empty for any fee.",
+      "firstVisitOnly": "First visit on A-CureXpress only",
+      "onSite": "Show this offer on the website",
+      "whoHint": "Leave a box empty for no limit. If you fill several, a visit must match all of them. Offers only ever apply at clinics that accept offers.",
+      "clinics": "Clinics",
+      "clinicsHint": "Listing references such as CLN-AB23CD, separated by commas.",
+      "doctors": "Doctors",
+      "doctorsHint": "Listing references such as DOC-AB23CD, separated by commas.",
+      "specialities": "Specialities",
+      "cities": "Cities",
+      "wordsHint": "Separated by commas, as written on the listing.",
+      "save": "Save draft",
+      "saved": "Draft saved."
+    },
+    "fieldErrors": {
+      "name": "Write a name of 3 to 80 characters.",
+      "titleEn": "Write a title of 3 to 60 characters.",
+      "titleHi": "Write a Hindi title of 3 to 60 characters.",
+      "lineEn": "Use 3 to 160 characters, or leave it empty.",
+      "lineHi": "Use 3 to 160 characters, or leave it empty.",
+      "kind": "Choose how the offer applies.",
+      "code": "Use 4 to 20 letters and digits, without spaces.",
+      "valueKind": "Choose a kind of discount.",
+      "amount": "Enter whole rupees, such as 100.",
+      "percent": "Enter a whole number from 1 to 100.",
+      "maxDiscount": "Enter the maximum in whole rupees.",
+      "startsAt": "Choose a start date and time.",
+      "endsAt": "Choose an end after the start and in the future, at most one year later.",
+      "minFee": "Enter whole rupees, or leave it empty.",
+      "firstVisitOnly": "Check this choice.",
+      "maxUses": "Enter a number from 1 to 1,00,000.",
+      "maxUsesPerAccount": "Enter a number from 1 to 100.",
+      "budget": "Enter whole rupees, up to 1 crore.",
+      "clinicBudget": "Enter whole rupees, not more than the total budget.",
+      "onSite": "Check this choice.",
+      "clinics": "Check the references. Every clinic must exist.",
+      "doctors": "Check the references. Every doctor must exist.",
+      "specialities": "Use at most 50 specialities.",
+      "cities": "Use at most 50 cities."
+    },
+    "errors": {
+      "field": "Check this field: {field}.",
+      "check_field": "Check the form.",
+      "stale_request": "This offer changed since you opened it. Reload the page.",
+      "not_editable": "This offer can't be edited any more.",
+      "code_taken": "This code was used before. Choose another one.",
+      "second_person": "Someone who neither made nor edited this offer has to approve it.",
+      "reason_required": "Write a reason of at least 10 characters.",
+      "not_found": "This offer was not found.",
+      "not_authorised": "You don't have permission for this.",
+      "flag_off": "This admin site's offers setting is off.",
+      "unavailable": "Something went wrong. Try again."
     }
   }
 }

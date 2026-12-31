@@ -526,6 +526,7 @@ export type Database = {
       };
       clinic_profiles: {
         Row: {
+          accepts_offers: boolean;
           accessibility: string[];
           appointment_instructions: string | null;
           custom_accessibility: string[];
@@ -547,6 +548,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          accepts_offers?: boolean;
           accessibility?: string[];
           appointment_instructions?: string | null;
           custom_accessibility?: string[];
@@ -567,6 +569,7 @@ export type Database = {
           updated_by?: string | null;
         };
         Update: {
+          accepts_offers?: boolean;
           accessibility?: string[];
           appointment_instructions?: string | null;
           custom_accessibility?: string[];
@@ -1333,6 +1336,180 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           version?: string;
+        };
+        Relationships: [];
+      };
+      offer_uses: {
+        Row: {
+          appointment_id: string;
+          created_at: string;
+          discount_paise: number;
+          offer_id: string;
+          used_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          appointment_id: string;
+          created_at?: string;
+          discount_paise: number;
+          offer_id: string;
+          used_by: string;
+        };
+        Update: {
+          appointment_id?: string;
+          created_at?: string;
+          discount_paise?: number;
+          offer_id?: string;
+          used_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "offer_uses_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: true;
+            referencedRelation: "appointments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "offer_uses_offer_id_fkey";
+            columns: ["offer_id"];
+            isOneToOne: false;
+            referencedRelation: "offers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      offers: {
+        Row: {
+          activated_at: string | null;
+          amount_paise: number | null;
+          applies_to: string;
+          approved_by: string | null;
+          budget_paise: number;
+          cities: string[];
+          clinic_budget_paise: number;
+          clinics: string[];
+          code: string | null;
+          created_at: string;
+          created_by: string;
+          doctors: string[];
+          edited_by: string[];
+          ended_at: string | null;
+          ends_at: string;
+          first_visit_only: boolean;
+          funded_by: string;
+          id: string;
+          kind: string;
+          line_en: string | null;
+          line_hi: string | null;
+          max_discount_paise: number | null;
+          max_uses: number;
+          max_uses_per_account: number;
+          min_fee_paise: number;
+          name: string;
+          on_site: boolean;
+          percent_bps: number | null;
+          reference: string;
+          reject_reason: string | null;
+          specialities: string[];
+          starts_at: string;
+          state: string;
+          submitted_by: string | null;
+          title_en: string;
+          title_hi: string;
+          updated_at: string;
+          version: number;
+          offer_needs_second: boolean | null;
+          offer_public_json: Json | null;
+          offer_running: boolean | null;
+          offer_staff_json: Json | null;
+          offer_start_check: undefined | null;
+        };
+        ComputedFields:
+          | "offer_needs_second"
+          | "offer_public_json"
+          | "offer_running"
+          | "offer_staff_json"
+          | "offer_start_check";
+        Insert: {
+          activated_at?: string | null;
+          amount_paise?: number | null;
+          applies_to?: string;
+          approved_by?: string | null;
+          budget_paise: number;
+          cities?: string[];
+          clinic_budget_paise: number;
+          clinics?: string[];
+          code?: string | null;
+          created_at?: string;
+          created_by: string;
+          doctors?: string[];
+          edited_by?: string[];
+          ended_at?: string | null;
+          ends_at: string;
+          first_visit_only?: boolean;
+          funded_by?: string;
+          id?: string;
+          kind: string;
+          line_en?: string | null;
+          line_hi?: string | null;
+          max_discount_paise?: number | null;
+          max_uses: number;
+          max_uses_per_account: number;
+          min_fee_paise?: number;
+          name: string;
+          on_site?: boolean;
+          percent_bps?: number | null;
+          reference: string;
+          reject_reason?: string | null;
+          specialities?: string[];
+          starts_at: string;
+          state?: string;
+          submitted_by?: string | null;
+          title_en: string;
+          title_hi: string;
+          updated_at?: string;
+          version?: number;
+        };
+        Update: {
+          activated_at?: string | null;
+          amount_paise?: number | null;
+          applies_to?: string;
+          approved_by?: string | null;
+          budget_paise?: number;
+          cities?: string[];
+          clinic_budget_paise?: number;
+          clinics?: string[];
+          code?: string | null;
+          created_at?: string;
+          created_by?: string;
+          doctors?: string[];
+          edited_by?: string[];
+          ended_at?: string | null;
+          ends_at?: string;
+          first_visit_only?: boolean;
+          funded_by?: string;
+          id?: string;
+          kind?: string;
+          line_en?: string | null;
+          line_hi?: string | null;
+          max_discount_paise?: number | null;
+          max_uses?: number;
+          max_uses_per_account?: number;
+          min_fee_paise?: number;
+          name?: string;
+          on_site?: boolean;
+          percent_bps?: number | null;
+          reference?: string;
+          reject_reason?: string | null;
+          specialities?: string[];
+          starts_at?: string;
+          state?: string;
+          submitted_by?: string | null;
+          title_en?: string;
+          title_hi?: string;
+          updated_at?: string;
+          version?: number;
         };
         Relationships: [];
       };
@@ -2289,21 +2466,127 @@ export type Database = {
           },
         ];
       };
+      settlement_adjustments: {
+        Row: {
+          after_week: string;
+          amount_paise: number;
+          appointment_id: string;
+          created_at: string;
+          created_by: string;
+          id: string;
+          partner_id: string;
+          reason: string;
+          statement_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          after_week: string;
+          amount_paise: number;
+          appointment_id: string;
+          created_at?: string;
+          created_by: string;
+          id?: string;
+          partner_id: string;
+          reason: string;
+          statement_id?: string | null;
+        };
+        Update: {
+          after_week?: string;
+          amount_paise?: number;
+          appointment_id?: string;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          partner_id?: string;
+          reason?: string;
+          statement_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "settlement_adjustments_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: false;
+            referencedRelation: "appointments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "settlement_adjustments_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["user_id"];
+          },
+          {
+            foreignKeyName: "settlement_adjustments_partner_id_fkey";
+            columns: ["partner_id"];
+            isOneToOne: false;
+            referencedRelation: "partners";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "settlement_adjustments_statement_id_fkey";
+            columns: ["statement_id"];
+            isOneToOne: false;
+            referencedRelation: "settlement_statements";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      settlement_exclusions: {
+        Row: {
+          appointment_id: string;
+          created_at: string;
+          created_by: string;
+          reason: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          appointment_id: string;
+          created_at?: string;
+          created_by: string;
+          reason: string;
+        };
+        Update: {
+          appointment_id?: string;
+          created_at?: string;
+          created_by?: string;
+          reason?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "settlement_exclusions_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: true;
+            referencedRelation: "appointments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "settlement_exclusions_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["user_id"];
+          },
+        ];
+      };
       settlement_items: {
         Row: {
           appointment_id: string;
           fee_paise: number;
+          offer_paise: number;
           statement_id: string;
         };
         ComputedFields: never;
         Insert: {
           appointment_id: string;
           fee_paise: number;
+          offer_paise?: number;
           statement_id: string;
         };
         Update: {
           appointment_id?: string;
           fee_paise?: number;
+          offer_paise?: number;
           statement_id?: string;
         };
         Relationships: [
@@ -2325,6 +2608,7 @@ export type Database = {
       };
       settlement_statements: {
         Row: {
+          adjustments_paise: number;
           amount_due_paise: number;
           bank_reference: string | null;
           collection: string;
@@ -2335,18 +2619,24 @@ export type Database = {
           issued_at: string;
           issued_by: string;
           no_shows: number;
+          offers_paise: number;
           partner_id: string;
+          payout_on: string | null;
+          payout_recorded_by: string | null;
+          payout_reference: string | null;
           platform_fee_paise: number;
           settled_at: string | null;
           settled_by: string | null;
           settled_on: string | null;
           status: string;
           unmarked: number;
+          unmarked_offers_paise: number;
           visits: number;
           week_start: string;
         };
         ComputedFields: never;
         Insert: {
+          adjustments_paise?: number;
           amount_due_paise: number;
           bank_reference?: string | null;
           collection?: string;
@@ -2357,17 +2647,23 @@ export type Database = {
           issued_at?: string;
           issued_by: string;
           no_shows: number;
+          offers_paise?: number;
           partner_id: string;
+          payout_on?: string | null;
+          payout_recorded_by?: string | null;
+          payout_reference?: string | null;
           platform_fee_paise: number;
           settled_at?: string | null;
           settled_by?: string | null;
           settled_on?: string | null;
           status?: string;
           unmarked: number;
+          unmarked_offers_paise?: number;
           visits: number;
           week_start: string;
         };
         Update: {
+          adjustments_paise?: number;
           amount_due_paise?: number;
           bank_reference?: string | null;
           collection?: string;
@@ -2378,13 +2674,18 @@ export type Database = {
           issued_at?: string;
           issued_by?: string;
           no_shows?: number;
+          offers_paise?: number;
           partner_id?: string;
+          payout_on?: string | null;
+          payout_recorded_by?: string | null;
+          payout_reference?: string | null;
           platform_fee_paise?: number;
           settled_at?: string | null;
           settled_by?: string | null;
           settled_on?: string | null;
           status?: string;
           unmarked?: number;
+          unmarked_offers_paise?: number;
           visits?: number;
           week_start?: string;
         };
@@ -2402,6 +2703,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "partners";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "settlement_statements_payout_recorded_by_fkey";
+            columns: ["payout_recorded_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["user_id"];
           },
           {
             foreignKeyName: "settlement_statements_settled_by_fkey";
@@ -2839,10 +3147,12 @@ export type Database = {
           account_id: string;
           buffer_minutes: number;
           created_at: string;
+          discount_paise: number | null;
           doctor_id: string;
           ends_at: string;
           expires_at: string;
           link_id: string;
+          offer_id: string | null;
           starts_at: string;
         };
         ComputedFields: never;
@@ -2850,20 +3160,24 @@ export type Database = {
           account_id: string;
           buffer_minutes?: number;
           created_at?: string;
+          discount_paise?: number | null;
           doctor_id: string;
           ends_at: string;
           expires_at: string;
           link_id: string;
+          offer_id?: string | null;
           starts_at: string;
         };
         Update: {
           account_id?: string;
           buffer_minutes?: number;
           created_at?: string;
+          discount_paise?: number | null;
           doctor_id?: string;
           ends_at?: string;
           expires_at?: string;
           link_id?: string;
+          offer_id?: string | null;
           starts_at?: string;
         };
         Relationships: [
@@ -2879,6 +3193,13 @@ export type Database = {
             columns: ["link_id"];
             isOneToOne: false;
             referencedRelation: "clinic_doctor_links";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "slot_holds_offer_id_fkey";
+            columns: ["offer_id"];
+            isOneToOne: false;
+            referencedRelation: "offers";
             referencedColumns: ["id"];
           },
         ];
@@ -3229,6 +3550,10 @@ export type Database = {
         Args: { p_ends_on: string; p_starts_on: string; p_workspace: string };
         Returns: string;
       };
+      admin_add_adjustment: {
+        Args: { p_amount_paise: number; p_appointment: string; p_reason: string };
+        Returns: undefined;
+      };
       admin_add_partner_note: { Args: { p_body: string; p_id: string }; Returns: string };
       admin_application_documents: {
         Args: { p_application: string };
@@ -3280,6 +3605,8 @@ export type Database = {
         Args: { p_application: string; p_lat: number; p_lng: number };
         Returns: undefined;
       };
+      admin_confirm_payout: { Args: { p_id: string; p_reference: string }; Returns: undefined };
+      admin_copy_offer: { Args: { p_id: string }; Returns: Json };
       admin_decide_clinic_change: {
         Args: { p_decision: string; p_id: string; p_reason: string };
         Returns: undefined;
@@ -3298,6 +3625,10 @@ export type Database = {
       };
       admin_decide_location_request: {
         Args: { p_decision: string; p_id: string; p_reason: string };
+        Returns: undefined;
+      };
+      admin_decide_offer: {
+        Args: { p_decision: string; p_id: string; p_reason?: string; p_version: number };
         Returns: undefined;
       };
       admin_decide_review: {
@@ -3324,6 +3655,10 @@ export type Database = {
       admin_escalate_shop_change: { Args: { p_id: string; p_reason: string }; Returns: undefined };
       admin_escalate_shop_profile: {
         Args: { p_partner: string; p_reason: string };
+        Returns: undefined;
+      };
+      admin_exclude_offer_visit: {
+        Args: { p_appointment: string; p_reason: string };
         Returns: undefined;
       };
       admin_hide_clinic_photo: {
@@ -3356,6 +3691,8 @@ export type Database = {
         Args: { p_ids: string[]; p_partner: string };
         Returns: number;
       };
+      admin_offer: { Args: { p_id: string }; Returns: Json };
+      admin_offers: { Args: { p_page?: number; p_tab: string }; Returns: Json };
       admin_open_clinic_logo: { Args: { p_request: string }; Returns: string };
       admin_open_clinic_photo: { Args: { p_photo: string }; Returns: string };
       admin_open_doctor_file: { Args: { p_file: string }; Returns: string };
@@ -3457,6 +3794,10 @@ export type Database = {
         Returns: undefined;
       };
       admin_role_catalog: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_save_offer: {
+        Args: { p_fields: Json; p_id: string; p_version: number };
+        Returns: Json;
+      };
       admin_send_back_shop_change: { Args: { p_id: string; p_reason: string }; Returns: undefined };
       admin_send_back_shop_profile: {
         Args: { p_partner: string; p_reason: string };
@@ -3477,10 +3818,16 @@ export type Database = {
         };
         Returns: undefined;
       };
+      admin_set_offer_state: {
+        Args: { p_action: string; p_id: string; p_version: number };
+        Returns: undefined;
+      };
+      admin_set_offers_open: { Args: { p_open: boolean }; Returns: undefined };
       admin_settle_statement: {
         Args: { p_id: string; p_reference: string; p_settled_on: string };
         Returns: undefined;
       };
+      admin_settlement_visits: { Args: { p_clinic: string; p_week_start: string }; Returns: Json };
       admin_settlement_week: { Args: { p_week_start: string }; Returns: Json };
       admin_shop_counts: {
         Args: Record<PropertyKey, never>;
@@ -3544,6 +3891,7 @@ export type Database = {
           user_id: string;
         }[];
       };
+      admin_submit_offer: { Args: { p_id: string; p_version: number }; Returns: Json };
       admin_unhide_clinic_photo: { Args: { p_photo: string }; Returns: undefined };
       admin_verify_clinic_licence: { Args: { p_partner: string }; Returns: undefined };
       admin_verify_doctor: {
@@ -3556,6 +3904,15 @@ export type Database = {
         Returns: undefined;
       };
       admin_withdraw_clinic_owner: { Args: { p_id: string; p_reason: string }; Returns: undefined };
+      apply_visit_offer: {
+        Args: {
+          p_clinic_reference: string;
+          p_code?: string;
+          p_doctor_reference: string;
+          p_starts_at: string;
+        };
+        Returns: Json;
+      };
       appointment_active: { Args: { p_status: string }; Returns: boolean };
       appointment_book_internal: {
         Args: {
@@ -3571,6 +3928,10 @@ export type Database = {
         Returns: Json;
       };
       appointment_bookable: { Args: { p_link: string }; Returns: boolean };
+      appointment_correctable: {
+        Args: { p_starts_at: string; p_status: string; p_target: string };
+        Returns: boolean;
+      };
       appointment_flag: {
         Args: { p_skip: string; p_where_link: string; p_where_partner: string };
         Returns: number;
@@ -3640,6 +4001,18 @@ export type Database = {
           p_clinic_reference: string;
           p_doctor_reference: string;
           p_expected_fee_paise: number;
+          p_profile: string;
+          p_starts_at: string;
+        };
+        Returns: Json;
+      };
+      book_clinic_visit: {
+        Args: {
+          p_clinic_reference: string;
+          p_doctor_reference: string;
+          p_expected_discount_paise?: number;
+          p_expected_fee_paise: number;
+          p_offer_reference?: string;
           p_profile: string;
           p_starts_at: string;
         };
@@ -3860,6 +4233,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      directory_offers: { Args: { p_doctor_reference?: string }; Returns: Json };
       directory_online_doctors: { Args: { p_limit?: number; p_query?: string }; Returns: Json };
       directory_places: { Args: { p_reference: string }; Returns: Json };
       directory_public_fee: { Args: { p_doctor: string; p_link: string }; Returns: number };
@@ -4210,6 +4584,15 @@ export type Database = {
         Args: { p_direction: string; p_photo: string; p_workspace: string };
         Returns: undefined;
       };
+      move_my_visit: {
+        Args: {
+          p_expected_discount_paise: number;
+          p_expected_fee_paise: number;
+          p_id: string;
+          p_starts_at: string;
+        };
+        Returns: Json;
+      };
       my_appointment_detail: { Args: { p_id: string }; Returns: Json };
       my_appointments: { Args: { p_tab: string }; Returns: Json };
       my_auth_state: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -4225,6 +4608,7 @@ export type Database = {
       };
       my_clinic_hours: { Args: { p_workspace: string }; Returns: Json };
       my_clinic_logo_files: { Args: { p_workspace: string }; Returns: Json };
+      my_clinic_offers_unmarked: { Args: { p_workspace: string }; Returns: Json };
       my_clinic_owner_transfer: { Args: { p_workspace: string }; Returns: Json };
       my_clinic_photo_file: { Args: { p_photo: string; p_workspace: string }; Returns: Json };
       my_clinic_photos: { Args: { p_workspace: string }; Returns: Json };
@@ -4311,6 +4695,221 @@ export type Database = {
       };
       my_workspace_notifications: { Args: { p_workspace: string }; Returns: Json };
       normalise_person_name: { Args: { p_name: string }; Returns: string };
+      offer_best_automatic: {
+        Args: {
+          p_account: string;
+          p_fee: number;
+          p_link: Omit<
+            Database["public"]["Tables"]["clinic_doctor_links"]["Row"],
+            Database["public"]["Tables"]["clinic_doctor_links"]["ComputedFields"]
+          >;
+        };
+        Returns: {
+          activated_at: string | null;
+          amount_paise: number | null;
+          applies_to: string;
+          approved_by: string | null;
+          budget_paise: number;
+          cities: string[];
+          clinic_budget_paise: number;
+          clinics: string[];
+          code: string | null;
+          created_at: string;
+          created_by: string;
+          doctors: string[];
+          edited_by: string[];
+          ended_at: string | null;
+          ends_at: string;
+          first_visit_only: boolean;
+          funded_by: string;
+          id: string;
+          kind: string;
+          line_en: string | null;
+          line_hi: string | null;
+          max_discount_paise: number | null;
+          max_uses: number;
+          max_uses_per_account: number;
+          min_fee_paise: number;
+          name: string;
+          on_site: boolean;
+          percent_bps: number | null;
+          reference: string;
+          reject_reason: string | null;
+          specialities: string[];
+          starts_at: string;
+          state: string;
+          submitted_by: string | null;
+          title_en: string;
+          title_hi: string;
+          updated_at: string;
+          version: number;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "offers";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      offer_committed: {
+        Args: { p_clinic: string; p_except_account: string; p_offer: string };
+        Returns: Record<string, unknown>;
+      };
+      offer_discount: {
+        Args: {
+          p_fee: number;
+          p_offer: Omit<
+            Database["public"]["Tables"]["offers"]["Row"],
+            Database["public"]["Tables"]["offers"]["ComputedFields"]
+          >;
+        };
+        Returns: number;
+      };
+      offer_limit_refusal: {
+        Args: {
+          p_account: string;
+          p_clinic: string;
+          p_discount: number;
+          p_offer: Omit<
+            Database["public"]["Tables"]["offers"]["Row"],
+            Database["public"]["Tables"]["offers"]["ComputedFields"]
+          >;
+        };
+        Returns: string;
+      };
+      offer_lock: {
+        Args: { p_offer: string };
+        Returns: {
+          activated_at: string | null;
+          amount_paise: number | null;
+          applies_to: string;
+          approved_by: string | null;
+          budget_paise: number;
+          cities: string[];
+          clinic_budget_paise: number;
+          clinics: string[];
+          code: string | null;
+          created_at: string;
+          created_by: string;
+          doctors: string[];
+          edited_by: string[];
+          ended_at: string | null;
+          ends_at: string;
+          first_visit_only: boolean;
+          funded_by: string;
+          id: string;
+          kind: string;
+          line_en: string | null;
+          line_hi: string | null;
+          max_discount_paise: number | null;
+          max_uses: number;
+          max_uses_per_account: number;
+          min_fee_paise: number;
+          name: string;
+          on_site: boolean;
+          percent_bps: number | null;
+          reference: string;
+          reject_reason: string | null;
+          specialities: string[];
+          starts_at: string;
+          state: string;
+          submitted_by: string | null;
+          title_en: string;
+          title_hi: string;
+          updated_at: string;
+          version: number;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "offers";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      offer_needs_second: {
+        Args: {
+          p_offer: Omit<
+            Database["public"]["Tables"]["offers"]["Row"],
+            Database["public"]["Tables"]["offers"]["ComputedFields"]
+          >;
+        };
+        Returns: boolean;
+      };
+      offer_own_clinic: { Args: { p_account: string; p_clinic: string }; Returns: boolean };
+      offer_partner_ids: {
+        Args: {
+          p_field: string;
+          p_type: Database["public"]["Enums"]["partner_type"];
+          p_value: Json;
+        };
+        Returns: string[];
+      };
+      offer_person_refusal: {
+        Args: {
+          p_account: string;
+          p_fee: number;
+          p_link: Omit<
+            Database["public"]["Tables"]["clinic_doctor_links"]["Row"],
+            Database["public"]["Tables"]["clinic_doctor_links"]["ComputedFields"]
+          >;
+          p_offer: Omit<
+            Database["public"]["Tables"]["offers"]["Row"],
+            Database["public"]["Tables"]["offers"]["ComputedFields"]
+          >;
+        };
+        Returns: string;
+      };
+      offer_place_ok: {
+        Args: {
+          p_link: Omit<
+            Database["public"]["Tables"]["clinic_doctor_links"]["Row"],
+            Database["public"]["Tables"]["clinic_doctor_links"]["ComputedFields"]
+          >;
+          p_offer: Omit<
+            Database["public"]["Tables"]["offers"]["Row"],
+            Database["public"]["Tables"]["offers"]["ComputedFields"]
+          >;
+        };
+        Returns: boolean;
+      };
+      offer_public_json: {
+        Args: {
+          p_offer: Omit<
+            Database["public"]["Tables"]["offers"]["Row"],
+            Database["public"]["Tables"]["offers"]["ComputedFields"]
+          >;
+        };
+        Returns: Json;
+      };
+      offer_running: {
+        Args: {
+          p_offer: Omit<
+            Database["public"]["Tables"]["offers"]["Row"],
+            Database["public"]["Tables"]["offers"]["ComputedFields"]
+          >;
+        };
+        Returns: boolean;
+      };
+      offer_share_limit: { Args: { p_fee: number }; Returns: number };
+      offer_staff_json: {
+        Args: {
+          p_offer: Omit<
+            Database["public"]["Tables"]["offers"]["Row"],
+            Database["public"]["Tables"]["offers"]["ComputedFields"]
+          >;
+        };
+        Returns: Json;
+      };
+      offer_start_check: {
+        Args: {
+          p_offer: Omit<
+            Database["public"]["Tables"]["offers"]["Row"],
+            Database["public"]["Tables"]["offers"]["ComputedFields"]
+          >;
+        };
+        Returns: undefined;
+      };
+      offer_words: { Args: { p_field: string; p_value: Json }; Returns: string[] };
       partner_allowed_transitions: {
         Args: { p_status: Database["public"]["Enums"]["partner_application_status"] };
         Returns: Database["public"]["Enums"]["partner_application_status"][];
@@ -4731,6 +5330,7 @@ export type Database = {
         Args: { p_link: string; p_off: boolean; p_workspace: string };
         Returns: Json;
       };
+      set_clinic_offers: { Args: { p_on: boolean; p_workspace: string }; Returns: undefined };
       set_default_address: { Args: { p_address_id: string }; Returns: undefined };
       set_doctor_appointment_status: {
         Args: { p_code?: string; p_id: string; p_status: string; p_workspace: string };
@@ -4749,10 +5349,13 @@ export type Database = {
       settlement_compute: {
         Args: { p_week_start: string };
         Returns: {
+          adjustments_paise: number;
           fees_paise: number;
           no_shows: number;
+          offers_paise: number;
           partner_id: string;
           unmarked: number;
+          unmarked_offers_paise: number;
           visits: number;
         }[];
       };
@@ -5107,6 +5710,32 @@ export type Database = {
         Returns: string;
       };
       verified_email: { Args: Record<PropertyKey, never>; Returns: string };
+      visit_lines: {
+        Args: {
+          p_fee: number;
+          p_offer: Omit<
+            Database["public"]["Tables"]["offers"]["Row"],
+            Database["public"]["Tables"]["offers"]["ComputedFields"]
+          >;
+          p_refused: string;
+          p_reserved: boolean;
+        };
+        Returns: Json;
+      };
+      visit_move_internal: {
+        Args: {
+          p_expected_discount: number;
+          p_expected_fee_paise: number;
+          p_id: string;
+          p_new_starts_at: string;
+        };
+        Returns: Json;
+      };
+      visit_offers: {
+        Args: { p_clinic_reference: string; p_doctor_reference: string };
+        Returns: Json;
+      };
+      visit_price_json: { Args: { p_appointment: string }; Returns: Json };
       withdraw_clinic_change: { Args: { p_id: string; p_workspace: string }; Returns: undefined };
       withdraw_clinic_doctor_link: {
         Args: { p_id: string; p_workspace: string };

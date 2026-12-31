@@ -2877,9 +2877,32 @@
         "actionsTitle": "What you can do",
         "noActions": "Nothing to do for this visit right now.",
         "notAvailableTitle": "This visit is not available",
-        "notAvailableBody": "It may be outside the dates you can see, or you may no longer have access to it."
+        "notAvailableBody": "It may be outside the dates you can see, or you may no longer have access to it.",
+        "offer": "HCQ offer",
+        "offerNote": {
+          "clinic": "HCQ repays this to your clinic with the weekly statement, once the visit is marked completed.",
+          "doctor": "HCQ pays this to the clinic. Your fee does not change."
+        },
+        "collect": {
+          "clinic": "Collect from the patient",
+          "doctor": "Patient pays at the clinic"
+        },
+        "collected": "Paid at the clinic"
       },
-      "needsAttentionShort": "Needs attention"
+      "needsAttentionShort": "Needs attention",
+      "correct": {
+        "hint": "Marked the wrong way? You can change it for 7 days after the visit.",
+        "no_show": {
+          "label": "Change to no-show",
+          "title": "Change this visit to no-show?",
+          "body": "It no longer counts as a completed visit. If it had an HCQ offer, HCQ does not repay it."
+        },
+        "completed": {
+          "label": "Change to completed",
+          "title": "Change this visit to completed?",
+          "body": "Only do this if the patient came. The visit then counts in your weekly statement."
+        }
+      }
     },
     "notices": {
       "empty": "No booking updates yet.",
@@ -2904,19 +2927,32 @@
     },
     "statements": {
       "clinicTitle": "Weekly statements",
-      "clinicIntro": "Visits paid at your clinic. HCQ's commission is due to HCQ; HCQ confirms receipt here.",
+      "clinicIntro": "Visits paid at your clinic. You owe HCQ its commission; HCQ repays the offers it gave your patients. HCQ records payments here.",
       "clinicEmpty": "No statements yet. HCQ issues one each week after visits are completed.",
       "doctorTitle": "Your completed visits",
       "doctorIntro": "Information only: your clinic and you settle between yourselves.",
       "doctorEmpty": "No completed visits in the last 12 weeks.",
       "weekOf": "Week of {date}",
       "visits": "{count, plural, one {# visit} other {# visits}}",
-      "collected": "{amount} collected",
       "fee": "commission {rate} %: {amount}",
       "unmarked": "{unmarked} visits not marked, {noShows} no-shows",
       "due": "Due to HCQ: {amount}",
       "settledOn": "Settled on {date}",
-      "awaiting": "Awaiting payment"
+      "awaiting": "Awaiting payment",
+      "fees": "{amount} in doctors' fees",
+      "offers": "HCQ offers repaid: {amount}",
+      "offersLost": "Offers not repaid because the visits were not marked: {amount}",
+      "correctionUp": "Correction in your favour: {amount}",
+      "correctionDown": "Correction in HCQ's favour: {amount}",
+      "dueToYou": "HCQ pays you: {amount}",
+      "nothingDue": "Nothing to pay",
+      "details": "See visits",
+      "back": "Back to earnings",
+      "totals": "Summary",
+      "visitsTitle": "Completed visits",
+      "noVisits": "No completed visits this week.",
+      "excluded": "Offer not repaid. HCQ's reason: {reason}",
+      "corrections": "Corrections to earlier weeks"
     },
     "clinicLifecycle": {
       "title": "Bookings",
@@ -2992,8 +3028,10 @@
           "licenceDueSoon": "Update licence",
           "doctorRequests": "Answer",
           "doctorNotBookable": "Fix",
-          "profileChanges": "Edit profile"
-        }
+          "profileChanges": "Edit profile",
+          "offersUnmarked": "Mark visits"
+        },
+        "offersUnmarked": "{count, plural, one {Mark # past visit with an HCQ offer} other {Mark # past visits with HCQ offers}} so HCQ can repay {amount}. The first must be marked by {date}."
       },
       "today": {
         "title": "Today · {date}",
@@ -3239,7 +3277,8 @@
         "chart": "Fees by day this week: {list}",
         "note": "Information only: you and your clinics settle between yourselves.",
         "seeAll": "See earnings",
-        "noteClinic": "Fees patients paid at your clinic. Weekly statements are on Earnings."
+        "noteClinic": "Fees patients paid at your clinic. Weekly statements are on Earnings.",
+        "earned": "Your fees for {count, plural, one {# completed visit} other {# completed visits}}"
       },
       "updates": {
         "title": "Updates",
@@ -3414,6 +3453,30 @@
         "unavailable": "Something went wrong. Try again."
       },
       "published": "Published reviews"
+    },
+    "clinicOffers": {
+      "title": "HCQ offers",
+      "on": "Your clinic accepts HCQ offers",
+      "off": "Your clinic does not accept HCQ offers",
+      "terms": {
+        "collect": "A patient with an offer pays you less at the desk. The visit page shows the exact amount to collect.",
+        "repaid": "HCQ repays the difference with your weekly statement. If HCQ owes you more than you owe HCQ, HCQ pays you.",
+        "mark": "Mark each visit completed or no-show within 7 days. HCQ repays only visits marked completed.",
+        "fee": "Your doctors' fees and HCQ's commission stay the same."
+      },
+      "start": {
+        "label": "Accept offers",
+        "title": "Accept HCQ offers at your clinic?",
+        "body": "Your front desk will collect the reduced amount from patients with an offer. HCQ repays the difference after the week's statement."
+      },
+      "stop": {
+        "label": "Stop accepting offers",
+        "title": "Stop accepting HCQ offers?",
+        "body": "New bookings won't get offers. Visits already booked keep their reduced price, and HCQ still repays them."
+      },
+      "started": "Your clinic now accepts HCQ offers",
+      "stopped": "Your clinic no longer accepts HCQ offers",
+      "ownerOnly": "Only the clinic owner can change this."
     }
   },
   "mapLocation": {

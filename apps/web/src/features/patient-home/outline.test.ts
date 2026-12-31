@@ -66,6 +66,14 @@ describe("sectionsToRender", () => {
     expect(sectionsToRender(newAccount, flags)).not.toContain("ai_card");
   });
 
+  it("shows offers only with both offers and clinic booking on", () => {
+    const on = (env: Record<string, string>) =>
+      sectionsToRender(newAccount, parseFlags(env)).includes("offers");
+    expect(on({ FLAG_OFFERS: "true", FLAG_CLINIC_BOOKING: "true" })).toBe(true);
+    expect(on({ FLAG_OFFERS: "true" })).toBe(false);
+    expect(on({ FLAG_CLINIC_BOOKING: "true" })).toBe(false);
+  });
+
   it("hides the shop map while the shop network is off", () => {
     expect(sectionsToRender(newAccount, parseFlags({ FLAG_SHOP_NETWORK: "false" }))).not.toContain(
       "shops_near_you",

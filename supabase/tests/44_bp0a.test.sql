@@ -125,8 +125,8 @@ select is((select array_agg(p.proname::text order by p.proname) from pg_proc p j
     'admin_doctor_booking_state', 'appointment_status_allowed')
     and not (coalesce(p.proconfig, '{}') @> array['search_path=""'])), null,
   'every replaced or new function keeps search_path = ''''');
-select ok(position('partner_lock(a.doctor_id)' in pg_get_functiondef('public.reschedule_my_appointment(uuid, timestamptz, integer)'::regprocedure))
-  < position('for update' in pg_get_functiondef('public.reschedule_my_appointment(uuid, timestamptz, integer)'::regprocedure)),
+select ok(position('partner_lock(a.doctor_id)' in pg_get_functiondef('public.visit_move_internal(uuid, timestamptz, integer, integer)'::regprocedure))
+  < position('for update' in pg_get_functiondef('public.visit_move_internal(uuid, timestamptz, integer, integer)'::regprocedure)),
   'reschedule locks the doctor before the appointment row');
 select ok(position('partner_lock(p_where_partner)' in pg_get_functiondef('public.appointment_flag(uuid, uuid, uuid)'::regprocedure)) > 0,
   'flagging by partner locks that partner first');
@@ -166,8 +166,9 @@ select lives_ok(format('select public.set_clinic_appointment_status(%L, %L, ''ch
   'with the default the clinic marks the patient arrived');
 reset role;
 
+-- 8 days, not 7: a visit 30 minutes from now is tomorrow's when this runs just before midnight.
 create temporary table rows_ on commit drop as
-select r from jsonb_array_elements(public.appointment_partner_rows(pg_temp.pid('C'), null, public.ist_today() - 6, 7)) r;
+select r from jsonb_array_elements(public.appointment_partner_rows(pg_temp.pid('C'), null, public.ist_today() - 6, 8)) r;
 select is((select r ->> 'can_complete' from rows_ where r ->> 'reference' = 'APT-BPZASOON'), 'false',
   'partner rows say when a status button is allowed (not before the start)');
 select is((select r ->> 'can_no_show' from rows_ where r ->> 'reference' = 'APT-BPZAPAST'), 'true',

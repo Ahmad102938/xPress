@@ -1472,7 +1472,8 @@
       "already_decided": "This visit can no longer be changed. Refresh My appointments.",
       "too_late": "It is too close to the visit to change it online. Call the clinic.",
       "busy": "Many people are booking right now. Try again in a moment.",
-      "chooseTime": "Choose a time to continue."
+      "chooseTime": "Choose a time to continue.",
+      "offer_changed": "The offer has changed. Nothing was booked. Check the price, then confirm."
     },
     "changeFor": "Changing the time of the visit for {name}.",
     "confirmChange": "Move my visit",
@@ -1541,6 +1542,46 @@
     "holdEnded": "The hold has ended. You can still confirm if the time is free.",
     "shared": "The clinic and the doctor will see the patient's name and phone number.",
     "dayMonth": "{day} {month}",
-    "weekdayDate": "{weekday} {date}"
+    "weekdayDate": "{weekday} {date}",
+    "nothingNow": "Nothing is charged now.",
+    "withoutOffer": "Book without the offer"
+  },
+  "offers": {
+    "fee": "Doctor's fee",
+    "offer": "HCQ offer",
+    "toPay": "Pay at the clinic",
+    "paid": "Paid at the clinic",
+    "title": "Offer",
+    "applied": "{amount} off your fee. HCQ pays it.",
+    "codeApplied": "Code {code}: {amount} off your fee. HCQ pays it.",
+    "checkedAgain": "We check the offer again when you confirm.",
+    "betterKept": "That code works, but the offer you already have takes more off, so we kept it.",
+    "haveCode": "Have a code?",
+    "codeLabel": "Offer code",
+    "apply": "Apply",
+    "checking": "Checking…",
+    "remove": "Remove",
+    "use": "Use",
+    "codes": "Codes you can use",
+    "enterCode": "Enter a code.",
+    "failed": "We could not check the offer. Try again, or go on without it.",
+    "refused": {
+      "not_valid": "This code does not work for this visit.",
+      "min_fee": "The doctor's fee is too low for this offer.",
+      "first_visit_only": "This offer is only for a first visit booked on A-CureXpress.",
+      "already_used": "You have already used this offer.",
+      "used_up": "This offer has been used up.",
+      "rate_limited": "Too many tries. Wait an hour, or go on without a code."
+    },
+    "inList": "{last, select, pay {Pay {amount} at the clinic (fee {fee}, offer −{discount})} paid {You paid {amount} at the clinic (fee {fee}, offer −{discount})} other {Fee {fee}, offer −{discount}}}",
+    "youPaid": "You paid {amount} at the clinic.",
+    "reportProblem": "Paid a different amount? Report a problem",
+    "homeTitle": "Offers on clinic visits",
+    "homeSubtitle": "HCQ pays the discount, at clinics that take part",
+    "useCode": "Use code {code} when you book",
+    "automatic": "Taken off when you book, if you can use it",
+    "firstVisit": "First visit only",
+    "minFee": "Fee {amount} or more",
+    "until": "Until {date}"
   }
 }

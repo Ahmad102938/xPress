@@ -33,6 +33,7 @@ function clinic(over: Partial<ClinicProfileData> = {}): ClinicProfileData {
   return {
     reference: "CLN-TEST01",
     role: "owner",
+    acceptsOffers: false,
     name: "Test Clinic",
     phone: "9000000001",
     address: "1 Test Road, Bhopal, 462001",

@@ -507,7 +507,7 @@ async function VisitCard({
             a.status === "cancelled" ? "text-body line-through" : "text-ink",
           )}
         >
-          {rupees(format, a.feePaise)}
+          {rupees(format, side === "clinic" ? a.toPayPaise : a.feePaise)}
         </span>
         <StatusPill status={a.status} />
       </span>
@@ -573,7 +573,7 @@ async function AgendaCard({
             a.status === "cancelled" ? "text-body line-through" : "text-ink",
           )}
         >
-          {rupees(format, a.feePaise)}
+          {rupees(format, side === "clinic" ? a.toPayPaise : a.feePaise)}
         </span>
       </span>
     </Link>
@@ -843,24 +843,38 @@ export async function DoctorAttention({ ws, side = "doctor" }: SideProps) {
   let moreText: (count: number) => string;
   if (side === "clinic") {
     // The clinic's own list (D1 `needsYou`), shown in the same card as the doctor's.
-    const [profile, visits, doctors, transfer, setupOpen, t] = await Promise.all([
+    const [profile, visits, doctors, transfer, unmarked, setupOpen, t, format] = await Promise.all([
       loaders.profile(ws),
       loaders.visits(ws),
       loaders.doctors(ws),
       loaders.transfer(ws),
+      loaders.offersUnmarked(ws),
       clinicSetupItems(ws),
       getTranslations("portal.clinicDashboard.needs"),
+      getFormatter(),
     ]);
-    const r = needsYou({ profile, visits, doctors, transfer });
+    const r = needsYou({ profile, visits, doctors, transfer, unmarked });
     const text = (n: Need) =>
       n.kind === "doctorNotBookable"
         ? t("doctorNotBookable", {
             name: n.name ?? "",
             reason: t(`reasons.${n.reason ?? "other"}`),
           })
-        : visits.ok && visits.data.truncated && n.kind === "visitsAttention"
-          ? t("visitsAttentionMore", { count: n.count ?? 0 })
-          : t(n.kind, { count: n.count ?? 0 });
+        : n.kind === "offersUnmarked"
+          ? t("offersUnmarked", {
+              count: n.count ?? 0,
+              amount: rupees(format, unmarked?.offersPaise ?? 0),
+              date: format.dateTime(new Date(unmarked?.firstDeadline ?? 0), {
+                day: "numeric",
+                month: "short",
+                hour: "numeric",
+                minute: "2-digit",
+                ...ist,
+              }),
+            })
+          : visits.ok && visits.data.truncated && n.kind === "visitsAttention"
+            ? t("visitsAttentionMore", { count: n.count ?? 0 })
+            : t(n.kind, { count: n.count ?? 0 });
     rows = r.items.map((n, i) => ({
       key: `${n.kind}-${i}`,
       text: text(n),
@@ -1206,7 +1220,12 @@ export async function DoctorFees({ ws, side = "doctor" }: SideProps) {
         <CardError ws={ws} />
       </section>
     );
-  const f = feesThisWeek(past.data, up.data.rows, new Date());
+  const f = feesThisWeek(
+    past.data,
+    up.data.rows,
+    new Date(),
+    clinicSide ? "toPayPaise" : "feePaise",
+  );
   const change = percentChange(f.totalPaise, f.lastWeekPaise);
   const days = f.daily.map((v, i) => ({
     v,
@@ -1249,7 +1268,9 @@ export async function DoctorFees({ ws, side = "doctor" }: SideProps) {
           <p className="text-3xl font-extrabold text-ink tabular-nums sm:text-4xl">
             {rupees(format, f.totalPaise)}
           </p>
-          <p className="mt-1 text-xs text-body">{t("collected", { count: f.visits })}</p>
+          <p className="mt-1 text-xs text-body">
+            {t(clinicSide ? "collected" : "earned", { count: f.visits })}
+          </p>
         </div>
         {f.visits > 0 && (
           <figure className="m-0">

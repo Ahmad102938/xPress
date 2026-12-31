@@ -15,6 +15,7 @@ export const HOME_SECTION_IDS = [
   "up_next",
   "needs_attention",
   "promo_banner",
+  "offers",
   "continue_where_left",
   "your_doctors",
   "explore",

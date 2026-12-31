@@ -13,10 +13,11 @@ import {
   Stethoscope,
   UserRound,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Button, cn } from "@acurexpress/ui";
 import { cardClass } from "@/features/directory/clinic/chips";
 import { directionsUrl, formatPhone, telHref } from "@/features/directory/links";
+import { PriceLines } from "@/features/offers/price-lines";
 import { Link } from "@/i18n/navigation";
 import type { PatientAppointmentDetail } from "../data";
 import { CopyReference } from "../detail-client";
@@ -39,7 +40,8 @@ export function Confirmation({
   const t = useTranslations("booking");
   const tVisit = useTranslations("appointments");
   const when = useVisitTime();
-  const fee = useRupees()(visit.feePaise);
+  const fee = useRupees()(visit.toPayPaise);
+  const hindi = useLocale() === "hi";
   const heading = useRef<HTMLHeadingElement>(null);
   // Arriving from the form, the pressed button is gone: start reading here.
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
@@ -96,6 +98,14 @@ export function Confirmation({
               },
             ]}
           />
+          {visit.discountPaise > 0 && (
+            <PriceLines
+              feePaise={visit.feePaise}
+              discountPaise={visit.discountPaise}
+              title={visit.offer && (hindi ? visit.offer.titleHi : visit.offer.titleEn)}
+              last={null}
+            />
+          )}
           <p className="flex items-center gap-2.5 rounded-lg bg-tint-blue px-3.5 py-3 font-semibold text-ink">
             <IndianRupee aria-hidden="true" className="size-5 shrink-0 text-brand-blue" />
             {t("payPanel", { fee })}

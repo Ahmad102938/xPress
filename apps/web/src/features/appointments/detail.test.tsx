@@ -240,4 +240,40 @@ describe("AppointmentDetail (PA1 §5.3)", () => {
     expect(screen.getByText("Moved here")).toBeInTheDocument();
     expect(screen.getByText("Moved here from an earlier time")).toBeInTheDocument();
   });
+
+  const offer = {
+    discount_paise: 10000,
+    to_pay_paise: 40000,
+    offer: { title_en: "Test 100 off", title_hi: "Test 100 off (hi)" },
+  };
+  it("OF1: says what to pay for a visit with an offer, whatever the flags say", async () => {
+    await show(offer);
+    const booking = within(screen.getByRole("region", { name: "Booking" }));
+    expect(booking.getByText("Test 100 off")).toBeInTheDocument();
+    expect(booking.getByText("Pay at the clinic").nextSibling).toHaveTextContent("₹400");
+    expect(screen.queryByRole("link", { name: /Report a problem/ })).toBeNull();
+  });
+  it("OF1: a completed one says what was paid, with a way to report a problem", async () => {
+    await show({ ...offer, status: "completed", phase: "closed", can_cancel: false });
+    expect(screen.getByText("You paid ₹400 at the clinic.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Report a problem/ })).toHaveAttribute(
+      "href",
+      "/support",
+    );
+  });
+  it("OF1: a cancelled one never asks for money", async () => {
+    await show({ ...offer, status: "cancelled", phase: "closed" });
+    expect(screen.getByText("−₹100")).toBeInTheDocument();
+    expect(screen.queryByText("Pay at the clinic")).toBeNull();
+  });
+  it.each([[50000], [-1], ["10000"], [undefined], [60000]])(
+    "OF1: a discount of %s counts as none",
+    (discount_paise) => {
+      expect(detail({ ...offer, discount_paise })).toMatchObject({
+        discountPaise: 0,
+        toPayPaise: 50000,
+        offer: null,
+      });
+    },
+  );
 });
