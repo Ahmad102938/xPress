@@ -4,8 +4,11 @@ import { revalidatePath } from "next/cache";
 import { getFlags } from "@acurexpress/core";
 import type { Json } from "@acurexpress/db";
 import { createClient } from "@acurexpress/db/server";
+import { clinicList } from "@/features/clinics/data";
+import { doctorList } from "@/features/doctors/data";
 import { adminLog } from "@/lib/log";
 import { offerFields, toOfferError, type OfferErrorKey, type OfferForm } from "./model";
+import { buildTargets, type TargetOption } from "./targets";
 
 /** OF1: offers for HCQ (offers.manage). Every rule, permission and audit entry is in the database. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -26,7 +29,7 @@ export async function saveOffer(input: {
   id: string | null;
   version: number | null;
   form: OfferForm;
-}): Promise<{ ok: true; id: string } | Failed> {
+}): Promise<{ ok: true; id: string; version: number } | Failed> {
   if (input?.id != null && !valid({ id: input.id, version: input.version ?? NaN })) return bad;
   let parsed: ReturnType<typeof offerFields>;
   try {
@@ -42,7 +45,25 @@ export async function saveOffer(input: {
     p_fields: parsed.fields as Json,
   });
   const failed = done(error);
-  return failed ?? { ok: true, id: String((data as { id?: string } | null)?.id ?? "") };
+  if (failed) return failed;
+  const saved = (data ?? {}) as { id?: string; version?: number };
+  return { ok: true, id: String(saved.id ?? ""), version: Number(saved.version) };
+}
+
+/** Clinics or doctors by name, when there are more than the picker lists. The database checks the permission. */
+export async function findPartners(input: {
+  kind: string;
+  q: string;
+}): Promise<TargetOption[] | null> {
+  const q = String(input?.q ?? "").trim();
+  if (q.length < 2 || q.length > 60) return null;
+  if (input.kind === "clinics") {
+    const rows = await clinicList(q);
+    return "error" in rows ? null : buildTargets(rows, [], null).clinics;
+  }
+  if (input.kind !== "doctors") return null;
+  const rows = await doctorList(q);
+  return "error" in rows ? null : buildTargets([], rows, null).doctors;
 }
 
 export async function submitOffer(

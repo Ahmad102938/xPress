@@ -10,15 +10,14 @@ import {
   decideOffer,
   setOffersOpen,
   setOfferState,
-  submitOffer,
   type OfferStateAction,
 } from "./actions";
 import type { OfferErrorKey, OfferForm, OfferState } from "./model";
 
 type Result = { ok: boolean; error?: OfferErrorKey; field?: keyof OfferForm };
-type Key = "start" | "approve" | "reject" | OfferStateAction;
+type Key = "approve" | "reject" | OfferStateAction;
 
-/** The buttons an offer's state allows. Each opens a dialog that says what happens; the database decides. */
+/** The buttons an offer's state allows (a draft is started from its form). Each opens a dialog that says what happens; the database decides. */
 export function OfferActions({
   id,
   version,
@@ -87,7 +86,6 @@ export function OfferActions({
     button(action, () => setOfferState({ ...item, action }), main);
   return (
     <div className="flex flex-wrap gap-2">
-      {state === "draft" && button("start", () => submitOffer(item), true)}
       {state === "waiting" && canDecide && (
         <>
           {button("approve", () => decideOffer({ ...item, decision: "approve" }), true)}

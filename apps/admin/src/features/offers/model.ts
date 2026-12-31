@@ -155,7 +155,7 @@ export const inr = (paise: number): string =>
     maximumFractionDigits: paise % 100 === 0 ? 0 : 2,
   }).format(paise / 100);
 
-/** The form: everything as typed. Rupees, IST times, one reference or word per line or comma. */
+/** The form: everything as typed. Rupees, IST times; the lists hold listing references, or words in lower case. */
 export interface OfferForm {
   name: string;
   titleEn: string;
@@ -177,10 +177,10 @@ export interface OfferForm {
   budget: string;
   clinicBudget: string;
   onSite: boolean;
-  clinics: string;
-  doctors: string;
-  specialities: string;
-  cities: string;
+  clinics: string[];
+  doctors: string[];
+  specialities: string[];
+  cities: string[];
 }
 
 const IST_MS = 5.5 * 3_600_000;
@@ -213,10 +213,10 @@ export function emptyOfferForm(now: Date): OfferForm {
     budget: "",
     clinicBudget: "",
     onSite: false,
-    clinics: "",
-    doctors: "",
-    specialities: "",
-    cities: "",
+    clinics: [],
+    doctors: [],
+    specialities: [],
+    cities: [],
   };
 }
 
@@ -242,10 +242,10 @@ export function offerToForm(o: Offer): OfferForm {
     budget: rupeesText(o.budgetPaise),
     clinicBudget: rupeesText(o.clinicBudgetPaise),
     onSite: o.onSite,
-    clinics: o.clinics.map((c) => c.reference).join(", "),
-    doctors: o.doctors.map((d) => d.reference).join(", "),
-    specialities: o.specialities.join(", "),
-    cities: o.cities.join(", "),
+    clinics: o.clinics.map((c) => c.reference),
+    doctors: o.doctors.map((d) => d.reference),
+    specialities: o.specialities,
+    cities: o.cities,
   };
 }
 
@@ -275,11 +275,6 @@ export const OFFER_FIELD: Record<string, keyof OfferForm> = {
 };
 
 const WHOLE = /^\d{1,8}$/;
-const list = (v: string): string[] =>
-  v
-    .split(/[\n,]/)
-    .map((x) => x.trim())
-    .filter(Boolean);
 
 /**
  * The values for the database, or the first field that is not a number or a time. Every rule (limits, lengths, which clinics
@@ -336,10 +331,10 @@ export function offerFields(
       budget_paise: paise("budget"),
       clinic_budget_paise: paise("clinicBudget"),
       on_site: f.onSite,
-      clinics: list(f.clinics),
-      doctors: list(f.doctors),
-      specialities: list(f.specialities),
-      cities: list(f.cities),
+      clinics: f.clinics,
+      doctors: f.doctors,
+      specialities: f.specialities,
+      cities: f.cities,
     },
   };
 }

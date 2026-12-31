@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { getFlags } from "@acurexpress/core";
 import { cn, InlineAlert } from "@acurexpress/ui";
@@ -29,7 +30,16 @@ export default async function OffersPage({ searchParams }: PageProps<"/offers">)
   const list = await offerList(tab, page);
   return (
     <StaffShell staff={staff}>
-      <PageHeader title={t("title")} description={t("subtitle")} />
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        actions={
+          <Link href="/offers/new" className={primaryButton}>
+            <Plus aria-hidden="true" className="size-4" />
+            {t("new")}
+          </Link>
+        }
+      />
       {list && (
         <section
           aria-labelledby="offers-switch"
@@ -74,16 +84,20 @@ export default async function OffersPage({ searchParams }: PageProps<"/offers">)
             ))}
           </ul>
         </nav>
-        <Link href="/offers/new" className={primaryButton}>
-          {t("new")}
-        </Link>
       </div>
       {list === null ? (
         <InlineAlert variant="error" className="mt-4 md:mt-6">
           {t("loadError")}
         </InlineAlert>
       ) : list.rows.length === 0 ? (
-        <p className={`${card} mt-3 p-4 text-body md:mt-4 md:p-5`}>{t(`empty.${tab}`)}</p>
+        <div className={`${card} mt-3 p-4 text-body md:mt-4 md:p-5`}>
+          <p>{t(`empty.${tab}`)}</p>
+          {(tab === "running" || tab === "draft") && (
+            <Link href="/offers/new" className={textLink}>
+              {t("newFirst")}
+            </Link>
+          )}
+        </div>
       ) : (
         <ul className="mt-3 grid gap-3 md:mt-4">
           {list.rows.map((o) => (

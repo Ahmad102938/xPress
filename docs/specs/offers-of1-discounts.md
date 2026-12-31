@@ -167,3 +167,10 @@ Whether medical advertising and professional-conduct rules allow discounts on do
 - **Where offers are shown:** Home (signed in and out) loads `/api/directory/offers` after the page opens; the doctor page has one line per clinic where an offer applies (in the booking panel and sheet; on phones also in the clinic list). The fee there stays the doctor's fee, because whether a person can use an offer is only known when they book. The list is cached for 60 s; booking always asks again.
 - A completed visit with an offer says "You paid ₹… at the clinic" and links to `/support`.
 - **Tests:** `e2e-auth/offers.spec.ts` (Home, doctor page, codes, booking, list, move while offers are off, an offer stopped before confirming), `offers.test.tsx`, `offer-actions.test.ts`, and cases in the booking form, confirmation, detail and doctor model tests.
+
+## 14. Built: easier offer form (2027-01-01, admin only, no database change)
+
+- **One button:** "Create offer" (always in reach at the bottom of the form) saves the draft, then asks before starting it, so what is confirmed is what was saved. Cancelling keeps the draft. "Save as draft" only saves. The separate "Start offer" button above the form is gone. This replaces the start step in §12.
+- **Where it works:** "All clinics and all doctors", or "Only the ones I choose" with searchable lists of cities, doctor specialities, clinics and doctors (clinics and doctors can also be filtered by city and speciality). Emptying every list while "Only the ones I choose" is on is refused, so an offer never widens by accident.
+- **The lists** come from the existing `admin_clinic_list`, `admin_doctor_list` and `admin_link_list` (approved partners, no closed clinics; 200 at most, then "Search every one"). They need the clinic and doctor read permissions next to `offers.manage`; only Super Admin has all three today.
+- **"Today this covers…"** (`offerReach` in `targets.ts`) is a guide counted from active links; it does not check opt-in. The database decides for every visit.

@@ -1,4 +1,8 @@
 import { createClient } from "@acurexpress/db/server";
+import { clinicList } from "@/features/clinics/data";
+import { doctorList } from "@/features/doctors/data";
+import { linkList } from "@/features/links/data";
+import { buildTargets, type OfferTargets } from "./targets";
 import {
   parseOffer,
   parseOfferSettings,
@@ -59,4 +63,15 @@ export async function offerDetail(
         : [];
     }),
   };
+}
+
+/** What the form's pickers list. null: they could not be read. */
+export async function offerTargets(): Promise<OfferTargets | null> {
+  const [clinics, doctors, links] = await Promise.all([
+    clinicList(null),
+    doctorList(null),
+    linkList("active", null),
+  ]);
+  if ("error" in clinics || "error" in doctors) return null;
+  return buildTargets(clinics, doctors, "error" in links ? null : links);
 }

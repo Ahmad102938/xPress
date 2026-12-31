@@ -2092,9 +2092,10 @@
       "draft": "Drafts",
       "ended": "Ended"
     },
-    "new": "New offer",
-    "newTitle": "New offer",
-    "newBody": "Save a draft first. Nothing is shown to patients until you start it.",
+    "new": "Create offer",
+    "newFirst": "Create an offer",
+    "newTitle": "Create an offer",
+    "newBody": "Nothing is shown to patients until you confirm the start.",
     "back": "Back to offers",
     "empty": {
       "running": "No offer is running.",
@@ -2171,7 +2172,7 @@
       "start": {
         "label": "Start offer",
         "title": "Start this offer?",
-        "body": "Last saved terms: {terms}. Changes you haven't saved are not included. The terms can't be changed afterwards. If this budget and the other running offers together are above the limit for one person, it waits for a second Super Admin first."
+        "body": "{terms}. The terms can't be changed after it starts. If this budget and the other running offers together are above the limit for one person, it waits for a second Super Admin first. If you cancel, it stays saved as a draft."
       },
       "approve": {
         "label": "Approve",
@@ -2246,16 +2247,27 @@
       "minFeeHint": "Leave empty for any fee.",
       "firstVisitOnly": "First visit on A-CureXpress only",
       "onSite": "Show this offer on the website",
-      "whoHint": "Leave a box empty for no limit. If you fill several, a visit must match all of them. Offers only ever apply at clinics that accept offers.",
+      "whoHint": "Choose from one list or several. With several, a visit must match all of them: Bhopal and Cardiology means heart doctors at clinics in Bhopal.",
       "clinics": "Clinics",
-      "clinicsHint": "Listing references such as CLN-AB23CD, separated by commas.",
       "doctors": "Doctors",
-      "doctorsHint": "Listing references such as DOC-AB23CD, separated by commas.",
       "specialities": "Specialities",
       "cities": "Cities",
-      "wordsHint": "Separated by commas, as written on the listing.",
-      "save": "Save draft",
-      "saved": "Draft saved."
+      "save": "Save as draft",
+      "saved": "Draft saved.",
+      "create": "Create offer",
+      "quick": "Quick choices: {field}",
+      "suggestCode": "Suggest a code",
+      "days": "{count} days",
+      "sameAsTotal": "Same as total",
+      "patients": "Patients",
+      "patientsAll": "All patients",
+      "where": "Where it works",
+      "whereAll": "All clinics and all doctors",
+      "whereSome": "Only the ones I choose",
+      "chooseSome": "Choose at least one city, speciality, clinic or doctor, or pick “All clinics and all doctors”.",
+      "reach": "Today this covers {clinics, plural, one {# clinic} other {# clinics}} and {doctors, plural, one {# doctor} other {# doctors}}.",
+      "reachNone": "No doctor works at a clinic that matches these choices, so nobody could use this offer today.",
+      "optIn": "A clinic takes part only after it turns on “Accept HCQ offers” in its own profile."
     },
     "fieldErrors": {
       "name": "Write a name of 3 to 80 characters.",
@@ -2278,10 +2290,10 @@
       "budget": "Enter whole rupees, up to 1 crore.",
       "clinicBudget": "Enter whole rupees, not more than the total budget.",
       "onSite": "Check this choice.",
-      "clinics": "Check the references. Every clinic must exist.",
-      "doctors": "Check the references. Every doctor must exist.",
-      "specialities": "Use at most 50 specialities.",
-      "cities": "Use at most 50 cities."
+      "clinics": "Check the chosen clinics: at most 200, and every clinic must still exist.",
+      "doctors": "Check the chosen doctors: at most 200, and every doctor must still exist.",
+      "specialities": "Choose at most 50 specialities.",
+      "cities": "Choose at most 50 cities."
     },
     "errors": {
       "field": "Check this field: {field}.",
@@ -2295,6 +2307,45 @@
       "not_authorised": "You don't have permission for this.",
       "flag_off": "This admin site's offers setting is off.",
       "unavailable": "Something went wrong. Try again."
+    },
+    "pick": {
+      "label": {
+        "cities": "Cities",
+        "specialities": "Doctor specialities",
+        "clinics": "Clinics",
+        "doctors": "Doctors"
+      },
+      "all": {
+        "cities": "All cities",
+        "specialities": "All specialities",
+        "clinics": "All clinics",
+        "doctors": "All doctors"
+      },
+      "search": {
+        "cities": "Search cities",
+        "specialities": "Search specialities",
+        "clinics": "Search clinics",
+        "doctors": "Search doctors"
+      },
+      "searchHint": "Search",
+      "filter": {
+        "city": "Filter by city",
+        "speciality": "Filter by speciality"
+      },
+      "any": {
+        "city": "Any city",
+        "speciality": "Any speciality"
+      },
+      "chosen": "{count} chosen",
+      "addShown": "Select all shown ({count})",
+      "clear": "Clear all",
+      "searchAll": "Search every one",
+      "searching": "Searching…",
+      "searchFailed": "The search didn't work. Try again.",
+      "nothing": "Nothing matches.",
+      "done": "Done",
+      "remove": "Remove {name}",
+      "more": "and {count} more"
     }
   }
 }

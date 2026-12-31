@@ -5,7 +5,7 @@ import { InlineAlert } from "@acurexpress/ui";
 import { PageHeader } from "@/components/page-header";
 import { StaffShell } from "@/components/staff-shell";
 import { requireStaff } from "@/features/gate/require-staff";
-import { offerList } from "@/features/offers/data";
+import { offerList, offerTargets } from "@/features/offers/data";
 import { emptyOfferForm } from "@/features/offers/model";
 import { OfferForm } from "@/features/offers/offer-form";
 import { textLink } from "@/lib/ui";
@@ -19,7 +19,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function NewOfferPage() {
   const staff = await requireStaff("offers.manage");
   const t = await getTranslations("offers");
-  const list = await offerList("draft", 1); // for the share limit the form explains
+  // The list carries the share limit the form explains.
+  const [list, targets] = await Promise.all([offerList("draft", 1), offerTargets()]);
   return (
     <StaffShell staff={staff}>
       <Link href="/offers" className={textLink}>
@@ -27,10 +28,11 @@ export default async function NewOfferPage() {
       </Link>
       <PageHeader title={t("newTitle")} description={t("newBody")} />
       <div className="mt-4 md:mt-6">
-        {list ? (
+        {list && targets ? (
           <OfferForm
             id={null}
             version={null}
+            targets={targets}
             initial={emptyOfferForm(new Date())}
             maxSharePercent={list.settings.maxShareBps / 100}
           />

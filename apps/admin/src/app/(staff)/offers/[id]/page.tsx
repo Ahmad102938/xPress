@@ -6,7 +6,7 @@ import { InlineAlert } from "@acurexpress/ui";
 import { PageHeader } from "@/components/page-header";
 import { StaffShell } from "@/components/staff-shell";
 import { requireStaff } from "@/features/gate/require-staff";
-import { offerDetail } from "@/features/offers/data";
+import { offerDetail, offerTargets } from "@/features/offers/data";
 import { offerValue } from "@/features/offers/describe";
 import { inr, offerToForm } from "@/features/offers/model";
 import { OfferActions } from "@/features/offers/offer-actions";
@@ -70,6 +70,7 @@ export default async function OfferPage({ params }: PageProps<"/offers/[id]">) {
     [t("fact.approvedBy"), o.approvedBy ?? t("onePerson")],
   ];
   const draft = o.state === "draft";
+  const targets = draft ? await offerTargets() : null;
   return (
     <StaffShell staff={staff}>
       <Link
@@ -108,13 +109,21 @@ export default async function OfferPage({ params }: PageProps<"/offers/[id]">) {
       )}
       {draft ? (
         <div className="mt-4 md:mt-6">
-          <OfferForm
-            key={o.version}
-            id={o.id}
-            version={o.version}
-            initial={offerToForm(o)}
-            maxSharePercent={data.maxShareBps / 100}
-          />
+          {targets ? (
+            <OfferForm
+              key={o.id}
+              id={o.id}
+              version={o.version}
+              targets={targets}
+              names={Object.fromEntries(
+                [...o.clinics, ...o.doctors].map((p) => [p.reference, p.name]),
+              )}
+              initial={offerToForm(o)}
+              maxSharePercent={data.maxShareBps / 100}
+            />
+          ) : (
+            <InlineAlert variant="error">{t("loadError")}</InlineAlert>
+          )}
         </div>
       ) : (
         <>

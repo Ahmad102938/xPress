@@ -27,7 +27,10 @@ export function ConfirmDialog({
   pending,
   error,
   onConfirm,
+  open: controlled,
+  onOpenChange,
 }: {
+  /** null: opened by its owner through `open`. */
   trigger: ReactNode;
   title: string;
   body: string;
@@ -37,11 +40,18 @@ export function ConfirmDialog({
   error: string | null;
   /** Call `close` once the action succeeded. */
   onConfirm: (reason: string, close: () => void) => void;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const t = useTranslations("staffDetail");
   const id = useId();
   const [reason, setReason] = useState("");
-  const [open, setOpen] = useState(false);
+  const [own, setOwn] = useState(false);
+  const open = controlled ?? own;
+  const setOpen = (next: boolean) => {
+    setOwn(next);
+    onOpenChange?.(next);
+  };
   const close = () => {
     setOpen(false);
     setReason("");
@@ -50,7 +60,7 @@ export function ConfirmDialog({
   const ok = !needsReason || reasonValid(reason, reasonMinChars);
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
+      {trigger && <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>}
       <AlertDialogContent>
         <AlertDialogTitle>{title}</AlertDialogTitle>
         <AlertDialogDescription>{body}</AlertDialogDescription>
