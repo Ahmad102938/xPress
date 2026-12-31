@@ -7,7 +7,7 @@ import { getSupabasePublicEnv } from "./env";
  * SERVER-ONLY service-role client (`@acurexpress/db/admin`). It bypasses RLS, so it has exactly
  * five permitted uses (docs/specs/auth.md, Build decisions; docs/specs/admin-foundation.md §9.4):
  *   1. the rate limiter (rateLimitHit, rateLimitReset),
- *   2. the daily cleanup job (rateLimitsCleanup, deleteAuthUser),
+ *   2. the daily cleanup job (rateLimitsCleanup, slotHoldsCleanup, deleteAuthUser),
  *   3. the unconfirmed-user lookup (unconfirmedUsersOlderThan),
  *   4. server confirmation of an email-code step-up (completeStepUpServer),
  *   5. admin staff sign-in (staffLoginAllowed: the send gate, which anon must not call or it would
@@ -18,7 +18,7 @@ import { getSupabasePublicEnv } from "./env";
  *      L-8); reached only through @acurexpress/db/directory, behind a per-visitor limit.
  *   7. the daily clinic photo purge (claimClinicPhotoPurge, removePhotoObjects, completeClinicPhotoPurge;
  *      docs/specs/clinic-c11-tags-and-photos.md §6.2): deletes the bytes of removed or "hidden and deleted"
- *      photos, only at the paths the database's lease returns. It belongs to the patient site's cron job.
+ *      photos, only at the paths the database's lease returns; DP1 adds unneeded doctor photos. It belongs to the patient site's cron job.
  * Never use it to serve a signed-in user's own data (docs/SUPABASE.md §8 rule 9).
  * Uses 1, 4 and 5 are reached only through @acurexpress/db/auth (src/auth/limiter.ts,
  * src/auth/step-up.ts and src/auth/staff-login.ts, docs/specs/partner-t2-shared-auth.md §7); the
@@ -61,6 +61,13 @@ export async function rateLimitReset(keyHash: string) {
 export async function rateLimitsCleanup() {
   const { data, error } = await createAdminClient().rpc("rate_limits_cleanup");
   if (error) throw new Error("rate_limits_cleanup failed");
+  return data ?? 0;
+}
+
+/** DP3: deletes slot holds that ended; a live hold is never touched. Returns how many were removed. */
+export async function slotHoldsCleanup() {
+  const { data, error } = await createAdminClient().rpc("slot_holds_cleanup");
+  if (error) throw new Error("slot_holds_cleanup failed");
   return data ?? 0;
 }
 
@@ -134,4 +141,22 @@ export async function completeClinicPhotoPurge(photoId: string) {
     p_photo: photoId,
   });
   if (error) throw new Error("complete_clinic_photo_purge failed");
+}
+
+/** DP1 (docs/specs/doctor-dp1-profile-details.md §13): lease doctor photos nobody needs any more (removed, replaced,
+ * rejected, withdrawn or abandoned). Same job and rules as the clinic photos above. */
+export async function claimDoctorPhotoPurge(limit: number) {
+  const { data, error } = await createAdminClient().rpc("claim_doctor_photo_purge", {
+    p_limit: Math.max(1, Math.min(200, Math.floor(limit))),
+  });
+  if (error) throw new Error("claim_doctor_photo_purge failed");
+  return (data ?? []).map((r) => ({ photoId: r.file_id, path: r.storage_path }));
+}
+
+/** DP1: record that a leased doctor photo's bytes are gone (audit shop_file.purged). */
+export async function completeDoctorPhotoPurge(fileId: string) {
+  const { error } = await createAdminClient().rpc("complete_doctor_photo_purge", {
+    p_file: fileId,
+  });
+  if (error) throw new Error("complete_doctor_photo_purge failed");
 }

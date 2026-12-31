@@ -4,7 +4,8 @@ import { istDate } from "@acurexpress/core";
 import { FeedbackProvider } from "@acurexpress/ui";
 import { renderWithIntl } from "@/test/render";
 import type { DoctorPreviewPlaces, DoctorProfileData } from "./data";
-import { requestDoctorChange } from "./change-actions";
+import { removeDoctorPhoto, requestDoctorChange } from "./change-actions";
+import { saveDoctorProfile } from "./actions";
 import { parseDoctorProfile } from "./data";
 import { DoctorProfileEditor } from "./editor";
 
@@ -20,6 +21,7 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("./actions", () => ({ saveDoctorProfile: vi.fn(async () => ({ ok: true })) }));
 vi.mock("./change-actions", () => ({
   finalizeDoctorFile: vi.fn(),
+  removeDoctorPhoto: vi.fn(async () => ({ ok: true })),
   requestDoctorChange: vi.fn(),
   startDoctorFile: vi.fn(),
   submitDoctorAgreement: vi.fn(),
@@ -47,6 +49,17 @@ function profile(over: Partial<DoctorProfileData> = {}): DoctorProfileData {
     bookingEnabled: false,
     agreementUploadedOn: null,
     changes: [],
+    conditions: [],
+    conditionOptions: [
+      { slug: "diabetes", en: "Diabetes", hi: "डायबिटीज़" },
+      { slug: "migraine", en: "Migraine", hi: "माइग्रेन" },
+    ],
+    experience: [],
+    education: [],
+    registrationYear: null,
+    photoKey: null,
+    photoRemovedReason: null,
+    firstFill: { registrationYear: true, education: true },
     ...over,
   };
 }
@@ -403,5 +416,128 @@ describe("UI-R1 T3: request-a-change dialog", () => {
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(trigger).toHaveFocus());
+  });
+});
+
+describe("DP1 conditions and work history", () => {
+  const save = () => fireEvent.click(screen.getAllByRole("button", { name: "Save changes" })[0]!);
+
+  it("adds a condition from the list, shows it in the preview, and removes it", () => {
+    show(profile());
+    fireEvent.change(screen.getByLabelText(/^Conditions you treat/), {
+      target: { value: "migraine" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(preview().getByText("Migraine")).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Migraine" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Remove Migraine" }));
+    expect(preview().queryByText("Migraine")).toBeNull();
+  });
+
+  it("stops bad entries before sending, then sends both lists", async () => {
+    show(profile({ conditions: ["diabetes"] }));
+    fireEvent.click(screen.getByRole("button", { name: "Add experience" }));
+    fireEvent.change(screen.getByLabelText(/^Role/), { target: { value: "Consultant" } });
+    fireEvent.change(screen.getByLabelText(/^Hospital or clinic/), {
+      target: { value: "Test Hospital" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Start year/), { target: { value: "2015" } });
+    fireEvent.change(screen.getByLabelText(/^End year/), { target: { value: "2010" } });
+    save();
+    expect(
+      screen.getAllByText("Experience 1: The end year is before the start year.").length,
+    ).toBeGreaterThan(0);
+    expect(saveDoctorProfile).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText("I work here now"));
+    save();
+    await waitFor(() =>
+      expect(saveDoctorProfile).toHaveBeenCalledWith(
+        expect.objectContaining({
+          conditions: ["diabetes"],
+          experience: [
+            { role: "Consultant", place: "Test Hospital", startYear: 2015, endYear: null },
+          ],
+        }),
+      ),
+    );
+    expect(preview().getByText("Consultant, Test Hospital, 2015 to present")).toBeInTheDocument();
+    expect(preview().getByText("Provided by the doctor")).toBeInTheDocument();
+  });
+});
+
+describe("DP1 education, registration year and photo", () => {
+  const open = (name: RegExp) => {
+    fireEvent.click(screen.getByRole("button", { name }));
+    return within(screen.getByRole("dialog"));
+  };
+
+  it("a first education list keeps the badge; changing an approved one pauses it", () => {
+    const { unmount } = show(profile());
+    let dialog = open(/Request a change: Education/);
+    expect(dialog.getByText(/Your badge and bookings stay as they are/)).toBeInTheDocument();
+    fireEvent.click(dialog.getByRole("button", { name: "Send to HCQ" }));
+    expect(dialog.getByText("Attach a proof document.")).toBeInTheDocument();
+    expect(dialog.getByText(/^Enter a 4-digit year/)).toBeInTheDocument();
+    unmount();
+    show(
+      profile({
+        education: [{ title: "MBBS", place: "Test College", startYear: 2004, endYear: 2009 }],
+        firstFill: { registrationYear: false, education: false },
+      }),
+    );
+    expect(screen.getAllByText("MBBS, Test College, 2004 to 2009").length).toBeGreaterThan(0);
+    dialog = open(/Request a change: Education/);
+    expect(dialog.getByText(/badge is paused/)).toBeInTheDocument();
+  });
+
+  it("adding only the registration year keeps the badge; a new number pauses it", () => {
+    show(profile());
+    const dialog = open(/Request a change: Medical registration/);
+    expect(dialog.getByText(/badge is paused/)).toBeInTheDocument();
+    fireEvent.change(dialog.getByLabelText(/^Year of registration/), { target: { value: "2009" } });
+    expect(dialog.getByText(/stay as they are/)).toBeInTheDocument();
+    fireEvent.change(dialog.getByLabelText(/^New registration number/), {
+      target: { value: "OTHER-1" },
+    });
+    expect(dialog.getByText(/badge is paused/)).toBeInTheDocument();
+  });
+
+  it("a photo needs a file and the confirmation, and says nothing about the badge", () => {
+    show(profile());
+    const dialog = open(/Request a change: Photo/);
+    fireEvent.click(dialog.getByRole("button", { name: "Send to HCQ" }));
+    expect(dialog.getByText("Choose a photo.")).toBeInTheDocument();
+    expect(dialog.getByText("Confirm this before sending.")).toBeInTheDocument();
+    expect(dialog.queryByText(/badge/)).toBeNull();
+    expect(requestDoctorChange).not.toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "photo" }),
+    );
+  });
+
+  it("shows the current and pending photo, HCQ's removal reason, and removes at once", async () => {
+    const { unmount } = show(
+      profile({
+        photoKey: "abcd1234",
+        changes: [
+          { id: "ph1", kind: "photo", proposed: {}, status: "pending", decisionReason: null },
+        ],
+      }),
+    );
+    expect(screen.getByAltText("Your current photo")).toHaveAttribute(
+      "src",
+      "/api/photo/doctor/d1?v=abcd1234",
+    );
+    expect(screen.getByAltText("The photo you sent")).toHaveAttribute(
+      "src",
+      "/api/photo/doctor/d1?kind=pending&v=ph1",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Remove photo" }));
+    fireEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Remove photo" }),
+    );
+    await waitFor(() => expect(removeDoctorPhoto).toHaveBeenCalledWith({ workspaceId: "d1" }));
+    unmount();
+    show(profile({ photoRemovedReason: "Shows another person." }));
+    expect(screen.getByText("HCQ removed your photo: Shows another person.")).toBeInTheDocument();
   });
 });

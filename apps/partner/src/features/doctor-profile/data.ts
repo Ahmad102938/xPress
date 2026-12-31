@@ -27,13 +27,41 @@ export interface DoctorProfileData {
   /** C3b-2: the signed agreement on file, and reviewed change requests (pending + last 5 decided). */
   agreementUploadedOn: string | null;
   changes: DoctorChange[];
+  /** DP1 (docs/specs/doctor-dp1-profile-details.md): saved by the doctor at once. */
+  conditions: string[];
+  conditionOptions: ConditionOption[];
+  experience: DoctorEntry[];
+  /** DP1: reviewed by HCQ. */
+  education: DoctorEntry[];
+  registrationYear: string | null;
+  /** The approved photo's cache key; null when there is none. */
+  photoKey: string | null;
+  photoRemovedReason: string | null;
+  /** What approving a request now would be: a first-time fill keeps Verified (the database decides). */
+  firstFill: { registrationYear: boolean; education: boolean };
 }
 
-export type DoctorChangeKind = "name" | "registration" | "qualifications" | "consult_mode";
+export interface ConditionOption {
+  slug: string;
+  en: string;
+  hi: string;
+}
+/** One education (degree, institution) or experience (role, place) entry; no end year = present. */
+export interface DoctorEntry {
+  title: string;
+  place: string;
+  startYear: number | null;
+  endYear: number | null;
+}
+
+export type DoctorChangeKind =
+  "name" | "registration" | "qualifications" | "education" | "photo" | "consult_mode";
 export interface DoctorChange {
   id: string;
   kind: DoctorChangeKind;
   proposed: Record<string, string>;
+  /** DP1: the asked-for education list. */
+  entries?: DoctorEntry[];
   status: "pending" | "approved" | "rejected" | "withdrawn";
   decisionReason: string | null;
   /** D2 redesign: when the doctor asked and when HCQ decided (for Updates). */
@@ -49,8 +77,27 @@ const VSTATES = new Set([
   "checks_lapsed",
   "credentials_changed",
 ]);
-const KINDS = new Set(["name", "registration", "qualifications", "consult_mode"]);
+const KINDS = new Set([
+  "name",
+  "registration",
+  "qualifications",
+  "education",
+  "photo",
+  "consult_mode",
+]);
 const CSTATUS = new Set(["pending", "approved", "rejected", "withdrawn"]);
+
+const year = (v: unknown): number | null => (typeof v === "number" ? v : null);
+function parseEntries(v: unknown, titleKey: string, placeKey: string): DoctorEntry[] {
+  if (!Array.isArray(v)) return [];
+  return v.flatMap((x): DoctorEntry[] => {
+    const e = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
+    const title = e[titleKey];
+    const place = e[placeKey];
+    if (typeof title !== "string" || typeof place !== "string") return [];
+    return [{ title, place, startYear: year(e.start_year), endYear: year(e.end_year) }];
+  });
+}
 
 function parseChanges(v: unknown): DoctorChange[] {
   if (!Array.isArray(v)) return [];
@@ -69,6 +116,9 @@ function parseChanges(v: unknown): DoctorChange[] {
         proposed: Object.fromEntries(
           Object.entries(p).filter((e): e is [string, string] => typeof e[1] === "string"),
         ),
+        ...(c.kind === "education"
+          ? { entries: parseEntries(p.entries, "degree", "institution") }
+          : {}),
         status: c.status as DoctorChange["status"],
         decisionReason: typeof c.decision_reason === "string" ? c.decision_reason : null,
         requestedAt: typeof c.requested_at === "string" ? c.requested_at : null,
@@ -119,6 +169,29 @@ export function parseDoctorProfile(raw: unknown): DoctorProfileData | null {
         ? str((r.agreement as Record<string, unknown>).uploaded_on) || null
         : null,
     changes: parseChanges(r.changes),
+    conditions: Array.isArray(r.conditions)
+      ? r.conditions.filter((x): x is string => typeof x === "string")
+      : [],
+    conditionOptions: Array.isArray(r.condition_options)
+      ? r.condition_options.flatMap((x): ConditionOption[] => {
+          const o = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
+          return typeof o.slug === "string" && typeof o.en === "string" && typeof o.hi === "string"
+            ? [{ slug: o.slug, en: o.en, hi: o.hi }]
+            : [];
+        })
+      : [],
+    experience: parseEntries(r.experience, "role", "place"),
+    education: parseEntries(r.education, "degree", "institution"),
+    registrationYear: typeof r.registration_year === "number" ? String(r.registration_year) : null,
+    photoKey: typeof r.photo === "string" ? r.photo : null,
+    photoRemovedReason: typeof r.photo_removed_reason === "string" ? r.photo_removed_reason : null,
+    firstFill: (() => {
+      const f = (r.first_fill && typeof r.first_fill === "object" ? r.first_fill : {}) as Record<
+        string,
+        unknown
+      >;
+      return { registrationYear: f.registration_year === true, education: f.education === true };
+    })(),
   };
 }
 

@@ -1,7 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { appointmentIdInput, clinicBookInput, getFlags, rescheduleInput } from "@acurexpress/core";
+import {
+  appointmentIdInput,
+  clinicBookInput,
+  getFlags,
+  rescheduleInput,
+  visitTimeInput,
+} from "@acurexpress/core";
 import { profileGuard } from "@/features/auth/server/profile-guard";
 import { isBusy, withOneRetry, type RpcResult } from "./retry";
 
@@ -75,6 +81,37 @@ export async function bookAppointment(
     return { ok: false, error: "unavailable" };
   revalidatePath("/[locale]/appointments", "page");
   return { ok: true, reference: r.reference, id: r.id };
+}
+
+/**
+ * DP3: keep a time for a few minutes while the person checks the details. `heldUntil: null` means go on without a hold
+ * (too many holds, or a database without them): confirming never needs one.
+ */
+export async function holdVisitTime(
+  input: unknown,
+): Promise<{ ok: true; heldUntil: string | null } | { ok: false; error: BookingError }> {
+  if (!getFlags().clinicBooking) return { ok: false, error: "booking_closed" };
+  const p = visitTimeInput.safeParse(input);
+  if (!p.success) return { ok: false, error: "invalid_input" };
+  const guard = await profileGuard();
+  if (!guard.ok) return { ok: false, error: "unavailable" };
+  const { data, error } = await withOneRetry(() =>
+    (guard.supabase.rpc as unknown as Rpc).bind(guard.supabase)("hold_clinic_slot", {
+      p_clinic_reference: p.data.clinicReference,
+      p_doctor_reference: p.data.doctorReference,
+      p_starts_at: p.data.startsAt,
+    }),
+  );
+  if (error)
+    return (error as { code?: unknown }).code === "PGRST202" // no such function yet
+      ? { ok: true, heldUntil: null }
+      : { ok: false, error: toError(error) };
+  const r = (data ?? {}) as { refused?: unknown; expires_at?: unknown };
+  if (r.refused === "rate_limited") return { ok: true, heldUntil: null };
+  if (typeof r.refused === "string") return { ok: false, error: toError({ message: r.refused }) };
+  return typeof r.expires_at === "string"
+    ? { ok: true, heldUntil: r.expires_at }
+    : { ok: false, error: "unavailable" };
 }
 
 export async function cancelAppointment(

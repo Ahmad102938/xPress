@@ -9,6 +9,13 @@ import {
   partnerTypeSlug,
 } from "./staff";
 
+/** DP4 added a permission after the seed. */
+const reviews = readFileSync(
+  fileURLToPath(
+    new URL("../../../supabase/migrations/20261231090100_dp4b_doctor_reviews.sql", import.meta.url),
+  ),
+  "utf8",
+);
 const seed = readFileSync(
   fileURLToPath(
     new URL("../../../supabase/migrations/20261127090600_staff_core.sql", import.meta.url),
@@ -16,15 +23,16 @@ const seed = readFileSync(
   "utf8",
 );
 
-function section(start: string): string {
-  const from = seed.indexOf(start);
+function section(start: string, sql = seed): string {
+  const from = sql.indexOf(start);
   expect(from).toBeGreaterThan(-1);
-  return seed.slice(from, seed.indexOf(";", from));
+  return sql.slice(from, sql.indexOf(";", from));
 }
 
 describe("staff constants mirror the M1 seed", () => {
   it("permissions match exactly, in order (both directions)", () => {
-    const block = section("insert into public.staff_permissions");
+    const insert = "insert into public.staff_permissions";
+    const block = section(insert) + section(insert, reviews);
     const keys = [...block.matchAll(/\('([a-z_.]+)',/g)].map((m) => m[1]);
     expect(keys).toEqual([...STAFF_PERMISSIONS]);
   });

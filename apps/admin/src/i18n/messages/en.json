@@ -37,7 +37,8 @@
     },
     "listings": "Listings",
     "settlements": "Settlements",
-    "appointments": "Appointments"
+    "appointments": "Appointments",
+    "reviews": "Reviews"
   },
   "login": {
     "metaTitle": "Staff sign in",
@@ -381,6 +382,10 @@
         "photo_hidden": "Clinic photo hidden",
         "photo_unhidden": "Clinic photo shown again",
         "tag_removed": "Clinic tag removed by HCQ"
+      },
+      "doctor_profile": {
+        "photo_removed": "Doctor photo removed by the doctor",
+        "photo_removed_by_staff": "Doctor photo removed by HCQ"
       }
     },
     "patient": "Patient",
@@ -1057,7 +1062,7 @@
   },
   "alerts": {
     "title": "Alerts",
-    "subtitle": "Shop requests and new clinic photos waiting for a reviewer, newest first.",
+    "subtitle": "Shop requests, new clinic photos and patient reviews waiting for a reviewer, newest first.",
     "bell": "Alerts, {count} new",
     "bellNone": "Alerts",
     "new": "New",
@@ -1069,7 +1074,9 @@
       "profile_submitted": "Profile submitted for review",
       "change_escalated": "Escalated change: {field}",
       "profile_escalated": "Escalated profile review",
-      "clinic_photos_new": "New clinic photos to look at"
+      "clinic_photos_new": "New clinic photos to look at",
+      "reviews_pending": "Patient reviews to read",
+      "reviews_reported": "Review reported by the doctor"
     }
   },
   "listings": {
@@ -1574,7 +1581,11 @@
           "no_fee": "No visit fee is set for this clinic.",
           "no_week": "No weekly timings are set for this clinic."
         }
-      }
+      },
+      "education": "Education",
+      "photo": "Photo",
+      "conditions": "Conditions treated (from the doctor)",
+      "workHistory": "Work history (from the doctor, not checked)"
     },
     "verification": {
       "title": "Verification",
@@ -1638,7 +1649,8 @@
       "stale_request": "The details or the file changed since the request. Ask the doctor to send it again.",
       "already_decided": "This request was already decided.",
       "file_unavailable": "That file is no longer available.",
-      "unavailable": "Something went wrong. Try again."
+      "unavailable": "Something went wrong. Try again.",
+      "photo_unsafe": "This photo still contains location data or is too large, so it can't be shown to patients. Reject it and ask the doctor to upload it again from the profile page."
     },
     "changes": {
       "title": "Change requests",
@@ -1647,7 +1659,9 @@
         "name": "Name",
         "registration": "Medical registration",
         "qualifications": "Qualifications and speciality",
-        "consult_mode": "Consultation mode"
+        "consult_mode": "Consultation mode",
+        "education": "Education",
+        "photo": "Photo"
       },
       "status": {
         "pending": "Waiting for review",
@@ -1668,7 +1682,14 @@
       "approveModeBody": "The new consultation mode is shown to patients. Verification and bookings are not affected.",
       "reject": "Reject",
       "rejectTitle": "Reject this change?",
-      "rejectBody": "The doctor sees your reason."
+      "rejectBody": "The doctor sees your reason.",
+      "photoNone": "No photo",
+      "photoOnFile": "A photo is shown now",
+      "photoNew": "A new photo (open it to check)",
+      "openPhoto": "Open photo",
+      "educationCheck": "Approved qualifications: {qualifications}. The file must show every entry. Reject the request if an entry is missing from it or goes beyond these qualifications; the doctor should change Qualifications first.",
+      "approveKeepsBody": "Only after you opened the proof and it matches. The new details are shown to patients. This is a first-time detail, so the Verified badge and bookings stay as they are.",
+      "approvePhotoBody": "Only after you opened the photo. It must clearly show this doctor, with no other people, patients or documents. Patients see it within about a minute. Verification and bookings are not affected."
     },
     "timings": {
       "title": "Timings (IST)",
@@ -1691,6 +1712,18 @@
       "fee": "Fee: ₹{rupees}",
       "noFee": "No fee set",
       "visitsOff": "the clinic has switched visits off"
+    },
+    "entries": {
+      "years": "{start} to {end}",
+      "present": "{start} to present"
+    },
+    "photo": {
+      "none": "No photo",
+      "removed": "No photo. HCQ removed the last one: {reason}",
+      "open": "Open photo",
+      "remove": "Remove photo",
+      "removeTitle": "Remove this photo?",
+      "removeBody": "Patients stop seeing it within about a minute and the file is deleted. The doctor sees your reason."
     }
   },
   "links": {
@@ -1903,6 +1936,70 @@
       "week_start": "Choose a finished week.",
       "invalid": "Please check what you entered.",
       "unavailable": "Something went wrong. Try again."
+    }
+  },
+  "reviews": {
+    "title": "Patient reviews",
+    "subtitle": "Reviews from completed visits. Nothing is public until someone here approves it.",
+    "tabsLabel": "Review lists",
+    "tabs": {
+      "pending": "Waiting",
+      "reported": "Reported",
+      "approved": "Published",
+      "rejected": "Not published"
+    },
+    "checkTitle": "Before you approve, check that the text has:",
+    "check": {
+      "health": "no illness, test result, medicine or other health detail",
+      "people": "no name, phone number or address of another person",
+      "abuse": "nothing abusive, and no promise of a cure"
+    },
+    "empty": {
+      "pending": "No reviews are waiting.",
+      "reported": "No reviews are reported.",
+      "approved": "No published reviews yet.",
+      "rejected": "No rejected reviews."
+    },
+    "unavailable": "Reviews could not be loaded. Try again.",
+    "newer": "Previous page",
+    "older": "Next page",
+    "pagesLabel": "Pages",
+    "shownAs": "Shown as {name}",
+    "patient": "Patient",
+    "sent": "Sent {date}",
+    "decided": "Decided {date} by {name}",
+    "someone": "a staff member",
+    "before": "{count, plural, one {Rejected once before} other {Rejected # times before}}",
+    "lastReason": "Last reason: {reason}",
+    "reason": "Reason given: {reason}",
+    "report": "Reported {date}: {code}",
+    "reportKept": "The doctor reported this. HCQ kept it.",
+    "codes": {
+      "private_details": "private or health details",
+      "not_about_visit": "not about the visit",
+      "abusive": "abusive",
+      "untrue": "untrue",
+      "other": "another reason"
+    },
+    "ownRecord": "You wrote this review or work with this doctor, so someone else must decide.",
+    "approve": "Approve",
+    "approveTitle": "Publish this review?",
+    "approveBody": "Everyone can read it on the doctor's page within about a minute.",
+    "reject": "Reject",
+    "takeDown": "Take down",
+    "rejectTitle": "Do not publish this review?",
+    "rejectBody": "The patient sees your reason and can correct the text. Do not repeat health details in it.",
+    "keep": "Keep it published",
+    "keepTitle": "Keep this review?",
+    "keepBody": "The report is closed. The doctor cannot report the same text again.",
+    "errors": {
+      "stale_request": "This review changed since you opened the page. Reload and read it again.",
+      "own_record": "You wrote this review or work with this doctor, so someone else must decide.",
+      "reason_required": "Write a longer reason.",
+      "rate_limited": "You have decided many reviews this hour. Try again later.",
+      "not_found": "This review is no longer here. The patient may have deleted it.",
+      "not_authorised": "Your account cannot decide reviews.",
+      "unavailable": "The decision was not saved. Try again."
     }
   }
 }

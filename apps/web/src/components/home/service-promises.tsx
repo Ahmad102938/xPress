@@ -54,7 +54,11 @@ export function ServicePromises({
   if (!show || visible.length === 0) return null;
 
   return (
-    <section aria-label={t("label")} data-trust-strip="" className="panel px-3 py-3 md:px-4">
+    <section
+      aria-label={t("label")}
+      data-trust-strip=""
+      className="panel px-3 py-3 md:px-4 md:[@media(max-height:760px)]:py-2"
+    >
       <ul className="grid grid-cols-2 gap-x-3 gap-y-2.5 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-line">
         {visible.map(({ id, icon, tone, titleKey, subtitleKey }) => {
           const Icon = icons[icon];

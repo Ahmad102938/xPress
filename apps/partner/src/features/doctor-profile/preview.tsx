@@ -7,7 +7,8 @@ import { cn, RegisteredBadge, VerifiedBadge } from "@acurexpress/ui";
 import { Link } from "@/i18n/navigation";
 import { workspaceHref } from "@/portal/nav";
 import { initialsOf } from "@/features/portal-shell/types";
-import type { DoctorPreviewPlaces } from "./data";
+import type { DoctorEntry, DoctorPreviewPlaces } from "./data";
+import { EntrySummary } from "./entry-summary";
 
 /**
  * UI-R1 (docs/specs/partner-ui-r1-doctor-profile.md §7): "How patients see you". A faithful lookalike of the
@@ -24,6 +25,10 @@ export function ProfilePreview({
   biography,
   languages,
   years,
+  photoUrl,
+  conditions,
+  education,
+  experience,
   places,
 }: {
   workspaceId: string;
@@ -34,6 +39,11 @@ export function ProfilePreview({
   biography: string;
   languages: string[];
   years: number | null;
+  /** DP1 */
+  photoUrl: string | null;
+  conditions: string[];
+  education: DoctorEntry[];
+  experience: DoctorEntry[];
   /** null: the clinic list could not be loaded. */
   places: DoctorPreviewPlaces | null;
 }) {
@@ -95,12 +105,21 @@ export function ProfilePreview({
       >
         <div className="grid gap-4 rounded-xl bg-page p-4">
           <div className="flex gap-3">
-            <span
-              aria-hidden="true"
-              className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-tint-blue text-base font-bold text-brand-blue"
-            >
-              {initialsOf(name) || "·"}
-            </span>
+            {photoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- same-origin byte route, private cache
+              <img
+                src={photoUrl}
+                alt=""
+                className="size-12 shrink-0 rounded-xl bg-panel object-cover"
+              />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-tint-blue text-base font-bold text-brand-blue"
+              >
+                {initialsOf(name) || "·"}
+              </span>
+            )}
             <div className="grid min-w-0 gap-1">
               <p className="text-base font-semibold break-words text-ink">{name}</p>
               {verified ? <VerifiedBadge /> : <RegisteredBadge />}
@@ -126,6 +145,25 @@ export function ProfilePreview({
           >
             {biography.trim() || t("noBiography")}
           </p>
+          {conditions.length > 0 && (
+            <div className="border-t border-line pt-3 text-sm">
+              <h3 className="font-semibold text-ink">{t("treats")}</h3>
+              <p className="mt-1 break-words text-ink">{conditions.join(", ")}</p>
+            </div>
+          )}
+          {education.length > 0 && (
+            <div className="border-t border-line pt-3 text-sm">
+              <h3 className="font-semibold text-ink">{t("education")}</h3>
+              <EntrySummary entries={education} kind="education" />
+            </div>
+          )}
+          {experience.length > 0 && (
+            <div className="border-t border-line pt-3 text-sm">
+              <h3 className="font-semibold text-ink">{t("experience")}</h3>
+              <p className="text-xs text-body">{t("experienceNote")}</p>
+              <EntrySummary entries={experience} kind="experience" />
+            </div>
+          )}
           <div className="border-t border-line pt-3">
             <h3 className="text-sm font-semibold text-ink">{t("where")}</h3>
             {places === null ? (

@@ -7,7 +7,7 @@ import { requireActionState } from "@/features/gate/gate";
 import { fromDbError, type ShopActionResult } from "@/features/shop/result";
 import { partnerLog } from "@/lib/log";
 
-/** C3a (docs/specs/doctor-c3a-record-and-profile.md §5): the doctor saves biography, languages, experience. */
+/** C3a (docs/specs/doctor-c3a-record-and-profile.md §5): the doctor saves biography, languages, experience; DP1: conditions and work history. */
 export async function saveDoctorProfile(input: unknown): Promise<ShopActionResult> {
   const parsed = doctorProfileInput.safeParse(input);
   if (!parsed.success) {
@@ -29,6 +29,13 @@ export async function saveDoctorProfile(input: unknown): Promise<ShopActionResul
       biography: v.biography,
       languages: v.languages,
       years_experience: v.yearsExperience,
+      conditions: v.conditions,
+      experience: v.experience.map((e) => ({
+        role: e.role,
+        place: e.place,
+        start_year: e.startYear,
+        end_year: e.endYear,
+      })),
     },
   });
   if (error) {

@@ -29,7 +29,7 @@ in the owner's summary are marked *(owner summary)*. Action: the owner supplies 
 | L1, L1.1-L1.3, L2 | Public directory and maps; nearest/online doctors; verify sync; directory status; partner-placed pins (`listing-l1-*.md`, `listing-l2-*.md`) |
 | F3 | Seed 1 rule: one account holds at most one non-rejected application |
 | P1 D3 / D6 | P1 decisions: account-deletion behaviour for shop owners; owner-only membership until a membership table exists |
-| L-3 | L1 owner decision: no registration number on public doctor profiles |
+| L-3 | L1 owner decision: no registration number on public doctor profiles (replaced by DP-2, 2026-12-30, docs/specs/doctor-dp1-profile-details.md) |
 | md5-pinned | A function whose body a test (`13_p1_legacy`) fixes; it must never change |
 | xPress | The linked Supabase project (production database) |
 | Stitch | The design tool used for new screen designs |

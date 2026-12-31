@@ -4,6 +4,19 @@
 /* Brand tokens, theme, base styles and shared utilities (bg-hero, scroller, panel, ...). */
 @import "@acurexpress/ui/styles.css";
 
+/* The sticky header's height, kept exact by HeaderFrame. Jumps to a section stop below its menu row (md and up). */
+:root {
+  --header-h: 4rem;
+}
+@media (width >= 48rem) {
+  :root {
+    --header-h: 6.75rem;
+  }
+  html {
+    scroll-padding-top: 2.75rem;
+  }
+}
+
 /*
  * Hero slide accents (gradients only inside banners, §25). Each runs from its darkest stop at the
  * text side: top-to-bottom on mobile (text on top), left-to-right from md (text on the left).

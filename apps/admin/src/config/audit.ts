@@ -105,6 +105,9 @@ export const AUDIT_ACTIONS = [
   "doctor_profile.change_approved",
   "doctor_profile.change_rejected",
   "doctor_profile.agreement_uploaded",
+  // DP1 doctor photo (docs/specs/doctor-dp1-profile-details.md §13).
+  "doctor_profile.photo_removed",
+  "doctor_profile.photo_removed_by_staff",
   // C4 doctor-clinic links.
   "clinic_link.requested",
   "clinic_link.request_failed",
@@ -136,6 +139,14 @@ export const AUDIT_ACTIONS = [
   "appointment.checked_in",
   "appointment.completed",
   "appointment.no_show",
+  // DP4 reviews (docs/specs/doctor-dp4-saved-and-reviews.md). A patient's own actions show no actor.
+  "review.submitted",
+  "review.edited",
+  "review.deleted",
+  "review.reported",
+  "review.approved",
+  "review.rejected",
+  "review.report_kept",
   "clinic_lifecycle.paused",
   "clinic_lifecycle.resumed",
   "clinic_lifecycle.closed",

@@ -298,7 +298,7 @@ are confirmed, shops and clinics show in lists only.
 |---|---|
 | L-1 | Google Maps (Maps JavaScript + Geocoding) |
 | L-2 | Pins: automatic suggestion, staff confirm |
-| L-3 | Doctor fields: standard set, no registration number |
+| L-3 | Doctor fields: standard set, no registration number (replaced for the doctor details page by DP-2, owner 2026-12-30, docs/specs/doctor-dp1-profile-details.md; list rows still carry none) |
 | L-4 | Shops, clinics and doctors in one step |
 | L-5 | Listing consent: any accepted version |
 | L-6 | Expired drug licence hides the shop |

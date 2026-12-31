@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { parseChosen, periodOf, slotDate, slotDays, slotPeriods, slotTime } from "./slots";
+import {
+  nextFree,
+  parseChosen,
+  periodOf,
+  slotDate,
+  slotDays,
+  slotPeriods,
+  slotTime,
+  withOwnHold,
+} from "./slots";
 
 /** UI-P1: grouping free times by IST day and part of the day. */
 const at = (date: string, time: string) => ({
@@ -28,6 +37,7 @@ describe("slots", () => {
     const days = slotDays(
       [at("2026-12-28", "10:00"), at("2027-01-01", "10:00"), at("2027-01-01", "18:00")],
       "2026-12-28",
+      7,
     );
     expect(days.map((d) => [d.date, d.slots.length])).toEqual([
       ["2026-12-28", 1],
@@ -38,6 +48,31 @@ describe("slots", () => {
       ["2027-01-02", 0],
       ["2027-01-03", 0],
     ]);
+  });
+  it("says why a day is empty, and never calls a day with free times full (DP3)", () => {
+    const days = slotDays([at("2026-12-28", "10:00")], "2026-12-28", 4, [
+      { date: "2026-12-28", state: "full" },
+      { date: "2026-12-29", state: "closed" },
+      { date: "2026-12-30", state: "open" },
+    ]);
+    expect(days.map((d) => d.state)).toEqual(["open", "closed", null, null]);
+  });
+  it("finds the next free time after a day, else the earliest one (DP3)", () => {
+    const [a, b] = [at("2026-12-28", "10:00"), at("2026-12-31", "09:00")];
+    const days = slotDays([a, b], "2026-12-28");
+    expect(nextFree(days, "2026-12-29")).toEqual(b);
+    expect(nextFree(days, "2027-01-02")).toEqual(a);
+    expect(nextFree(slotDays([], "2026-12-28"), "2026-12-28")).toBeNull();
+  });
+  it("puts only the person's own hold for this visit back, in order and once (DP3)", () => {
+    const [a, b, c] = ["10:00", "10:30", "11:00"].map((t) => at("2026-12-28", t));
+    const hold = { clinic: "C", doctor: "D", startsAt: b!.startsAt, expiresAt: c!.startsAt };
+    expect(withOwnHold([a!, c!], hold, "C", "D").map((s) => s.startsAt)).toEqual(
+      [a, b, c].map((s) => s!.startsAt),
+    );
+    expect(withOwnHold([a!, b!], hold, "C", "D")).toHaveLength(2);
+    expect(withOwnHold([a!, c!], hold, "C", "OTHER")).toHaveLength(2);
+    expect(withOwnHold([a!], null, "C", "D")).toHaveLength(1);
   });
   it("leaves out parts of the day without free times", () => {
     expect(

@@ -366,7 +366,7 @@ export async function ClinicView({
           )}
         </section>
 
-        <div className="grid min-w-0 content-start gap-4 self-start md:gap-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:[@media(min-height:860px)]:sticky lg:[@media(min-height:860px)]:top-32">
+        <div className="grid min-w-0 content-start gap-4 self-start md:gap-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:[@media(min-height:860px)]:sticky lg:[@media(min-height:860px)]:top-[calc(var(--header-h)+4rem)]">
           <section aria-labelledby="visit-title" className={cn(cardClass, "p-3.5 md:p-5")}>
             <h2 id="visit-title" className={cn(h2, "lg:text-lg")}>
               <MapPin aria-hidden="true" className="size-5 text-brand-blue" />

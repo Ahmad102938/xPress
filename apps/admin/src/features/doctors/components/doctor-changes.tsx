@@ -10,11 +10,14 @@ import { formatDateTime } from "@/lib/age";
 import { card } from "@/lib/ui";
 import { decideDoctorChange, openDoctorFile } from "../actions";
 import type { DoctorChange } from "../data";
+import { DoctorEntries } from "./doctor-entries";
 
 const KEYS: Record<DoctorChange["kind"], string[]> = {
   name: ["full_name"],
-  registration: ["registration_number", "state_council"],
+  registration: ["registration_number", "state_council", "registration_year"],
   qualifications: ["qualifications", "speciality"],
+  education: [],
+  photo: [],
   consult_mode: ["consult_mode"],
 };
 
@@ -25,11 +28,14 @@ const KEYS: Record<DoctorChange["kind"], string[]> = {
 export function DoctorChanges({
   doctorId,
   changes,
+  qualifications,
   canDecide,
   reasonMinChars,
 }: {
   doctorId: string;
   changes: DoctorChange[];
+  /** DP1: the approved line, to compare an education list with. */
+  qualifications: string | null;
   canDecide: boolean;
   reasonMinChars: number;
 }) {
@@ -89,16 +95,37 @@ export function DoctorChanges({
                   <div>
                     <dt className="text-body">{t("current")}</dt>
                     <dd className="[overflow-wrap:anywhere] text-ink">
-                      {valueText(c.kind, c.current)}
+                      {c.kind === "education" ? (
+                        <DoctorEntries entries={c.currentEntries} />
+                      ) : c.kind === "photo" ? (
+                        c.current.photo_file_id ? (
+                          t("photoOnFile")
+                        ) : (
+                          t("photoNone")
+                        )
+                      ) : (
+                        valueText(c.kind, c.current)
+                      )}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-body">{t("proposed")}</dt>
                     <dd className="font-semibold [overflow-wrap:anywhere] text-ink">
-                      {valueText(c.kind, c.proposed)}
+                      {c.kind === "education" ? (
+                        <DoctorEntries entries={c.proposedEntries} />
+                      ) : c.kind === "photo" ? (
+                        t("photoNew")
+                      ) : (
+                        valueText(c.kind, c.proposed)
+                      )}
                     </dd>
                   </div>
                 </dl>
+                {c.kind === "education" && c.status === "pending" && (
+                  <p className="rounded-lg border border-line bg-tint-blue-soft p-3 text-sm text-ink">
+                    {t("educationCheck", { qualifications: qualifications ?? "—" })}
+                  </p>
+                )}
                 <p className="text-xs text-body">
                   {t("requested", {
                     who: c.requestedBy ?? t("someone"),
@@ -107,7 +134,13 @@ export function DoctorChanges({
                   {c.decidedAt &&
                     ` · ${t("decided", { who: c.decidedBy ?? t("someone"), at: formatDateTime(c.decidedAt) })}`}
                 </p>
-                {c.fileId && <OpenDoctorFile fileId={c.fileId} label={t("openProof")} />}
+                {c.fileId && (c.kind !== "photo" || c.status === "pending") && (
+                  <OpenDoctorFile
+                    fileId={c.fileId}
+                    label={c.kind === "photo" ? t("openPhoto") : t("openProof")}
+                    photo={c.kind === "photo"}
+                  />
+                )}
                 {c.decisionReason && (
                   <p className="text-sm text-ink">{t("reason", { reason: c.decisionReason })}</p>
                 )}
@@ -125,7 +158,15 @@ export function DoctorChanges({
                         </Button>
                       }
                       title={t("approveTitle")}
-                      body={c.kind === "consult_mode" ? t("approveModeBody") : t("approveBody")}
+                      body={t(
+                        c.kind === "consult_mode"
+                          ? "approveModeBody"
+                          : c.kind === "photo"
+                            ? "approvePhotoBody"
+                            : c.endsVerification
+                              ? "approveBody"
+                              : "approveKeepsBody",
+                      )}
                       confirmLabel={t("approve")}
                       pending={pending}
                       error={errorFor(`${c.id}:approve`)}
@@ -163,7 +204,15 @@ export function DoctorChanges({
 }
 
 /** C3b-2: opens a doctor's file (audited) in a new tab through a 60-second link. */
-export function OpenDoctorFile({ fileId, label }: { fileId: string; label: string }) {
+export function OpenDoctorFile({
+  fileId,
+  label,
+  photo = false,
+}: {
+  fileId: string;
+  label: string;
+  photo?: boolean;
+}) {
   const tErr = useTranslations("doctors.errors");
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -176,7 +225,7 @@ export function OpenDoctorFile({ fileId, label }: { fileId: string; label: strin
         disabled={pending}
         onClick={() =>
           start(async () => {
-            const result = await openDoctorFile({ fileId });
+            const result = await openDoctorFile({ fileId, photo });
             if (!result.ok) return setError(tErr(result.error));
             setError(null);
             window.open(result.url, "_blank", "noopener,noreferrer");

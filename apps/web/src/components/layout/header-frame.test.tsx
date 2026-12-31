@@ -1,6 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HeaderFrame } from "./header-frame";
+
+const nav = vi.hoisted(() => ({ path: "/" }));
+vi.mock("@/i18n/navigation", () => ({ usePathname: () => nav.path }));
 
 const scrollTo = (y: number) => {
   Object.defineProperty(window, "scrollY", { value: y, configurable: true });
@@ -41,5 +44,19 @@ describe("HeaderFrame", () => {
     scrollTo(end + 80);
     scrollTo(end);
     expect(away()).toBe(true);
+  });
+});
+
+describe("HeaderFrame on a doctor's page (DP2)", () => {
+  it("is short there only, and tells sticky parts its height", () => {
+    nav.path = "/doctors/DOC-ABCDEF";
+    const { unmount } = render(<HeaderFrame>Menu</HeaderFrame>);
+    expect(screen.getByRole("banner")).toHaveAttribute("data-compact");
+    expect(document.documentElement.style.getPropertyValue("--header-h")).toMatch(/px$/);
+    unmount();
+    expect(document.documentElement.style.getPropertyValue("--header-h")).toBe("");
+    nav.path = "/doctors";
+    render(<HeaderFrame>Menu</HeaderFrame>);
+    expect(screen.getByRole("banner")).not.toHaveAttribute("data-compact");
   });
 });

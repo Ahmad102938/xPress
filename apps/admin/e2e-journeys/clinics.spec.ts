@@ -246,6 +246,116 @@ test("C4: Doctor links tab, approve a link both sides accepted, then end it", as
   ).toBeVisible();
 });
 
+/** DP1 (docs/specs/doctor-dp1-profile-details.md §13): review education and a photo; refuse one with location data. */
+test("DP1: staff approve education and a photo, and remove the photo with a reason", async () => {
+  const owner = seedApplicant("dp1.doctor");
+  const appId =
+    localSql(`insert into public.partner_applications (owner_user_id, partner_type, status, submitted_at, review_round,
+      business_name, business_mobile, type_details)
+    values ('${owner}', 'independent_doctor', 'submitted', now() - interval '2 days', 1, 'E2E Details Doctor', '+919800000097',
+      '{"full_name":"Dr E2E Details","qualifications":"MBBS","speciality":"Paediatrics","medical_registration_number":"E2E-REG-5","state_medical_council":"MP","consult_mode":"both"}')
+    returning id;`);
+  localSql(
+    `update public.partner_applications set status = 'approved', reviewed_at = now() where id = '${appId}'`,
+  );
+  const doctorId = localSql(`select id from public.partners where application_id = '${appId}'`);
+  // JPEG headers only (JFIF, 4x3 frame); the second carries an Exif segment, as a direct upload could.
+  const frame = [0xff, 0xc0, 0, 0x0b, 8, 0, 3, 0, 4, 1, 1, 0x11, 0, 0xff, 0xd9];
+  const jpeg = new Uint8Array([
+    0xff,
+    0xd8,
+    0xff,
+    0xe0,
+    0,
+    0x10,
+    0x4a,
+    0x46,
+    0x49,
+    0x46,
+    0,
+    1,
+    1,
+    0,
+    0,
+    1,
+    0,
+    1,
+    0,
+    0,
+    ...frame,
+  ]);
+  const exif = new Uint8Array([
+    0xff,
+    0xd8,
+    0xff,
+    0xe1,
+    0,
+    8,
+    0x45,
+    0x78,
+    0x69,
+    0x66,
+    0,
+    0,
+    ...frame,
+  ]);
+  const ask = (kind: string, proposed: string, previous: string, file: string) =>
+    localSql(`insert into public.doctor_change_requests (partner_id, kind, proposed, previous, file_id, requested_by)
+      values ('${doctorId}', '${kind}', '${proposed}', '${previous}', '${file}', '${owner}')`);
+  const proof = await seedShopFile(
+    doctorId,
+    "credential_proof",
+    "application/pdf",
+    new TextEncoder().encode("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"),
+  );
+  ask(
+    "education",
+    '{"entries":[{"degree":"MBBS","institution":"Test Medical College","start_year":2004,"end_year":2009}]}',
+    '{"entries":[]}',
+    proof.id,
+  );
+  const unsafe = await seedShopFile(doctorId, "doctor_photo", "image/jpeg", exif);
+  ask("photo", `{"photo_file_id":"${unsafe.id}"}`, '{"photo_file_id":null}', unsafe.id);
+
+  await page.goto(`/doctors/${doctorId}`);
+  const changes = page.getByRole("region", { name: "Change requests" });
+  await expect(changes.getByText("MBBS, Test Medical College, 2004 to 2009")).toBeVisible();
+  await expect(changes.getByText(/^Approved qualifications: MBBS\./)).toBeVisible();
+  const open = async (name: string) => {
+    const tab = page.context().waitForEvent("page");
+    await changes.getByRole("button", { name }).click();
+    await (await tab).close();
+  };
+  await open("Open proof");
+  await page.getByRole("button", { name: /^Approve: Education/ }).click();
+  await expect(
+    page.getByRole("alertdialog").getByText(/badge and bookings stay as they are/),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await confirmWith(/^Approve: Education/, "Approve");
+  await expect(changes.getByText("Approved", { exact: true })).toBeVisible();
+
+  await changes.getByRole("button", { name: "Open photo" }).click();
+  await expect(changes.getByText(/still contains location data/)).toBeVisible();
+  expect(await axe()).toEqual([]);
+  await confirmWith(/^Reject: Photo/, "Reject", "Please upload the photo again.");
+  await expect(changes.getByText("Rejected", { exact: true })).toBeVisible();
+
+  const safe = await seedShopFile(doctorId, "doctor_photo", "image/jpeg", jpeg);
+  ask("photo", `{"photo_file_id":"${safe.id}"}`, '{"photo_file_id":null}', safe.id);
+  await page.reload();
+  await open("Open photo");
+  await confirmWith(/^Approve: Photo/, "Approve");
+  const credentials = page.getByRole("region", { name: "Credentials" });
+  await expect(credentials.getByText("MBBS, Test Medical College, 2004 to 2009")).toBeVisible();
+  await credentials.getByRole("button", { name: "Remove photo" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByRole("textbox").fill("Another person is visible.");
+  await dialog.getByRole("button", { name: "Remove photo" }).click();
+  await expect(credentials.getByText(/Another person is visible\./)).toBeVisible();
+  expect(await axe()).toEqual([]);
+});
+
 /** C11 (docs/specs/clinic-c11-tags-and-photos.md §5.5, §6.6): new photos alert, audited open, hide, tag removal. */
 test("C11: new clinic photos reach the alerts; staff open one, hide one and remove a tag", async () => {
   const owner = localSql(`select owner_user_id from public.partners where id = '${clinicId}'`);

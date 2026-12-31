@@ -9,6 +9,7 @@ import {
   BriefcaseMedical,
   IndianRupee,
   LayoutDashboard,
+  MessageSquareText,
   Settings,
   ShieldCheck,
   Stethoscope,
@@ -135,6 +136,8 @@ export const NAV: Record<WorkspaceType, NavConfig> = {
         realFallback: "doctor/availability",
       },
       { key: "doctorClinics", segment: "doctor/clinics", icon: Building2 },
+      // DP4: approved patient reviews (More sheet on phones).
+      { key: "doctorReviews", segment: "doctor/reviews", icon: MessageSquareText },
       ...SHARED_NO_REAL_DOCUMENTS,
     ],
     bottom: ["dashboard", "doctorConsultations", "doctorAvailability", "earnings"],

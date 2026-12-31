@@ -14,12 +14,25 @@ import { useTranslations } from "next-intl";
 import { Button, cn } from "@acurexpress/ui";
 import { cardClass } from "@/features/directory/clinic/chips";
 import { Link, useRouter } from "@/i18n/navigation";
-import { bookAppointment, rescheduleAppointment, type BookingError } from "./actions";
+import {
+  bookAppointment,
+  holdVisitTime,
+  rescheduleAppointment,
+  type BookingError,
+} from "./actions";
 import { ERROR_PLAN, type Way } from "./booking/errors";
 import { BookingNotice, CallClinic, OtherDoctors } from "./booking/notice";
 import { PhoneBar } from "./booking/phone-bar";
-import { DayStrip, SlotGroups } from "./booking/slot-picker";
-import { chosenInstant, slotDate, slotDays, slotTime, type Slot } from "./booking/slots";
+import { useVisitWords, VisitTimes } from "./booking/slot-picker";
+import {
+  BOOKING_DAYS,
+  chosenInstant,
+  slotDate,
+  slotDays,
+  slotTime,
+  type DayStateOf,
+  type Slot,
+} from "./booking/slots";
 import { StepCard } from "./booking/step-card";
 import {
   useRupees,
@@ -43,6 +56,7 @@ export function BookingForm({
   feePaise,
   cancelNoticeMinutes,
   slots,
+  states,
   today,
   chosen = { date: null, time: null },
   profiles,
@@ -53,6 +67,8 @@ export function BookingForm({
   feePaise: number;
   cancelNoticeMinutes: number;
   slots: Slot[];
+  /** Why a day has no free times (DP3). */
+  states?: DayStateOf[] | undefined;
   /** Today's IST date, from the server. */
   today: string;
   /** The day and time the address asked for; only a time that is still free is used. */
@@ -65,8 +81,11 @@ export function BookingForm({
   const router = useRouter();
   const when = useVisitTime();
   const rupees = useRupees();
-  const days = useMemo(() => slotDays(slots, today), [slots, today]);
-  const [step, setStep] = useState<Step>(1);
+  const words = useVisitWords();
+  const days = useMemo(() => slotDays(slots, today, BOOKING_DAYS, states), [slots, today, states]);
+  // DP3: someone arriving with a time (from a doctor's page, or after signing in) has done step 1. If the time is gone,
+  // `at` below keeps them there.
+  const [step, setStep] = useState<Step>(() => (!change && chosenInstant(chosen) ? 2 : 1));
   const [day, setDay] = useState<string | null>(
     () =>
       days.find((d) => d.date === chosen.date)?.date ??
@@ -84,6 +103,11 @@ export function BookingForm({
   const [pending, startSending] = useTransition();
   const [refreshing, startRefresh] = useTransition();
   const sending = useRef(false);
+  /** DP3: the time being kept, and until when. */
+  const [held, setHeld] = useState<{ startsAt: string; until: string } | null>(null);
+  const [holdOver, setHoldOver] = useState(false);
+  /** What "Try again" repeats: the hold (step 2) or the booking (step 3). */
+  const lastSent = useRef<"hold" | "confirm">("confirm");
 
   // The free times are compared as instants: the database and the browser write the same moment differently.
   const slot = startsAt
@@ -94,6 +118,14 @@ export function BookingForm({
   const busy = pending || refreshing;
   const feeChanged = feePaise !== agreedFee;
   const patient = change?.patientName ?? profiles.find((p) => p.id === profileId)?.name ?? "";
+
+  const heldNow =
+    held && slot && Date.parse(held.startsAt) === Date.parse(slot.startsAt) ? held : null;
+  useEffect(() => {
+    if (!held) return;
+    const timer = setTimeout(() => setHoldOver(true), Date.parse(held.until) - Date.now());
+    return () => clearTimeout(timer);
+  }, [held]);
 
   const focusNext = useRef<string | null>(null);
   useEffect(() => {
@@ -124,10 +156,47 @@ export function BookingForm({
     startRefresh(() => router.refresh());
   };
 
+  const refused = (code: BookingError) => {
+    const plan = ERROR_PLAN[code];
+    setError(code);
+    if (plan.dropTime) {
+      setStartsAt(null);
+      setStep(1);
+      if (day) remember(day, null);
+    }
+    if (plan.refresh) startRefresh(() => router.refresh());
+  };
+
+  /** DP3: step 3 opens once the time is kept (or, when no hold can be had, without one). */
+  const hold = () => {
+    if (sending.current || !slot) return;
+    sending.current = true;
+    lastSent.current = "hold";
+    setError(null);
+    startSending(async () => {
+      try {
+        const r = await holdVisitTime({
+          clinicReference: clinic.reference,
+          doctorReference: doctor.reference,
+          startsAt: slot.startsAt,
+        });
+        if (!r.ok) return refused(r.error);
+        setHoldOver(false);
+        setHeld(r.heldUntil ? { startsAt: slot.startsAt, until: r.heldUntil } : null);
+        go(3);
+      } catch {
+        setError("unavailable");
+      } finally {
+        sending.current = false;
+      }
+    });
+  };
+
   const confirm = () => {
     if (sending.current || !slot) return;
     if (!change && !profileId) return setError("choose");
     sending.current = true;
+    lastSent.current = "confirm";
     setAgreedFee(feePaise);
     setError(null);
     startSending(async () => {
@@ -153,14 +222,7 @@ export function BookingForm({
             `/book/${clinic.reference}/${doctor.reference}?booked=${encodeURIComponent(r.id)}`,
           );
         }
-        const plan = ERROR_PLAN[r.error];
-        setError(r.error);
-        if (plan.dropTime) {
-          setStartsAt(null);
-          setStep(1);
-          if (day) remember(day, null);
-        }
-        if (plan.refresh) startRefresh(() => router.refresh());
+        refused(r.error);
       } catch {
         setError("unavailable"); // the request never arrived (offline)
       } finally {
@@ -204,7 +266,12 @@ export function BookingForm({
       </Button>
     ),
     retry: (
-      <Button key="retry" type="button" variant="outline" onClick={confirm}>
+      <Button
+        key="retry"
+        type="button"
+        variant="outline"
+        onClick={() => (lastSent.current === "hold" ? hold() : confirm())}
+      >
         {t("tryAgain")}
       </Button>
     ),
@@ -258,13 +325,14 @@ export function BookingForm({
         type="button"
         size="lg"
         className={className}
-        disabled={refreshing}
+        disabled={busy}
         onClick={() => {
           if (!slot) return setError("chooseTime");
-          go(at === 1 && !change ? 2 : 3);
+          if (at === 2) return hold();
+          go(change ? 3 : 2);
         }}
       >
-        {t("continue")}
+        {pending ? t("checking") : t("continue")}
       </Button>
     );
 
@@ -301,32 +369,24 @@ export function BookingForm({
             answer={whenText && t("whenIst", { when: whenText })}
             onEdit={busy ? undefined : () => go(1)}
           >
-            <DayStrip
+            <VisitTimes
               days={days}
               today={today}
-              value={day}
-              onChange={(date) => {
+              day={day}
+              startsAt={slot?.startsAt ?? null}
+              clinic={clinic.name}
+              onDay={(date) => {
                 setDay(date);
                 setStartsAt(null);
                 setError(null);
                 remember(date, null);
               }}
+              onTime={(iso) => {
+                setStartsAt(iso);
+                setError(null);
+                remember(slotDate(iso), slotTime(iso));
+              }}
             />
-            <div className="mt-3.5 md:mt-5">
-              {days.find((d) => d.date === day)?.slots.length ? (
-                <SlotGroups
-                  slots={days.find((d) => d.date === day)!.slots}
-                  value={slot?.startsAt ?? null}
-                  onChange={(iso) => {
-                    setStartsAt(iso);
-                    setError(null);
-                    remember(slotDate(iso), slotTime(iso));
-                  }}
-                />
-              ) : (
-                <p className="text-body">{t("noTimesThatDay")}</p>
-              )}
-            </div>
             <p className="mt-3 text-sm text-body md:mt-4">
               {t("ist")} {t("reserved")}
             </p>
@@ -405,7 +465,14 @@ export function BookingForm({
               ]}
             />
             <div className="mt-3.5 grid gap-1.5 border-t border-line pt-3 text-sm text-body md:mt-5 md:pt-4">
-              <p className="font-medium text-ink">{t("reserved")}</p>
+              <p role="status" className="font-medium text-ink">
+                {!heldNow
+                  ? t("reserved")
+                  : holdOver
+                    ? t("holdEnded")
+                    : t("heldUntil", { time: words.time(heldNow.until) })}
+              </p>
+              <p>{t("shared")}</p>
               <p>{t("cancelRule", { hours: Math.ceil(cancelNoticeMinutes / 60) })}</p>
               <p>
                 {t.rich("legal", {

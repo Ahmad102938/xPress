@@ -8,7 +8,12 @@ vi.mock("./admin", async (orig) => ({
   createAdminClient: () => ({ rpc: (...args: unknown[]) => impl(...args) }),
 }));
 
-import { directoryPlacesSchema, freeSlotsSchema, getBookingOpen } from "./directory";
+import {
+  directoryEntrySchema,
+  directoryPlacesSchema,
+  freeSlotsSchema,
+  getBookingOpen,
+} from "./directory";
 
 describe("getBookingOpen (BP0a B1)", () => {
   beforeEach(() => {
@@ -51,5 +56,42 @@ describe("BP0a keys stay optional for older databases", () => {
     expect(freeSlotsSchema.safeParse({ bookable: false, slots: [], reason: "weird" }).success).toBe(
       false,
     );
+  });
+});
+
+describe("DP1 doctor details", () => {
+  const row = {
+    reference: "DOC-ABCDEF",
+    type: "doctor",
+    name: "Dr Test",
+    online_only: false,
+    badge: "registered",
+  };
+  it("keeps the new fields, and still parses a database without them", () => {
+    const parsed = directoryEntrySchema.parse({
+      ...row,
+      photo: "abcd1234",
+      registration: { number: "TEST-1", council: "Test Council" },
+      conditions: [{ slug: "diabetes", en: "Diabetes", hi: "डायबिटीज़" }],
+      education: [{ degree: "MBBS", institution: "Test College", end_year: 2009 }],
+      experience: [{ role: "Consultant", place: "Test Clinic", start_year: 2015 }],
+    });
+    expect(parsed).toMatchObject({ photo: "abcd1234", registration: { number: "TEST-1" } });
+    expect(directoryEntrySchema.safeParse(row).success).toBe(true);
+  });
+  it("keeps a clinic's address and hours on the doctor's places", () => {
+    const parsed = directoryPlacesSchema.parse({
+      type: "doctor",
+      clinics: [
+        {
+          reference: "CLN-ABCDEF",
+          name: "Test Clinic",
+          address: { line1: "1 Test Road", city: "Bhopal" },
+          hours: { "1": [["09:00", "21:00"]] },
+          open_now: true,
+        },
+      ],
+    });
+    expect(parsed.type === "doctor" && parsed.clinics[0]?.address?.line1).toBe("1 Test Road");
   });
 });

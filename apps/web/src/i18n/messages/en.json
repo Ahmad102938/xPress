@@ -26,7 +26,19 @@
     "language": "Language",
     "primaryNav": "Main",
     "tagline": "Doctors, clinics and medical shops in one place",
-    "cart": "Cart"
+    "cart": "Cart",
+    "menu": {
+      "doctors": "Find Doctors",
+      "clinics": "Clinics",
+      "medicines": "Medicines",
+      "shops": "Medical Shops",
+      "appointments": "My Appointments"
+    },
+    "menuTitle": "Menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "searchDoctors": "Search doctors",
+    "account": "My account"
   },
   "search": {
     "label": "Search",
@@ -493,7 +505,8 @@
       "profile": "Profile",
       "logout": "Log out",
       "account": "Account",
-      "support": "Support"
+      "support": "Support",
+      "savedDoctors": "Saved doctors"
     }
   },
   "account": {
@@ -536,7 +549,29 @@
     "confirmed": "Confirmed",
     "oneConfirmed": "One code confirmed. Enter the other code.",
     "verifyCodes": "Verify codes",
-    "noOldAccess": "No access to your current email? <link>Contact support</link>."
+    "noOldAccess": "No access to your current email? <link>Contact support</link>.",
+    "saved": {
+      "title": "Saved doctors",
+      "intro": "Only you can see this list.",
+      "back": "Back to account",
+      "empty": "You have no saved doctors yet.",
+      "emptyHint": "Use the bookmark on a doctor's page to keep them here.",
+      "find": "Find a doctor",
+      "view": "View profile",
+      "remove": "Remove",
+      "removed": "{name} removed",
+      "undo": "Undo",
+      "gone": "No longer listed",
+      "goneRemoved": "Removed",
+      "savedOn": "Saved on {date}",
+      "loadError": "We couldn't load your saved doctors. Try again.",
+      "retry": "Try again",
+      "errors": {
+        "not_found": "This doctor is no longer listed.",
+        "limit_reached": "Your saved list is full.",
+        "unavailable": "Something went wrong. Try again."
+      }
+    }
   },
   "appointments": {
     "title": "My appointments",
@@ -631,6 +666,61 @@
         "visit": "Visit with the doctor",
         "awaiting": "The clinic hasn't recorded this visit yet",
         "unrecorded": "No outcome was recorded for this visit"
+      }
+    },
+    "review": {
+      "write": "Write a review",
+      "title": "Your review",
+      "titleFor": "Review your visit with {doctor}",
+      "list": {
+        "pending": "Review with HCQ",
+        "approved": "Review published",
+        "rejected": "Review not published"
+      },
+      "state": {
+        "pending": "HCQ is reading it",
+        "approved": "Published",
+        "rejected": "Not published"
+      },
+      "stateNote": {
+        "pending": "It appears on the doctor's page only if HCQ approves it. Check back here for the result.",
+        "approved": "Everyone can read it on the doctor's page.",
+        "rejected": "HCQ gave this reason:"
+      },
+      "until": "You can write a review until {date}.",
+      "editUntil": "You can change it and send it again until {date}.",
+      "warnTitle": "This will be public",
+      "warn": "Do not write about your illness, test results or medicines. Leave out phone numbers and other people's names.",
+      "about": "Say how the visit went: listening, explaining, waiting time, the clinic.",
+      "label": "Your review",
+      "count": "{count} of {max} characters",
+      "shownAs": "Shown as: {name} · {month} · Verified visit",
+      "patient": "Patient",
+      "send": "Send to HCQ",
+      "sending": "Sending…",
+      "sent": "Sent to HCQ",
+      "edit": "Edit and send again",
+      "cancel": "Cancel",
+      "delete": "Delete review",
+      "deleteTitle": "Delete your review?",
+      "deleteBody": "The text is erased. If it is public, it leaves the doctor's page within about a minute.",
+      "keep": "Keep it",
+      "deleted": "Review deleted",
+      "seePage": "See the doctor's page",
+      "errors": {
+        "tooShort": "Write at least {min} characters.",
+        "tooLong": "Write at most {max} characters.",
+        "body": "Use {min} to {max} characters, without hidden characters.",
+        "contact_details": "Leave out phone numbers, email addresses and links.",
+        "already_reviewed": "You already sent a review for this visit. Reload the page to see it.",
+        "review_closed": "The time to review this visit has ended.",
+        "not_completed": "You can review a visit only after the clinic marks it completed.",
+        "own_record": "You work with this doctor, so you can't review them.",
+        "deletion_requested": "You asked to delete your account, so you can't send a review.",
+        "rate_limited": "You have sent many reviews today. Try again tomorrow.",
+        "not_found": "This visit is not linked to your account.",
+        "unavailable": "We couldn't send your review. Your text is still here. Try again.",
+        "deleteFailed": "We couldn't delete your review. Try again."
       }
     }
   },
@@ -992,7 +1082,7 @@
     "doctors": {
       "title": "Doctors",
       "intro": "Registered doctors on A-CureXpress. See their clinics and timings, and call the clinic to book.",
-      "introBooking": "Registered doctors on A-CureXpress. Book from the doctor's page and pay securely online, or at the clinic where the clinic allows it."
+      "introBooking": "Registered doctors on A-CureXpress. Book a visit from the doctor's page and pay at the clinic."
     },
     "search": {
       "label": "Search the directory",
@@ -1040,7 +1130,6 @@
     "addressLabel": "Address",
     "licenceChecked": "Drug licence checked by HCQ on {date}",
     "bookingSoon": "Booking opens soon. For now, find the doctor's details here.",
-    "bookingAtClinic": "Book a visit at one of the clinics under \"Where to consult\". Pay securely online, or at the clinic where it allows.",
     "hoursTitle": "Opening hours",
     "closedDay": "Closed",
     "closure": "Temporarily closed from {from}",
@@ -1142,7 +1231,6 @@
       "onlineNote": "Online consultation booking is coming soon."
     },
     "payAtClinic": "Pay at the clinic for this visit.",
-    "bookingClosed": "Find this doctor's clinics and timings here. Call the clinic to book.",
     "location": {
       "clinics": "At clinics in {cities}",
       "registered": "Registered address: {city}",
@@ -1217,6 +1305,130 @@
       "hideWeek": "Hide days",
       "trust": "Doctors marked A-CureXpress Verified have had their registration and documents checked by HCQ.",
       "directionsShort": "Directions"
+    },
+    "doctor": {
+      "notFoundTitle": "We couldn't find this doctor",
+      "notFoundBody": "The link may be incomplete. Check it, or search for a doctor.",
+      "unavailableTitle": "This doctor isn't available right now",
+      "unavailableBody": "The profile may be paused or removed. You can look for another doctor.",
+      "failedTitle": "This page couldn't load",
+      "failedBody": "The doctor's details are unavailable right now. Please try again.",
+      "findAnother": "Find another doctor",
+      "metaTitle": "{name}, {speciality} in {city}",
+      "metaTitleNoCity": "{name}, {speciality}",
+      "metaDescription": "See qualifications, languages, clinics, timings and fees for {who} on A-CureXpress.",
+      "tabs": {
+        "label": "On this page",
+        "about": "About",
+        "clinics": "{count, plural, one {Clinic} other {Clinics}}",
+        "education": "Education",
+        "faqs": "FAQs",
+        "reviews": "Reviews"
+      },
+      "photoAlt": "Photo of {name}",
+      "share": "Share this profile",
+      "linkCopied": "Link copied",
+      "linkFailed": "Couldn't copy the link",
+      "checkedByHcq": "Registration, qualifications and identity checked by HCQ",
+      "registeredOnly": "Profile approved by HCQ. Full verification is not complete.",
+      "check": {
+        "open": "What we check",
+        "close": "Close",
+        "intro": "Every doctor here has one of two labels.",
+        "verified": "HCQ has checked the doctor's:",
+        "items": {
+          "registration": "medical registration",
+          "qualifications": "qualification certificates",
+          "identity": "identity document",
+          "agreement": "signed A-CureXpress agreement"
+        },
+        "registered": "HCQ approved the profile, but has not finished all of the checks above.",
+        "note": "Neither label is a guarantee of clinical outcomes."
+      },
+      "aboutTitle": "About {name}",
+      "readMore": "Read more",
+      "readLess": "Read less",
+      "treats": "Treats",
+      "fee": "Fee",
+      "clinicsFailed": "The clinics couldn't load.",
+      "away": "{distance} away",
+      "openToday": "Open today, {hours}",
+      "range": "{from} to {to}",
+      "seeTimings": "See all timings",
+      "hideTimings": "Hide timings",
+      "doctorTimings": "Doctor's timings here",
+      "clinicHours": "Clinic opening hours",
+      "educationTitle": "Education and experience",
+      "workNote": "Work history is provided by {name}.",
+      "titleAt": "{title} — {place}",
+      "years": "{from} – {to}",
+      "yearsPresent": "{from} – Present",
+      "registrationTitle": "Registration",
+      "registrationNumber": "Registration number",
+      "council": "Medical council",
+      "year": "Year",
+      "similarTitle": "Similar doctors in {city}",
+      "similarAnyTitle": "Similar doctors",
+      "similarToday": "Next: Today, {time}",
+      "similarTomorrow": "Next: Tomorrow, {time}",
+      "similarDay": "Next: {day}, {time}",
+      "viewProfile": "View profile",
+      "whenToday": "{time} today",
+      "whenTomorrow": "{time} tomorrow",
+      "whenDay": "{day}, {time}",
+      "next": "Next at {when}",
+      "noFreeTimes": "No free times in the next 14 days",
+      "book": "Book a visit",
+      "bookShort": "Book visit",
+      "payAtClinic": "Pay {amount} at the clinic",
+      "panel": {
+        "title": "Book a visit",
+        "clinicVisit": "Clinic visit",
+        "online": "Online consult",
+        "soon": "Coming soon",
+        "notOffered": "Not offered",
+        "selectClinic": "Select clinic",
+        "clinic": "Clinic",
+        "onlineOnly": "This doctor consults online only. Online booking is coming soon.",
+        "noClinics": "This doctor has no clinic visits listed right now.",
+        "booking_closed": "Online booking is not open yet. Contact the clinic to book.",
+        "not_taking": "This doctor is not taking bookings here right now. Contact the clinic.",
+        "clinic_closed": "This clinic is temporarily closed.",
+        "none": "Timings are not listed yet. Contact the clinic.",
+        "contact": "See clinic contact details",
+        "cancelUntil": "Cancel up to {hours, plural, one {# hour} other {# hours}} before"
+      },
+      "faq": {
+        "whereQ": "Where does {name} practise in {city}?",
+        "whereAnyQ": "Where does {name} practise?",
+        "whereA": "{name} consults at {places}.",
+        "placeAt": "{name} ({address})",
+        "feeQ": "What is the consultation fee and how do I pay?",
+        "feeSameA": "The fee is {amount} per visit. You pay at the clinic.",
+        "feeA": "The fee is {fees}. You pay at the clinic.",
+        "feeAt": "{amount} at {name}",
+        "languagesQ": "Which languages does {name} speak?",
+        "languagesA": "{name} speaks {list}.",
+        "onlineQ": "Are online video consultations available?",
+        "onlineSoonA": "Not yet. Online consultations on A-CureXpress are coming soon.",
+        "onlineNoA": "No. {name} sees patients at the clinic."
+      },
+      "sheetClose": "Close",
+      "save": "Save this doctor",
+      "saved": "Saved. Remove from your saved doctors",
+      "savedDone": "Saved",
+      "unsaved": "Removed from saved doctors",
+      "saveErrors": {
+        "not_found": "This doctor can't be saved right now.",
+        "limit_reached": "Your saved list is full. Remove a doctor first.",
+        "unavailable": "We couldn't save this doctor. Try again."
+      },
+      "reviewsTitle": "Patient reviews",
+      "verifiedVisit": "Verified visit",
+      "reviewPatient": "Patient",
+      "reviewsAll": "Show all {count} reviews",
+      "reviewsFewer": "Show fewer",
+      "reviewsNote": "Written by patients after a completed visit booked on A-CureXpress. HCQ reads each one before it appears."
     }
   },
   "booking": {
@@ -1224,7 +1436,7 @@
     "intro": "Choose a time, say who the visit is for, then confirm. You pay at the clinic.",
     "unavailable": "Booking is not available right now. Try again later.",
     "notBookable": "This doctor is not taking bookings at this clinic right now. Call the clinic to book.",
-    "noTimes": "No free times in the next 7 days.",
+    "noTimes": "No free times in the next 14 days.",
     "who": "Who is the visit for?",
     "myself": "{name} (you)",
     "when": "Choose a day and time",
@@ -1266,8 +1478,6 @@
     "confirmChange": "Move my visit",
     "moved": "Your visit has been moved",
     "today": "Today",
-    "noneThatDay": "None",
-    "slotCount": "{count, plural, one {# time} other {# times}}",
     "morning": "Morning",
     "afternoon": "Afternoon",
     "evening": "Evening",
@@ -1295,7 +1505,7 @@
     "backToClinic": "Back to the clinic",
     "backToAppointments": "Back to My appointments",
     "signInTitle": "Sign in to book",
-    "signInBody": "Free times are shown after you sign in.",
+    "signInBody": "You need an account to book. It takes a minute.",
     "signInKept": "You chose {when} IST. We will check that it is still free after you sign in.",
     "signIn": "Sign in",
     "payPanel": "Pay {fee} at the clinic",
@@ -1303,6 +1513,34 @@
     "reference": "Booking reference",
     "changeOrCancel": "Change the time or cancel",
     "confirmationTitle": "Booking confirmation",
-    "bookedUnread": "We couldn't show this booking right now. Your visits are in My appointments."
+    "bookedUnread": "We couldn't show this booking right now. Your visits are in My appointments.",
+    "earlier": "Earlier days",
+    "later": "Later days",
+    "dayFree": "{date}, {count, plural, one {# free time} other {# free times}}",
+    "dayFull": "{date}, full",
+    "dayClosed": "{date}, closed",
+    "dayOver": "{date}, no more times",
+    "dayNone": "{date}, no free times",
+    "full": "Full",
+    "closed": "Closed",
+    "showMore": "Show more times",
+    "noTimesTitle": "No times on {date}",
+    "noTimesFull": "All times at {clinic} are taken that day.",
+    "noTimesClosed": "There are no visits with this doctor at {clinic} that day.",
+    "noTimesOver": "It is too late to book at {clinic} for that day.",
+    "nextAvailable": "Next available: {when}",
+    "dayAndTime": "{day}, {time}",
+    "chooseTime": "Choose a time",
+    "bookAt": "Book {when}",
+    "checking": "Checking…",
+    "justTaken": "{time} was just taken. Choose another time.",
+    "checkFailed": "We could not check this time. Try again.",
+    "checkLimited": "Too many tries in a short time. Wait a minute, then try again.",
+    "feeNow": "The fee is now {fee}. Press Book again to go on.",
+    "heldUntil": "Held for you until {time}. Confirm before then.",
+    "holdEnded": "The hold has ended. You can still confirm if the time is free.",
+    "shared": "The clinic and the doctor will see the patient's name and phone number.",
+    "dayMonth": "{day} {month}",
+    "weekdayDate": "{weekday} {date}"
   }
 }

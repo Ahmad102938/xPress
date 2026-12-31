@@ -20,6 +20,7 @@
     "db:types": "supabase gen types --local --lang typescript > packages/db/src/database.types.ts",
     "db:test": "supabase test db",
     "db:booking-open": "bash scripts/local-booking-open.sh",
+    "db:sample": "bash scripts/local-sample.sh",
     "prepare": "husky"
   },
   "devDependencies": {

@@ -62,6 +62,9 @@
   --warning-ink: #7c3d06;
   --warning-line: #f3d8a0;
   --success-line: #bbe5c8;
+  /* DP2 (public doctor page): additive. */
+  --sky: #51b1f6; /* decoration only (timeline dot): too light for text */
+  --available: #357a43; /* "open" and "next free time" text, 5.2:1 on white; never a button */
   --card-radius: 1rem;
   --card-shadow: 0 1px 2px rgb(15 27 51 / 0.04), 0 2px 8px rgb(15 27 51 / 0.04);
 
@@ -131,6 +134,8 @@
   --color-warning-ink: var(--warning-ink);
   --color-warning-line: var(--warning-line);
   --color-success-line: var(--success-line);
+  --color-sky: var(--sky);
+  --color-available: var(--available);
   --radius-card: var(--card-radius);
   --shadow-card: var(--card-shadow);
 

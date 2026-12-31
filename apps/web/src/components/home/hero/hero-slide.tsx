@@ -38,7 +38,7 @@ export function HeroSlide({
   return (
     <div
       data-hero-slide={config.id}
-      className={`focus-light relative isolate grid h-[20.5rem] grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-2xl text-white md:h-[24.5rem] md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] md:grid-rows-1 md:[--hero-angle:100deg] ${ACCENTS[config.accent]}`}
+      className={`focus-light relative isolate grid h-[20.5rem] grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-2xl text-white md:h-[24.5rem] md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] md:grid-rows-1 md:[--hero-angle:100deg] md:[@media(max-height:760px)]:h-[23.75rem] ${ACCENTS[config.accent]}`}
     >
       <HeroBackdrop />
       <div className="relative z-10 flex flex-col items-start px-4 pt-4 md:justify-center md:px-12 md:pt-2 md:pb-14">

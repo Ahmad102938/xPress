@@ -1,6 +1,14 @@
 "use client";
 
-import { CalendarCheck, ChevronDown, CircleHelp, LogOut, Settings, UserRound } from "lucide-react";
+import {
+  Bookmark,
+  CalendarCheck,
+  ChevronDown,
+  CircleHelp,
+  LogOut,
+  Settings,
+  UserRound,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   DropdownMenu,
@@ -52,6 +60,12 @@ export function UserMenu({ session }: { session: SessionView }) {
           <Link href="/appointments">
             <CalendarCheck aria-hidden="true" className="size-4 text-brand-blue" />
             {t("appointments")}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/account/saved-doctors">
+            <Bookmark aria-hidden="true" className="size-4 text-brand-blue" />
+            {t("savedDoctors")}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>

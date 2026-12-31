@@ -7,6 +7,7 @@ import { uuidSchema } from "@acurexpress/core";
 import { createClient } from "@acurexpress/db/server";
 import { AppointmentDetail } from "@/features/appointments/appointment-detail";
 import { loadAppointmentDetail } from "@/features/appointments/data";
+import { loadReviews } from "@/features/reviews/data";
 import { requirePatient } from "@/features/auth/server/require-patient";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -34,10 +35,14 @@ async function AppointmentContent({
   const { id, locale } = await params;
   await requirePatient(`/appointments/${id}`);
   if (!uuidSchema.safeParse(id).success) notFound();
-  const detail = await loadAppointmentDetail(await createClient(), id);
+  const supabase = await createClient();
+  const [detail, reviews] = await Promise.all([
+    loadAppointmentDetail(supabase, id),
+    loadReviews(supabase, id),
+  ]);
   if (detail === "not_found") notFound();
   if (!detail) return <DetailUnavailable id={id} locale={locale as Locale} />;
-  return <AppointmentDetail d={detail} locale={locale as Locale} />;
+  return <AppointmentDetail d={detail} review={reviews[0] ?? null} locale={locale as Locale} />;
 }
 
 /** PA1 §5.3: the read failed; nothing raw reaches the page. */

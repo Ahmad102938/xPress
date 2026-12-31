@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { BadgeCheck, Check, Clock, FileSignature, Info, Lock, Pencil } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
+import { DOCTOR_PHOTO_MAX_BYTES, DOCTOR_YEAR_MIN, istDate } from "@acurexpress/core";
 import {
   Dialog,
   DialogClose,
@@ -23,14 +24,18 @@ import { FileDrop } from "@/features/portal-shell/ui/file-picker";
 import type { ShopActionResult } from "@/features/shop/result";
 import {
   finalizeDoctorFile,
+  removeDoctorPhoto,
   requestDoctorChange,
   startDoctorFile,
   submitDoctorAgreement,
   withdrawDoctorChange,
 } from "./change-actions";
-import type { DoctorChangeKind, DoctorProfileData } from "./data";
+import type { DoctorChange, DoctorChangeKind, DoctorEntry, DoctorProfileData } from "./data";
+import { checkEntries, emptyEntry, entryYears, toEntryValues, type EntryValues } from "./entries";
+import { EntryList } from "./entry-list";
+import { EntrySummary } from "./entry-summary";
 
-type Purpose = "credential_proof" | "agreement";
+type Purpose = "credential_proof" | "agreement" | "doctor_photo";
 const MAX = 5_242_880;
 
 /** Uploads one file to the private bucket through a signed link; returns its id or an error key. */
@@ -42,9 +47,14 @@ async function uploadDoctorFile(
   const allowed =
     purpose === "agreement"
       ? (["application/pdf"] as const)
-      : (["application/pdf", "image/jpeg", "image/png"] as const);
-  const prepared = await prepareFile(chosen, [...allowed], "evidence");
-  if (!prepared.ok || prepared.size > MAX) return { ok: false, error: "fileInvalid" };
+      : purpose === "doctor_photo"
+        ? (["image/jpeg", "image/png"] as const)
+        : (["application/pdf", "image/jpeg", "image/png"] as const);
+  // DP1: a photo is always re-encoded as a JPEG of at most 2 MB, which removes its location data.
+  const photo = purpose === "doctor_photo";
+  const prepared = await prepareFile(chosen, [...allowed], photo ? "photo" : "evidence");
+  if (!prepared.ok || prepared.size > (photo ? DOCTOR_PHOTO_MAX_BYTES : MAX))
+    return { ok: false, error: photo ? "photoInvalid" : "fileInvalid" };
   const mime = prepared.mime as "application/pdf" | "image/jpeg" | "image/png";
   const started = await startDoctorFile({ workspaceId, purpose, mime, size: prepared.size });
   if (!started.ok) return { ok: false, error: started.error };
@@ -55,8 +65,17 @@ async function uploadDoctorFile(
       upsert: false,
     });
   if (error) return { ok: false, error: "upload_missing" };
-  const finished = await finalizeDoctorFile({ workspaceId, fileId: started.fileId, mime });
-  if (!finished.ok) return { ok: false, error: finished.error };
+  const finished = await finalizeDoctorFile({
+    workspaceId,
+    fileId: started.fileId,
+    mime,
+    ...(photo ? { photo: true } : {}),
+  });
+  if (!finished.ok)
+    return {
+      ok: false,
+      error: photo && finished.error === "invalid_file" ? "photoInvalid" : finished.error,
+    };
   return { ok: true, fileId: started.fileId };
 }
 
@@ -64,23 +83,26 @@ function useMessages() {
   const t = useTranslations("portal.doctorChanges");
   const tErr = useTranslations("portal.shop.errors");
   return (key: string) =>
-    key === "fileInvalid"
-      ? t("fileInvalid")
+    key === "fileInvalid" || key === "photoInvalid"
+      ? t(key)
       : tErr.has(key as never)
         ? tErr(key as never)
         : tErr("unavailable");
 }
 
-const FIELDS: Record<DoctorChangeKind, { key: string; min: number; max: number }[]> = {
+const FIELDS: Record<DoctorChangeKind, { key: string; min: number; max: number; year?: true }[]> = {
   name: [{ key: "full_name", min: 2, max: 80 }],
   registration: [
     { key: "registration_number", min: 3, max: 60 },
     { key: "state_council", min: 2, max: 120 },
+    { key: "registration_year", min: 4, max: 4, year: true }, // DP1: optional
   ],
   qualifications: [
     { key: "qualifications", min: 2, max: 200 },
     { key: "speciality", min: 2, max: 60 },
   ],
+  education: [],
+  photo: [],
   consult_mode: [],
 };
 
@@ -137,7 +159,10 @@ export function CredentialChanges({
     registration: {
       registration_number: data.registrationNumber,
       state_council: data.stateCouncil,
+      registration_year: data.registrationYear,
     },
+    education: {},
+    photo: {},
     qualifications: { qualifications: data.qualifications, speciality: data.speciality },
     consult_mode: { consult_mode: data.consultMode },
   };
@@ -145,8 +170,32 @@ export function CredentialChanges({
     { kind: "name", label: tP("fullName") },
     { kind: "registration", label: tP("registration") },
     { kind: "qualifications", label: t("qualificationsRow") },
+    { kind: "education", label: t("educationRow") },
+    { kind: "photo", label: t("photoRow") },
     { kind: "consult_mode", label: tP("consultMode") },
   ];
+  const photoSrc = `/api/photo/doctor/${workspaceId}`;
+  /** DP1: education is a list and a photo is a picture; the other rows are text. */
+  const valueNode = (kind: DoctorChangeKind, change?: DoctorChange) => {
+    if (kind === "education") {
+      const entries = change ? (change.entries ?? []) : data.education;
+      return entries.length ? <EntrySummary entries={entries} kind="education" /> : "—";
+    }
+    if (kind === "photo") {
+      if (!change && !data.photoKey) return t("photoNone");
+      return (
+        // eslint-disable-next-line @next/next/no-img-element -- same-origin byte route, private cache
+        <img
+          src={
+            change ? `${photoSrc}?kind=pending&v=${change.id}` : `${photoSrc}?v=${data.photoKey}`
+          }
+          alt={change ? t("photoPendingAlt") : t("photoAlt")}
+          className="mt-1 size-16 rounded-xl bg-page object-cover ring-1 ring-line"
+        />
+      );
+    }
+    return valueText(kind, change ? change.proposed : current[kind]);
+  };
   const cellLabel = "text-xs font-medium text-body md:sr-only";
   const cell = "max-md:block md:px-4 md:py-3.5 md:align-middle";
 
@@ -195,7 +244,14 @@ export function CredentialChanges({
                 </th>
                 <td className={`${cell} text-ink`}>
                   <span className={cellLabel}>{tC("current")}: </span>
-                  <span className="[overflow-wrap:anywhere]">{valueText(kind, current[kind])}</span>
+                  <span className="block [overflow-wrap:anywhere] md:inline">
+                    {valueNode(kind)}
+                  </span>
+                  {kind === "photo" && data.photoRemovedReason && (
+                    <span className="mt-1 block text-xs text-body">
+                      {t("photoRemoved", { reason: data.photoRemovedReason })}
+                    </span>
+                  )}
                   {kind === "registration" && (
                     <span className="mt-0.5 flex items-center gap-1 text-xs text-body">
                       {data.registrationVerified && (
@@ -220,7 +276,13 @@ export function CredentialChanges({
                         })}
                       </span>
                       <span className="text-xs [overflow-wrap:anywhere] text-body">
-                        {tC("asked", { value: valueText(kind, pending.proposed) })}
+                        {kind === "education" || kind === "photo" ? (
+                          <>
+                            {t("askedFor")} {valueNode(kind, pending)}
+                          </>
+                        ) : (
+                          tC("asked", { value: valueText(kind, pending.proposed) })
+                        )}
                       </span>
                     </span>
                   ) : (
@@ -256,6 +318,26 @@ export function CredentialChanges({
                       open={open}
                       onOpenChange={(next) => setEditing(next ? kind : null)}
                       onDone={(r) => done(r, t("sent"))}
+                      education={data.education}
+                      firstFill={data.firstFill}
+                    />
+                  )}
+                  {kind === "photo" && data.photoKey && (
+                    <ConfirmDialog
+                      trigger={
+                        <button
+                          type="button"
+                          className="mt-1 inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-sm font-semibold text-danger-ink hover:bg-danger-bg focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none max-md:w-full max-md:border max-md:border-danger-line"
+                        >
+                          {t("photoRemove")}
+                        </button>
+                      }
+                      title={t("photoRemoveTitle")}
+                      description={t("photoRemoveBody")}
+                      confirmLabel={t("photoRemove")}
+                      onConfirm={async () =>
+                        done(await removeDoctorPhoto({ workspaceId }), t("photoRemovedDone"))
+                      }
                     />
                   )}
                 </td>
@@ -312,6 +394,8 @@ function RequestChangeDialog({
   open,
   onOpenChange,
   onDone,
+  education,
+  firstFill,
 }: {
   workspaceId: string;
   kind: DoctorChangeKind;
@@ -321,8 +405,11 @@ function RequestChangeDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onDone: (r: ShopActionResult) => boolean;
+  education: DoctorEntry[];
+  firstFill: DoctorProfileData["firstFill"];
 }) {
   const t = useTranslations("portal.doctorChanges");
+  const tE = useTranslations("portal.doctorEntries");
   const tP = useTranslations("portal.doctorProfile");
   const tUi = useTranslations("portal.ui");
   const message = useMessages();
@@ -335,12 +422,29 @@ function RequestChangeDialog({
       ]),
     );
   const [values, setValues] = useState<Record<string, string>>(start);
+  const startEntries = () =>
+    education.length ? toEntryValues(education, "education") : [emptyEntry()];
+  const [entries, setEntries] = useState<EntryValues[]>(startEntries);
+  const [confirmed, setConfirmed] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const needsProof = kind !== "consult_mode";
   const titleId = `${workspaceId}-${kind}-change`; // names the radio group
+  const same = (k: string) => (values[k] ?? "").trim() === (current[k] ?? "").trim();
+  // DP1: a first-time education list or registration year keeps Verified. The database decides at approval.
+  const endsVerified =
+    kind === "education"
+      ? !firstFill.education
+      : kind === "registration"
+        ? !(
+            firstFill.registrationYear &&
+            (values.registration_year ?? "").trim() &&
+            same("registration_number") &&
+            same("state_council")
+          )
+        : kind === "name" || kind === "qualifications";
 
   const showErrors = (next: Record<string, string>) => {
     setErrors(next);
@@ -353,20 +457,33 @@ function RequestChangeDialog({
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const next: Record<string, string> = {};
+    const thisYear = Number(istDate(new Date()).slice(0, 4));
     for (const f of fields) {
       const v = (values[f.key] ?? "").trim();
-      if (v.length < f.min || v.length > f.max)
+      if (f.year) {
+        if (v && !(/^\d{4}$/.test(v) && Number(v) >= DOCTOR_YEAR_MIN && Number(v) <= thisYear))
+          next[f.key] = tE("errors.year");
+      } else if (v.length < f.min || v.length > f.max)
         next[f.key] = t("fieldInvalid", { min: f.min, max: f.max });
     }
     if (kind === "consult_mode" && !values.consult_mode) next.consult_mode = t("modeRequired");
-    if (needsProof && !file) next.proof = t("proofRequired");
+    if (kind === "education")
+      for (const [field, error] of Object.entries(checkEntries("education", entries, thisYear)))
+        next[field] = tE(`errors.${error}`);
+    if (kind === "photo" && !confirmed) next.confirm = t("photoConfirmRequired");
+    if (needsProof && !file)
+      next.proof = kind === "photo" ? t("photoRequired") : t("proofRequired");
     if (Object.keys(next).length) return showErrors(next);
     setErrors({});
     setBusy(true);
     try {
       let fileId = "";
       if (needsProof && file) {
-        const up = await uploadDoctorFile(workspaceId, "credential_proof", file);
+        const up = await uploadDoctorFile(
+          workspaceId,
+          kind === "photo" ? "doctor_photo" : "credential_proof",
+          file,
+        );
         if (!up.ok) return showErrors({ proof: message(up.error) });
         fileId = up.fileId;
       }
@@ -381,6 +498,7 @@ function RequestChangeDialog({
                 fileId,
                 registrationNumber: v("registration_number"),
                 stateCouncil: v("state_council"),
+                ...(v("registration_year") ? { registrationYear: v("registration_year") } : {}),
               }
             : kind === "qualifications"
               ? {
@@ -390,7 +508,20 @@ function RequestChangeDialog({
                   qualifications: v("qualifications"),
                   speciality: v("speciality"),
                 }
-              : { workspaceId, kind, consultMode: v("consult_mode") };
+              : kind === "education"
+                ? {
+                    workspaceId,
+                    kind,
+                    fileId,
+                    entries: entries.map((e) => ({
+                      degree: e.title,
+                      institution: e.place,
+                      ...entryYears(e),
+                    })),
+                  }
+                : kind === "photo"
+                  ? { workspaceId, kind, fileId, confirmed: true }
+                  : { workspaceId, kind, consultMode: v("consult_mode") };
       onDone(await requestDoctorChange(input));
     } finally {
       setBusy(false);
@@ -405,6 +536,8 @@ function RequestChangeDialog({
         if (next) {
           // A fresh form each time it opens.
           setValues(start());
+          setEntries(startEntries());
+          setConfirmed(false);
           setFile(null);
           setErrors({});
         }
@@ -420,7 +553,7 @@ function RequestChangeDialog({
       </DialogTrigger>
       <DialogContent
         closeLabel={tUi("close")}
-        className="max-w-[520px] gap-0 p-0"
+        className="max-h-[90dvh] max-w-[520px] gap-0 overflow-y-auto p-0"
         onOpenAutoFocus={(e) => {
           // Start on the chosen mode (a radio group's focus belongs on its checked option) or the first field.
           const start = formRef.current?.querySelector<HTMLElement>(
@@ -437,15 +570,29 @@ function RequestChangeDialog({
             <DialogTitle>{t("dialogTitle", { credential: label })}</DialogTitle>
             <DialogDescription>{t("dialogIntro")}</DialogDescription>
           </div>
-          <div className="rounded-xl border border-line bg-page px-4 py-3 text-sm">
-            <p className="text-xs font-medium text-body">{t("currentValue")}</p>
-            <p className="mt-0.5 font-semibold [overflow-wrap:anywhere] text-ink">{currentText}</p>
-          </div>
+          {kind !== "photo" && kind !== "education" && (
+            <div className="rounded-xl border border-line bg-page px-4 py-3 text-sm">
+              <p className="text-xs font-medium text-body">{t("currentValue")}</p>
+              <p className="mt-0.5 font-semibold [overflow-wrap:anywhere] text-ink">
+                {currentText}
+              </p>
+            </div>
+          )}
+          {kind === "education" && (
+            <EntryList
+              kind="education"
+              entries={entries}
+              onChange={setEntries}
+              errorFor={(field) => errors[field] ?? null}
+              minimum={1}
+            />
+          )}
           {fields.map((f) => (
             <Field
               key={f.key}
               label={t(`fields.${f.key}` as never)}
-              required
+              required={!f.year}
+              optionalLabel={f.year ? tUi("optional") : undefined}
               error={errors[f.key] ?? null}
             >
               {({ id, describedBy, invalid }) => (
@@ -455,7 +602,9 @@ function RequestChangeDialog({
                   value={values[f.key] ?? ""}
                   aria-invalid={invalid || undefined}
                   aria-describedby={describedBy}
-                  aria-required="true"
+                  aria-required={!f.year || undefined}
+                  inputMode={f.year ? "numeric" : undefined}
+                  maxLength={f.year ? 4 : undefined}
                   onChange={(e) => setValues({ ...values, [f.key]: e.target.value })}
                 />
               )}
@@ -485,7 +634,7 @@ function RequestChangeDialog({
             <Field
               label={t(`proof.${kind}` as never)}
               required
-              hint={t("proofHint")}
+              hint={kind === "photo" ? t("photoHint") : t("proofHint")}
               error={errors.proof ?? null}
             >
               {({ id, describedBy, invalid }) => (
@@ -501,20 +650,50 @@ function RequestChangeDialog({
                         return rest;
                       });
                   }}
-                  accept="application/pdf,image/jpeg,image/png"
+                  accept={
+                    kind === "photo"
+                      ? "image/jpeg,image/png"
+                      : "application/pdf,image/jpeg,image/png"
+                  }
                   describedBy={describedBy}
                   invalid={invalid}
                 />
               )}
             </Field>
           )}
-          {needsProof ? (
+          {kind === "photo" && (
+            <div className="grid gap-1">
+              <label
+                htmlFor={`${titleId}-confirm`}
+                className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-line bg-page p-3 text-sm text-ink"
+              >
+                <input
+                  id={`${titleId}-confirm`}
+                  type="checkbox"
+                  checked={confirmed}
+                  aria-invalid={errors.confirm ? true : undefined}
+                  aria-describedby={errors.confirm ? `${titleId}-confirm-error` : undefined}
+                  onChange={(e) => setConfirmed(e.target.checked)}
+                  className="mt-0.5 size-5 shrink-0 accent-brand-blue"
+                />
+                {t("photoConfirm")}
+              </label>
+              {errors.confirm && (
+                <p id={`${titleId}-confirm-error`} className="text-[13px] font-medium text-error">
+                  {errors.confirm}
+                </p>
+              )}
+            </div>
+          )}
+          {endsVerified ? (
             <p className="flex gap-2 rounded-xl border border-warning-line bg-tint-amber px-4 py-3 text-sm text-warning-ink">
               <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
               {t("endsVerified")}
             </p>
           ) : (
-            <p className="text-sm text-body">{t("reviewHint")}</p>
+            <p className="text-sm text-body">
+              {t(kind === "education" || kind === "registration" ? "keepsVerified" : "reviewHint")}
+            </p>
           )}
           <div className="flex flex-col-reverse gap-2 border-t border-line pt-3 sm:flex-row sm:justify-end md:pt-4">
             <DialogClose asChild>

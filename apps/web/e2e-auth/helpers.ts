@@ -123,6 +123,11 @@ export function menuName(name: string) {
 
 export async function signUpWithEmail(page: Page, email: string, name = "Test Patient") {
   await openPanel(page);
+  await signUpInPanel(page, email, name);
+}
+
+/** The same, in a sign-in drawer that is already open (DP3: Book on a doctor's page opens it). */
+export async function signUpInPanel(page: Page, email: string, name = "Test Patient") {
   const dialog = panel(page);
   await dialog.getByRole("button", { name: "Use email instead" }).click();
   await dialog.getByLabel("Email address").fill(email);

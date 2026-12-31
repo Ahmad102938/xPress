@@ -11,7 +11,8 @@ export type NavKey =
   | "staff"
   | "roles"
   | "audit"
-  | "settlements";
+  | "settlements"
+  | "reviews";
 export type NavGroup = "overview" | "partners" | "administration";
 
 export const NAV_GROUPS: readonly NavGroup[] = ["overview", "partners", "administration"];
@@ -52,6 +53,8 @@ export const NAV_ITEMS: ReadonlyArray<{
     anyOf: ["partner.clinic.read", "partner.doctor.read"],
     group: "partners",
   },
+  // DP4: patient reviews of doctors, read by HCQ before they are public.
+  { key: "reviews", href: "/reviews", permission: "review.moderate", group: "partners" },
   { key: "staff", href: "/staff", permission: "staff.read", group: "administration" },
   { key: "roles", href: "/staff/roles", permission: "staff.read", group: "administration" },
   { key: "audit", href: "/audit", permission: "audit.read", group: "administration" },

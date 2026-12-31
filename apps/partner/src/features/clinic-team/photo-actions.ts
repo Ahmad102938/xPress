@@ -6,6 +6,9 @@ import {
   clinicPhotoInput,
   clinicPhotoMoveInput,
   clinicPhotoStartInput,
+  JPEG_HEAD_BYTES,
+  photoHeaderOk,
+  readJpegHeader,
 } from "@acurexpress/core";
 import { createClient } from "@acurexpress/db/server";
 import {
@@ -16,7 +19,6 @@ import {
 import { requireActionState } from "@/features/gate/gate";
 import { fromDbError, type ShopActionResult } from "@/features/shop/result";
 import { partnerLog } from "@/lib/log";
-import { JPEG_HEAD_BYTES, photoHeaderOk, readJpegHeader } from "./jpeg-header";
 
 /**
  * C11 clinic photos (docs/specs/clinic-c11-tags-and-photos.md §6.2-§6.4): start (signed upload link to the

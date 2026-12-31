@@ -9,6 +9,8 @@ import { StaffShell } from "@/components/staff-shell";
 import { requireStaff } from "@/features/gate/require-staff";
 import { DoctorsTabs } from "@/features/doctors/components/doctors-tabs";
 import { DoctorChanges } from "@/features/doctors/components/doctor-changes";
+import { DoctorEntries } from "@/features/doctors/components/doctor-entries";
+import { DoctorPhoto } from "@/features/doctors/components/doctor-photo";
 import { TimingsSection } from "@/features/doctors/components/timings-section";
 import { VerificationPanel } from "@/features/doctors/components/verification-panel";
 import { PartnerLinks } from "@/features/links/components/partner-links";
@@ -42,7 +44,7 @@ export default async function DoctorPage({ params }: PageProps<"/doctors/[id]">)
       </StaffShell>
     );
   }
-  const item = (label: string, value: string | null) => (
+  const item = (label: string, value: React.ReactNode) => (
     <div>
       <dt className="text-body">{label}</dt>
       <dd className="[overflow-wrap:anywhere] text-ink">{value || "—"}</dd>
@@ -91,7 +93,20 @@ export default async function DoctorPage({ params }: PageProps<"/doctors/[id]">)
               {item(t("qualifications"), d.qualifications)}
               {item(
                 t("registration"),
-                [d.registrationNumber, d.stateCouncil].filter(Boolean).join(" · "),
+                [d.registrationNumber, d.stateCouncil, d.registrationYear]
+                  .filter(Boolean)
+                  .join(" · "),
+              )}
+              {item(t("education"), <DoctorEntries entries={d.education} />)}
+              {item(
+                t("photo"),
+                <DoctorPhoto
+                  doctorId={d.id}
+                  fileId={d.photoFileId}
+                  removedReason={d.photoRemovedReason}
+                  canDecide={d.canDecide}
+                  reasonMinChars={staff.reasonMinChars}
+                />,
               )}
               {item(tList("mode"), d.consultMode ? tList(`modes.${d.consultMode}` as never) : null)}
               {item(
@@ -108,6 +123,7 @@ export default async function DoctorPage({ params }: PageProps<"/doctors/[id]">)
           <DoctorChanges
             doctorId={d.id}
             changes={d.changes}
+            qualifications={d.qualifications}
             canDecide={d.canDecide}
             reasonMinChars={staff.reasonMinChars}
           />
@@ -121,6 +137,8 @@ export default async function DoctorPage({ params }: PageProps<"/doctors/[id]">)
               {item(t("biography"), d.biography)}
               {item(t("languages"), d.languages.join(", "))}
               {item(t("experience"), d.yearsExperience === null ? null : String(d.yearsExperience))}
+              {item(t("conditions"), d.conditions.join(", "))}
+              {item(t("workHistory"), <DoctorEntries entries={d.experience} />)}
             </dl>
           </section>
         </div>

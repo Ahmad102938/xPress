@@ -6,6 +6,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { cn, RegisteredBadge, VerifiedBadge } from "@acurexpress/ui";
 import { cardClass } from "@/features/directory/clinic/chips";
 import { DoctorAvatar } from "@/features/directory/clinic/doctor-avatar";
+import { useVisitWords } from "./slot-picker";
 
 export interface VisitDoctor {
   reference: string;
@@ -20,19 +21,9 @@ export interface VisitClinic {
   address: string;
 }
 
-/** "Mon, 28 Dec, 10:00 AM" in IST. */
+/** "Mon 28 Dec, 10:00 AM" in IST. */
 export function useVisitTime(): (iso: string) => string {
-  const format = useFormatter();
-  return (iso) =>
-    format.dateTime(new Date(iso), {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-      timeZone: "Asia/Kolkata",
-    });
+  return useVisitWords().full;
 }
 export function useRupees(): (paise: number) => string {
   const format = useFormatter();

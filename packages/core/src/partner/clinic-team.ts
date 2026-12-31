@@ -150,6 +150,14 @@ export const clinicLogoFileInput = z.strictObject({
   mime: z.enum(["image/jpeg", "image/png"]),
 });
 
+/** DP1 (docs/specs/doctor-dp1-profile-details.md): limits the database enforces too. */
+export const DOCTOR_CONDITIONS_MAX = 12;
+export const DOCTOR_ENTRIES_MAX = 10;
+export const DOCTOR_YEAR_MIN = 1940;
+/** DP1: the doctor's photo, JPEG after the browser re-encode. */
+export const DOCTOR_PHOTO_MAX_BYTES = 2_097_152;
+const entryYear = z.number().int().min(DOCTOR_YEAR_MIN).max(2100);
+
 /** C3a: the independent doctor's own profile fields (no HCQ review; credentials stay on the application). */
 export const doctorProfileInput = z.strictObject({
   workspaceId: uuid,
@@ -164,6 +172,18 @@ export const doctorProfileInput = z.strictObject({
     .max(10)
     .transform((v) => (v.length === 0 ? null : [...new Set(v)])),
   yearsExperience: z.number().int().min(0).max(70).nullable(),
+  /** DP1: condition slugs from the managed list (the database checks them) and work history. */
+  conditions: z.array(z.string().regex(/^[a-z0-9-]{2,60}$/)).max(DOCTOR_CONDITIONS_MAX),
+  experience: z
+    .array(
+      z.strictObject({
+        role: z.string().trim().min(2).max(80),
+        place: z.string().trim().min(2).max(120),
+        startYear: entryYear,
+        endYear: entryYear.nullable(),
+      }),
+    )
+    .max(DOCTOR_ENTRIES_MAX),
 });
 
 /** C3b-2: a doctor's proof (PDF/JPEG/PNG) or signed agreement (PDF) upload, up to 5 MB. */
@@ -172,15 +192,21 @@ const doctorFileMime = z.enum(["application/pdf", "image/jpeg", "image/png"]);
 export const doctorFileStartInput = z
   .strictObject({
     workspaceId: uuid,
-    purpose: z.enum(["credential_proof", "agreement"]),
+    purpose: z.enum(["credential_proof", "agreement", "doctor_photo"]),
     mime: doctorFileMime,
     size: z.number().int().min(1).max(DOCTOR_FILE_MAX_BYTES),
   })
-  .refine((v) => v.purpose !== "agreement" || v.mime === "application/pdf");
+  .refine((v) => v.purpose !== "agreement" || v.mime === "application/pdf")
+  .refine(
+    (v) =>
+      v.purpose !== "doctor_photo" || (v.mime === "image/jpeg" && v.size <= DOCTOR_PHOTO_MAX_BYTES),
+  );
 export const doctorFileInput = z.strictObject({
   workspaceId: uuid,
   fileId: uuid,
   mime: doctorFileMime,
+  /** DP1: a photo gets the full JPEG header check. */
+  photo: z.boolean().optional(),
 });
 export const doctorAgreementInput = z.strictObject({ workspaceId: uuid, fileId: uuid });
 
@@ -199,6 +225,34 @@ export const doctorChangeInput = z.discriminatedUnion("kind", [
     fileId: uuid,
     registrationNumber: text(3, 60),
     stateCouncil: text(2, 120),
+    registrationYear: z
+      .string()
+      .trim()
+      .regex(/^\d{4}$/)
+      .optional(),
+  }),
+  z.strictObject({
+    workspaceId: uuid,
+    kind: z.literal("education"),
+    fileId: uuid,
+    entries: z
+      .array(
+        z.strictObject({
+          degree: text(2, 120),
+          institution: text(2, 120),
+          startYear: entryYear.nullable(),
+          endYear: entryYear,
+        }),
+      )
+      .min(1)
+      .max(DOCTOR_ENTRIES_MAX),
+  }),
+  z.strictObject({
+    workspaceId: uuid,
+    kind: z.literal("photo"),
+    fileId: uuid,
+    /** The doctor confirmed that only they are in the picture. */
+    confirmed: z.literal(true),
   }),
   z.strictObject({
     workspaceId: uuid,
@@ -214,6 +268,7 @@ export const doctorChangeInput = z.discriminatedUnion("kind", [
   }),
 ]);
 export type DoctorChangeInput = z.infer<typeof doctorChangeInput>;
+export const doctorPhotoRemoveInput = z.strictObject({ workspaceId: uuid });
 export const doctorChangeWithdrawInput = z.strictObject({ workspaceId: uuid, id: uuid });
 
 /** C4: doctor-clinic links (docs/specs/clinic-c4-doctor-links.md §8). */
@@ -306,7 +361,33 @@ export const clinicBookInput = z.strictObject({
   startsAt: z.string().datetime({ offset: true }),
   expectedFeePaise: z.number().int().positive(),
 });
+/** DP3: one clinic, doctor and start, to hold or to check. */
+export const visitTimeInput = clinicBookInput.pick({
+  clinicReference: true,
+  doctorReference: true,
+  startsAt: true,
+});
+export const visitTimeCheckInput = clinicBookInput.omit({ profileId: true });
 export const appointmentIdInput = z.strictObject({ id: uuid });
+/** DP4 (docs/specs/doctor-dp4-saved-and-reviews.md): one saved doctor; a review's text (the database checks it again). */
+export const doctorReferenceInput = clinicBookInput.shape.doctorReference;
+export const REVIEW_MIN = 20;
+export const REVIEW_MAX = 1000;
+export const reviewInput = z.strictObject({ id: uuid, body: z.string().min(1).max(4000) });
+/** DP4: a doctor asks HCQ to look at one published review. */
+export const REVIEW_REPORT_CODES = [
+  "private_details",
+  "not_about_visit",
+  "abusive",
+  "untrue",
+  "other",
+] as const;
+export const reviewReportInput = z.strictObject({
+  workspaceId: uuid,
+  id: uuid,
+  version: z.number().int().min(1),
+  code: z.enum(REVIEW_REPORT_CODES),
+});
 export const appointmentStatusInput = z.strictObject({
   workspaceId: uuid,
   id: uuid,

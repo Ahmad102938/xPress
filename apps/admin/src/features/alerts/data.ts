@@ -8,7 +8,14 @@ import type { Database } from "@acurexpress/db";
 type Fn<N extends keyof Database["public"]["Functions"]> =
   Database["public"]["Functions"][N]["Returns"];
 export type AlertRow = Fn<"my_staff_alerts">[number];
-export { ALERT_KINDS, alertHref, bellNumber, isAlertKind, type AlertKind } from "./format";
+export {
+  ALERT_KINDS,
+  alertHref,
+  bellNumber,
+  hasAlerts,
+  isAlertKind,
+  type AlertKind,
+} from "./format";
 import { isAlertKind } from "./format";
 
 /** The bell numbers, or null when they cannot be loaded (the bell then shows no number). */

@@ -93,7 +93,11 @@ function cleanup(): void {
       or requested_by in (select id from doomed) or responded_by in (select id from doomed) or ended_by in (select id from doomed);
     alter table public.clinic_doctor_links enable trigger clinic_doctor_links_no_delete;
     -- C3b-2: doctor change requests, agreements and verifications reference files, records and users.
-    update public.doctor_profiles set agreement_file_id = null where partner_id in (select id from doomed_shops);
+    update public.doctor_profiles set agreement_file_id = null, photo_file_id = null where partner_id in (select id from doomed_shops);
+    delete from public.doctor_education where partner_id in (select id from doomed_shops);  -- DP1: before its requests
+    delete from public.doctor_conditions where partner_id in (select id from doomed_shops);
+    delete from public.doctor_experience where partner_id in (select id from doomed_shops);
+    delete from public.doctor_photo_purges where file_id in (select id from public.shop_files where partner_id in (select id from doomed_shops));
     alter table public.doctor_change_requests disable trigger doctor_change_requests_no_delete;
     delete from public.doctor_change_requests where partner_id in (select id from doomed_shops)
       or requested_by in (select id from doomed) or decided_by in (select id from doomed);
@@ -504,8 +508,12 @@ test("a verified doctor shows the Verified badge with what was checked (C3b-1)",
   await page.goto(`/doctors/${ref}`);
   const main = page.locator("main");
   await expect(main.getByText("A-CureXpress Verified").first()).toBeVisible();
-  await expect(main.getByText(/not a guarantee of clinical outcomes/)).toBeVisible();
   await expect(main.getByText("Registered Doctor", { exact: true })).toHaveCount(0);
+  // DP2: what was checked, and that it is no guarantee, open from the page.
+  await main.getByRole("button", { name: "What we check" }).click();
+  const check = page.getByRole("dialog", { name: "What we check" });
+  await expect(check.getByText("qualification certificates")).toBeVisible();
+  await expect(check.getByText(/guarantee of clinical outcomes/)).toBeVisible();
 });
 
 test("a clinic page lists its doctors; the doctor page shows where to consult (C6)", async ({
@@ -528,14 +536,16 @@ test("a clinic page lists its doctors; the doctor page shows where to consult (C
     ),
   ).toEqual([]);
   await doctors.getByRole("link", { name: "Dr Roster Test", exact: true }).click();
-  const where = page.getByRole("region", { name: "Where to consult" });
+  const where = page.getByRole("region", { name: "Clinic", exact: true });
   await expect(
     where.getByRole("link", { name: "Directory Test Clinic", exact: true }),
   ).toBeVisible();
-  await expect(where.getByText("Fee ₹600")).toBeVisible();
+  await expect(where.getByText("₹600")).toBeVisible();
   // BP0a B1: the database switch is closed, so no Book button and no booking claim, only timings.
-  await expect(where.getByRole("link", { name: /^Book a visit/ })).toHaveCount(0);
-  await expect(where.getByText("Weekly timings in IST. Call the clinic to book.")).toBeVisible();
+  await expect(page.locator("main").getByRole("link", { name: /^Book/ })).toHaveCount(0);
+  await expect(
+    page.getByText("Online booking is not open yet. Contact the clinic to book."),
+  ).toBeVisible();
 });
 
 test("a patient books a visit, moves it, and sees the clinic cancel it (C7a, C7b-1, C7b-2)", async ({
@@ -562,7 +572,10 @@ test("a patient books a visit, moves it, and sees the clinic cancel it (C7a, C7b
     // first day (later today, in the morning) would make this test depend on the clock (TESTING.md §1.6).
     const slotOnDay = async (dayIndex: number) => {
       await expect(page.getByRole("group", { name: "Days", exact: true })).toBeVisible();
-      await page.locator('input[name="day"]:enabled').nth(dayIndex).check({ force: true });
+      await page
+        .locator('input[name="day"][aria-label*="free time"]')
+        .nth(dayIndex)
+        .check({ force: true });
       const slot = page.locator('input[name="time"]').first();
       expect(Date.parse(await slot.inputValue())).toBeGreaterThan(Date.now() + 3 * 3_600_000);
       await slot.check({ force: true });

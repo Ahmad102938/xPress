@@ -12,6 +12,7 @@ import {
   ClipboardList,
   FileClock,
   LayoutDashboard,
+  MessageSquareText,
   Pill,
   ShieldCheck,
   Stethoscope,
@@ -32,6 +33,7 @@ export const NAV_ICONS: Record<NavKey, typeof Users> = {
   listings: MapPinned,
   appointments: CalendarClock,
   settlements: Banknote,
+  reviews: MessageSquareText,
 };
 
 /**

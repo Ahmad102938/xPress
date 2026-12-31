@@ -1,7 +1,7 @@
 import { ShieldCheck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { AlertBell } from "@/features/alerts/components/alert-bell";
-import { alertCounts } from "@/features/alerts/data";
+import { alertCounts, hasAlerts } from "@/features/alerts/data";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import type { ActiveStaff } from "@/features/gate/state";
 import { IdleGuard } from "@/features/session/idle-guard";
@@ -32,8 +32,8 @@ export async function StaffShell({
   const t = await getTranslations("header");
   const staging = !isProductionEnv();
   const role = primaryRole(staff);
-  // P2 (§5.1): the alerts bell for staff who can decide shop requests.
-  const reviewer = staff.permissions.includes("partner.shop.decide");
+  // P2 (§5.1), DP4: the alerts bell for staff who have something to decide.
+  const reviewer = hasAlerts(staff.permissions);
   const counts = reviewer ? await alertCounts() : null;
   return (
     <div className="min-h-dvh lg:pl-64">

@@ -1,4 +1,4 @@
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { headers } from "next/headers";
 import { geocodeIndia } from "@acurexpress/core";
 import {
@@ -6,6 +6,9 @@ import {
   directoryRequestAllowed,
   getDirectoryEntry,
   getDirectoryPlaces,
+  getDoctorReviews,
+  getFreeSlots,
+  getSimilarDoctors,
   nearestDirectory,
   onlineDoctors,
   searchDirectory,
@@ -13,6 +16,7 @@ import {
   type DirectoryQuery,
   type DirectoryType,
 } from "@acurexpress/db/directory";
+import { doctorReviewsTag } from "@/features/reviews/tag";
 import { REFERENCE_PREFIX } from "./links";
 
 /**
@@ -48,6 +52,35 @@ export async function cachedPlaces(reference: string) {
   "use cache";
   cacheLife(LIFE);
   return getDirectoryPlaces(reference);
+}
+
+/** DP2: up to 3 similar doctors; [] when none or unavailable (the section is then hidden). */
+export async function cachedSimilarDoctors(reference: string) {
+  "use cache";
+  cacheLife(LIFE);
+  return getSimilarDoctors(reference);
+}
+
+/** DP4 §11.4: approved reviews. A shorter life than the rest: one taken down is gone within about a minute. */
+export async function cachedDoctorReviews(reference: string) {
+  "use cache";
+  cacheLife({ stale: 30, revalidate: 30, expire: 60 });
+  cacheTag(doctorReviewsTag(reference));
+  return getDoctorReviews(reference);
+}
+
+/** DP2: the starts of a doctor's free times at a clinic in the next two weeks, soonest first; [] on failure. */
+export async function cachedVisitTimes(clinic: string, doctor: string, from: string) {
+  "use cache";
+  cacheLife(LIFE);
+  const free = await getFreeSlots(clinic, doctor, from, 14);
+  return free?.bookable
+    ? {
+        starts: free.slots.map((s) => s.starts_at).sort(),
+        states: free.days ?? [],
+        cancelMinutes: free.cancel_notice_minutes,
+      }
+    : { starts: [], states: [] };
 }
 
 export async function cachedCities(type: DirectoryType) {

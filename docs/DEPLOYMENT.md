@@ -120,6 +120,20 @@ texts and support contact (no `TODO_HCQ` in the production build); HCQ's answers
 expiry, front-desk booking); a decision on launching with in-app notices only (no email or SMS today); Hindi booking
 copy reviewed; production env flags confirmed here; the switch-on rehearsed on staging with §9 signed.
 
+**Sample doctors (DP1).** `pnpm db:sample` loads clearly marked sample doctors and clinics into the local stack.
+For staging, run the same file once with `psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 -f supabase/sample/doctor-profile.sql`,
+only after the owner approves it. It refuses to run unless the Vault secret `app_environment` is `local` or
+`staging`. To take the samples off staging, hide them in admin `/listings`.
+
+**DP1 order:** database, then admin, then partner, then web. Never partner before admin: an older admin app cannot
+show an education request, which would then block verification.
+
+**DP3 order:** database, then web. Admin and partner need no new version. The daily `auth-cleanup` cron also removes
+ended slot holds.
+
+**DP4 order:** database, then admin, then partner, then web. Admin first, so that HCQ can decide a review before patients can
+send one. Against a database without the DP4 functions the apps show no reviews, and Save answers with an error message.
+
 ## 9. Clinic booking smoke test (by hand, local or staging, synthetic accounts only)
 
 Accounts: a test patient, a test clinic owner, a test doctor and a Super Admin with MFA. Check-in opens 60 minutes

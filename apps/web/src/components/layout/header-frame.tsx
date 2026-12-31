@@ -2,9 +2,12 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@acurexpress/ui";
+import { usePathname } from "@/i18n/navigation";
 
 /** Small wobbles of a finger do not count as a change of direction. */
 const STEP = 8;
+/** DP2: on phones a doctor's page has the short header (name, search, menu); everything else is in the menu. */
+const COMPACT = /^\/doctors\/DOC-/;
 
 /**
  * The sticky site header. On phones, where it takes a lot of the screen, it slides away while reading down the page and
@@ -14,6 +17,23 @@ const STEP = 8;
 export function HeaderFrame({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   const [away, setAway] = useState(false);
+  const compact = COMPACT.test(usePathname() ?? "");
+  // What sticks below the header (section links, side panels) reads its height from --header-h.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const update = () => {
+      const hidden = away && window.innerWidth < 768;
+      root.style.setProperty("--header-h", hidden ? "0px" : `${el.offsetHeight}px`);
+    };
+    update();
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("resize", update);
+      root.style.removeProperty("--header-h");
+    };
+  }, [away, compact]);
   useEffect(() => {
     let last = window.scrollY;
     const update = () => {
@@ -35,8 +55,9 @@ export function HeaderFrame({ children }: { children: ReactNode }) {
     <header
       ref={ref}
       data-away={away || undefined}
+      data-compact={compact || undefined}
       className={cn(
-        "sticky top-0 z-30 border-b border-line bg-panel motion-safe:transition-[translate,opacity] motion-safe:duration-200",
+        "group/header sticky top-0 z-30 border-b border-line bg-panel motion-safe:transition-[translate,opacity] motion-safe:duration-200",
         away &&
           "max-md:not-has-focus-visible:-translate-y-full max-md:not-has-focus-visible:opacity-0",
       )}

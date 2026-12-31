@@ -6,7 +6,9 @@ import {
   ChevronRight,
   GitPullRequestArrow,
   Hourglass,
+  Flag,
   Images,
+  MessageSquareText,
   ShieldAlert,
   Store,
 } from "lucide-react";
@@ -24,6 +26,8 @@ const ICONS: Record<AlertKind, typeof Store> = {
   change_escalated: ShieldAlert,
   profile_escalated: ShieldAlert,
   clinic_photos_new: Images,
+  reviews_pending: MessageSquareText,
+  reviews_reported: Flag,
 };
 
 /**

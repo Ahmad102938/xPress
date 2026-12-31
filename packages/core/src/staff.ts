@@ -1,6 +1,6 @@
 /**
  * Staff roles and permissions (docs/specs/admin-foundation.md §7.1-7.2). These mirror the M1 seed
- * in supabase/migrations/20261127090600_staff_core.sql; staff.test.ts checks both directions.
+ * in supabase/migrations/20261127090600_staff_core.sql, then the later additions the apps use; staff.test.ts checks both directions.
  * Labels and descriptions live only in the database (staff_roles.label); render them from there.
  */
 
@@ -16,6 +16,7 @@ export const STAFF_PERMISSIONS = [
   "staff.manage",
   "audit.read",
   "settings.manage",
+  "review.moderate", // DP4 (20261231090100)
 ] as const;
 export type StaffPermission = (typeof STAFF_PERMISSIONS)[number];
 

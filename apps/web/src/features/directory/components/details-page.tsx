@@ -1,32 +1,18 @@
 import { Suspense } from "react";
-import { Clock, Info, MapPin, Navigation, Phone, ShieldCheck, Video } from "lucide-react";
+import { Clock, MapPin, Navigation, Phone, ShieldCheck } from "lucide-react";
 import { headers } from "next/headers";
 import { getFormatter, getTranslations } from "next-intl/server";
-import type { DirectoryType } from "@acurexpress/db/directory";
-import { RegisteredBadge, VerifiedBadge } from "@acurexpress/ui";
 import { Link } from "@/i18n/navigation";
 import { addressText, DIRECTORY_PATHS, directionsUrl, formatPhone, telHref } from "../links";
-import { bookingOpen } from "@/features/booking/open";
-import { doctorPlace } from "../doctor-place";
-import { cachedPlaces, directoryGate, entryFor } from "../server";
-import { DoctorAvatar } from "../clinic/doctor-avatar";
-import { DoctorPlaces } from "./places";
+import { directoryGate, entryFor } from "../server";
 import { DirectoryMap } from "./directory-map";
 import { WeekHours } from "./week-hours";
-
-type DetailsType = Exclude<DirectoryType, "clinic">;
 
 const action =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-line px-3 text-sm font-semibold text-ink hover:border-brand-blue hover:text-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none md:px-4 md:text-base";
 
-/** A shop's or doctor's details page (docs/specs/listing-l1-public-directory.md §3, §6.1). Clinics: ../clinic. */
-export function DirectoryDetailsPage({
-  type,
-  params,
-}: {
-  type: DetailsType;
-  params: Promise<{ reference: string }>;
-}) {
+/** A shop's details page (docs/specs/listing-l1-public-directory.md §3, §6.1). Clinics: ../clinic; doctors: ../doctor. */
+export function DirectoryDetailsPage({ params }: { params: Promise<{ reference: string }> }) {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-3 px-4 pt-1 pb-4 md:gap-4 md:py-6">
       <Suspense
@@ -37,34 +23,21 @@ export function DirectoryDetailsPage({
           />
         }
       >
-        <Details type={type} params={params} />
+        <Details params={params} />
       </Suspense>
     </div>
   );
 }
 
-async function Details({
-  type,
-  params,
-}: {
-  type: DetailsType;
-  params: Promise<{ reference: string }>;
-}) {
+async function Details({ params }: { params: Promise<{ reference: string }> }) {
   const { reference } = await params;
   const t = await getTranslations("directory");
   const format = await getFormatter();
   const gate = await directoryGate();
-  // C6: the places read runs with the entry, after the one rate-limit count.
-  const [entry, places] =
-    gate === "ok"
-      ? await Promise.all([
-          entryFor(type, reference),
-          type === "shop" ? Promise.resolve(null) : cachedPlaces(reference),
-        ])
-      : [null, null];
+  const entry = gate === "ok" ? await entryFor("shop", reference) : null;
   const back = (
     <Link
-      href={DIRECTORY_PATHS[type]}
+      href={DIRECTORY_PATHS.shop}
       className="inline-flex min-h-11 w-fit items-center text-sm font-semibold text-brand-blue underline md:text-base"
     >
       {t("back")}
@@ -83,7 +56,7 @@ async function Details({
         {back}
       </div>
     );
-  if (entry === "missing" || entry.type === "clinic")
+  if (entry === "missing" || entry.type !== "shop")
     return (
       <div className="rounded-lg border border-line bg-panel p-6">
         <h1 className="text-xl font-bold">{t("notAvailableTitle")}</h1>
@@ -93,24 +66,9 @@ async function Details({
     );
 
   const nonce = (await headers()).get("x-nonce") ?? undefined;
-  // BP0a B1 / TC-1: read per request (this part already renders per request for the nonce), never cached.
-  const open = entry.type === "shop" ? false : await bookingOpen();
-  const place = entry.type === "doctor" ? doctorPlace(entry, t) : null;
-  // A doctor's facts on one line: speciality, degrees, years.
-  const facts =
-    entry.type === "doctor"
-      ? [
-          entry.speciality,
-          entry.qualifications,
-          typeof entry.years_experience === "number"
-            ? t("experience", { years: entry.years_experience })
-            : null,
-        ].filter(Boolean)
-      : [];
-  const address = entry.type !== "doctor" ? addressText(entry.address) : "";
-  const directions =
-    entry.type !== "doctor" ? directionsUrl({ lat: entry.lat, lng: entry.lng, address }) : null;
-  const tel = entry.type !== "doctor" ? telHref(entry.phone) : null;
+  const address = addressText(entry.address);
+  const directions = directionsUrl({ lat: entry.lat, lng: entry.lng, address });
+  const tel = telHref(entry.phone);
   const pin =
     typeof entry.lat === "number" && typeof entry.lng === "number"
       ? { lat: entry.lat, lng: entry.lng }
@@ -123,7 +81,7 @@ async function Details({
       {back}
       <header className="rounded-lg border border-line bg-panel p-3.5 md:p-4">
         <div className="flex items-center gap-3">
-          {entry.type !== "doctor" && entry.logo && (
+          {entry.logo && (
             // eslint-disable-next-line @next/next/no-img-element -- our own small image route, already sized
             <img
               src={`/api/directory/logo/${entry.reference}?v=${entry.logo}`}
@@ -133,9 +91,6 @@ async function Details({
               className="size-12 shrink-0 rounded-lg border border-line bg-panel object-contain md:size-16"
             />
           )}
-          {entry.type === "doctor" && (
-            <DoctorAvatar name={entry.name} className="size-14 md:size-16" />
-          )}
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <h1
@@ -144,127 +99,81 @@ async function Details({
               >
                 {entry.name}
               </h1>
-              {entry.type === "doctor" &&
-                (entry.verification ? <VerifiedBadge /> : <RegisteredBadge />)}
             </div>
-            {facts.length > 0 && (
-              <p className="mt-0.5 text-sm text-body md:text-base">{facts.join(" · ")}</p>
+          </div>
+        </div>
+        <div className="mt-2 flex flex-col gap-1.5">
+          <p className="flex items-start gap-1.5 text-sm text-body md:text-base">
+            <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted" />
+            <span>
+              <span className="sr-only">{t("addressLabel")}: </span>
+              {address}
+            </span>
+          </p>
+          {entry.licence_checked_on && (
+            <p className="flex items-center gap-1.5 text-sm text-ink">
+              <ShieldCheck aria-hidden="true" className="size-4 text-brand-blue" />
+              {t("licenceChecked", { date: date(entry.licence_checked_on) })}
+            </p>
+          )}
+          <div className="mt-2 flex flex-wrap gap-2">
+            {tel && entry.phone && (
+              <a href={tel} className={action}>
+                <Phone aria-hidden="true" className="size-4" />
+                {t("call")} {formatPhone(entry.phone)}
+              </a>
+            )}
+            {directions && (
+              <a href={directions} target="_blank" rel="noopener noreferrer" className={action}>
+                <Navigation aria-hidden="true" className="size-4" />
+                {pin ? t("directions") : t("directionsByAddress")}
+              </a>
             )}
           </div>
         </div>
-        {entry.type === "doctor" ? (
-          <div className="mt-2.5 flex flex-col gap-1.5 text-sm md:text-base">
-            {entry.verification && <p className="text-sm text-body">{t("verifiedExplain")}</p>}
-            {entry.languages && entry.languages.length > 0 && (
-              <p className="text-body">{t("languages", { list: entry.languages.join(", ") })}</p>
-            )}
-            <p className="flex items-center gap-1.5 text-body">
-              {place?.online ? (
-                <Video aria-hidden="true" className="size-4 text-muted" />
-              ) : (
-                <MapPin aria-hidden="true" className="size-4 text-muted" />
-              )}
-              {place?.text}
-            </p>
-            <p className="mt-2 rounded-md bg-tint-blue-soft p-3 text-sm text-ink">
-              {open ? t("bookingAtClinic") : t("bookingClosed")}
-            </p>
-          </div>
-        ) : (
-          <div className="mt-2 flex flex-col gap-1.5">
-            <p className="flex items-start gap-1.5 text-sm text-body md:text-base">
-              <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted" />
-              <span>
-                <span className="sr-only">{t("addressLabel")}: </span>
-                {address}
-              </span>
-            </p>
-            {entry.licence_checked_on && (
-              <p className="flex items-center gap-1.5 text-sm text-ink">
-                <ShieldCheck aria-hidden="true" className="size-4 text-brand-blue" />
-                {t("licenceChecked", { date: date(entry.licence_checked_on) })}
-              </p>
-            )}
-            <div className="mt-2 flex flex-wrap gap-2">
-              {tel && entry.phone && (
-                <a href={tel} className={action}>
-                  <Phone aria-hidden="true" className="size-4" />
-                  {t("call")} {formatPhone(entry.phone)}
-                </a>
-              )}
-              {directions && (
-                <a href={directions} target="_blank" rel="noopener noreferrer" className={action}>
-                  <Navigation aria-hidden="true" className="size-4" />
-                  {pin ? t("directions") : t("directionsByAddress")}
-                </a>
-              )}
-            </div>
-          </div>
-        )}
       </header>
 
-      {entry.type === "shop" && (
-        <section
-          aria-labelledby="hours-title"
-          className="rounded-lg border border-line bg-panel p-3.5 md:p-4"
-        >
-          <h2 id="hours-title" className="flex items-center gap-2 text-base font-bold md:text-lg">
-            <Clock aria-hidden="true" className="size-5 text-brand-blue" />
-            {t("hoursTitle")}
-          </h2>
-          <p className="mt-1 text-sm font-semibold">
-            {entry.has_hours
-              ? entry.open_now
-                ? t("openNow")
-                : t("closedNow")
-              : t("hoursNotListed")}
+      <section
+        aria-labelledby="hours-title"
+        className="rounded-lg border border-line bg-panel p-3.5 md:p-4"
+      >
+        <h2 id="hours-title" className="flex items-center gap-2 text-base font-bold md:text-lg">
+          <Clock aria-hidden="true" className="size-5 text-brand-blue" />
+          {t("hoursTitle")}
+        </h2>
+        <p className="mt-1 text-sm font-semibold">
+          {entry.has_hours ? (entry.open_now ? t("openNow") : t("closedNow")) : t("hoursNotListed")}
+        </p>
+        {entry.closure && (
+          <p className="mt-1 text-sm text-ink">
+            {entry.closure.ends_on
+              ? t("closureUntil", {
+                  from: date(entry.closure.starts_on),
+                  to: date(entry.closure.ends_on),
+                })
+              : t("closure", { from: date(entry.closure.starts_on) })}
           </p>
-          {entry.closure && (
-            <p className="mt-1 text-sm text-ink">
-              {entry.closure.ends_on
-                ? t("closureUntil", {
-                    from: date(entry.closure.starts_on),
-                    to: date(entry.closure.ends_on),
-                  })
-                : t("closure", { from: date(entry.closure.starts_on) })}
-            </p>
-          )}
-          {entry.has_hours && <WeekHours hours={entry.hours ?? null} />}
-          {(entry.special_days ?? []).length > 0 && (
-            <ul className="mt-2 text-sm text-body">
-              {(entry.special_days ?? []).map((s) => (
-                <li key={s.on_date}>
-                  {s.closed
-                    ? t("specialClosed", { date: date(s.on_date), label: s.label })
-                    : t("specialOpen", {
-                        date: date(s.on_date),
-                        label: s.label,
-                        hours: s.intervals.map(([a, b]) => `${a}-${b}`).join(", "),
-                      })}
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="mt-3 text-sm text-body">{t("stockConfirm")}</p>
-        </section>
-      )}
-      {entry.type === "doctor" && entry.biography && (
-        <section
-          aria-labelledby="doctor-about"
-          className="rounded-lg border border-line bg-panel p-3.5 md:p-4"
-        >
-          <h2 id="doctor-about" className="flex items-center gap-2 text-base font-bold md:text-lg">
-            <Info aria-hidden="true" className="size-5 text-brand-blue" />
-            {t("doctorAbout")}
-          </h2>
-          <p className="mt-2 whitespace-pre-line text-ink">{entry.biography}</p>
-        </section>
-      )}
+        )}
+        {entry.has_hours && <WeekHours hours={entry.hours ?? null} />}
+        {(entry.special_days ?? []).length > 0 && (
+          <ul className="mt-2 text-sm text-body">
+            {(entry.special_days ?? []).map((s) => (
+              <li key={s.on_date}>
+                {s.closed
+                  ? t("specialClosed", { date: date(s.on_date), label: s.label })
+                  : t("specialOpen", {
+                      date: date(s.on_date),
+                      label: s.label,
+                      hours: s.intervals.map(([a, b]) => `${a}-${b}`).join(", "),
+                    })}
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-3 text-sm text-body">{t("stockConfirm")}</p>
+      </section>
 
-      {entry.type === "doctor" && places?.type === "doctor" && (
-        <DoctorPlaces places={places} doctorReference={entry.reference} booking={open} />
-      )}
-      {entry.type !== "doctor" && pin && (
+      {pin && (
         <section aria-labelledby="map-title">
           <h2 id="map-title" className="sr-only">
             {t("map.label")}

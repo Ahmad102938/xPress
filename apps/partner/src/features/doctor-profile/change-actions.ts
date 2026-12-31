@@ -2,12 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import {
+  JPEG_HEAD_BYTES,
   detectFileType,
   doctorAgreementInput,
   doctorChangeInput,
   doctorChangeWithdrawInput,
   doctorFileInput,
   doctorFileStartInput,
+  doctorPhotoRemoveInput,
+  photoHeaderOk,
+  readJpegHeader,
 } from "@acurexpress/core";
 import { createClient } from "@acurexpress/db/server";
 import {
@@ -78,15 +82,21 @@ export async function finalizeDoctorFile(input: unknown): Promise<ShopActionResu
   if (!parsed.success) return { ok: false, error: "invalid_input" };
   const allowed = await requireActionState(["dashboard"]);
   if (!allowed.ok) return { ok: false, error: allowed.error };
-  const { workspaceId, fileId, mime } = parsed.data;
+  const { workspaceId, fileId, mime, photo } = parsed.data;
   const { supabase, error } = await rpc("finalize_doctor_file", {
     p_workspace: workspaceId,
     p_file: fileId,
   });
   if (error) return failed(error);
   const path = `${allowed.gate.user.id}/${fileId}.${EXT[mime]}`;
-  const head = await readFileHead(supabase, PARTNER_DOCUMENTS_BUCKET, path, 16);
-  if (!head || detectFileType(head) !== mime) {
+  const head = await readFileHead(
+    supabase,
+    PARTNER_DOCUMENTS_BUCKET,
+    path,
+    photo ? JPEG_HEAD_BYTES : 16,
+  );
+  // DP1: a photo will be public, so it must also carry no location data and be at most 4000 px a side.
+  if (!head || detectFileType(head) !== mime || (photo && !photoHeaderOk(readJpegHeader(head)))) {
     await (supabase.rpc as unknown as Rpc).bind(supabase)("discard_doctor_file", {
       p_workspace: workspaceId,
       p_file: fileId,
@@ -123,16 +133,41 @@ export async function requestDoctorChange(input: unknown): Promise<ShopActionRes
     v.kind === "name"
       ? { full_name: v.fullName }
       : v.kind === "registration"
-        ? { registration_number: v.registrationNumber, state_council: v.stateCouncil }
+        ? {
+            registration_number: v.registrationNumber,
+            state_council: v.stateCouncil,
+            ...(v.registrationYear ? { registration_year: v.registrationYear } : {}),
+          }
         : v.kind === "qualifications"
           ? { qualifications: v.qualifications, speciality: v.speciality }
-          : { consult_mode: v.consultMode };
+          : v.kind === "education"
+            ? {
+                entries: v.entries.map((e) => ({
+                  degree: e.degree,
+                  institution: e.institution,
+                  start_year: e.startYear,
+                  end_year: e.endYear,
+                })),
+              }
+            : v.kind === "photo"
+              ? {}
+              : { consult_mode: v.consultMode };
   const { error } = await rpc("request_doctor_change", {
     p_workspace: v.workspaceId,
     p_kind: v.kind,
     p_proposed: proposed,
     p_file: v.kind === "consult_mode" ? null : v.fileId,
   });
+  return error ? failed(error) : ok();
+}
+
+/** DP1: takes the doctor's photo down at once and withdraws a pending one; the purge job deletes the files. */
+export async function removeDoctorPhoto(input: unknown): Promise<ShopActionResult> {
+  const parsed = doctorPhotoRemoveInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "invalid_input" };
+  const allowed = await requireActionState(["dashboard"]);
+  if (!allowed.ok) return { ok: false, error: allowed.error };
+  const { error } = await rpc("remove_doctor_photo", { p_workspace: parsed.data.workspaceId });
   return error ? failed(error) : ok();
 }
 

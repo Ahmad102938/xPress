@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { Bookmark, ChevronRight } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getAuthMethods } from "@/config/auth-methods";
 import { company, isPlaceholder } from "@/config/company";
@@ -7,6 +8,7 @@ import { ContactActions } from "@/features/auth/components/contact-actions";
 import { SecuritySection } from "@/features/auth/components/security-section";
 import { requirePatientContext } from "@/features/auth/server/require-patient";
 import { FamilyList } from "@/features/profiles/components/family-list";
+import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { Panel, PrivatePage } from "../page-header";
 
@@ -90,7 +92,17 @@ async function AccountContent({
           <SecuritySection deletionRequested={Boolean(deletion)} />
         </Panel>
       </div>
-      <div className="lg:col-span-5">
+      <div className="flex flex-col gap-3.5 md:gap-6 lg:col-span-5">
+        <Panel id="saved">
+          <Link
+            href="/account/saved-doctors"
+            className="group flex min-h-11 items-center gap-3 font-semibold text-ink hover:text-brand-blue"
+          >
+            <Bookmark aria-hidden="true" className="size-5 shrink-0 text-brand-blue" />
+            <span className="min-w-0 flex-1">{t("saved.title")}</span>
+            <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-body" />
+          </Link>
+        </Panel>
         <Panel id="family" title={tFamily("title")}>
           <p className="mb-3 text-sm text-body md:mb-4">{tFamily("intro")}</p>
           <FamilyList dependents={profiles.filter((profile) => !profile.isSelf)} />

@@ -2,7 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@acurexpress/db/server";
-import { PARTNER_DOCUMENTS_BUCKET, createSignedFileUrl } from "@acurexpress/db/storage";
+import { JPEG_HEAD_BYTES, photoHeaderOk, readJpegHeader } from "@acurexpress/core";
+import {
+  PARTNER_DOCUMENTS_BUCKET,
+  createSignedFileUrl,
+  readFileHead,
+} from "@acurexpress/db/storage";
 import { adminLog } from "@/lib/log";
 import { toDoctorError, type DoctorErrorKey } from "./data";
 
@@ -101,9 +106,27 @@ export async function decideDoctorChange(input: {
   return done(id, error);
 }
 
+/** DP1: take a doctor's approved photo down; the doctor sees the reason. */
+export async function removeDoctorPhoto(input: {
+  doctorId: string;
+  reason: string;
+}): Promise<Result> {
+  const id = String(input.doctorId ?? "");
+  const reason = String(input.reason ?? "").trim();
+  if (!UUID.test(id) || reason.length > 500) return { ok: false, error: "invalid_input" };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_remove_doctor_photo", {
+    p_partner: id,
+    p_reason: reason,
+  });
+  return done(id, error);
+}
+
 /** C3b-2: an audited open of a doctor's proof or agreement; a 60-second link for a new tab. */
 export async function openDoctorFile(input: {
   fileId: string;
+  /** DP1: a photo that will be public; refused when it carries location data (a direct upload can skip the partner app's check). */
+  photo?: boolean;
 }): Promise<{ ok: true; url: string } | { ok: false; error: DoctorErrorKey }> {
   const fileId = String(input.fileId ?? "");
   if (!UUID.test(fileId)) return { ok: false, error: "invalid_input" };
@@ -113,6 +136,14 @@ export async function openDoctorFile(input: {
     const key = error ? toDoctorError(error) : "unavailable";
     adminLog("admin.action", { outcome: key });
     return { ok: false, error: key };
+  }
+  if (input.photo === true) {
+    const head = await readFileHead(supabase, PARTNER_DOCUMENTS_BUCKET, data, JPEG_HEAD_BYTES);
+    if (!head) return { ok: false, error: "unavailable" };
+    if (!photoHeaderOk(readJpegHeader(head))) {
+      adminLog("admin.action", { outcome: "photo_unsafe" });
+      return { ok: false, error: "photo_unsafe" };
+    }
   }
   const url = await createSignedFileUrl(supabase, PARTNER_DOCUMENTS_BUCKET, data);
   if (!url) return { ok: false, error: "unavailable" };

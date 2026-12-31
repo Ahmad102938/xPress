@@ -5,11 +5,15 @@ import { PURGE_BATCH, runPhotoPurge } from "./purge";
 const claim = vi.fn();
 const remove = vi.fn();
 const complete = vi.fn();
+const claimDoctor = vi.fn();
+const completeDoctor = vi.fn();
 vi.mock("@acurexpress/db", () => ({ hasSupabaseEnv: () => true }));
 vi.mock("@acurexpress/db/admin", () => ({
   claimClinicPhotoPurge: (n: number) => claim(n),
   removePhotoObjects: (p: string[]) => remove(p),
   completeClinicPhotoPurge: (id: string) => complete(id),
+  claimDoctorPhotoPurge: (n: number) => claimDoctor(n),
+  completeDoctorPhotoPurge: (id: string) => completeDoctor(id),
 }));
 vi.spyOn(console, "info").mockImplementation(() => {});
 
@@ -27,6 +31,8 @@ beforeEach(() => {
   vi.stubEnv("CRON_SECRET", "test-cron-secret");
   remove.mockResolvedValue(undefined);
   complete.mockResolvedValue(undefined);
+  claimDoctor.mockResolvedValue([]);
+  completeDoctor.mockResolvedValue(undefined);
 });
 afterEach(() => {
   vi.resetAllMocks();
@@ -48,6 +54,14 @@ describe("GET /api/cron/photo-purge (C11 §6.2)", () => {
     expect(await res.json()).toEqual({ ok: true, purged: 2, failed: 0 });
     expect(remove).toHaveBeenCalledWith(["u/f0.jpg", "u/f1.jpg"]);
     expect(complete.mock.calls.map((c) => c[0])).toEqual(["p0", "p1"]);
+  });
+  it("DP1: also purges doctor photos, even when the clinic claim fails", async () => {
+    claim.mockRejectedValue(new Error("boom"));
+    claimDoctor.mockResolvedValueOnce([{ photoId: "d0", path: "u/d0.jpg" }]);
+    const res = await call("Bearer test-cron-secret");
+    expect(remove).toHaveBeenCalledWith(["u/d0.jpg"]);
+    expect(completeDoctor).toHaveBeenCalledWith("d0");
+    expect(res.status).toBe(500);
   });
   it("500 without detail when the claim fails", async () => {
     claim.mockRejectedValue(new Error("boom"));

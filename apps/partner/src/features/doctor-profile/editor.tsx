@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { istDate } from "@acurexpress/core";
 import { cn } from "@acurexpress/ui";
 import { buttonClass } from "@/features/portal-shell/ui/card";
 import { ChipsInput } from "@/features/portal-shell/ui/chips-input";
@@ -11,12 +12,21 @@ import { LeaveGuard } from "@/features/portal-shell/ui/leave-guard";
 import { PortalForm, usePortalForm, type FormError } from "@/features/portal-shell/ui/form";
 import { NumberStepper } from "@/features/portal-shell/ui/number-stepper";
 import { saveDoctorProfile } from "./actions";
+import { ConditionsField, conditionName } from "./conditions-field";
 import { CredentialChanges } from "./credential-changes";
 import type { DoctorPreviewPlaces, DoctorProfileData } from "./data";
+import { checkEntries, entryYears, toEntryValues, type EntryValues } from "./entries";
+import { EntryList } from "./entry-list";
 import { ProfilePreview } from "./preview";
 import { DoctorStatusStrip } from "./status-cells";
 
-type Values = { biography: string; languages: string[]; yearsExperience: string };
+type Values = {
+  biography: string;
+  languages: string[];
+  yearsExperience: string;
+  conditions: string[];
+  experience: EntryValues[];
+};
 const MAX = 1500;
 const MAX_LANGUAGES = 10;
 /** D6: suggestions only; any language the server accepts today stays allowed. */
@@ -54,6 +64,8 @@ export function DoctorProfileEditor({
 }) {
   const t = useTranslations("portal.doctorProfile");
   const tUi = useTranslations("portal.ui");
+  const tE = useTranslations("portal.doctorEntries");
+  const locale = useLocale();
   const validate = (v: Values): FormError[] => {
     const out: FormError[] = [];
     const bio = v.biography.trim();
@@ -68,6 +80,19 @@ export function DoctorProfileEditor({
       out.push({ field: "languages", message: t("languagesInvalid") });
     if (v.yearsExperience.trim() && !/^(\d|[1-6]\d|70)$/.test(v.yearsExperience.trim()))
       out.push({ field: "yearsExperience", message: t("experienceInvalid") });
+    const entryErrors = checkEntries(
+      "experience",
+      v.experience,
+      Number(istDate(new Date()).slice(0, 4)),
+    );
+    for (const [field, error] of Object.entries(entryErrors))
+      out.push({
+        field,
+        message: tE("errorIn", {
+          entry: tE("experience.entry", { n: Number(field.split(".")[1]) + 1 }),
+          error: tE(`errors.${error}`),
+        }),
+      });
     return out;
   };
   const form = usePortalForm<Values>(
@@ -75,6 +100,8 @@ export function DoctorProfileEditor({
       biography: data.biography,
       languages: data.languages,
       yearsExperience: data.yearsExperience === null ? "" : String(data.yearsExperience),
+      conditions: data.conditions,
+      experience: toEntryValues(data.experience, "experience"),
     },
     validate,
     {
@@ -84,11 +111,24 @@ export function DoctorProfileEditor({
           biography: v.biography,
           languages: v.languages,
           yearsExperience: v.yearsExperience.trim() ? Number(v.yearsExperience.trim()) : null,
+          conditions: v.conditions,
+          experience: v.experience.map((e) => ({
+            role: e.title,
+            place: e.place,
+            startYear: entryYears(e).startYear,
+            endYear: entryYears(e).endYear,
+          })),
         }),
       fieldNames: {
         biography: "biography",
         languages: "languages",
         years_experience: "yearsExperience",
+        conditions: "conditions",
+        experience: "experience",
+      },
+      fieldMessages: {
+        conditions: t("conditionsInvalid"),
+        experience: tE("errors.server"),
       },
     },
   );
@@ -179,6 +219,32 @@ export function DoctorProfileEditor({
                     )}
                   </Field>
                 </div>
+                <ConditionsField
+                  options={data.conditionOptions}
+                  values={v.conditions}
+                  onChange={(conditions) => form.update({ conditions })}
+                  error={form.errorFor("conditions")}
+                />
+                <section aria-labelledby="doctor-experience" className="grid gap-2">
+                  <div>
+                    <h3 id="doctor-experience" className="text-[13px] font-semibold text-ink">
+                      {t("workHistory")}{" "}
+                      <span className="font-normal text-body">({tUi("optional")})</span>
+                    </h3>
+                    <p className="text-xs text-body">{t("workHistoryHint")}</p>
+                  </div>
+                  {form.errorFor("experience") && (
+                    <p className="text-[13px] font-medium text-error">
+                      {form.errorFor("experience")}
+                    </p>
+                  )}
+                  <EntryList
+                    kind="experience"
+                    entries={v.experience}
+                    onChange={(experience) => form.update({ experience })}
+                    errorFor={form.errorFor}
+                  />
+                </section>
               </div>
               <div
                 ref={actions}
@@ -228,6 +294,15 @@ export function DoctorProfileEditor({
             biography={v.biography}
             languages={v.languages}
             years={years}
+            photoUrl={data.photoKey ? `/api/photo/doctor/${workspaceId}?v=${data.photoKey}` : null}
+            conditions={v.conditions.flatMap((slug) => {
+              const o = data.conditionOptions.find((x) => x.slug === slug);
+              return o ? [conditionName(o, locale)] : [];
+            })}
+            education={data.education}
+            experience={v.experience
+              .filter((e) => e.title.trim() && e.place.trim())
+              .map((e) => ({ title: e.title, place: e.place, ...entryYears(e) }))}
             places={places}
           />
         </div>

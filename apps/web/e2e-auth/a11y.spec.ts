@@ -96,8 +96,10 @@ test.describe("signed-in pages", () => {
       await expect(menu).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(page.getByRole("menu")).toBeVisible();
-      await page.keyboard.press("ArrowDown");
+      // Opening with the keyboard focuses the first item; the arrow then moves to the next one.
       await expect(page.getByRole("menuitem").first()).toBeFocused();
+      await page.keyboard.press("ArrowDown");
+      await expect(page.getByRole("menuitem").nth(1)).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(page.getByRole("menu")).toBeHidden();
       await expect(menu).toBeFocused();

@@ -22,5 +22,5 @@ export default async function Page({ params }: PageProps<"/[locale]/shops/[refer
   if (!getFlags().shopNetwork) notFound();
   const { locale } = await params;
   setRequestLocale(locale as Locale);
-  return <DirectoryDetailsPage type="shop" params={params} />;
+  return <DirectoryDetailsPage params={params} />;
 }

@@ -165,7 +165,11 @@ export function purgeTestUsers() {
       or requested_by in (select id from doomed) or responded_by in (select id from doomed) or ended_by in (select id from doomed);
     alter table public.clinic_doctor_links enable trigger clinic_doctor_links_no_delete;
     -- C3b-2: doctor change requests, agreements and verifications reference files, records and users.
-    update public.doctor_profiles set agreement_file_id = null where partner_id in (select id from doomed_shops);
+    update public.doctor_profiles set agreement_file_id = null, photo_file_id = null where partner_id in (select id from doomed_shops);
+    delete from public.doctor_education where partner_id in (select id from doomed_shops);  -- DP1: before its requests
+    delete from public.doctor_conditions where partner_id in (select id from doomed_shops);
+    delete from public.doctor_experience where partner_id in (select id from doomed_shops);
+    delete from public.doctor_photo_purges where file_id in (select id from public.shop_files where partner_id in (select id from doomed_shops));
     alter table public.doctor_change_requests disable trigger doctor_change_requests_no_delete;
     delete from public.doctor_change_requests where partner_id in (select id from doomed_shops)
       or requested_by in (select id from doomed) or decided_by in (select id from doomed);

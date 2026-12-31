@@ -699,6 +699,108 @@ test("C3b-2: a doctor requests a credential change with proof and uploads the ag
 });
 
 /**
+ * DP1 (docs/specs/doctor-dp1-profile-details.md): conditions and work history save at once; education and a photo
+ * go to HCQ; the first education list keeps bookings; the doctor sees and removes their own photo.
+ */
+test("DP1: a doctor adds conditions, work history, education and a photo", async ({ page }) => {
+  const PDF = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
+  const PNG = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAEElEQVR4nGM4UaEBRww4OQBQxhDhqjivfwAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  const email = await signUp(page, "dp1-doctor");
+  const id = approve(email, "independent_doctor");
+  localSql(`update public.partner_applications set type_details = '{"full_name":"Dr E2E Details","qualifications":"MBBS","speciality":"General physician","consult_mode":"both","medical_registration_number":"E2E-REG-7","state_medical_council":"Test Medical Council"}' where id = '${id}';
+    select public.partner_listing_ensure('${id}');
+    select public.partner_create_doctor_record('${id}');`);
+  const partner = `(select id from public.partners where application_id = '${id}')`;
+  localSql(
+    `update public.doctor_profiles set booking_enabled = true, booking_set_at = now() where partner_id = ${partner}`,
+  );
+  await page.goto(`/w/${id}/doctor/profile`);
+
+  await page.getByLabel(/^Conditions you treat/).selectOption({ label: "Diabetes" });
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: "Add experience" }).click();
+  await expect(page.getByLabel(/^Role/)).toBeFocused();
+  await page.getByLabel(/^Role/).fill("Consultant");
+  await page.getByLabel(/^Hospital or clinic/).fill("Test Hospital");
+  await page.getByLabel(/^Start year/).fill("2015");
+  await page.getByLabel("I work here now").check();
+  await page.getByRole("button", { name: "Save changes" }).first().click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Changes saved." }).first(),
+  ).toBeVisible();
+  await page.reload();
+  const preview = page.getByRole("region", { name: "How patients see you" });
+  await expect(preview).toContainText("Diabetes");
+  await expect(preview).toContainText("Consultant, Test Hospital, 2015 to present");
+
+  // Education: a first list says the badge and bookings stay.
+  await page.getByRole("button", { name: /Request a change\s*: Education/ }).click();
+  const education = page.getByRole("dialog", { name: /Request a change: Education/ });
+  await expect(education.getByText(/Your badge and bookings stay as they are/)).toBeVisible();
+  await education.getByLabel(/^Degree/).fill("MBBS");
+  await education.getByLabel(/^College or university/).fill("Test Medical College");
+  await education.getByLabel(/^Year completed/).fill("2009");
+  await education
+    .getByLabel(/^Certificates for every entry/)
+    .setInputFiles({ name: "mbbs.pdf", mimeType: "application/pdf", buffer: PDF });
+  expect(await axe(page)).toEqual([]);
+  await education.getByRole("button", { name: "Send to HCQ" }).click();
+  await expect(education).toBeHidden();
+  await expect(page.getByText(/MBBS, Test Medical College, 2009/).first()).toBeVisible();
+
+  // Photo: the browser turns the PNG into a JPEG; the confirmation is required.
+  await page.getByRole("button", { name: /Request a change\s*: Photo/ }).click();
+  const photo = page.getByRole("dialog", { name: /Request a change: Photo/ });
+  await photo
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "me.png", mimeType: "image/png", buffer: PNG });
+  await photo.getByRole("button", { name: "Send to HCQ" }).click();
+  await expect(photo.getByText("Confirm this before sending.")).toBeVisible();
+  await photo.getByLabel(/^I am the only person/).check();
+  await photo.getByRole("button", { name: "Send to HCQ" }).click();
+  await expect(photo).toBeHidden();
+  const pendingPhoto = page.getByRole("img", { name: "The photo you sent" });
+  await expect(pendingPhoto).toBeVisible();
+  expect(await pendingPhoto.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+
+  for (const kind of ["education", "photo"]) {
+    const [request, file] = localSql(
+      `select id || ' ' || file_id from public.doctor_change_requests where partner_id = ${partner} and kind = '${kind}' and status = 'pending'`,
+    ).split(" ");
+    asStaff(`select public.admin_open_doctor_file('${file}');
+      select public.admin_decide_doctor_change('${request}', 'approve', null)`);
+  }
+  expect(
+    localSql(`select booking_enabled from public.doctor_profiles where partner_id = ${partner}`),
+  ).toBe("t");
+  await page.reload();
+  await expect(page.getByRole("img", { name: "Your current photo" })).toBeVisible();
+  await expect(page.getByText(/^Asked for:/)).toHaveCount(0);
+  expect(await axe(page)).toEqual([]);
+  const shots = process.env.DP1_SNAPSHOT_DIR;
+  for (const width of [375, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+    if (shots) await page.screenshot({ path: `${shots}/dp1-profile.${width}.png`, fullPage: true });
+  }
+
+  // Changing approved education warns; the photo comes down at once.
+  await page.getByRole("button", { name: /Request a change\s*: Education/ }).click();
+  await expect(education.getByText(/badge is paused and bookings are switched off/)).toBeVisible();
+  if (shots) await page.screenshot({ path: `${shots}/dp1-education-dialog.png` });
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Remove photo" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Remove photo" }).click();
+  await expect(page.getByText("No photo", { exact: true })).toBeVisible();
+  expect((await page.request.get(`/api/photo/doctor/${id}`)).status()).toBe(404);
+});
+
+/**
  * C4 (docs/specs/clinic-c4-doctor-links.md §8): a clinic asks to link a Registered Doctor (reference and
  * registration number), the doctor accepts, HCQ approves; both see the link; the doctor ends it.
  */
@@ -1028,6 +1130,33 @@ test("C7a: a clinic marks a patient arrived and the visit completed", async ({ p
   await doctorPage.waitForURL(`**/w/${doctorApp}/doctor/consultations/APT-E2EVISIT`);
   await expect(doctorPage.getByText("by the clinic").first()).toBeVisible();
   await expect(doctorPage.getByRole("link", { name: /Back to appointments/ })).toBeVisible();
+  expect(await axe(doctorPage)).toEqual([]);
+
+  // DP4: the doctor reads the published review of that visit and reports it; it stays, and nothing names the patient.
+  await doctorPage.goto(`/w/${doctorApp}/doctor/reviews`);
+  await expect(doctorPage.getByText("You have no published reviews yet.")).toBeVisible();
+  localSql(`insert into public.doctor_reviews (appointment_id, account_id, doctor_id, body)
+      select id, booked_by, doctor_id, 'The doctor explained every step clearly.' from public.appointments where reference = 'APT-E2EVISIT';
+    update public.doctor_reviews set status = 'approved', decided_at = now(), decided_by = gen_random_uuid(), version = version + 1
+      where appointment_id = (select id from public.appointments where reference = 'APT-E2EVISIT');`);
+  await doctorPage.goto(`/w/${doctorApp}/doctor/reviews`);
+  await expect(doctorPage.getByText("The doctor explained every step clearly.")).toBeVisible();
+  await expect(doctorPage.getByText(/Visit Patient|APT-E2EVISIT/)).toHaveCount(0);
+  await doctorPage.getByRole("button", { name: /^Report/ }).click();
+  expect(await axe(doctorPage)).toEqual([]);
+  await doctorPage.getByRole("radio", { name: "It is untrue" }).check();
+  await doctorPage.getByRole("button", { name: "Send report" }).click();
+  await expect(doctorPage.getByText("Reported. HCQ is looking at it.")).toBeVisible();
+  await doctorPage.screenshot({
+    path: "test-results/dp4-partner-reviews-1280.png",
+    fullPage: true,
+  });
+  await doctorPage.setViewportSize({ width: 360, height: 780 });
+  await doctorPage.goto(`/hi/w/${doctorApp}/doctor/reviews`);
+  await expect(doctorPage.getByText("The doctor explained every step clearly.")).toBeVisible();
+  expect(
+    await doctorPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+  ).toBe(true);
   expect(await axe(doctorPage)).toEqual([]);
 
   // Hindi and a 360 px phone: the visit page has no sideways scroll.

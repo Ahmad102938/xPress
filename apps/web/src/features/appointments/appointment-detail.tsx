@@ -11,6 +11,8 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { getFlags } from "@acurexpress/core";
 import { Button, cn } from "@acurexpress/ui";
 import { directionsUrl } from "@/features/directory/links";
+import type { PatientReview } from "@/features/reviews/data";
+import { ReviewCard } from "@/features/reviews/review-card";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { CancelButton } from "./cancel-button";
@@ -25,9 +27,12 @@ const card = "rounded-2xl border border-line bg-panel p-4 sm:p-5";
 /** PA1 (docs/specs/patient-appointment-detail.md §5.3): one visit for the patient. Renders only; rules are the DB's. */
 export async function AppointmentDetail({
   d,
+  review = null,
   locale,
 }: {
   d: PatientAppointmentDetail;
+  /** DP4: only for a completed visit. */
+  review?: PatientReview | null;
   /** Passed in: inside the page's Suspense boundary the request locale is not always set (PA1 journey, Hindi). */
   locale: Locale;
 }) {
@@ -128,6 +133,22 @@ export async function AppointmentDetail({
               </div>
             )}
           </section>
+
+          {review && (review.state !== "none" || review.canWrite) && (
+            <section
+              id="review"
+              aria-labelledby="review-title"
+              className={cn(card, "scroll-mt-28")}
+            >
+              <ReviewCard
+                // A new state starts the form afresh.
+                key={`${review.state}-${review.submittedAt ?? ""}`}
+                id={d.id}
+                doctor={d.doctor}
+                review={review}
+              />
+            </section>
+          )}
 
           {/* Timeline: done steps from the history, then what is still to come. */}
           <section aria-labelledby="timeline-title" className={card}>

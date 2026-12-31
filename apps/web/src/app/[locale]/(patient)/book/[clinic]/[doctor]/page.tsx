@@ -13,8 +13,14 @@ import { Confirmation } from "@/features/appointments/booking/confirmation";
 import { bookedView } from "@/features/appointments/booking/confirmed";
 import { BookingNotice, CallClinic, OtherDoctors } from "@/features/appointments/booking/notice";
 import { SignInCard } from "@/features/appointments/booking/sign-in-card";
-import { chosenInstant, parseChosen } from "@/features/appointments/booking/slots";
+import {
+  BOOKING_DAYS,
+  chosenInstant,
+  parseChosen,
+  withOwnHold,
+} from "@/features/appointments/booking/slots";
 import { loadAppointmentDetail, loadAppointments } from "@/features/appointments/data";
+import { loadOwnHold } from "@/features/appointments/own-hold";
 import { authState } from "@/features/auth/server/auth-state";
 import { loginHref, requirePatient } from "@/features/auth/server/require-patient";
 import { bookingOpen } from "@/features/booking/open";
@@ -114,11 +120,12 @@ async function BookingContent({ params, searchParams }: Pick<Props, "params" | "
 
   const supabase = await createClient();
   const today = todayIst();
-  const [clinicEntry, doctorEntry, slots, context] = await Promise.all([
+  const [clinicEntry, doctorEntry, slots, context, hold] = await Promise.all([
     cachedEntry(clinic),
     cachedEntry(doctor),
-    getFreeSlots(clinic, doctor, today, 7),
+    getFreeSlots(clinic, doctor, today, BOOKING_DAYS),
     loadProfileContext(supabase, user.id),
+    loadOwnHold(supabase),
   ]);
   if (clinicEntry === "missing" || doctorEntry === "missing") notFound();
   if (!clinicEntry || !doctorEntry || !slots)
@@ -179,7 +186,13 @@ async function BookingContent({ params, searchParams }: Pick<Props, "params" | "
       }}
       feePaise={slots.fee_paise}
       cancelNoticeMinutes={slots.cancel_notice_minutes ?? 120}
-      slots={slots.slots.map((s) => ({ startsAt: s.starts_at, endsAt: s.ends_at }))}
+      slots={withOwnHold(
+        slots.slots.map((s) => ({ startsAt: s.starts_at })),
+        hold,
+        clinic,
+        doctor,
+      )}
+      states={slots.days}
       today={today}
       chosen={chosen}
       profiles={context.active.map((p) => ({ id: p.id, name: p.fullName, isSelf: p.isSelf }))}

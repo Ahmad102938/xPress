@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { JPEG_HEAD_BYTES, photoHeaderOk, readJpegHeader } from "@acurexpress/core";
 import { createAdminClient } from "./admin";
 import { within } from "./auth/limiter";
 import { clientIp, limiterKey } from "./auth/rate-limit";
@@ -65,6 +66,8 @@ const doctorRow = baseRow.extend({
   badge: z.literal("registered"),
   // C3b-1: present only while the doctor is A-CureXpress Verified. The badge shown is chosen from this alone.
   verification: z.object({ checked: z.array(z.string()), valid_until: z.string() }).optional(),
+  // DP1: cache key of the approved photo (served by the doctor page, DP2).
+  photo: logoKey,
   // BP0a B2: where patients see the doctor (cities of live listed clinics, else the registered address).
   clinic_cities: z.array(text).optional(),
   location: z.enum(["clinics", "registered", "online"]).optional(),
@@ -79,6 +82,12 @@ const address = z.object({
   city: text.optional(),
   state_code: text.optional(),
   pincode: text.optional(),
+});
+const specialDay = z.object({
+  on_date: z.string(),
+  label: text,
+  closed: z.boolean(),
+  intervals: z.array(z.tuple([z.string(), z.string()])),
 });
 export const directoryEntrySchema = z.discriminatedUnion("type", [
   shopRow.extend({
@@ -124,7 +133,38 @@ export const directoryEntrySchema = z.discriminatedUnion("type", [
       .optional(),
   }),
   // C3a: the doctor's own biography (optional; older databases send none).
-  doctorRow.extend({ biography: text.optional() }),
+  doctorRow.extend({
+    biography: text.optional(),
+    // DP1 (docs/specs/doctor-dp1-profile-details.md): nulls are omitted, so no end_year means present.
+    registration: z
+      .object({
+        number: text.optional(),
+        council: text.optional(),
+        year: z.number().int().optional(),
+      })
+      .optional(),
+    conditions: z.array(z.object({ slug: text, en: text, hi: text })).optional(),
+    education: z
+      .array(
+        z.object({
+          degree: text,
+          institution: text,
+          start_year: z.number().int().nullish(),
+          end_year: z.number().int(),
+        }),
+      )
+      .optional(),
+    experience: z
+      .array(
+        z.object({
+          role: text,
+          place: text,
+          start_year: z.number().int(),
+          end_year: z.number().int().nullish(),
+        }),
+      )
+      .optional(),
+  }),
 ]);
 export type DirectoryEntry = z.infer<typeof directoryEntrySchema>;
 
@@ -161,6 +201,15 @@ export const directoryPlacesSchema = z.discriminatedUnion("type", [
         week: placeWeek,
         bookable: z.boolean().optional(), // BP0a B1
         closure: z.object({ starts_on: z.string(), ends_on: z.string().optional() }).optional(),
+        // DP1: the clinic's own public details (hours are the clinic's; `week` is the doctor's there).
+        address: address.optional(),
+        lat: z.number().optional(),
+        lng: z.number().optional(),
+        open_now: z.boolean().optional(),
+        has_hours: z.boolean().optional(),
+        hours: hours.optional(),
+        special_days: z.array(specialDay).optional(),
+        logo: logoKey,
       }),
     ),
     online: z
@@ -254,6 +303,96 @@ export async function directoryPhoto(
   }
 }
 
+/** DP2: doctor references whose approved photo the web serves. */
+export const DOCTOR_REFERENCE = /^DOC-[A-Z2-9]{6}$/;
+
+/**
+ * DP2 (docs/specs/doctor-dp1-profile-details.md §13): a listed doctor's approved photo as JPEG bytes, or null (unknown,
+ * unlisted, no photo, or any failure). The header check is repeated here, so a file that still carries location data or
+ * is too large to decode safely is never served, whatever was approved.
+ */
+export async function directoryDoctorPhoto(
+  reference: string,
+): Promise<{ bytes: ArrayBuffer; mime: "image/jpeg" } | null> {
+  if (!DOCTOR_REFERENCE.test(reference)) return null;
+  try {
+    const admin = createAdminClient();
+    const { data, error } = await admin.rpc("directory_doctor_photo", { p_reference: reference });
+    if (error || !data || typeof data !== "object") return null;
+    const { path, mime } = data as { path?: unknown; mime?: unknown };
+    if (typeof path !== "string" || mime !== "image/jpeg") return null;
+    const file = await admin.storage.from("partner-documents").download(path);
+    if (file.error || !file.data || file.data.size > PHOTO_MAX_BYTES) return null;
+    const bytes = await file.data.arrayBuffer();
+    const head = new Uint8Array(bytes, 0, Math.min(JPEG_HEAD_BYTES, bytes.byteLength));
+    return photoHeaderOk(readJpegHeader(head)) ? { bytes, mime } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** DP2: up to 3 other listed doctors in the same city, same speciality first (the database orders them). */
+export const similarDoctorsSchema = z.object({
+  doctors: z
+    .array(
+      z.object({
+        reference: z.string().regex(DOCTOR_REFERENCE),
+        name: text,
+        photo: logoKey,
+        speciality: text.optional(),
+        verified: z.boolean().optional(),
+        fee_paise: z.number().int().positive().optional(),
+        next_slot: z.string().optional(),
+      }),
+    )
+    .max(3),
+});
+export type SimilarDoctor = z.infer<typeof similarDoctorsSchema>["doctors"][number];
+
+/** [] when there are none or on any failure: the section is then hidden. */
+export async function getSimilarDoctors(reference: string): Promise<SimilarDoctor[]> {
+  if (!DOCTOR_REFERENCE.test(reference)) return [];
+  try {
+    const { data, error } = await createAdminClient().rpc("directory_similar_doctors", {
+      p_reference: reference,
+    });
+    if (error) return [];
+    const parsed = similarDoctorsSchema.safeParse(data);
+    return parsed.success ? parsed.data.doctors : [];
+  } catch {
+    return [];
+  }
+}
+
+/** DP4: a listed doctor's approved reviews. Strict: a payload with any other key is refused, never shown. */
+export const doctorReviewsSchema = z.object({
+  reviews: z
+    .array(
+      z.strictObject({
+        name: text.max(30).optional(),
+        month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+        body: text.min(1).max(1000),
+      }),
+    )
+    .max(50),
+});
+export type DoctorReview = z.infer<typeof doctorReviewsSchema>["reviews"][number];
+
+/** [] when there are none or on any failure: the section and its tab are then hidden. */
+export async function getDoctorReviews(reference: string): Promise<DoctorReview[]> {
+  if (!DOCTOR_REFERENCE.test(reference)) return [];
+  try {
+    const { data, error } = await createAdminClient().rpc("directory_doctor_reviews", {
+      p_reference: reference,
+    });
+    if (error) return [];
+    const parsed = doctorReviewsSchema.safeParse(data);
+    return parsed.success ? parsed.data.reviews : [];
+  } catch {
+    return [];
+  }
+}
+
 // S-UI1c: shop logos may be up to 5 MB (start_shop_file); clinic logos stay capped at 2 MB on upload.
 export const LOGO_MAX_BYTES = 5_242_880;
 
@@ -341,6 +480,10 @@ export const freeSlotsSchema = z.object({
   fee_paise: z.number().int().positive().optional(),
   cancel_notice_minutes: z.number().int().optional(),
   slots: z.array(z.object({ starts_at: z.string(), ends_at: z.string() })),
+  // DP3: open, full, over (too late to book that day) or closed (never says why). Missing on an older database.
+  days: z
+    .array(z.object({ date: z.string(), state: z.enum(["open", "full", "over", "closed"]) }))
+    .optional(),
   // BP0a B10.3: why there are no slots, in order: closed, not_bookable, no_fee, bad_range.
   reason: z.enum(["closed", "not_bookable", "no_fee", "bad_range"]).optional(),
 });

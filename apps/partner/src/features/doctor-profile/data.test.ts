@@ -30,4 +30,30 @@ describe("C3b-2 doctor profile payload", () => {
     expect(d?.agreementUploadedOn).toBeNull();
     expect(d?.verification.state).toBe("registered");
   });
+  it("DP1: reads lists, the photo key, first fills and an education request", () => {
+    const d = parseDoctorProfile({
+      reference: "DOC-ABCDEF",
+      conditions: ["diabetes", 4],
+      condition_options: [{ slug: "diabetes", en: "Diabetes", hi: "डायबिटीज़" }, { slug: "x" }],
+      experience: [{ role: "Consultant", place: "Test Clinic", start_year: 2015, end_year: null }],
+      registration_year: 2009,
+      photo: "abcd1234",
+      first_fill: { registration_year: false, education: true },
+      changes: [
+        {
+          id: "e",
+          kind: "education",
+          status: "pending",
+          proposed: { entries: [{ degree: "MBBS", institution: "Test College", end_year: 2009 }] },
+        },
+      ],
+    });
+    expect(d?.conditions).toEqual(["diabetes"]);
+    expect(d?.conditionOptions).toHaveLength(1);
+    expect(d?.experience[0]?.endYear).toBeNull();
+    expect(d?.registrationYear).toBe("2009");
+    expect(d?.photoKey).toBe("abcd1234");
+    expect(d?.firstFill).toEqual({ registrationYear: false, education: true });
+    expect(d?.changes[0]?.entries?.[0]?.title).toBe("MBBS");
+  });
 });

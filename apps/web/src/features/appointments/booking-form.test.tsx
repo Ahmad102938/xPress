@@ -1,19 +1,24 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@/test/render";
 import { BookingForm } from "./booking-form";
 import { ERROR_PLAN } from "./booking/errors";
 import { SignInCard } from "./booking/sign-in-card";
 
 /** UI-P1 §7: the booking steps, every refusal, the fee re-confirm and moving a visit. Synthetic data. */
-const { book, move, refresh, replace } = vi.hoisted(() => ({
+const { book, hold, move, refresh, replace } = vi.hoisted(() => ({
   book: vi.fn(),
+  hold: vi.fn(),
   move: vi.fn(),
   refresh: vi.fn(),
   replace: vi.fn(),
 }));
-vi.mock("./actions", () => ({ bookAppointment: book, rescheduleAppointment: move }));
+vi.mock("./actions", () => ({
+  bookAppointment: book,
+  holdVisitTime: hold,
+  rescheduleAppointment: move,
+}));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ refresh, replace }),
   Link: ({
@@ -60,10 +65,14 @@ const show = (over: Partial<Props> = {}) => renderWithIntl(<BookingForm {...prop
 const press = (name: string | RegExp) =>
   fireEvent.click(screen.getAllByRole("button", { name })[0]!);
 const pickTime = (name: RegExp) => fireEvent.click(screen.getByRole("radio", { name }));
-const toReview = () => {
+/** Step 2's Continue keeps the time first (DP3). */
+const goOn = async () => {
+  await act(async () => press("Continue"));
+};
+const toReview = async () => {
   pickTime(/^10:00\sAM$/);
   press("Continue");
-  press("Continue");
+  await goOn();
 };
 const confirm = async (name: string | RegExp = "Confirm booking") => {
   await act(async () => press(name));
@@ -74,12 +83,13 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/book/CLN-AAAAAA/DOC-AAAAAA");
   book.mockResolvedValue({ ok: true, reference: "APT-TEST2345", id: "a1" });
   move.mockResolvedValue({ ok: true, reference: "APT-TEST2345", id: "a1" });
+  hold.mockResolvedValue({ ok: true, heldUntil: null });
 });
 
 describe("the steps", () => {
   it("starts on the first day with free times and asks for a time before going on", () => {
     show();
-    expect(screen.getByRole("radio", { name: /29 Dec|Dec 29/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /29 Dec|December 29/ })).toBeChecked();
     press("Continue");
     expect(screen.getByRole("alert")).toHaveTextContent("Choose a time to continue.");
     expect(screen.queryByRole("group", { name: "Who is the visit for?" })).toBeNull();
@@ -94,7 +104,7 @@ describe("the steps", () => {
     expect(screen.getByRole("radio", { name: "Ravi Test (you)" })).toBeChecked();
     fireEvent.click(screen.getByRole("radio", { name: "Mina Test" }));
     expect(screen.queryByRole("button", { name: "Confirm booking" })).toBeNull();
-    press("Continue");
+    await goOn();
     const review = screen.getByRole("heading", { name: /Check and confirm/ }).closest("li")!;
     expect(within(review).getByText("Mina Test")).toBeInTheDocument();
     expect(within(review).getByText("Pay at the clinic. Nothing is charged now.")).toBeVisible();
@@ -120,13 +130,13 @@ describe("the steps", () => {
     expect(replace).toHaveBeenCalledExactlyOnceWith("/book/CLN-AAAAAA/DOC-AAAAAA?booked=a1");
   });
 
-  it("Edit goes back to a finished step and keeps the choices", () => {
+  it("Edit goes back to a finished step and keeps the choices", async () => {
     show();
-    toReview();
+    await toReview();
     fireEvent.click(screen.getByRole("button", { name: /^Edit: Choose a day/ }));
     expect(screen.getByRole("radio", { name: /^10:00\sAM$/ })).toBeChecked();
     // Another day needs another time.
-    fireEvent.click(screen.getByRole("radio", { name: /30 Dec|Dec 30/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /30 Dec|December 30/ }));
     expect(window.location.search).toBe("?date=2026-12-30");
     press("Continue");
     expect(screen.getByRole("alert")).toHaveTextContent("Choose a time");
@@ -136,7 +146,7 @@ describe("the steps", () => {
     let answer!: (r: unknown) => void;
     book.mockReturnValue(new Promise((r) => (answer = r)));
     show();
-    toReview();
+    await toReview();
     const buttons = screen.getAllByRole("button", { name: "Confirm booking" });
     await act(async () => {
       fireEvent.click(buttons[0]!);
@@ -159,16 +169,63 @@ describe("the steps", () => {
 describe("the day and time in the address", () => {
   it("are used while still free", () => {
     show({ chosen: { date: "2026-12-30", time: "12:00" } });
-    expect(screen.getByRole("radio", { name: /^12:00\sPM$/ })).toBeChecked();
-    press("Continue");
+    // DP3: the time was chosen already, so the next question is who.
     expect(screen.getByRole("group", { name: "Who is the visit for?" })).toBeInTheDocument();
   });
   it("are refused, with a reason, when no longer free", () => {
     show({ chosen: { date: "2026-12-30", time: "11:00" } });
     expect(screen.getByRole("alert")).toHaveTextContent("The time you chose is no longer free.");
-    expect(screen.getByRole("radio", { name: /30 Dec|Dec 30/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /30 Dec|December 30/ })).toBeChecked();
     press("Continue");
     expect(screen.queryByRole("group", { name: "Who is the visit for?" })).toBeNull();
+  });
+});
+
+describe("keeping the time (DP3)", () => {
+  afterEach(() => vi.useRealTimers());
+  it("step 3 opens once the time is held, says until when, and says so once when the hold ends", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-28T05:00:00Z") });
+    hold.mockResolvedValue({ ok: true, heldUntil: "2026-12-28T05:05:00Z" });
+    show();
+    await toReview();
+    expect(hold).toHaveBeenCalledExactlyOnceWith({
+      clinicReference: "CLN-AAAAAA",
+      doctorReference: "DOC-AAAAAA",
+      startsAt: "2026-12-29T10:00:00+05:30",
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(/^Held for you until 10:35\sAM/);
+    expect(screen.queryByText("Your time is reserved only when you confirm.")).toBeNull();
+    expect(
+      screen.getByText("The clinic and the doctor will see the patient's name and phone number."),
+    ).toBeVisible();
+    act(() => void vi.advanceTimersByTime(5 * 60_000));
+    expect(screen.getByRole("status")).toHaveTextContent("The hold has ended.");
+    // Confirming is still possible: the database decides.
+    await confirm();
+    expect(book).toHaveBeenCalledOnce();
+  });
+  it("no hold to be had: goes on, and claims none", async () => {
+    show();
+    await toReview();
+    expect(screen.getByText("Your time is reserved only when you confirm.")).toBeVisible();
+    expect(screen.queryByText(/Held for you/)).toBeNull();
+  });
+  it("a time taken before it could be held asks for another one", async () => {
+    hold.mockResolvedValue({ ok: false, error: "slot_taken" });
+    show();
+    await toReview();
+    expect(screen.getByRole("alert")).toHaveTextContent("That time was just taken.");
+    expect(screen.queryByRole("button", { name: "Confirm booking" })).toBeNull();
+    expect(screen.getByRole("radio", { name: /^10:00\sAM$/ })).not.toBeChecked();
+  });
+  it("Try again repeats the hold, never the booking", async () => {
+    hold.mockResolvedValueOnce({ ok: false, error: "busy" });
+    show();
+    await toReview();
+    await act(async () => press("Try again"));
+    expect(hold).toHaveBeenCalledTimes(2);
+    expect(book).not.toHaveBeenCalled();
+    expect(screen.getAllByRole("button", { name: "Confirm booking" })[0]).toBeVisible();
   });
 });
 
@@ -176,7 +233,7 @@ describe("refusals", () => {
   const refuse = async (error: string) => {
     book.mockResolvedValue({ ok: false, error });
     show();
-    toReview();
+    await toReview();
     await confirm();
   };
 
@@ -254,7 +311,7 @@ describe("refusals", () => {
     await refuse("slot_taken");
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("alert")).toHaveTextContent("That time was just taken.");
-    expect(screen.getByRole("radio", { name: /29 Dec|Dec 29/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /29 Dec|December 29/ })).toBeChecked();
     expect(screen.getByRole("radio", { name: /^10:00\sAM$/ })).not.toBeChecked();
     expect(window.location.search).toBe("?date=2026-12-29");
   });
@@ -269,7 +326,7 @@ describe("refusals", () => {
     }
     book.mockResolvedValue({ ok: false, error: "fee_changed" });
     renderWithIntl(<Page />);
-    toReview();
+    await toReview();
     await confirm();
     expect(refresh).toHaveBeenCalledTimes(1);
     book.mockResolvedValue({ ok: true, reference: "APT-TEST2345", id: "a1" });
@@ -296,7 +353,7 @@ describe("refusals", () => {
 describe("no free times", () => {
   it("offers the phone and the other doctors", () => {
     show({ slots: [] });
-    expect(screen.getByText("No free times in the next 7 days.")).toBeVisible();
+    expect(screen.getByText("No free times in the next 14 days.")).toBeVisible();
     expect(screen.getByRole("link", { name: "Call the clinic" })).toHaveAttribute(
       "href",
       "tel:+919811100009",
@@ -314,6 +371,7 @@ describe("moving a visit", () => {
     pickTime(/^10:00\sAM$/);
     press("Continue");
     await confirm("Move my visit");
+    expect(hold).not.toHaveBeenCalled();
     expect(book).not.toHaveBeenCalled();
     expect(move).toHaveBeenCalledExactlyOnceWith({
       id: "visit-1",

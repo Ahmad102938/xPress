@@ -649,6 +649,37 @@ export type Database = {
           },
         ];
       };
+      conditions: {
+        Row: {
+          active: boolean;
+          created_at: string;
+          name_en: string;
+          name_hi: string;
+          slug: string;
+          sort_order: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          created_at?: string;
+          name_en: string;
+          name_hi: string;
+          slug: string;
+          sort_order: number;
+          updated_at?: string;
+        };
+        Update: {
+          active?: boolean;
+          created_at?: string;
+          name_en?: string;
+          name_hi?: string;
+          slug?: string;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       consents: {
         Row: {
           consent_type: Database["public"]["Enums"]["consent_type"];
@@ -741,6 +772,137 @@ export type Database = {
           },
         ];
       };
+      doctor_conditions: {
+        Row: {
+          condition_slug: string;
+          created_at: string;
+          partner_id: string;
+          position: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          condition_slug: string;
+          created_at?: string;
+          partner_id: string;
+          position: number;
+        };
+        Update: {
+          condition_slug?: string;
+          created_at?: string;
+          partner_id?: string;
+          position?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "doctor_conditions_condition_slug_fkey";
+            columns: ["condition_slug"];
+            isOneToOne: false;
+            referencedRelation: "conditions";
+            referencedColumns: ["slug"];
+          },
+          {
+            foreignKeyName: "doctor_conditions_partner_id_fkey";
+            columns: ["partner_id"];
+            isOneToOne: false;
+            referencedRelation: "partners";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      doctor_education: {
+        Row: {
+          created_at: string;
+          degree: string;
+          end_year: number;
+          id: string;
+          institution: string;
+          partner_id: string;
+          position: number;
+          request_id: string;
+          start_year: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          degree: string;
+          end_year: number;
+          id?: string;
+          institution: string;
+          partner_id: string;
+          position: number;
+          request_id: string;
+          start_year?: number | null;
+        };
+        Update: {
+          created_at?: string;
+          degree?: string;
+          end_year?: number;
+          id?: string;
+          institution?: string;
+          partner_id?: string;
+          position?: number;
+          request_id?: string;
+          start_year?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "doctor_education_partner_id_fkey";
+            columns: ["partner_id"];
+            isOneToOne: false;
+            referencedRelation: "partners";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "doctor_education_request_id_fkey";
+            columns: ["request_id"];
+            isOneToOne: false;
+            referencedRelation: "doctor_change_requests";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      doctor_experience: {
+        Row: {
+          created_at: string;
+          end_year: number | null;
+          id: string;
+          partner_id: string;
+          place: string;
+          position: number;
+          role: string;
+          start_year: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          end_year?: number | null;
+          id?: string;
+          partner_id: string;
+          place: string;
+          position: number;
+          role: string;
+          start_year: number;
+        };
+        Update: {
+          created_at?: string;
+          end_year?: number | null;
+          id?: string;
+          partner_id?: string;
+          place?: string;
+          position?: number;
+          role?: string;
+          start_year?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "doctor_experience_partner_id_fkey";
+            columns: ["partner_id"];
+            isOneToOne: false;
+            referencedRelation: "partners";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       doctor_fees: {
         Row: {
           amount_paise: number;
@@ -826,6 +988,36 @@ export type Database = {
           },
         ];
       };
+      doctor_photo_purges: {
+        Row: {
+          bytes_deleted_at: string | null;
+          claimed_until: string | null;
+          created_at: string;
+          file_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bytes_deleted_at?: string | null;
+          claimed_until?: string | null;
+          created_at?: string;
+          file_id: string;
+        };
+        Update: {
+          bytes_deleted_at?: string | null;
+          claimed_until?: string | null;
+          created_at?: string;
+          file_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "doctor_photo_purges_file_id_fkey";
+            columns: ["file_id"];
+            isOneToOne: true;
+            referencedRelation: "shop_files";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       doctor_profiles: {
         Row: {
           agreement_file_id: string | null;
@@ -836,6 +1028,10 @@ export type Database = {
           booking_set_by: string | null;
           languages: string[] | null;
           partner_id: string;
+          photo_file_id: string | null;
+          photo_removed_at: string | null;
+          photo_removed_reason: string | null;
+          registration_year: number | null;
           updated_at: string;
           updated_by: string | null;
           years_experience: number | null;
@@ -850,6 +1046,10 @@ export type Database = {
           booking_set_by?: string | null;
           languages?: string[] | null;
           partner_id: string;
+          photo_file_id?: string | null;
+          photo_removed_at?: string | null;
+          photo_removed_reason?: string | null;
+          registration_year?: number | null;
           updated_at?: string;
           updated_by?: string | null;
           years_experience?: number | null;
@@ -863,6 +1063,10 @@ export type Database = {
           booking_set_by?: string | null;
           languages?: string[] | null;
           partner_id?: string;
+          photo_file_id?: string | null;
+          photo_removed_at?: string | null;
+          photo_removed_reason?: string | null;
+          registration_year?: number | null;
           updated_at?: string;
           updated_by?: string | null;
           years_experience?: number | null;
@@ -886,6 +1090,86 @@ export type Database = {
             foreignKeyName: "doctor_profiles_partner_id_fkey";
             columns: ["partner_id"];
             isOneToOne: true;
+            referencedRelation: "partners";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "doctor_profiles_photo_file_id_fkey";
+            columns: ["photo_file_id"];
+            isOneToOne: false;
+            referencedRelation: "shop_files";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      doctor_reviews: {
+        Row: {
+          account_id: string;
+          appointment_id: string;
+          body: string | null;
+          decided_at: string | null;
+          decided_by: string | null;
+          doctor_id: string;
+          id: string;
+          reject_reason: string | null;
+          rejections: number;
+          report_code: string | null;
+          report_state: string | null;
+          reported_at: string | null;
+          shown_name: string | null;
+          status: string;
+          submitted_at: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          appointment_id: string;
+          body?: string | null;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          doctor_id: string;
+          id?: string;
+          reject_reason?: string | null;
+          rejections?: number;
+          report_code?: string | null;
+          report_state?: string | null;
+          reported_at?: string | null;
+          shown_name?: string | null;
+          status?: string;
+          submitted_at?: string;
+          version?: number;
+        };
+        Update: {
+          account_id?: string;
+          appointment_id?: string;
+          body?: string | null;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          doctor_id?: string;
+          id?: string;
+          reject_reason?: string | null;
+          rejections?: number;
+          report_code?: string | null;
+          report_state?: string | null;
+          reported_at?: string | null;
+          shown_name?: string | null;
+          status?: string;
+          submitted_at?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "doctor_reviews_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: true;
+            referencedRelation: "appointments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "doctor_reviews_doctor_id_fkey";
+            columns: ["doctor_id"];
+            isOneToOne: false;
             referencedRelation: "partners";
             referencedColumns: ["id"];
           },
@@ -1978,6 +2262,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      saved_doctors: {
+        Row: {
+          account_id: string;
+          created_at: string;
+          doctor_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          created_at?: string;
+          doctor_id: string;
+        };
+        Update: {
+          account_id?: string;
+          created_at?: string;
+          doctor_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "saved_doctors_doctor_id_fkey";
+            columns: ["doctor_id"];
+            isOneToOne: false;
+            referencedRelation: "partners";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       settlement_items: {
         Row: {
           appointment_id: string;
@@ -2523,6 +2834,55 @@ export type Database = {
           },
         ];
       };
+      slot_holds: {
+        Row: {
+          account_id: string;
+          buffer_minutes: number;
+          created_at: string;
+          doctor_id: string;
+          ends_at: string;
+          expires_at: string;
+          link_id: string;
+          starts_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          buffer_minutes?: number;
+          created_at?: string;
+          doctor_id: string;
+          ends_at: string;
+          expires_at: string;
+          link_id: string;
+          starts_at: string;
+        };
+        Update: {
+          account_id?: string;
+          buffer_minutes?: number;
+          created_at?: string;
+          doctor_id?: string;
+          ends_at?: string;
+          expires_at?: string;
+          link_id?: string;
+          starts_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "slot_holds_doctor_id_fkey";
+            columns: ["doctor_id"];
+            isOneToOne: false;
+            referencedRelation: "partners";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "slot_holds_link_id_fkey";
+            columns: ["link_id"];
+            isOneToOne: false;
+            referencedRelation: "clinic_doctor_links";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       staff_alert_marks: {
         Row: {
           seen_at: string;
@@ -2858,6 +3218,7 @@ export type Database = {
     };
     Functions: {
       accept_staff_invitation: { Args: { p_display_name: string }; Returns: string };
+      account_closing: { Args: { p_account: string }; Returns: boolean };
       actable_profile_ids: {
         Args: { p_capability: Database["public"]["Enums"]["profile_capability"] };
         Returns: string[];
@@ -2937,6 +3298,10 @@ export type Database = {
       };
       admin_decide_location_request: {
         Args: { p_decision: string; p_id: string; p_reason: string };
+        Returns: undefined;
+      };
+      admin_decide_review: {
+        Args: { p_decision: string; p_id: string; p_reason?: string; p_version: number };
         Returns: undefined;
       };
       admin_decide_shop_change: {
@@ -3074,6 +3439,10 @@ export type Database = {
         Args: { p_group: string; p_partner: string; p_reason: string; p_tag: string };
         Returns: undefined;
       };
+      admin_remove_doctor_photo: {
+        Args: { p_partner: string; p_reason: string };
+        Returns: undefined;
+      };
       admin_reveal_partner_tax_ids: {
         Args: { p_id: string };
         Returns: {
@@ -3081,6 +3450,8 @@ export type Database = {
           pan: string;
         }[];
       };
+      admin_review_counts: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_reviews: { Args: { p_page?: number; p_tab: string }; Returns: Json };
       admin_revoke_doctor_verification: {
         Args: { p_partner: string; p_reason: string };
         Returns: undefined;
@@ -3291,6 +3662,13 @@ export type Database = {
           storage_path: string;
         }[];
       };
+      claim_doctor_photo_purge: {
+        Args: { p_limit: number };
+        Returns: {
+          file_id: string;
+          storage_path: string;
+        }[];
+      };
       clinic_cancel_invite: { Args: { p_member: string; p_workspace: string }; Returns: undefined };
       clinic_change_value: { Args: { p_kind: string; p_proposed: Json }; Returns: Json };
       clinic_checklist: { Args: { p_partner: string }; Returns: string[] };
@@ -3422,6 +3800,7 @@ export type Database = {
       clinic_visits_off: { Args: { p_link: string }; Returns: boolean };
       clinic_write_cap: { Args: { p_partner: string }; Returns: undefined };
       complete_clinic_photo_purge: { Args: { p_photo: string }; Returns: undefined };
+      complete_doctor_photo_purge: { Args: { p_file: string }; Returns: undefined };
       complete_step_up: { Args: Record<PropertyKey, never>; Returns: undefined };
       complete_step_up_server: {
         Args: { p_session_id: string; p_user_id: string };
@@ -3446,6 +3825,7 @@ export type Database = {
       current_session_id: { Args: Record<PropertyKey, never>; Returns: string };
       current_staff_session_id: { Args: Record<PropertyKey, never>; Returns: string };
       deactivate_staff: { Args: { p_reason: string; p_user_id: string }; Returns: undefined };
+      delete_doctor_review: { Args: { p_appointment: string }; Returns: undefined };
       delete_patient_address: { Args: { p_address_id: string }; Returns: undefined };
       dependent_cap: { Args: Record<PropertyKey, never>; Returns: number };
       directory_cities: {
@@ -3457,6 +3837,9 @@ export type Database = {
       };
       directory_city_key: { Args: { p_city: string }; Returns: string };
       directory_clinic_photo: { Args: { p_photo: string; p_reference: string }; Returns: Json };
+      directory_doctor_city_keys: { Args: { p_doctor: string }; Returns: string[] };
+      directory_doctor_photo: { Args: { p_reference: string }; Returns: Json };
+      directory_doctor_reviews: { Args: { p_reference: string }; Returns: Json };
       directory_entry: { Args: { p_reference: string }; Returns: Json };
       directory_free_slots: {
         Args: {
@@ -3493,6 +3876,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      directory_similar_doctors: { Args: { p_reference: string }; Returns: Json };
       discard_clinic_logo: { Args: { p_file: string; p_workspace: string }; Returns: undefined };
       discard_clinic_photo: { Args: { p_file: string; p_workspace: string }; Returns: undefined };
       discard_doctor_file: { Args: { p_file: string; p_workspace: string }; Returns: undefined };
@@ -3500,15 +3884,26 @@ export type Database = {
       discard_shop_file: { Args: { p_id: string }; Returns: undefined };
       doctor_change_current: { Args: { p_application: string; p_kind: string }; Returns: Json };
       doctor_change_details: { Args: { p_kind: string; p_proposed: Json }; Returns: Json };
+      doctor_change_ends_verification: {
+        Args: { p_kind: string; p_previous: Json; p_proposed: Json };
+        Returns: boolean;
+      };
       doctor_change_normalise: { Args: { p_kind: string; p_proposed: Json }; Returns: Json };
       doctor_credentials_changed_since: {
         Args: { p_partner: string; p_since: string };
         Returns: boolean;
       };
+      doctor_day_states: {
+        Args: { p_days: number; p_doctor: string; p_from: string; p_link: string };
+        Returns: Json;
+      };
       doctor_document_verified: {
         Args: { p_application: string; p_doc_type: string };
         Returns: boolean;
       };
+      doctor_education_json: { Args: { p_partner: string }; Returns: Json };
+      doctor_entries_clean: { Args: { p_kind: string; p_value: Json }; Returns: Json };
+      doctor_experience_json: { Args: { p_partner: string }; Returns: Json };
       doctor_fee_current: { Args: { p_doctor: string; p_link: string }; Returns: number };
       doctor_fee_outside: { Args: { p_amount: number }; Returns: boolean };
       doctor_file_in_use: { Args: { p_file: string }; Returns: boolean };
@@ -3582,7 +3977,11 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      doctor_photo_key: { Args: { p_partner: string }; Returns: string };
+      doctor_photo_purgeable: { Args: { p_file: string }; Returns: boolean };
       doctor_place_unavailable: { Args: { p_doctor: string; p_link: string }; Returns: string };
+      doctor_public_text: { Args: { p_hi: number; p_value: Json }; Returns: string };
+      doctor_saved: { Args: { p_reference: string }; Returns: boolean };
       doctor_slot_ok: {
         Args: { p_doctor: string; p_link: string; p_starts_at: string };
         Returns: boolean;
@@ -3723,6 +4122,10 @@ export type Database = {
       has_current_terms: { Args: { p_user_id: string }; Returns: boolean };
       has_permission: { Args: { p_permission: string }; Returns: boolean };
       has_role: { Args: { p_role: Database["public"]["Enums"]["app_role"] }; Returns: boolean };
+      hold_clinic_slot: {
+        Args: { p_clinic_reference: string; p_doctor_reference: string; p_starts_at: string };
+        Returns: Json;
+      };
       invite_staff: { Args: { p_email: string; p_role_keys: string[] }; Returns: string };
       is_active_super_admin: { Args: { p_user: string }; Returns: boolean };
       is_iso_date: { Args: { p_value: string }; Returns: boolean };
@@ -3834,7 +4237,9 @@ export type Database = {
         Returns: Json;
       };
       my_doctor_earnings: { Args: { p_workspace: string }; Returns: Json };
+      my_doctor_photo_file: { Args: { p_pending?: boolean; p_workspace: string }; Returns: string };
       my_doctor_profile: { Args: { p_workspace: string }; Returns: Json };
+      my_doctor_reviews: { Args: { p_workspace: string }; Returns: Json };
       my_doctor_schedules: { Args: { p_workspace: string }; Returns: Json };
       my_doctor_slots: {
         Args: { p_days: number; p_from: string; p_link: string; p_workspace: string };
@@ -3866,11 +4271,14 @@ export type Database = {
       };
       my_patient_notifications: { Args: Record<PropertyKey, never>; Returns: Json };
       my_patient_unread_count: { Args: Record<PropertyKey, never>; Returns: number };
+      my_reviews: { Args: { p_appointment?: string }; Returns: Json };
+      my_saved_doctors: { Args: Record<PropertyKey, never>; Returns: Json };
       my_shop_dashboard: { Args: { p_partner: string }; Returns: Json };
       my_shop_hours: { Args: { p_partner: string }; Returns: Json };
       my_shop_logo_files: { Args: { p_partner: string }; Returns: Json };
       my_shop_profile: { Args: { p_partner: string }; Returns: Json };
       my_shop_shell: { Args: { p_partner: string }; Returns: Json };
+      my_slot_hold: { Args: Record<PropertyKey, never>; Returns: Json };
       my_staff_alert_counts: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -4159,6 +4567,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      purge_account_saved_and_reviews: { Args: { p_account: string }; Returns: undefined };
       raise_profile_error: { Args: { p_key: string }; Returns: undefined };
       rate_limit_hit: {
         Args: { p_key_hash: string; p_max: number; p_window_seconds: number };
@@ -4179,7 +4588,12 @@ export type Database = {
         Returns: undefined;
       };
       remove_doctor_leave: { Args: { p_id: string; p_workspace: string }; Returns: undefined };
+      remove_doctor_photo: { Args: { p_workspace: string }; Returns: undefined };
       remove_shop_special_day: { Args: { p_id: string; p_partner: string }; Returns: undefined };
+      report_doctor_review: {
+        Args: { p_code: string; p_id: string; p_version: number; p_workspace: string };
+        Returns: undefined;
+      };
       request_account_deletion: { Args: Record<PropertyKey, never>; Returns: string };
       request_clinic_change: {
         Args: { p_kind: string; p_proposed: Json; p_workspace: string };
@@ -4241,6 +4655,9 @@ export type Database = {
         Returns: Json;
       };
       restore_dependent: { Args: { p_profile_id: string }; Returns: undefined };
+      review_conflict: { Args: { p_account: string; p_doctor: string }; Returns: boolean };
+      review_first_name: { Args: { p_account: string }; Returns: string };
+      review_month: { Args: { p_at: string }; Returns: string };
       review_partner_application: {
         Args: {
           p_decision: Database["public"]["Enums"]["partner_application_status"];
@@ -4250,6 +4667,11 @@ export type Database = {
           p_reason: string;
         };
         Returns: undefined;
+      };
+      review_text_clean: { Args: { p_body: string }; Returns: string };
+      review_until: {
+        Args: { p_decided_at: string; p_starts_at: string; p_status: string };
+        Returns: string;
       };
       revoke_staff_invitation: { Args: { p_id: string }; Returns: undefined };
       revoke_staff_role: {
@@ -4272,6 +4694,7 @@ export type Database = {
         };
         Returns: string;
       };
+      save_doctor: { Args: { p_reference: string }; Returns: undefined };
       save_doctor_online_schedule: {
         Args: {
           p_effective_from?: string;
@@ -4282,6 +4705,7 @@ export type Database = {
         Returns: Json;
       };
       save_doctor_profile: { Args: { p_fields: Json; p_workspace: string }; Returns: undefined };
+      save_doctor_review: { Args: { p_appointment: string; p_body: string }; Returns: undefined };
       save_shop_hours: {
         Args: { p_closure: Json; p_partner: string; p_week: Json };
         Returns: undefined;
@@ -4577,6 +5001,7 @@ export type Database = {
       };
       shop_time_ok: { Args: { p_is_close: boolean; p_value: string }; Returns: boolean };
       shop_week_ok: { Args: { p_max: number; p_week: Json }; Returns: boolean };
+      slot_holds_cleanup: { Args: Record<PropertyKey, never>; Returns: number };
       staff_action_cap: {
         Args: { p_actions: string[]; p_default: number; p_setting: string };
         Returns: undefined;
@@ -4641,6 +5066,7 @@ export type Database = {
       submit_shop_profile: { Args: { p_partner: string }; Returns: undefined };
       touch_last_seen: { Args: Record<PropertyKey, never>; Returns: string };
       unconfirmed_users_older_than: { Args: { p_age: string }; Returns: string[] };
+      unsave_doctor: { Args: { p_reference: string }; Returns: undefined };
       update_patient_profile: {
         Args: {
           p_adult_permission?: boolean;
@@ -4774,7 +5200,13 @@ export type Database = {
         | "shop_registration";
       shop_change_status: "pending" | "approved" | "rejected" | "withdrawn";
       shop_file_purpose:
-        "logo" | "licence" | "address_proof" | "credential_proof" | "agreement" | "clinic_photo";
+        | "logo"
+        | "licence"
+        | "address_proof"
+        | "credential_proof"
+        | "agreement"
+        | "clinic_photo"
+        | "doctor_photo";
       shop_licence_kind: "drug_licence" | "shop_registration";
       staff_status: "active" | "deactivated";
     };
@@ -4982,6 +5414,7 @@ export const Constants = {
         "credential_proof",
         "agreement",
         "clinic_photo",
+        "doctor_photo",
       ],
       shop_licence_kind: ["drug_licence", "shop_registration"],
       staff_status: ["active", "deactivated"],

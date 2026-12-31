@@ -8,6 +8,7 @@ import { createClient } from "@acurexpress/db/server";
 import { AppointmentList } from "@/features/appointments/appointment-list";
 import { loadAppointments, loadPatientNotices } from "@/features/appointments/data";
 import { PatientNotices } from "@/features/appointments/notices";
+import { loadReviews, reviewSummaries } from "@/features/reviews/data";
 import { requirePatient } from "@/features/auth/server/require-patient";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -47,9 +48,10 @@ async function AppointmentsContent({
   const t = await getTranslations("appointments");
   const tab = parseTab((await searchParams).tab);
   const supabase = await createClient();
-  const [items, notices] = await Promise.all([
+  const [items, notices, reviews] = await Promise.all([
     loadAppointments(supabase, tab),
     loadPatientNotices(supabase),
+    tab === "past" ? loadReviews(supabase) : [],
   ]);
   return (
     <>
@@ -80,7 +82,12 @@ async function AppointmentsContent({
         </p>
       )}
       {items && items.length > 0 && (
-        <AppointmentList items={items} tab={tab} bookingOn={getFlags().clinicBooking} />
+        <AppointmentList
+          items={items}
+          tab={tab}
+          bookingOn={getFlags().clinicBooking}
+          reviews={reviewSummaries(reviews)}
+        />
       )}
       {items && items.length === 0 && (
         <div className="panel flex flex-col items-center gap-2.5 border border-line p-5 text-center md:gap-3 md:p-8">

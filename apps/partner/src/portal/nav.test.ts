@@ -101,6 +101,7 @@ describe("portal nav config (spec §8)", () => {
       "doctorConsultations",
       "doctorFees",
       "doctorClinics",
+      "doctorReviews",
       "earnings",
       "documents",
       "settings",

@@ -206,6 +206,28 @@ test("R4 two patients racing for the last slot: exactly one booking", async () =
   ).toBe("1");
 });
 
+test("R4b two patients racing to hold the last slot: one hold, and only its owner can book (DP3)", async () => {
+  const ids = seed("r4b");
+  const hold = (who: string) => `${asUser(mail("r4b", who))}
+    select public.hold_clinic_slot('${ids.clinicRef}', '${ids.doctorRef}', ${TOMORROW("11:00")});`;
+  const { a, b } = await race(
+    `begin; ${hold("p1")}
+     reset role; select pg_advisory_xact_lock(${BARRIER}); commit;`,
+    `begin; ${hold("p2")} commit;`,
+  );
+  expect(a.code, a.err).toBe(0);
+  expect(a.out).toContain("expires_at");
+  expect(b.code, b.err).toBe(0);
+  expect(b.out).toMatch(/"refused": "slot_taken"/);
+  expect(
+    localSql(`select count(*) from public.slot_holds where doctor_id = '${ids.doctor}'`).trim(),
+  ).toBe("1");
+  const late = await session("late", `begin; ${book("r4b", "p2", ids, "11:00")} commit;`);
+  expect(errorOf(late)).toBe("slot_taken");
+  const owner = await session("owner", `begin; ${book("r4b", "p1", ids, "11:00")} commit;`);
+  expect(owner.code, owner.err).toBe(0);
+});
+
 test("R5 a patient cancelling while the clinic cancels: one wins, the other is told", async () => {
   const ids = seed("r5");
   localSql(`begin; ${book("r5", "p1", ids, "10:00")} commit;`);

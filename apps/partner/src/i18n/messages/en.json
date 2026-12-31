@@ -836,7 +836,8 @@
       "settings": "Settings",
       "help": "Help and support",
       "notifications": "Notifications",
-      "clinicTeam": "Team"
+      "clinicTeam": "Team",
+      "doctorReviews": "Patient reviews"
     },
     "navShort": {
       "dashboard": "Home",
@@ -2454,7 +2455,11 @@
         "years": "{years, plural, one {# year} other {# years}} of experience",
         "unavailable": "Your clinics could not be loaded right now.",
         "show": "Show the preview",
-        "hide": "Hide the preview"
+        "hide": "Hide the preview",
+        "treats": "Treats",
+        "education": "Education",
+        "experience": "Experience",
+        "experienceNote": "Provided by the doctor"
       },
       "credentials": {
         "credential": "Credential",
@@ -2467,7 +2472,17 @@
         "certChecked": "Certificate checked by HCQ",
         "certNotChecked": "Certificate not checked yet"
       },
-      "loadError": "Could not load your profile"
+      "loadError": "Could not load your profile",
+      "conditions": "Conditions you treat",
+      "conditionsHint": "Choose from the list. Patients see them in this order.",
+      "conditionsFull": "You have added the most allowed. Remove one to add another.",
+      "conditionsCount": "{count}/{max}",
+      "conditionsChoose": "Choose a condition",
+      "conditionsAdd": "Add",
+      "conditionRemove": "Remove {condition}",
+      "conditionsInvalid": "Choose up to 12 conditions from the list.",
+      "workHistory": "Work history",
+      "workHistoryHint": "Where you have worked. Patients see that you provided this yourself."
     },
     "doctorVerification": {
       "title": "Verification",
@@ -2528,12 +2543,15 @@
         "registration_number": "New registration number",
         "state_council": "State medical council",
         "qualifications": "Qualifications",
-        "speciality": "Speciality"
+        "speciality": "Speciality",
+        "registration_year": "Year of registration"
       },
       "proof": {
         "name": "Identity proof with the new name",
         "registration": "New registration certificate",
-        "qualifications": "Qualification certificate"
+        "qualifications": "Qualification certificate",
+        "education": "Certificates for every entry, in one file",
+        "photo": "Your photo"
       },
       "agreementTitle": "Signed A-CureXpress agreement",
       "agreementNone": "Not uploaded yet. HCQ sends you the agreement; upload the signed copy here.",
@@ -2548,7 +2566,24 @@
       "dialogTitle": "Request a change: {credential}",
       "dialogIntro": "Send the new details. HCQ approves or rejects the request.",
       "currentValue": "Current value",
-      "newValue": "New value"
+      "newValue": "New value",
+      "educationRow": "Education",
+      "photoRow": "Photo",
+      "photoNone": "No photo",
+      "photoAlt": "Your current photo",
+      "photoPendingAlt": "The photo you sent",
+      "askedFor": "Asked for:",
+      "photoRemoved": "HCQ removed your photo: {reason}",
+      "photoRemove": "Remove photo",
+      "photoRemoveTitle": "Remove your photo?",
+      "photoRemoveBody": "Patients stop seeing it within about a minute. A photo waiting for review is withdrawn too.",
+      "photoRemovedDone": "Photo removed",
+      "photoHint": "JPEG or PNG. A clear picture of your face.",
+      "photoInvalid": "This picture can't be used. Try another JPEG or PNG.",
+      "photoRequired": "Choose a photo.",
+      "photoConfirm": "I am the only person in this photo, and no patients or documents are visible.",
+      "photoConfirmRequired": "Confirm this before sending.",
+      "keepsVerified": "HCQ checks your proof before patients see this. Your badge and bookings stay as they are."
     },
     "links": {
       "pageTitle": {
@@ -3225,7 +3260,9 @@
           "licence": "licence",
           "address": "address",
           "logo": "logo",
-          "other": "details"
+          "other": "details",
+          "education": "education",
+          "photo": "photo"
         },
         "hcqApproved": "HCQ approved your {what} change",
         "hcqRejected": "HCQ declined your {what} change",
@@ -3308,6 +3345,75 @@
       "upload": "Upload photo",
       "uploading": "Uploading…",
       "added": "Photo added to your clinic page"
+    },
+    "doctorEntries": {
+      "optional": "optional",
+      "full": "You have added the most allowed ({max}). Remove one to add another.",
+      "years": "{start} to {end}",
+      "yearsPresent": "{start} to present",
+      "errorIn": "{entry}: {error}",
+      "experience": {
+        "entry": "Experience {n}",
+        "title": "Role",
+        "place": "Hospital or clinic",
+        "start": "Start year",
+        "end": "End year",
+        "current": "I work here now",
+        "add": "Add experience",
+        "remove": "Remove experience {n}"
+      },
+      "education": {
+        "entry": "Education {n}",
+        "title": "Degree",
+        "place": "College or university",
+        "start": "Start year",
+        "end": "Year completed",
+        "add": "Add education",
+        "remove": "Remove education {n}"
+      },
+      "errors": {
+        "title": "Use at least 2 characters, and keep it short.",
+        "place": "Use 2 to 120 characters.",
+        "year": "Enter a 4-digit year from 1940 to this year.",
+        "endBeforeStart": "The end year is before the start year.",
+        "wording": "Remove phone numbers, links and the words \"verified\", \"HCQ\" and \"A-CureXpress\".",
+        "server": "Check each entry: no duplicates, phone numbers, links or special symbols."
+      }
+    },
+    "doctorReviews": {
+      "title": "Patient reviews",
+      "intro": "What patients wrote after a completed visit booked on A-CureXpress. HCQ reads each review before it is public.",
+      "rules": "You cannot edit or remove a review. If one breaks the rules, report it and HCQ decides. It stays public until then.",
+      "empty": "You have no published reviews yet.",
+      "unavailable": "Your reviews could not be loaded. Try again.",
+      "patient": "Patient",
+      "verified": "Verified visit",
+      "report": "Report",
+      "reportTitle": "Why are you reporting this review?",
+      "send": "Send report",
+      "cancel": "Cancel",
+      "sent": "Report sent to HCQ",
+      "choose": "Choose a reason.",
+      "codes": {
+        "private_details": "It has private or health details",
+        "not_about_visit": "It is not about a visit with me",
+        "abusive": "It is abusive",
+        "untrue": "It is untrue",
+        "other": "Another reason"
+      },
+      "state": {
+        "open": "Reported. HCQ is looking at it.",
+        "kept": "You reported this. HCQ decided to keep it.",
+        "upheld": "HCQ took this down."
+      },
+      "errorTitle": "Your report was not sent",
+      "errors": {
+        "stale_request": "This review changed. Reload the page and read it again.",
+        "already_reported": "You already reported this review.",
+        "not_found": "This review is no longer public.",
+        "unavailable": "Something went wrong. Try again."
+      },
+      "published": "Published reviews"
     }
   },
   "mapLocation": {

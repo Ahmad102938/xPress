@@ -1,5 +1,5 @@
 import { getLocale, getTranslations } from "next-intl/server";
-import { Logo } from "@acurexpress/ui";
+import { cn, Logo } from "@acurexpress/ui";
 import { getPathname, Link } from "@/i18n/navigation";
 import type { Flags } from "@acurexpress/core";
 import { sampleClinics, sampleDoctors, specialities } from "@/lib/mock";
@@ -7,6 +7,8 @@ import { HeaderAuth } from "@/features/auth/components/header-auth";
 import { LanguageSwitcher } from "./language-switcher";
 import { CartButton } from "./cart-button";
 import { HeaderFrame } from "./header-frame";
+import { HeaderMenuRow, HeaderPhoneActions } from "./header-menu";
+import { headerMenu } from "@/config/header-menu";
 import { LocationPicker } from "./location-picker";
 import { SearchBar, type SearchSuggestionGroup } from "./search-bar";
 
@@ -69,6 +71,7 @@ export async function SiteHeader({ flags }: { flags: Flags }) {
   const t = await getTranslations("header");
   const locale = await getLocale();
   const groups = await buildSuggestionGroups(flags);
+  const menu = headerMenu(flags);
   const searchAction = getPathname({ href: "/doctors", locale });
 
   return (
@@ -77,7 +80,10 @@ export async function SiteHeader({ flags }: { flags: Flags }) {
         {/* Accessible name = visible logo text (+ tagline on large screens), WCAG 2.5.3. */}
         <Link href="/" className="inline-flex min-h-11 flex-col justify-center rounded-md">
           {/* Below lg the mark only (Apollo-style, room for the location and search); the name stays readable. */}
-          <Logo className="shrink-0" textClassName="sr-only lg:not-sr-only" />
+          <Logo
+            className="shrink-0"
+            textClassName="sr-only lg:not-sr-only max-md:group-data-compact/header:not-sr-only"
+          />
           <span className="hidden pl-8.5 text-[13px] leading-tight text-body xl:block">
             {t("tagline")}
           </span>
@@ -85,28 +91,34 @@ export async function SiteHeader({ flags }: { flags: Flags }) {
 
         <LocationPicker variant="desktop" className="hidden md:inline-flex" />
         {/* Phones: "Deliver to / place" beside the logo mark in the top row (Apollo-style). */}
-        <LocationPicker variant="mobile" className="order-1 min-w-0 flex-1 md:hidden" />
+        <LocationPicker
+          variant="mobile"
+          className="order-1 min-w-0 flex-1 group-data-compact/header:hidden md:hidden"
+        />
+        <HeaderPhoneActions items={menu} />
 
         <SearchBar
           action={searchAction}
           groups={groups}
           includesMedicines={flags.medicineSales}
-          className={
-            flags.medicineSales
-              ? "order-4 min-w-0 flex-1 basis-[calc(100%-3.5rem)] md:order-none md:basis-auto"
-              : "order-4 min-w-0 flex-1 basis-full md:order-none md:basis-auto"
-          }
+          className={cn(
+            "order-4 min-w-0 flex-1 max-md:group-data-compact/header:hidden md:order-none md:basis-auto",
+            flags.medicineSales ? "basis-[calc(100%-3.5rem)]" : "basis-full",
+          )}
         />
 
         {/* Phones: the cart sits beside the search box (Apollo-style); desktop: top right. */}
-        {flags.medicineSales ? <CartButton className="order-5 md:hidden" /> : null}
+        {flags.medicineSales ? (
+          <CartButton className="order-5 group-data-compact/header:hidden md:hidden" />
+        ) : null}
 
-        <div className="order-2 ml-auto flex items-center gap-1 md:order-none md:ml-0">
+        <div className="order-2 ml-auto flex items-center gap-1 max-md:group-data-compact/header:hidden md:order-none md:ml-0">
           <LanguageSwitcher />
           {flags.medicineSales ? <CartButton className="hidden md:inline-flex" /> : null}
           <HeaderAuth />
         </div>
       </div>
+      <HeaderMenuRow items={menu} />
     </HeaderFrame>
   );
 }

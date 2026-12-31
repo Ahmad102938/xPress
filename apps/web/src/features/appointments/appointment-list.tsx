@@ -6,6 +6,7 @@ import {
   ExternalLink,
   IndianRupee,
   MapPin,
+  MessageSquareText,
   Stethoscope,
   User,
 } from "lucide-react";
@@ -16,6 +17,7 @@ import { Link } from "@/i18n/navigation";
 import { CancelButton } from "./cancel-button";
 import type { AppointmentTab, PatientAppointment } from "./data";
 import { ClinicLogo } from "./detail-client";
+import type { ReviewSummary } from "@/features/reviews/data";
 import { StatusSeal, type BadgeKind } from "./status-badge";
 
 const ist = { timeZone: "Asia/Kolkata" } as const;
@@ -28,11 +30,14 @@ export function AppointmentList({
   items,
   tab,
   bookingOn,
+  reviews = {},
 }: {
   items: PatientAppointment[];
   tab: AppointmentTab;
   /** The clinicBooking flag (read on the server): Change time needs it as well as `canReschedule`. */
   bookingOn: boolean;
+  /** DP4: completed visits by id, with what can be done about their review. */
+  reviews?: Record<string, ReviewSummary>;
 }) {
   const t = useTranslations("appointments");
   const format = useFormatter();
@@ -56,6 +61,12 @@ export function AppointmentList({
             : t(`status.${a.status}`);
         const maps = tab === "upcoming" ? directionsUrl({ address: a.clinic.address }) : null;
         const href = `/appointments/${a.id}`;
+        const review = reviews[a.id];
+        const reviewLabel = !review
+          ? null
+          : review.state === "none"
+            ? review.canWrite && t("review.write")
+            : t(`review.list.${review.state}`);
         return (
           <li
             key={a.id}
@@ -159,6 +170,20 @@ export function AppointmentList({
                     <ExternalLink aria-hidden="true" className="size-3.5" />
                     <span className="sr-only"> {t("detail.opensMaps")}</span>
                   </a>
+                </Button>
+              )}
+              {reviewLabel && (
+                <Button
+                  asChild
+                  size="sm"
+                  variant="outline"
+                  className="min-h-9 px-3 text-[13px] pointer-coarse:min-h-11"
+                >
+                  <Link href={`${href}#review`}>
+                    <MessageSquareText aria-hidden="true" className="size-4" />
+                    {reviewLabel}
+                    <span className="sr-only">: {when(a.startsAt)}</span>
+                  </Link>
                 </Button>
               )}
               {a.canReschedule && bookingOn && (

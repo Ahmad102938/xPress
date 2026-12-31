@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alertHref, bellNumber, isAlertKind } from "./format";
+import { alertHref, bellNumber, hasAlerts, isAlertKind } from "./format";
 
 describe("alerts (P2 §5.1)", () => {
   it("shows no number at zero, the count up to nine, then 9+", () => {
@@ -27,5 +27,12 @@ describe("alerts (P2 §5.1)", () => {
     expect(alertHref({ kind: "clinic_photos_new", partner_id: "p" })).toBe(
       "/clinics/p#clinic-photos",
     );
+  });
+  it("DP4: review alerts lead to their tab, and anyone who moderates reviews has alerts", () => {
+    expect(isAlertKind("reviews_pending") && isAlertKind("reviews_reported")).toBe(true);
+    expect(alertHref({ kind: "reviews_pending", partner_id: "p" })).toBe("/reviews?tab=pending");
+    expect(alertHref({ kind: "reviews_reported", partner_id: "p" })).toBe("/reviews?tab=reported");
+    expect(hasAlerts(["review.moderate"])).toBe(true);
+    expect(hasAlerts(["dashboard.view", "partner.doctor.decide"])).toBe(false);
   });
 });

@@ -50,14 +50,14 @@ test("switch closed: no Book button, no booking claim, and /book says booking is
 }) => {
   setOpen(false);
   await page.goto(`/doctors/${open.doctor}`);
-  const where = page.getByRole("region", { name: "Where to consult" });
-  await expect(where.getByText("Weekly timings in IST. Call the clinic to book.")).toBeVisible();
-  await expect(page.getByRole("link", { name: /^Book a visit/ })).toHaveCount(0);
+  const panel = page.getByRole("region", { name: "Book a visit" });
   await expect(
-    page
-      .locator("main")
-      .getByText("Find this doctor's clinics and timings here. Call the clinic to book."),
+    panel.getByText("Online booking is not open yet. Contact the clinic to book."),
   ).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Book/ })).toHaveCount(0);
+  await expect(
+    page.locator("main").getByRole("button", { name: /^Book|^Choose a time/ }),
+  ).toHaveCount(0);
 
   await resetLimits();
   await signUpWithEmail(page, uniqueEmail("bp0a-closed"), "Closed Patient");
@@ -71,13 +71,14 @@ test("switch open: the doctor shows a Book button with the pay-at-the-clinic lin
 }) => {
   setOpen(true);
   await page.goto(`/doctors/${open.doctor}`);
-  const where = page.getByRole("region", { name: "Where to consult" });
-  await expect(where.getByRole("link", { name: /^Book a visit/ })).toHaveAttribute(
-    "href",
-    new RegExp(`/book/${open.clinic}/${open.doctor}$`),
-  );
-  await expect(where.getByText("Pay at the clinic for this visit.")).toBeVisible();
-  await expect(where.getByText("Weekly timings in IST. Book a visit where shown.")).toBeVisible();
+  const panel = page.getByRole("region", { name: "Book a visit" });
+  // DP3: the days and times are on the page; Book names the chosen one.
+  await expect(panel.getByRole("button", { name: "Choose a time" })).toBeVisible();
+  await expect(panel.getByRole("group", { name: "Days", exact: true })).toBeVisible();
+  await expect(panel.getByText("Pay ₹500 at the clinic")).toBeVisible();
+  await expect(panel.getByRole("radio", { name: /free times?$/ }).first()).toBeAttached();
+  await expect(panel.getByText(/Cancel up to 2 hours before/)).toBeVisible();
+  await expect(page.getByText(/free cancel|pay securely online/i)).toHaveCount(0);
 });
 
 test("switch open, doctor's own booking off: no Book button and /book explains why", async ({
@@ -85,8 +86,15 @@ test("switch open, doctor's own booking off: no Book button and /book explains w
 }) => {
   setOpen(true);
   await page.goto(`/doctors/${off.doctor}`);
-  await expect(page.getByRole("region", { name: "Where to consult" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /^Book a visit/ })).toHaveCount(0);
+  await expect(
+    page
+      .getByRole("region", { name: "Book a visit" })
+      .getByText("This doctor is not taking bookings here right now. Contact the clinic."),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Book/ })).toHaveCount(0);
+  await expect(
+    page.locator("main").getByRole("button", { name: /^Book|^Choose a time/ }),
+  ).toHaveCount(0);
 
   await resetLimits();
   await signUpWithEmail(page, uniqueEmail("bp0a-doff"), "Off Patient");
@@ -122,10 +130,11 @@ test("signed out: /book names the visit, keeps the chosen time through sign-in, 
   await resetLimits();
   await signUpWithEmail(page, uniqueEmail("p1-kept"), "Kept Patient");
   await page.goto(login.searchParams.get("next")!);
-  await expect(page.getByRole("group", { name: "Days", exact: true })).toBeVisible();
-  await expect(page.locator('input[name="time"]:checked')).toHaveCount(1);
-  await page.getByRole("button", { name: "Continue" }).click();
+  // DP3: the kept time counts as step 1 done, so the next question is who.
   await expect(page.getByRole("radio", { name: "Kept Patient (you)" })).toBeChecked();
+  await expect(main.getByText(/10:00\sAM/).first()).toBeVisible();
+  await page.getByRole("button", { name: /^Edit\s*: Choose a day/ }).click();
+  await expect(page.locator('input[name="time"]:checked')).toHaveCount(1);
 });
 
 test("a confirmation address never shows a visit that is not the account's own (UI-P1 D5)", async ({

@@ -8,3 +8,4 @@ export * from "./dashboard";
 export * from "./submit-issues";
 export * from "./shop";
 export * from "./clinic-team";
+export * from "./jpeg-header";

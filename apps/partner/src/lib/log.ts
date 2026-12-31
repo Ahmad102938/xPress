@@ -33,6 +33,8 @@ const PARTNER_EVENTS = [
   "partner.timings",
   // C7a appointments (docs/specs/clinic-c7a-at-clinic-booking.md §6).
   "partner.appointments",
+  // DP4 a doctor reports a review (docs/specs/doctor-dp4-saved-and-reviews.md): the outcome only.
+  "partner.reviews",
 ] as const;
 
 const logger = createLogger({
