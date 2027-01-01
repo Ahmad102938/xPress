@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { Building2, CalendarOff, Video } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import { workspaceHref } from "@/portal/nav";
 import { todayIso } from "@/features/portal-shell/format";
-import { Card, buttonClass } from "@/features/portal-shell/ui/card";
+import { Card, buttonClass, nameLink } from "@/features/portal-shell/ui/card";
 import { ConfirmDialog } from "@/features/portal-shell/ui/confirm-dialog";
 import { Field, inputClass } from "@/features/portal-shell/ui/fields";
 import { addLeave, removeLeave, respondSchedule, saveOnlineSchedule } from "./actions";
@@ -118,7 +120,15 @@ function ClinicCard({
   const done = useTimingDone();
   const p = place;
   return (
-    <Card title={p.clinic.name} icon={Building2} description={p.clinic.reference}>
+    <Card
+      title={
+        <Link href={workspaceHref(workspaceId, "doctor/clinics")} className={nameLink}>
+          {p.clinic.name}
+        </Link>
+      }
+      icon={Building2}
+      description={p.clinic.reference}
+    >
       <div className="grid gap-3">
         {!p.modeOffered && <p className="text-sm text-ink">{tt("clinicNotOffered")}</p>}
         {p.outsideClinicHours && <p className="text-sm text-ink">{tt("outsideHoursFlag")}</p>}

@@ -23,6 +23,7 @@ export function upNextFrom(upcoming: readonly PatientAppointment[] | null): UpNe
     mode: "clinic",
     action: "get_directions",
     clinicName: next.clinic.name || null,
+    clinicReference: next.clinic.reference,
     ...(directions ? { directionsHref: directions } : {}),
     ...(next.canReschedule
       ? { changeHref: `/book/${next.clinic.reference}/${next.doctor.reference}?change=${next.id}` }

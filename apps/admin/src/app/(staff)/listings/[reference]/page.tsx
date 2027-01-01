@@ -22,6 +22,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("detailTitle") };
 }
 
+const RECORD_PAGES = {
+  shop: "shops",
+  clinic: "clinics",
+  independent_doctor: "doctors",
+} as const;
+
 /** One listing (L1 §5.1): status and reasons, pin editor, hide/show. Missing or not permitted → no access. */
 export default async function ListingPage({ params }: PageProps<"/listings/[reference]">) {
   const staff = await requireStaff();
@@ -118,9 +124,12 @@ export default async function ListingPage({ params }: PageProps<"/listings/[refe
                 })}
               </p>
             )}
-            {detail.type === "shop" && detail.partner_id && (
-              <Link href={`/shops/${detail.partner_id}`} className={cn(textLink, "mt-2")}>
-                {t("openShop")}
+            {detail.partner_id && (
+              <Link
+                href={`/${RECORD_PAGES[detail.type]}/${detail.partner_id}`}
+                className={cn(textLink, "mt-2")}
+              >
+                {t(`openRecord.${detail.type}`)}
               </Link>
             )}
           </section>

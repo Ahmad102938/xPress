@@ -210,7 +210,7 @@ Layout is mobile first, one column at 360 px. On `lg` it has a main column (head
 
 ### 5.4 Links into the page
 
-- **My appointments:** each card's time line becomes a link to `/appointments/<id>`. Change time and Cancel stay separate controls.
+- **My appointments:** each card's time line becomes a link to `/appointments/<id>`. Change time and Cancel are only on that page; a card offers View details, Get directions and, for a completed visit, its review (owner, 2027-01-01). The doctor's and the clinic's names, here and on every patient page, open their own pages through `ProfileLink` (`features/directory/components/profile-link.tsx`); a clinic known to be out of the directory stays plain text.
 - **Home "Up next":**
   - `upNextFrom` adds two optional fields to `UpNext`, built from the list row:
     - `directionsHref`: `directionsUrl({ address: clinic.address })`;

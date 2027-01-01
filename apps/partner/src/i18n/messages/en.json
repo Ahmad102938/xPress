@@ -2586,6 +2586,7 @@
       "keepsVerified": "HCQ checks your proof before patients see this. Your badge and bookings stay as they are."
     },
     "links": {
+      "publicPage": "(public page, opens in a new tab)",
       "pageTitle": {
         "clinic": "Doctors",
         "doctor": "Linked clinics"

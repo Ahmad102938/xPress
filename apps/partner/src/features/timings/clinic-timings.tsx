@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { Stethoscope } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Card, buttonClass } from "@/features/portal-shell/ui/card";
+import { Link } from "@/i18n/navigation";
+import { workspaceHref } from "@/portal/nav";
+import { Card, buttonClass, nameLink } from "@/features/portal-shell/ui/card";
 import { ConfirmDialog } from "@/features/portal-shell/ui/confirm-dialog";
 import { proposeSchedule, withdrawSchedule } from "./actions";
 import type { ClinicTimings, LinkPlace } from "./data";
@@ -59,7 +61,11 @@ function DoctorCard({
   const date = (v: string) => format.dateTime(new Date(v), { dateStyle: "medium" });
   return (
     <Card
-      title={p.doctor.name}
+      title={
+        <Link href={workspaceHref(workspaceId, "clinic/doctors")} className={nameLink}>
+          {p.doctor.name}
+        </Link>
+      }
       icon={Stethoscope}
       description={[p.doctor.reference, p.doctor.speciality].filter(Boolean).join(" · ")}
     >

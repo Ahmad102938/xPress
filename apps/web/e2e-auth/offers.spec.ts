@@ -90,8 +90,9 @@ test("Home and the doctor page name the offers, with their conditions and no pre
   }).toPass({ timeout: 90_000 });
   const home = page.getByTestId("home-offers");
   await expect(home.getByRole("heading", { name: "E2E 150 off" })).toBeVisible();
-  await expect(home.getByText("Use code E2EBIG when you book")).toBeVisible();
+  await expect(home.getByRole("button", { name: "Copy code E2EBIG" })).toBeVisible();
   await expect(home.getByText(/^Until \w/).first()).toBeVisible();
+  await expect(home.getByText(/HCQ/)).toHaveCount(0);
   await expect(home.getByText(/hurry|only \d+ left|ends in/i)).toHaveCount(0);
   expect(await axe(page)).toEqual([]);
   await home.screenshot({ path: "test-results/of1-web-home-1280.png" });
@@ -106,7 +107,7 @@ test("Home and the doctor page name the offers, with their conditions and no pre
   expect(await axe(page)).toEqual([]);
   await shot(page, "doctor-360");
   await page.goto("/hi");
-  await expect(page.getByText("E2E 150 off (hi)")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "E2E 150 off (hi)" })).toBeVisible();
 });
 
 test("automatic offer, codes, booking, My appointments and a move all show one price", async ({
@@ -114,7 +115,7 @@ test("automatic offer, codes, booking, My appointments and a move all show one p
 }) => {
   await toCheck(page, "offer", "Offer Patient");
   const main = page.getByRole("main");
-  await expect(main.getByText("₹100 off your fee. HCQ pays it.")).toBeVisible();
+  await expect(main.getByText("You save ₹100 on this visit.")).toBeVisible();
   await expect(main.getByText("We check the offer again when you confirm.")).toHaveCount(0);
   await expectToPay(page, "₹400");
 
@@ -133,7 +134,7 @@ test("automatic offer, codes, booking, My appointments and a move all show one p
   await expectToPay(page, "₹400");
   expect(await axe(page)).toEqual([]);
   await main.getByRole("button", { name: /^Use ?: ?E2EBIG$/ }).click();
-  await expect(main.getByText("Code E2EBIG: ₹150 off your fee. HCQ pays it.")).toBeVisible();
+  await expect(main.getByText("Code E2EBIG applied. You save ₹150 on this visit.")).toBeVisible();
   await expectToPay(page, "₹350");
   await shot(page, "check-1280");
   await page.setViewportSize({ width: 360, height: 800 });
@@ -167,6 +168,7 @@ test("automatic offer, codes, booking, My appointments and a move all show one p
   await page.goto("/appointments");
   await expect(main.getByText("Pay ₹350 at the clinic (fee ₹500, offer −₹150)")).toBeVisible();
   await shot(page, "list-1280");
+  await main.getByRole("link", { name: /^View details/ }).click();
   await main.getByRole("link", { name: /^Change time/ }).click();
   await page.waitForURL(/change=/);
   // A move keeps the discount, offers no code, and works while offers are off.

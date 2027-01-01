@@ -44,6 +44,8 @@ export interface UpNext {
   /** Decided on the server from the mode and the time. */
   action: "join_call" | "get_directions" | "check_in";
   clinicName: string | null;
+  /** The clinic's CLN- reference, for its page (real visits only). */
+  clinicReference?: string;
   /** BP0a B1-H: a real visit's speciality as the doctor wrote it (sample data uses `doctor.speciality`). */
   specialityText?: string | null;
   /** PA1 §5.4: Google Maps directions to the clinic (by its address); absent when there is no address. */

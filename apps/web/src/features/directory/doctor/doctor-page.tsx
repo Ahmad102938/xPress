@@ -11,6 +11,7 @@ import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { getFlags } from "@acurexpress/core";
 import type { DoctorReview, SimilarDoctor, SiteOffer } from "@acurexpress/db/directory";
 import { Button, cn, RegisteredBadge, VerifiedBadge } from "@acurexpress/ui";
+import { ProfileLink } from "@/features/directory/components/profile-link";
 import { ClinicLogo } from "@/features/appointments/detail-client";
 import { bookingOpen } from "@/features/booking/open";
 import { OfferLine } from "@/features/offers/offer-line";
@@ -800,7 +801,9 @@ async function Similar({
               />
               <div className="min-w-0">
                 <h3 className="text-sm leading-5 font-semibold break-words text-ink md:text-base">
-                  {d.name}
+                  <ProfileLink type="doctor" reference={d.reference}>
+                    {d.name}
+                  </ProfileLink>
                 </h3>
                 {d.speciality && (
                   <p className="text-[13px] leading-5 text-body md:text-sm">{d.speciality}</p>

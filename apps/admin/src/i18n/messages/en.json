@@ -387,11 +387,32 @@
         "photo_unhidden": "Clinic photo shown again",
         "tag_removed": "Clinic tag removed by HCQ",
         "offers_accepted": "Clinic accepted offers",
-        "offers_declined": "Clinic stopped offers"
+        "offers_declined": "Clinic stopped offers",
+        "saved": "Clinic profile saved",
+        "submitted": "Clinic profile sent for review",
+        "profile_approved": "Clinic profile approved",
+        "profile_changes_requested": "Clinic profile sent back",
+        "hours_saved": "Clinic hours saved",
+        "special_day_saved": "Clinic special day saved",
+        "special_day_removed": "Clinic special day removed",
+        "licence_verified": "Clinic licence verified",
+        "change_requested": "Clinic change requested",
+        "change_withdrawn": "Clinic change withdrawn",
+        "change_approved": "Clinic change approved",
+        "change_rejected": "Clinic change rejected"
       },
       "doctor_profile": {
         "photo_removed": "Doctor photo removed by the doctor",
-        "photo_removed_by_staff": "Doctor photo removed by HCQ"
+        "photo_removed_by_staff": "Doctor photo removed by HCQ",
+        "saved": "Doctor profile saved",
+        "agreement_uploaded": "Doctor agreement uploaded",
+        "booking_set": "Doctor booking switch changed",
+        "verified": "Doctor verified",
+        "verification_revoked": "Doctor verification removed",
+        "change_requested": "Doctor change requested",
+        "change_withdrawn": "Doctor change withdrawn",
+        "change_approved": "Doctor change approved",
+        "change_rejected": "Doctor change rejected"
       },
       "offer": {
         "created": "Offer created",
@@ -406,6 +427,48 @@
         "ended": "Offer ended",
         "discarded": "Offer draft discarded",
         "used": "Offer used for a visit"
+      },
+      "clinic_link": {
+        "requested": "Clinic link requested",
+        "request_failed": "Clinic link request failed",
+        "accepted": "Clinic link accepted",
+        "declined": "Clinic link declined",
+        "withdrawn": "Clinic link request withdrawn",
+        "approved": "Clinic link approved",
+        "rejected": "Clinic link rejected",
+        "ended": "Clinic link ended"
+      },
+      "clinic_team": {
+        "invited": "Clinic team member invited",
+        "accepted": "Clinic team invitation accepted",
+        "declined": "Clinic team invitation declined",
+        "cancelled": "Clinic team invitation cancelled",
+        "left": "Clinic team member left",
+        "removed": "Clinic team member removed",
+        "owner_proposed": "Clinic handover proposed",
+        "owner_declined": "Clinic handover declined",
+        "owner_withdrawn": "Clinic handover withdrawn",
+        "owner_transferred": "Clinic handed over"
+      },
+      "doctor_schedule": {
+        "proposed": "Doctor timings proposed",
+        "accepted": "Doctor timings accepted",
+        "declined": "Doctor timings declined",
+        "withdrawn": "Doctor timings withdrawn",
+        "online_saved": "Online timings saved",
+        "fee_set": "Doctor fee set",
+        "leave_added": "Doctor leave added",
+        "leave_removed": "Doctor leave removed",
+        "visits_switched": "Clinic visits switched on or off"
+      },
+      "review": {
+        "submitted": "Review sent",
+        "edited": "Review edited",
+        "deleted": "Review deleted",
+        "approved": "Review approved",
+        "rejected": "Review rejected",
+        "reported": "Review reported",
+        "report_kept": "Reported review kept"
       }
     },
     "patient": "Patient",
@@ -1139,7 +1202,11 @@
     "addressClinic": "Address (from the application)",
     "statusTitle": "Directory status",
     "hiddenBy": "Hidden by {name}: {reason}",
-    "openShop": "Open the shop record",
+    "openRecord": {
+      "shop": "Open the shop record",
+      "clinic": "Open the clinic record",
+      "independent_doctor": "Open the doctor record"
+    },
     "ownRecord": "This is your own partner, so another staff member must manage it.",
     "readOnly": "You can view this listing but not change it.",
     "reasons": {
@@ -1980,6 +2047,7 @@
     "visitsLink": "Visits and corrections",
     "paidOn": "Payment date",
     "visitsPage": {
+      "openClinic": "Open the clinic record",
       "title": "Visits in this statement",
       "subtitle": "{clinic}, week of {date}. Patients are not named here.",
       "back": "Back to settlements",

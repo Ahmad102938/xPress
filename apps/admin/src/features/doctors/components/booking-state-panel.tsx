@@ -1,8 +1,9 @@
+import Link from "next/link";
 import { CircleCheck, CircleX } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { getFlags } from "@acurexpress/core";
 import { InlineAlert } from "@acurexpress/ui";
-import { card } from "@/lib/ui";
+import { card, nameLink } from "@/lib/ui";
 import { doctorBookingState } from "../booking-state";
 
 /**
@@ -72,7 +73,9 @@ export async function BookingStatePanel({ partnerId }: { partnerId: string }) {
                       <CircleX aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-error" />
                     )}
                     <span>
-                      {p.clinicName}{" "}
+                      <Link href={`/listings/${p.clinicReference}`} className={nameLink}>
+                        {p.clinicName}
+                      </Link>{" "}
                       <span className="font-normal text-body">({p.clinicReference})</span>
                       {": "}
                       {p.bookable ? t("placeBookable") : t("placeBlocked")}

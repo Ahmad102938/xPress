@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@/test/render";
 import { HomeOffers } from "./home-offers";
+import { offerSaving } from "./saving";
 import { loadVisitOffers, parseVisitPrice } from "./price";
 
 /** OF1: reading prices from the database and the Home row. Synthetic data. */
@@ -11,6 +12,7 @@ const offer = {
   code: "TEST100",
   title_en: "Test 100 off",
   title_hi: "टेस्ट 100 की छूट",
+  amount_paise: 10000,
   first_visit_only: true,
   min_fee_paise: 30000,
   ends_at: "2027-01-10T18:29:00Z",
@@ -53,6 +55,22 @@ describe("loadVisitOffers", () => {
   });
 });
 
+describe("offerSaving", () => {
+  it("promises a full amount only when every allowed fee gives it", () => {
+    expect(offerSaving({ amount_paise: 10000, min_fee_paise: 30000 })).toEqual({
+      paise: 10000,
+      upTo: false,
+    });
+    expect(offerSaving({ amount_paise: 20000, min_fee_paise: 30000 })?.upTo).toBe(true);
+    expect(offerSaving({ amount_paise: 10000 })?.upTo).toBe(true);
+    expect(offerSaving({ percent: 20, max_discount_paise: 15000 })).toMatchObject({
+      percent: 20,
+      paise: 15000,
+    });
+    expect(offerSaving({})).toBeNull();
+  });
+});
+
 describe("HomeOffers", () => {
   afterEach(() => vi.unstubAllGlobals());
   const answer = (body: unknown, status = 200) =>
@@ -64,9 +82,15 @@ describe("HomeOffers", () => {
     answer({ offers: [offer] });
     renderWithIntl(<HomeOffers />);
     expect(await screen.findByRole("heading", { name: "Test 100 off" })).toBeInTheDocument();
-    expect(screen.getByText("Use code TEST100 when you book")).toBeInTheDocument();
+    expect(screen.getByText("₹100 off")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Copy code TEST100/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Book a visit/ })).toHaveAttribute("href", "/clinics");
+    // Who funds an offer is between HCQ and the clinic.
+    expect(screen.getByTestId("home-offers")).not.toHaveTextContent(/HCQ|pays/);
     expect(
-      screen.getByText(/^First visit only · Fee ₹300 or more · Until .*10.*2027$/),
+      screen.getByText(
+        /^First visit only · Fee ₹300 or more · Until .*10.*2027 · At clinics that take part$/,
+      ),
     ).toBeInTheDocument();
   });
   it("speaks Hindi", async () => {

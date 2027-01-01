@@ -1,3 +1,4 @@
+import { Fragment, type ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -14,7 +15,7 @@ import { OfferActions } from "@/features/offers/offer-actions";
 import { OfferForm } from "@/features/offers/offer-form";
 import { PhasePill } from "@/features/offers/phase-pill";
 import { formatDateTime } from "@/lib/age";
-import { card, tableHead, textLink } from "@/lib/ui";
+import { card, tableHead, nameLink, textLink } from "@/lib/ui";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("offers");
@@ -38,8 +39,18 @@ export default async function OfferPage({ params }: PageProps<"/offers/[id]">) {
     );
   const o = data.offer;
   const names = (list: { reference: string; name: string }[]) =>
-    list.map((p) => `${p.name} (${p.reference})`).join(", ") || t("anyone");
-  const facts: [string, string][] = [
+    list.length === 0
+      ? t("anyone")
+      : list.map((p, i) => (
+          <Fragment key={p.reference}>
+            {i > 0 && ", "}
+            <Link href={`/listings/${p.reference}`} className={nameLink}>
+              {p.name}
+            </Link>{" "}
+            ({p.reference})
+          </Fragment>
+        ));
+  const facts: [string, ReactNode][] = [
     [t("fact.value"), offerValue(o, t)],
     [
       t("fact.how"),
@@ -181,7 +192,9 @@ export default async function OfferPage({ params }: PageProps<"/offers/[id]">) {
                     {data.clinics.map((c) => (
                       <tr key={c.id}>
                         <td className="px-4 py-2">
-                          {c.name}
+                          <Link href={`/clinics/${c.id}`} className={nameLink}>
+                            {c.name}
+                          </Link>
                           <span className="block text-xs text-body">{c.reference}</span>
                         </td>
                         <td className="px-4 py-2">{c.booked}</td>

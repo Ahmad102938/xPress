@@ -11,5 +11,7 @@ export const fieldLabel = "flex flex-col text-sm font-semibold text-ink";
 export const primaryButton = `inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand-blue px-4 font-semibold text-white hover:bg-deep-blue ${focusRing}`;
 export const secondaryButton = `inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line bg-panel px-4 font-semibold text-ink hover:bg-tint-blue-soft ${focusRing}`;
 export const textLink = `inline-flex min-h-11 items-center gap-1 font-semibold text-brand-blue hover:underline underline-offset-4 ${focusRing} rounded-md`;
+/** A name inside running text or a table cell that opens its record. */
+export const nameLink = `font-semibold text-brand-blue hover:underline underline-offset-4 ${focusRing} rounded-sm`;
 export const tableHead =
   "bg-tint-blue-soft text-xs font-semibold tracking-wide text-body uppercase";

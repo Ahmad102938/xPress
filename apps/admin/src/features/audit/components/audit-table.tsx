@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { nameLink } from "@/lib/ui";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -35,7 +37,17 @@ export function AuditTable({
   const [open, setOpen] = useState<AuditRow | null>(null);
   const [pending, start] = useTransition();
 
-  const actorName = (row: AuditRow) => auditActorLabel(row, staffNames, (k) => t(k));
+  const actor = (row: AuditRow) => {
+    const name = auditActorLabel(row, staffNames, (k) => t(k));
+    // staffNames is only filled for viewers who may open staff records.
+    return row.actor_id && staffNames[row.actor_id] ? (
+      <Link href={`/staff/${row.actor_id}`} className={nameLink}>
+        {name}
+      </Link>
+    ) : (
+      name
+    );
+  };
 
   function more() {
     const last = rows[rows.length - 1];
@@ -92,7 +104,7 @@ export function AuditTable({
                   <span className="block font-semibold text-ink">{actionLabel(row.action)}</span>
                   <span className="block font-mono text-xs text-body">{row.action}</span>
                 </td>
-                <td className="px-4 py-3">{actorName(row)}</td>
+                <td className="px-4 py-3">{actor(row)}</td>
                 <td className="px-4 py-3 text-right">
                   <Button
                     type="button"
@@ -132,7 +144,7 @@ export function AuditTable({
           {open && (
             <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm md:mt-4">
               <dt className="font-semibold">{t("colActor")}</dt>
-              <dd>{actorName(open)}</dd>
+              <dd>{actor(open)}</dd>
               <dt className="font-semibold">{t("colSubject")}</dt>
               <dd className="font-mono break-all">{open.subject_type ?? "—"}</dd>
               {Object.entries((open.metadata ?? {}) as Record<string, unknown>).map(

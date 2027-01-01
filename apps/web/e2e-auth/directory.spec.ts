@@ -611,7 +611,37 @@ test("a patient books a visit, moves it, and sees the clinic cancel it (C7a, C7b
     await page.getByRole("link", { name: "See my appointments" }).click();
     await expect(page.getByText("Dr Roster Test").first()).toBeVisible();
     await expect(page.locator("main").getByText("Booked", { exact: true })).toBeVisible();
-    // C7b-1: move the visit to another time, then cancel it.
+    // C7b-1: move the visit to another time, then cancel it. Both start on the visit's own page, never on the list.
+    await expect(page.locator("main").getByRole("link", { name: /^Get directions/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Change time/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Cancel visit/ })).toHaveCount(0);
+    // The names open the doctor's and the clinic's own pages, on the list and on the visit.
+    const names = { doctor: /\/doctors\/DOC-[A-Z2-9]{6}$/, clinic: /\/clinics\/CLN-[A-Z2-9]{6}$/ };
+    const nameLinks = async () => {
+      const main = page.locator("main");
+      await expect(main.getByRole("link", { name: "Dr Roster Test", exact: true })).toHaveAttribute(
+        "href",
+        names.doctor,
+      );
+      await expect(
+        main.getByRole("link", { name: "Directory Test Clinic", exact: true }),
+      ).toHaveAttribute("href", names.clinic);
+    };
+    await nameLinks();
+    await page
+      .locator("main")
+      .getByRole("link", { name: /^View details/ })
+      .click();
+    await expect(page.getByRole("link", { name: /^Change time/ })).toBeVisible();
+    await nameLinks();
+    await page
+      .locator("main")
+      .getByRole("link", { name: "Directory Test Clinic", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Directory Test Clinic" }),
+    ).toBeVisible();
+    await page.goBack();
     await page.getByRole("link", { name: /^Change time/ }).click();
     await expect(page.getByText(/^Changing the time of the visit for/)).toBeVisible();
     await slotOnDay(2);

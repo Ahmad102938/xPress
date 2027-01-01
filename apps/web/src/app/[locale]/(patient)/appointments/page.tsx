@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CalendarCheck } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { getFlags } from "@acurexpress/core";
 import { Button, cn } from "@acurexpress/ui";
 import { createClient } from "@acurexpress/db/server";
 import { AppointmentList } from "@/features/appointments/appointment-list";
@@ -82,12 +81,7 @@ async function AppointmentsContent({
         </p>
       )}
       {items && items.length > 0 && (
-        <AppointmentList
-          items={items}
-          tab={tab}
-          bookingOn={getFlags().clinicBooking}
-          reviews={reviewSummaries(reviews)}
-        />
+        <AppointmentList items={items} tab={tab} reviews={reviewSummaries(reviews)} />
       )}
       {items && items.length === 0 && (
         <div className="panel flex flex-col items-center gap-2.5 border border-line p-5 text-center md:gap-3 md:p-8">

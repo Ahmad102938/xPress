@@ -20,6 +20,15 @@ export function detailHref(type: RowType, reference: string): string {
   return `${base}/${reference}`;
 }
 
+/** The public page of a doctor or clinic, or null when the reference can never be one. */
+export function profileHref(
+  type: "clinic" | "doctor",
+  reference: string | null | undefined,
+): string | null {
+  const shape = type === "doctor" ? /^DOC-[A-Z2-9]{6}$/ : /^CLN-[A-Z2-9]{6}$/;
+  return reference && shape.test(reference) ? detailHref(type, reference) : null;
+}
+
 /** The reference prefix each page accepts (a SHP- reference under /clinics is "not found"). */
 export const REFERENCE_PREFIX = {
   shop: "SHP-",

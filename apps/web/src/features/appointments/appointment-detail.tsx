@@ -10,6 +10,7 @@ import {
 import { getFormatter, getTranslations } from "next-intl/server";
 import { getFlags } from "@acurexpress/core";
 import { Button, cn } from "@acurexpress/ui";
+import { ProfileLink } from "@/features/directory/components/profile-link";
 import { directionsUrl } from "@/features/directory/links";
 import { PriceLines } from "@/features/offers/price-lines";
 import type { PatientReview } from "@/features/reviews/data";
@@ -98,14 +99,23 @@ export async function AppointmentDetail({
                 {day} · {time}
               </time>
             </h1>
-            <div className="mt-3 flex min-w-0 items-start gap-3 md:mt-4">
+            <div className="relative mt-3 flex min-w-0 items-start gap-3 md:mt-4">
               <ClinicLogo
                 reference={d.clinic.reference}
                 logo={d.clinic.logo}
                 name={d.clinic.name}
               />
               <div className="min-w-0">
-                <p className="font-semibold text-ink">{d.clinic.name}</p>
+                <p className="font-semibold break-words text-ink">
+                  {/* A clinic that left the directory has no page to open. */}
+                  <ProfileLink
+                    type="clinic"
+                    reference={d.clinic.listed ? d.clinic.reference : null}
+                    stretched
+                  >
+                    {d.clinic.name}
+                  </ProfileLink>
+                </p>
                 {d.clinic.address && (
                   <p className="text-sm leading-snug break-words text-body">{d.clinic.address}</p>
                 )}
@@ -224,7 +234,7 @@ export async function AppointmentDetail({
             <h2 id="doctor-title" className="text-base font-bold text-ink">
               {t("detail.doctor")}
             </h2>
-            <div className="mt-3 flex items-center gap-3">
+            <div className="relative mt-3 flex items-center gap-3">
               <span
                 aria-hidden="true"
                 className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-tint-blue text-brand-blue"
@@ -232,7 +242,11 @@ export async function AppointmentDetail({
                 <Stethoscope className="size-5" />
               </span>
               <div className="min-w-0">
-                <p className="font-semibold break-words text-ink">{d.doctor.name}</p>
+                <p className="font-semibold break-words text-ink">
+                  <ProfileLink type="doctor" reference={d.doctor.reference} stretched>
+                    {d.doctor.name}
+                  </ProfileLink>
+                </p>
                 {d.doctor.speciality && <p className="text-sm text-body">{d.doctor.speciality}</p>}
               </div>
             </div>

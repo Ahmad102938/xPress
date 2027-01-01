@@ -15,16 +15,8 @@ import {
 import { useRouter } from "@/i18n/navigation";
 import { cancelAppointment } from "./actions";
 
-/** C7a, PA1 §5.3: Cancel with its confirm dialog, shared by the list and the detail page; refreshes on success. */
-export function CancelButton({
-  id,
-  when,
-  small = false,
-}: {
-  id: string;
-  when: string;
-  small?: boolean;
-}) {
+/** C7a, PA1 §5.3: Cancel with its confirm dialog, on the visit page; refreshes on success. */
+export function CancelButton({ id, when }: { id: string; when: string }) {
   const t = useTranslations("appointments");
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -33,14 +25,7 @@ export function CancelButton({
     <>
       <AlertDialog>
         <AlertDialogTrigger asChild>
-          <Button
-            type="button"
-            variant="outline"
-            size={small ? "sm" : "default"}
-            className={
-              small ? "min-h-9 px-3 text-[13px] pointer-coarse:min-h-11" : "min-h-11 self-start"
-            }
-          >
+          <Button type="button" variant="outline" className="min-h-11 self-start">
             {t("cancel")}
             <span className="sr-only">: {when}</span>
           </Button>

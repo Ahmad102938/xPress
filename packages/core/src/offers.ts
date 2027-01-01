@@ -12,6 +12,10 @@ export const publicOfferSchema = z.object({
   title_hi: z.string(),
   line_en: z.string().optional(),
   line_hi: z.string().optional(),
+  /** A fixed amount, or a percentage with an optional cap. */
+  amount_paise: paise.optional(),
+  percent: z.number().positive().max(100).optional(),
+  max_discount_paise: paise.optional(),
   min_fee_paise: paise.optional(),
   first_visit_only: z.boolean().default(false),
   ends_at: z.string(),

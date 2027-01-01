@@ -4,6 +4,7 @@ import { ArrowRight, Building2, MapPin, Stethoscope } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { DirectoryRow } from "@acurexpress/db/directory";
 import { cn, RegisteredBadge, VerifiedBadge } from "@acurexpress/ui";
+import { ProfileLink } from "./profile-link";
 import { Link } from "@/i18n/navigation";
 import { doctorPlace } from "../doctor-place";
 import { detailHref } from "../links";
@@ -80,7 +81,9 @@ export function NearbyCard({ row }: { row: DirectoryRow }) {
         id={`${row.reference}-near`}
         className="mt-2 text-base leading-snug font-bold text-ink md:mt-3"
       >
-        {row.name}
+        <ProfileLink type={doctor ? "doctor" : "clinic"} reference={row.reference}>
+          {row.name}
+        </ProfileLink>
       </h3>
       {detail && (
         <p className="mt-0.5 flex items-start gap-1 text-sm text-body">

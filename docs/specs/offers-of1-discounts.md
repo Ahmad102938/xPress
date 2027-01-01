@@ -174,3 +174,7 @@ Whether medical advertising and professional-conduct rules allow discounts on do
 - **Where it works:** "All clinics and all doctors", or "Only the ones I choose" with searchable lists of cities, doctor specialities, clinics and doctors (clinics and doctors can also be filtered by city and speciality). Emptying every list while "Only the ones I choose" is on is refused, so an offer never widens by accident.
 - **The lists** come from the existing `admin_clinic_list`, `admin_doctor_list` and `admin_link_list` (approved partners, no closed clinics; 200 at most, then "Search every one"). They need the clinic and doctor read permissions next to `offers.manage`; only Super Admin has all three today.
 - **"Today this covers…"** (`offerReach` in `targets.ts`) is a guide counted from active links; it does not check opt-in. The database decides for every visit.
+
+## 15. Patient wording and the Home card (owner, 2027-01-01)
+
+Patients are never told who funds an offer ("HCQ pays it" is gone from the patient site; clinics and doctors still see it). The Home card is a promotion: the saving in large type, a code that copies, and "Book a visit". It says "Up to ₹X off" when the lowest allowed fee would not give the full amount (`features/offers/saving.ts`). Conditions and the end date stay on the card, and the §5 ban on countdowns, struck-through prices and "only a few left" stands.

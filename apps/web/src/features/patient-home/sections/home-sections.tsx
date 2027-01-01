@@ -23,6 +23,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { getFlags, greetingFor, type Flags } from "@acurexpress/core";
 import { Button, cn } from "@acurexpress/ui";
+import { ProfileLink } from "@/features/directory/components/profile-link";
 import { ModeChip } from "@/components/brand/mode-chip";
 import { AiPromo } from "@/components/home/promo-bands";
 import { ShopMapTeaser } from "@/components/home/shop-map-teaser";
@@ -237,17 +238,19 @@ export async function UpNextSection({ source, ctx }: { source: HomeSource; ctx: 
               <IconTile icon={Stethoscope} />
               <div className="min-w-0">
                 <p className="leading-snug font-bold text-ink md:text-lg">
-                  {next.specialityText === undefined
-                    ? t("withDoctor", {
-                        doctor: next.doctor.name,
-                        speciality: tSpeciality(next.doctor.speciality),
-                      })
-                    : next.specialityText
+                  <ProfileLink type="doctor" reference={next.doctor.id}>
+                    {next.specialityText === undefined
                       ? t("withDoctor", {
                           doctor: next.doctor.name,
-                          speciality: next.specialityText,
+                          speciality: tSpeciality(next.doctor.speciality),
                         })
-                      : next.doctor.name}
+                      : next.specialityText
+                        ? t("withDoctor", {
+                            doctor: next.doctor.name,
+                            speciality: next.specialityText,
+                          })
+                        : next.doctor.name}
+                  </ProfileLink>
                 </p>
                 <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-deep-blue">
                   <CalendarClock aria-hidden="true" className="size-4 shrink-0" />
@@ -290,7 +293,9 @@ export async function UpNextSection({ source, ctx }: { source: HomeSource; ctx: 
             {next.clinicName ? (
               <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
                 <Building2 aria-hidden="true" className="size-4 shrink-0 text-green-ink" />
-                {next.clinicName}
+                <ProfileLink type="clinic" reference={next.clinicReference}>
+                  {next.clinicName}
+                </ProfileLink>
               </span>
             ) : null}
           </div>

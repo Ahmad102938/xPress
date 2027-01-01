@@ -74,6 +74,10 @@ export function SectionLabel({
   );
 }
 
+/** A name inside text that opens the page it belongs to. */
+export const nameLink =
+  "rounded-sm font-semibold text-brand-blue underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none";
+
 export const buttonClass = {
   primary:
     "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm pointer-fine:min-h-10 bg-brand-blue px-4 font-semibold text-white hover:bg-deep-blue focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",

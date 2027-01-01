@@ -9,7 +9,7 @@ import {
 import { getTranslations } from "next-intl/server";
 import { cn } from "@acurexpress/ui";
 import { formatDateTime } from "@/lib/age";
-import { card, focusRing, textLink } from "@/lib/ui";
+import { card, focusRing, nameLink, textLink } from "@/lib/ui";
 import type { AppointmentSummary } from "./data";
 import { StatusPill } from "./status-pill";
 
@@ -101,7 +101,13 @@ export async function AppointmentsCard({ summary }: { summary: AppointmentSummar
                     {formatDateTime(a.startsAt)}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-body">
-                    {a.doctor.name} · {a.clinic.name}
+                    <Link href={`/doctors/${a.doctor.id}`} className={nameLink}>
+                      {a.doctor.name}
+                    </Link>{" "}
+                    ·{" "}
+                    <Link href={`/clinics/${a.clinic.id}`} className={nameLink}>
+                      {a.clinic.name}
+                    </Link>
                   </span>
                   <StatusPill status={a.status} label={tStatus(a.status as never)} />
                 </li>

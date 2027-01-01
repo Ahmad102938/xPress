@@ -212,6 +212,23 @@ describe("AppointmentDetail (PA1 §5.3)", () => {
     expect(screen.queryByRole("button", { name: /Cancel visit/ })).toBeNull();
   });
 
+  it("the doctor's and the clinic's names open their pages; a clinic out of the directory stays plain text", async () => {
+    const { unmount } = await show();
+    expect(screen.getByRole("link", { name: "Dr Test" })).toHaveAttribute(
+      "href",
+      "/doctors/DOC-AAAAAA",
+    );
+    const clinic = raw().clinic;
+    expect(screen.getByRole("link", { name: clinic.name })).toHaveAttribute(
+      "href",
+      "/clinics/CLN-AAAAAA",
+    );
+    unmount();
+    await show({ clinic: { ...clinic, listed: false, logo: null } });
+    expect(screen.queryByRole("link", { name: clinic.name })).toBeNull();
+    expect(screen.getByText(clinic.name)).toBeInTheDocument();
+  });
+
   it("Change time also needs the clinicBooking flag", async () => {
     flags.clinicBooking = false;
     await show();

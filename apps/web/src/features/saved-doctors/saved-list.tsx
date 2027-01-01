@@ -5,6 +5,7 @@ import { Bookmark, UserRoundX } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Button, RegisteredBadge, useFeedback, VerifiedBadge } from "@acurexpress/ui";
 import { DoctorPhoto } from "@/features/directory/doctor/doctor-photo";
+import { ProfileLink } from "@/features/directory/components/profile-link";
 import { Link, useRouter } from "@/i18n/navigation";
 import { saveDoctor, unsaveDoctor } from "./actions";
 import type { SavedDoctor } from "./data";
@@ -98,7 +99,13 @@ export function SavedDoctorList({ items }: { items: SavedDoctor[] }) {
               )}
               <div className="grid min-w-0 gap-1">
                 <h2 className="text-sm leading-5 font-semibold break-words text-ink md:text-base">
-                  {d.listed ? d.name : t("gone")}
+                  {d.listed ? (
+                    <ProfileLink type="doctor" reference={d.reference}>
+                      {d.name}
+                    </ProfileLink>
+                  ) : (
+                    t("gone")
+                  )}
                 </h2>
                 {d.listed && (
                   <>

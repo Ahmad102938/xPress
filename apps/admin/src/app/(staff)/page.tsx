@@ -318,7 +318,7 @@ export default async function DashboardPage() {
                             className="mt-1.5 size-2.5 shrink-0 rounded-full bg-brand-blue ring-4 ring-tint-blue"
                           />
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold text-ink">
+                            <p className="text-sm font-semibold [overflow-wrap:anywhere] text-ink">
                               {actionLabel(event.action)}
                             </p>
                             <p className="text-xs text-body">

@@ -1,6 +1,6 @@
 import { Wallet } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Card, buttonClass } from "@/features/portal-shell/ui/card";
+import { Card, buttonClass, nameLink } from "@/features/portal-shell/ui/card";
 import { Link } from "@/i18n/navigation";
 import { workspaceHref } from "@/portal/nav";
 import type { ClinicStatement, DoctorWeek } from "./data";
@@ -34,7 +34,10 @@ export async function EarningsView({
               <li key={`${w.weekStart}-${w.clinic}`} className="grid gap-0.5 py-3 text-sm">
                 <p className="font-semibold text-ink">{t("weekOf", { date: date(w.weekStart) })}</p>
                 <p className="text-body">
-                  {w.clinic} · {t("visits", { count: w.visits })} · {inr(w.feesPaise)}
+                  <Link href={workspaceHref(workspaceId, "doctor/clinics")} className={nameLink}>
+                    {w.clinic}
+                  </Link>{" "}
+                  · {t("visits", { count: w.visits })} · {inr(w.feesPaise)}
                 </p>
               </li>
             ))}

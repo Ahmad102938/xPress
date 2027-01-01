@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Link2, UserPlus } from "lucide-react";
+import { ExternalLink, Link2, UserPlus } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useFeedback } from "@acurexpress/ui";
 import { useRouter } from "@/i18n/navigation";
-import { Card, buttonClass } from "@/features/portal-shell/ui/card";
+import { Card, buttonClass, nameLink } from "@/features/portal-shell/ui/card";
 import { ConfirmDialog } from "@/features/portal-shell/ui/confirm-dialog";
 import { Field, inputClass } from "@/features/portal-shell/ui/fields";
 import { StatusBadge, type Tone } from "@/features/portal-shell/ui/status-badge";
@@ -19,6 +19,7 @@ import {
 } from "./actions";
 import type { LinkState, PartnerLink, PartnerLinks } from "./data";
 
+const patientSite = process.env.NEXT_PUBLIC_PATIENT_URL?.trim().replace(/\/+$/, "");
 const TONE: Record<LinkState, Tone> = {
   pending_party: "info",
   pending_hcq: "info",
@@ -84,7 +85,27 @@ export function LinksView({
   const row = (l: PartnerLink, actions?: React.ReactNode) => (
     <li key={l.id} className="grid gap-2 py-3">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="min-w-0 font-semibold [overflow-wrap:anywhere] text-ink">{l.other.name}</p>
+        {
+          // The public page exists for an active link's other side; it opens beside the workspace.
+          l.state === "active" && patientSite ? (
+            <p className="min-w-0 font-semibold [overflow-wrap:anywhere]">
+              <a
+                href={`${patientSite}/${s === "clinic" ? "doctors" : "clinics"}/${encodeURIComponent(l.other.reference)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={nameLink}
+              >
+                {l.other.name}
+                <ExternalLink aria-hidden="true" className="ml-1 inline size-4 align-[-2px]" />
+                <span className="sr-only"> {t("publicPage")}</span>
+              </a>
+            </p>
+          ) : (
+            <p className="min-w-0 font-semibold [overflow-wrap:anywhere] text-ink">
+              {l.other.name}
+            </p>
+          )
+        }
         <StatusBadge tone={TONE[l.state]} label={t(`states.${l.state}`)} />
       </div>
       <p className="text-sm text-body">

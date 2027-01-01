@@ -42,6 +42,11 @@ export default async function SettlementVisitsPage({
       <PageHeader
         title={t("visitsPage.title")}
         description={t("visitsPage.subtitle", { clinic: name, date: week })}
+        actions={
+          <Link href={`/clinics/${clinic}`} className={textLink}>
+            {t("visitsPage.openClinic")}
+          </Link>
+        }
       />
       {visits === null ? (
         <InlineAlert variant="error" className="mt-4 md:mt-6">

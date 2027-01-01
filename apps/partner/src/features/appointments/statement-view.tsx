@@ -1,10 +1,11 @@
 import { ArrowLeft, Wallet } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Card, buttonClass } from "@/features/portal-shell/ui/card";
+import { Card, buttonClass, nameLink } from "@/features/portal-shell/ui/card";
 import { PageHeader } from "@/features/portal-shell/ui/page-header";
 import { Link } from "@/i18n/navigation";
 import { workspaceHref } from "@/portal/nav";
 import type { ClinicStatementDetail } from "./data";
+import { appointmentHref } from "./links";
 import { DueLine, OfferLines } from "./earnings-view";
 
 /** OF1: one statement, visit by visit, with HCQ's reasons. No patient is named. */
@@ -61,10 +62,21 @@ export async function StatementView({
                     timeStyle: "short",
                     timeZone: "Asia/Kolkata",
                   })}{" "}
-                  <span className="font-normal text-body">· {i.reference}</span>
+                  <span className="font-normal text-body">
+                    ·{" "}
+                    <Link
+                      href={appointmentHref(workspaceId, "clinic", i.reference)}
+                      className={nameLink}
+                    >
+                      {i.reference}
+                    </Link>
+                  </span>
                 </p>
                 <p className="text-body">
-                  {i.doctor} · {t("fees", { amount: inr(i.feePaise) })}
+                  <Link href={workspaceHref(workspaceId, "clinic/doctors")} className={nameLink}>
+                    {i.doctor}
+                  </Link>{" "}
+                  · {t("fees", { amount: inr(i.feePaise) })}
                   {i.offerPaise > 0 && <> · {t("offers", { amount: inr(i.offerPaise) })}</>}
                 </p>
                 {i.excluded && (
@@ -84,7 +96,15 @@ export async function StatementView({
                   {t(a.amountPaise > 0 ? "correctionUp" : "correctionDown", {
                     amount: inr(Math.abs(a.amountPaise)),
                   })}{" "}
-                  <span className="font-normal text-body">· {a.reference}</span>
+                  <span className="font-normal text-body">
+                    ·{" "}
+                    <Link
+                      href={appointmentHref(workspaceId, "clinic", a.reference)}
+                      className={nameLink}
+                    >
+                      {a.reference}
+                    </Link>
+                  </span>
                 </p>
                 <p className="break-words text-body">{a.reason}</p>
               </li>

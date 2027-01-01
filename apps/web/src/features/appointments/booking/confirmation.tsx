@@ -16,6 +16,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { Button, cn } from "@acurexpress/ui";
 import { cardClass } from "@/features/directory/clinic/chips";
+import { ProfileLink } from "@/features/directory/components/profile-link";
 import { directionsUrl, formatPhone, telHref } from "@/features/directory/links";
 import { PriceLines } from "@/features/offers/price-lines";
 import { Link } from "@/i18n/navigation";
@@ -87,13 +88,21 @@ export function Confirmation({
               {
                 Icon: Stethoscope,
                 label: t("doctor"),
-                value: visit.doctor.name,
+                value: (
+                  <ProfileLink type="doctor" reference={visit.doctor.reference}>
+                    {visit.doctor.name}
+                  </ProfileLink>
+                ),
                 ...(visit.doctor.speciality ? { note: visit.doctor.speciality } : {}),
               },
               {
                 Icon: MapPin,
                 label: t("clinic"),
-                value: visit.clinic.name,
+                value: (
+                  <ProfileLink type="clinic" reference={visit.clinic.reference}>
+                    {visit.clinic.name}
+                  </ProfileLink>
+                ),
                 note: visit.clinic.address,
               },
             ]}

@@ -5,6 +5,7 @@ import { CalendarDays, IndianRupee, MapPin, type LucideIcon } from "lucide-react
 import { useFormatter, useTranslations } from "next-intl";
 import { cn, RegisteredBadge, VerifiedBadge } from "@acurexpress/ui";
 import { cardClass } from "@/features/directory/clinic/chips";
+import { ProfileLink } from "@/features/directory/components/profile-link";
 import { DoctorAvatar } from "@/features/directory/clinic/doctor-avatar";
 import { useVisitWords } from "./slot-picker";
 
@@ -34,7 +35,7 @@ export function useRupees(): (paise: number) => string {
 export interface VisitRow {
   Icon: LucideIcon;
   label: string;
-  value: string;
+  value: ReactNode;
   note?: string;
 }
 
@@ -84,7 +85,16 @@ export function VisitSummary({
   const when = useVisitTime();
   const rupees = useRupees();
   const rows: VisitRow[] = [
-    { Icon: MapPin, label: t("clinic"), value: clinic.name, note: clinic.address },
+    {
+      Icon: MapPin,
+      label: t("clinic"),
+      value: (
+        <ProfileLink type="clinic" reference={clinic.reference}>
+          {clinic.name}
+        </ProfileLink>
+      ),
+      note: clinic.address,
+    },
     {
       Icon: CalendarDays,
       label: t("time"),
@@ -103,7 +113,11 @@ export function VisitSummary({
         <DoctorAvatar name={doctor.name} className="size-12" />
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <p className="font-semibold break-words text-ink">{doctor.name}</p>
+            <p className="font-semibold break-words text-ink">
+              <ProfileLink type="doctor" reference={doctor.reference}>
+                {doctor.name}
+              </ProfileLink>
+            </p>
             {doctor.verified ? <VerifiedBadge compact /> : <RegisteredBadge compact />}
           </div>
           {doctor.line && (

@@ -110,7 +110,9 @@ export default async function SettlementsPage({ searchParams }: PageProps<"/sett
                   {data.rows.map((r) => (
                     <tr key={r.clinic.id}>
                       <td className="px-4 py-2 text-ink">
-                        {r.clinic.name}
+                        <Link href={`/clinics/${r.clinic.id}`} className={textLink}>
+                          {r.clinic.name}
+                        </Link>
                         <span className="block text-xs text-body">{r.clinic.reference}</span>
                       </td>
                       <td className="px-4 py-2 text-ink">

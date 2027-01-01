@@ -9,7 +9,8 @@ import {
 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { Card, buttonClass } from "@/features/portal-shell/ui/card";
+import { Card, buttonClass, nameLink } from "@/features/portal-shell/ui/card";
+import { workspaceHref } from "@/portal/nav";
 import { isoToDate, rupees } from "@/features/portal-shell/format";
 import { AppointmentActions } from "./appointment-actions";
 import { CopyReference } from "./copy-reference";
@@ -115,9 +116,19 @@ export function AppointmentDetail({
             {side === "clinic"
               ? row(
                   t("detail.doctor"),
-                  [visit.doctorName, visit.doctorSpeciality].filter(Boolean).join(" · "),
+                  <>
+                    <Link href={workspaceHref(workspaceId, "clinic/doctors")} className={nameLink}>
+                      {visit.doctorName}
+                    </Link>
+                    {visit.doctorSpeciality ? ` · ${visit.doctorSpeciality}` : ""}
+                  </>,
                 )
-              : row(t("detail.clinic"), visit.clinicName)}
+              : row(
+                  t("detail.clinic"),
+                  <Link href={workspaceHref(workspaceId, "doctor/clinics")} className={nameLink}>
+                    {visit.clinicName}
+                  </Link>,
+                )}
             {side === "doctor" &&
               visit.clinicAddress &&
               row(t("detail.address"), visit.clinicAddress)}

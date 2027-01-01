@@ -5,6 +5,7 @@ import { renderWithIntl } from "@/test/render";
 import { ListingCard } from "./components/listing-card";
 import { distanceKm, formatDistance } from "./distance";
 import {
+  profileHref,
   addressText,
   directionsUrl,
   formatPhone,
@@ -14,6 +15,17 @@ import {
 } from "./links";
 
 /** L1 directory helpers and cards (docs/specs/listing-l1-public-directory.md §3, §6). Synthetic data. */
+describe("profileHref", () => {
+  it("links only a reference of the right shape", () => {
+    expect(profileHref("doctor", "DOC-AWTW7Z")).toBe("/doctors/DOC-AWTW7Z");
+    expect(profileHref("clinic", "CLN-PZR4GN")).toBe("/clinics/CLN-PZR4GN");
+    expect(profileHref("clinic", "DOC-AWTW7Z")).toBeNull();
+    expect(profileHref("doctor", "sample-doctor-1")).toBeNull();
+    expect(profileHref("doctor", "")).toBeNull();
+    expect(profileHref("clinic", undefined)).toBeNull();
+  });
+});
+
 describe("links", () => {
   it("builds directions by pin, else by address, else none", () => {
     expect(directionsUrl({ lat: 23.25991, lng: 77.41262 })).toBe(

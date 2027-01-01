@@ -452,7 +452,7 @@ describe("offers (OF1)", () => {
       startsAt: "2026-12-29T10:00:00+05:30",
       code: null,
     });
-    expect(screen.getByText("₹100 off your fee. HCQ pays it.")).toBeVisible();
+    expect(screen.getByText("You save ₹100 on this visit.")).toBeVisible();
     expect(toPay()).toBe("₹400");
     await confirm();
     expect(book).toHaveBeenCalledExactlyOnceWith(

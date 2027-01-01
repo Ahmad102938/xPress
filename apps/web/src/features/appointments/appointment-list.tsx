@@ -12,9 +12,9 @@ import {
 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Button } from "@acurexpress/ui";
+import { ProfileLink } from "@/features/directory/components/profile-link";
 import { directionsUrl } from "@/features/directory/links";
 import { Link } from "@/i18n/navigation";
-import { CancelButton } from "./cancel-button";
 import type { AppointmentTab, PatientAppointment } from "./data";
 import { ClinicLogo } from "./detail-client";
 import type { ReviewSummary } from "@/features/reviews/data";
@@ -24,18 +24,15 @@ const ist = { timeZone: "Asia/Kolkata" } as const;
 
 /**
  * C7a, PA1: the account's appointments as records: a date tile, the doctor, the clinic, the visit facts, the status,
- * and the actions the server allows (Change time, Cancel), plus details and directions. Renders only.
+ * then details, directions and the review. Change time and Cancel live on the visit's own page (owner, 2027-01-01).
  */
 export function AppointmentList({
   items,
   tab,
-  bookingOn,
   reviews = {},
 }: {
   items: PatientAppointment[];
   tab: AppointmentTab;
-  /** The clinicBooking flag (read on the server): Change time needs it as well as `canReschedule`. */
-  bookingOn: boolean;
   /** DP4: completed visits by id, with what can be done about their review. */
   reviews?: Record<string, ReviewSummary>;
 }) {
@@ -93,14 +90,12 @@ export function AppointmentList({
             <div className="grid min-w-0 gap-1.5 self-center [grid-area:info]">
               <div className="flex items-start justify-between gap-2">
                 <p className="min-w-0 leading-snug">
-                  <Link
-                    id={`appt-${a.id}`}
-                    href={href}
-                    className="rounded-sm font-bold text-ink underline-offset-4 hover:text-brand-blue hover:underline focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"
-                  >
-                    {a.doctor.name}
+                  <span id={`appt-${a.id}`} className="font-bold text-ink">
+                    <ProfileLink type="doctor" reference={a.doctor.reference}>
+                      {a.doctor.name}
+                    </ProfileLink>
                     <span className="sr-only"> · {when(a.startsAt)}</span>
-                  </Link>
+                  </span>
                   {a.doctor.speciality && (
                     <>
                       <span aria-hidden="true" className="text-sm text-body">
@@ -121,7 +116,11 @@ export function AppointmentList({
               <p className="flex min-w-0 items-center gap-2 text-sm">
                 <ClinicLogo reference={a.clinic.reference} logo={null} name={a.clinic.name} small />
                 <span className="truncate">
-                  <span className="font-semibold text-ink">{a.clinic.name}</span>
+                  <span className="font-semibold text-ink">
+                    <ProfileLink type="clinic" reference={a.clinic.reference}>
+                      {a.clinic.name}
+                    </ProfileLink>
+                  </span>
                   {a.clinic.address && <span className="text-body"> · {a.clinic.address}</span>}
                 </span>
               </p>
@@ -199,20 +198,6 @@ export function AppointmentList({
                   </Link>
                 </Button>
               )}
-              {a.canReschedule && bookingOn && (
-                <Button
-                  asChild
-                  size="sm"
-                  variant="outline"
-                  className="min-h-9 px-3 text-[13px] pointer-coarse:min-h-11"
-                >
-                  <Link href={`/book/${a.clinic.reference}/${a.doctor.reference}?change=${a.id}`}>
-                    {t("changeTime")}
-                    <span className="sr-only">: {when(a.startsAt)}</span>
-                  </Link>
-                </Button>
-              )}
-              {a.canCancel && <CancelButton id={a.id} when={when(a.startsAt)} small />}
             </div>
           </li>
         );

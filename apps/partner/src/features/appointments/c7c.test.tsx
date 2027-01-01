@@ -197,7 +197,9 @@ describe("AppointmentDetail", () => {
       "href",
       `/w/${WS}/clinic/appointments?view=past`,
     );
-    expect(screen.getByText("Dr Test · Paediatrics")).toBeInTheDocument();
+    const doctor = screen.getByRole("link", { name: "Dr Test" });
+    expect(doctor.getAttribute("href")).toMatch(/\/clinic\/doctors$/);
+    expect(doctor.parentElement).toHaveTextContent("Dr Test · Paediatrics");
     expect(screen.getByRole("link", { name: /\+919800000001/ })).toHaveAttribute(
       "href",
       "tel:+919800000001",
