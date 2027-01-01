@@ -42,7 +42,7 @@ export function ApplicationTabs({ tabs, label }: { tabs: ApplicationTab[]; label
         <div
           role="tablist"
           aria-label={label}
-          className="grid grid-cols-2 gap-1 rounded-2xl border border-line bg-panel p-1.5 shadow-[var(--shadow-panel)] sm:flex"
+          className="grid grid-cols-2 gap-1 rounded-2xl border border-line bg-panel p-1.5 shadow-[var(--shadow-panel)] sm:flex lg:grid xl:flex"
         >
           {tabs.map((tab, index) => {
             const selected = tab.id === active;

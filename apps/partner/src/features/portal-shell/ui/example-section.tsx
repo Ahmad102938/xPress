@@ -38,7 +38,11 @@ export function ExampleSection({
   const t = useTranslations("portal.ui");
   const id = useId();
   return (
-    <div data-example="true" aria-describedby={id} className={cn("grid min-w-0 gap-2", className)}>
+    <div
+      data-example="true"
+      aria-describedby={id}
+      className={cn("grid min-w-0 grid-rows-[auto_minmax(0,1fr)] gap-2", className)}
+    >
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <ExamplePill id={id} />
         {note && <span className="text-xs text-body">{t("exampleNote")}</span>}

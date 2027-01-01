@@ -70,7 +70,7 @@ export function TeamView({ workspaceId, vm }: { workspaceId: string; vm: ClinicT
     <div className="mt-3.5 grid gap-3.5 md:mt-5 md:gap-5 lg:grid-cols-12">
       <div className="grid content-start gap-3.5 md:gap-5 lg:col-span-8">
         <Card title={t("listTitle")} icon={UsersRound}>
-          <ul className="divide-y divide-line md:px-5 md:pb-2">
+          <ul className="divide-y divide-line">
             {vm.rows.map((row) => (
               <MemberRow
                 key={row.id}
@@ -117,7 +117,7 @@ export function TeamView({ workspaceId, vm }: { workspaceId: string; vm: ClinicT
       <div className="lg:col-span-4">
         {vm.canManage ? (
           <Card title={t("inviteTitle")} icon={MailPlus} description={t("inviteHint")}>
-            <form noValidate onSubmit={invite} className="grid gap-4 md:px-5 md:pb-5">
+            <form noValidate onSubmit={invite} className="grid gap-4">
               <Field label={t("email")} required error={error}>
                 {({ id, describedBy, invalid }) => (
                   <input

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { InlineAlert } from "@acurexpress/ui";
 import { PageHeader } from "@/components/page-header";
@@ -24,6 +25,7 @@ export default async function NewOfferPage() {
   return (
     <StaffShell staff={staff}>
       <Link href="/offers" className={textLink}>
+        <ArrowLeft aria-hidden="true" className="size-4" />
         {t("back")}
       </Link>
       <PageHeader title={t("newTitle")} description={t("newBody")} />

@@ -90,7 +90,7 @@ export default async function ApplicationPage({ params }: PageProps<"/queues/[ty
         />
       </div>
       <ReviewProvider>
-        <div className="mt-4 grid items-start gap-3.5 md:mt-6 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+        <div className="mt-4 grid items-start gap-3.5 md:mt-6 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:grid-rows-[auto_1fr] xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
           <div className="min-w-0 lg:col-start-2 lg:row-start-1">
             {decidable ? (
               <DecisionPanel
@@ -204,7 +204,7 @@ export default async function ApplicationPage({ params }: PageProps<"/queues/[ty
               ]}
             />
           </div>
-          <div className="min-w-0 space-y-3 md:space-y-4 lg:col-start-2 lg:row-start-2">
+          <div className="min-w-0 space-y-3.5 md:space-y-6 lg:col-start-2 lg:row-start-2">
             {/* L1.3: for approved partners, the patient-directory status and why. */}
             <DirectoryStatus applicationId={detail.application.id} />
             <NotesPanel

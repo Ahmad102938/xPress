@@ -91,7 +91,7 @@ export function SectionBoundary({
   children: ReactNode;
 }) {
   return (
-    <div data-section={section} className={minHeight}>
+    <div data-section={section} className={minHeight || "empty:hidden"}>
       <ErrorBoundary section={section} minHeight={minHeight}>
         <Suspense fallback={<SectionSkeleton minHeight={minHeight} />}>{children}</Suspense>
       </ErrorBoundary>

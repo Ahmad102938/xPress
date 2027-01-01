@@ -106,7 +106,7 @@ export function AppointmentDetail({
 
       <div className="grid gap-3.5 md:gap-5 lg:grid-cols-2">
         <Card id="when" title={t("detail.whenTitle")} icon={CalendarClock}>
-          <dl className="grid gap-3 md:px-5 md:pb-5">
+          <dl className="grid gap-3">
             {row(t("detail.date"), day(visit.startsAt))}
             {row(
               t("detail.time"),
@@ -125,7 +125,7 @@ export function AppointmentDetail({
         </Card>
 
         <Card id="patient" title={t("detail.patientTitle")} icon={UserRound}>
-          <dl className="grid gap-3 md:px-5 md:pb-5">
+          <dl className="grid gap-3">
             {row(t("detail.name"), visit.patientName)}
             {row(
               t("detail.phone"),
@@ -143,7 +143,7 @@ export function AppointmentDetail({
         </Card>
 
         <Card id="payment" title={t("detail.paymentTitle")} icon={IndianRupee}>
-          <dl className="grid gap-3 md:px-5 md:pb-5">
+          <dl className="grid gap-3">
             {row(t("detail.fee"), rupees(format, visit.feePaise / 100))}
             {/* OF1: shown whenever a visit has a discount, whatever the offers flag says now. */}
             {visit.discountPaise > 0 && (
@@ -178,9 +178,9 @@ export function AppointmentDetail({
 
         <Card id="history" title={t("detail.historyTitle")} icon={History}>
           {visit.history.length === 0 ? (
-            <p className="text-body md:px-5 md:pb-5">{t("detail.historyEmpty")}</p>
+            <p className="text-body">{t("detail.historyEmpty")}</p>
           ) : (
-            <ol className="grid gap-3 md:px-5 md:pb-5">
+            <ol className="grid gap-3">
               {visit.history.map((e, i) => (
                 <li key={`${e.event}-${i}`} className="grid gap-0.5 border-l-2 border-line pl-3">
                   <p className="font-semibold text-ink">
@@ -203,7 +203,7 @@ export function AppointmentDetail({
       </div>
 
       <Card id="actions" title={t("detail.actionsTitle")}>
-        <div className="md:px-5 md:pb-5">
+        <div>
           <AppointmentActions workspaceId={workspaceId} side={side} visit={visit} />
         </div>
       </Card>

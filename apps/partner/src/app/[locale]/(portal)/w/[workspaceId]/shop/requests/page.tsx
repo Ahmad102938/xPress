@@ -5,7 +5,7 @@ import { nowMs, todayIso } from "@/features/portal-shell/format";
 import { ModulePlaceholder } from "@/features/portal-shell/module-placeholder";
 import { portalMetadata } from "@/features/portal-shell/metadata";
 import { PortalPage } from "@/features/portal-shell/portal-page";
-import { PageHeader } from "@/features/portal-shell/ui/page-header";
+import { headerGap, PageHeader } from "@/features/portal-shell/ui/page-header";
 import { RequestsView } from "@/features/shop/requests-view";
 import { exampleRequests } from "@/features/shop/examples";
 import { getPartnerData } from "@/portal/data";
@@ -30,6 +30,7 @@ export default function Page({
           return (
             <>
               <PageHeader
+                className={headerGap}
                 eyebrow={t("eyebrow")}
                 eyebrowIcon={ClipboardList}
                 title={t("title")}
@@ -57,6 +58,7 @@ export default function Page({
         return (
           <>
             <PageHeader
+              className={headerGap}
               eyebrow={t("eyebrow")}
               eyebrowIcon={ClipboardList}
               title={t("title")}

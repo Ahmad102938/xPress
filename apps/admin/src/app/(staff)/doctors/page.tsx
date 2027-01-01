@@ -28,8 +28,12 @@ export default async function DoctorsPage({ searchParams }: PageProps<"/doctors"
       <div className="mt-4 md:mt-6">
         <DoctorsTabs current="doctors" />
       </div>
-      <form role="search" className="mt-3 flex flex-wrap items-end gap-2 md:mt-4" action="/doctors">
-        <label className="flex min-w-0 flex-1 flex-col text-sm font-semibold text-ink sm:max-w-sm">
+      <form
+        role="search"
+        className={`${card} mt-3 flex flex-wrap items-end gap-3 p-4 md:mt-4`}
+        action="/doctors"
+      >
+        <label className="flex min-w-0 flex-1 flex-col text-sm font-semibold text-ink sm:min-w-56">
           {t("search")}
           <input name="q" defaultValue={q ?? ""} maxLength={60} className={field} />
         </label>

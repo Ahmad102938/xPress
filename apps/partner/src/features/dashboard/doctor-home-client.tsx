@@ -1,5 +1,6 @@
 "use client";
 
+import { cardHead } from "./card-head";
 import { useId, useRef, useState, useTransition } from "react";
 import { cn } from "@acurexpress/ui";
 import { useRouter } from "@/i18n/navigation";
@@ -29,7 +30,7 @@ export function ScheduleTabs({
   };
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-3 sm:px-5 sm:pt-5">
+      <div className={cardHead}>
         {header}
         <div
           role="tablist"
@@ -117,7 +118,7 @@ export function MarkAllRead({
             else setError(true);
           })
         }
-        className="inline-flex min-h-11 items-center rounded-md px-1 text-sm font-semibold text-brand-blue underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none disabled:opacity-60"
+        className="-mr-1 inline-flex min-h-11 items-center rounded-md px-1 text-sm font-semibold text-brand-blue underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none disabled:opacity-60"
       >
         {label}
       </button>

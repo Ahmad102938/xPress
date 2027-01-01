@@ -303,7 +303,7 @@ export default async function BookingPage({ params, searchParams }: Props) {
   setRequestLocale(locale as Locale);
   return (
     <div className="min-h-[60vh] bg-[var(--page-bg-partner)]">
-      <div className="mx-auto max-w-[1232px] px-4 pt-1 pb-4 md:py-6">
+      <div className="mx-auto max-w-7xl px-4 pt-1 pb-4 md:py-6">
         <Suspense fallback={<div className="h-28 md:h-36" />}>
           <Heading params={params} searchParams={searchParams} />
         </Suspense>

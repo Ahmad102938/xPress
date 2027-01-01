@@ -7,7 +7,7 @@ import { DoctorsView } from "@/features/clinic/doctors-view";
 import { ModulePlaceholder } from "@/features/portal-shell/module-placeholder";
 import { portalMetadata } from "@/features/portal-shell/metadata";
 import { PortalPage } from "@/features/portal-shell/portal-page";
-import { PageHeader } from "@/features/portal-shell/ui/page-header";
+import { headerGap, PageHeader } from "@/features/portal-shell/ui/page-header";
 import { getPartnerData } from "@/portal/data";
 import { workspaceHref } from "@/portal/nav";
 
@@ -28,6 +28,7 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/cl
           return (
             <>
               <PageHeader
+                className={headerGap}
                 title={tl(`pageTitle.${data.side}`)}
                 description={tl(`pageIntro.${data.side}`)}
               />
@@ -41,7 +42,7 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/cl
         const t = await getTranslations("portal.clinic.doctors");
         return (
           <>
-            <PageHeader title={t("title")} description={t("intro")} />
+            <PageHeader className={headerGap} title={t("title")} description={t("intro")} />
             <DoctorsView
               roster={roster.data}
               scheduleHref={workspaceHref(ws.id, "clinic/schedule")}

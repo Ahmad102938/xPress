@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { todayIso } from "@/features/portal-shell/format";
-import { PageHeader } from "@/features/portal-shell/ui/page-header";
+import { headerGap, PageHeader } from "@/features/portal-shell/ui/page-header";
 import type { Workspace } from "@/portal/types";
 import { AppointmentDetail, VisitNotAvailable } from "./appointment-detail";
 import { AppointmentRows } from "./appointment-rows";
@@ -29,7 +29,9 @@ export async function RealAppointmentList({
     getTranslations("portal.appointments"),
   ]);
   const today = todayIso();
-  const header = <PageHeader title={t(`pageTitle.${side}`)} description={t("pageIntro")} />;
+  const header = (
+    <PageHeader className={headerGap} title={t(`pageTitle.${side}`)} description={t("pageIntro")} />
+  );
   // A view or week outside the caller's window (for example staff asking for Past): back to Upcoming.
   const shown =
     list ??

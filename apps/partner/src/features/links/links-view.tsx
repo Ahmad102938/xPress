@@ -128,7 +128,7 @@ export function LinksView({
     <div className="grid gap-3.5 md:gap-5 lg:grid-cols-12">
       <div className="grid min-w-0 content-start gap-3.5 md:gap-5 lg:col-span-8">
         <Card title={t(`title.${s}`)} icon={Link2}>
-          <div className="grid gap-4 md:px-5 md:pb-5">
+          <div className="grid gap-4">
             {data.links.length === 0 && <p className="text-body">{t(`empty.${s}`)}</p>}
             {section(t("incoming"), incoming, (l) =>
               row(
@@ -263,7 +263,7 @@ function RequestCard({
   };
   return (
     <Card title={t(`requestTitle.${side}`)} icon={UserPlus} description={t(`requestIntro.${side}`)}>
-      <form noValidate onSubmit={submit} className="grid gap-3 md:px-5 md:pb-5">
+      <form noValidate onSubmit={submit} className="grid gap-3">
         <Field
           label={t(`reference.${side}`)}
           hint={t(`referenceHint.${side}`)}

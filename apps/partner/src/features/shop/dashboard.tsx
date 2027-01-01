@@ -221,7 +221,7 @@ export async function ShopDashboard({
           <h2 id="kpi-title" className="text-xs font-semibold tracking-wider text-body uppercase">
             {t("dash.kpiLabel")}
           </h2>
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:gap-4 lg:grid-cols-4">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 md:gap-5 lg:grid-cols-4">
             <ExampleSection className="lg:col-span-3">
               <KpiTiles kpis={EXAMPLE_KPIS} icons={KPI_ICONS} columns={3} />
             </ExampleSection>

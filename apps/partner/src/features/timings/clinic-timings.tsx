@@ -63,7 +63,7 @@ function DoctorCard({
       icon={Stethoscope}
       description={[p.doctor.reference, p.doctor.speciality].filter(Boolean).join(" · ")}
     >
-      <div className="grid gap-3 md:px-5 md:pb-5">
+      <div className="grid gap-3">
         {!p.modeOffered && <p className="text-sm text-ink">{tt("doctorNotAtClinic")}</p>}
         <p className="text-sm text-ink">
           {p.feePaise === null ? tt("noFeeYet") : tt("feeAtClinic", { fee: rupees(p.feePaise) })}

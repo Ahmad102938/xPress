@@ -73,7 +73,7 @@ export async function AppointmentDetail({
   const startsWithMove = d.history[0]?.event === "rescheduled";
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-4 px-4 py-4 sm:py-8">
+    <div className="mx-auto grid max-w-7xl gap-4 px-4 py-4 sm:py-8">
       <Link
         href="/appointments"
         className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md text-sm font-semibold text-brand-blue underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:outline-none"

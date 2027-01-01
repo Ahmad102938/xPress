@@ -31,8 +31,12 @@ export default async function ClinicsPage({ searchParams }: PageProps<"/clinics"
       <div className="mt-4 md:mt-6">
         <ClinicsTabs current="clinics" />
       </div>
-      <form role="search" className="mt-3 flex flex-wrap items-end gap-2 md:mt-4" action="/clinics">
-        <label className="flex min-w-0 flex-1 flex-col text-sm font-semibold text-ink sm:max-w-sm">
+      <form
+        role="search"
+        className={`${card} mt-3 flex flex-wrap items-end gap-3 p-4 md:mt-4`}
+        action="/clinics"
+      >
+        <label className="flex min-w-0 flex-1 flex-col text-sm font-semibold text-ink sm:min-w-56">
           {t("search")}
           <input name="q" defaultValue={q ?? ""} maxLength={60} className={field} />
         </label>
@@ -65,6 +69,9 @@ export default async function ClinicsPage({ searchParams }: PageProps<"/clinics"
                 </th>
                 <th scope="col" className="px-4 py-3">
                   {t("licence")}
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  {t("profile")}
                 </th>
                 <th scope="col" className="px-4 py-3">
                   {t("pending")}

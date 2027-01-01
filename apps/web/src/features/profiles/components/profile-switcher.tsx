@@ -67,6 +67,7 @@ export function ProfileSwitcher({
     <DropdownMenu>
       {mode === "card" ? (
         <DropdownMenuTrigger
+          data-layout-offset=""
           disabled={pending}
           className={cn(
             "flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl border border-line bg-panel px-3.5 py-2 text-left shadow-sm hover:border-brand-blue/50 hover:bg-tint-blue-soft focus-visible:outline-2 focus-visible:outline-brand-blue sm:w-auto sm:max-w-xs md:min-h-16 md:px-4 md:py-3",

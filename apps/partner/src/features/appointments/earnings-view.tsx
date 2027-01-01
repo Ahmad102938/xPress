@@ -27,9 +27,9 @@ export async function EarningsView({
     return (
       <Card title={t("doctorTitle")} icon={Wallet} description={t("doctorIntro")}>
         {weeks.length === 0 ? (
-          <p className="px-4 pb-3.5 text-body sm:px-5 md:pb-5">{t("doctorEmpty")}</p>
+          <p className="text-body">{t("doctorEmpty")}</p>
         ) : (
-          <ul className="divide-y divide-line px-4 pb-3 sm:px-5">
+          <ul className="divide-y divide-line">
             {weeks.map((w) => (
               <li key={`${w.weekStart}-${w.clinic}`} className="grid gap-0.5 py-3 text-sm">
                 <p className="font-semibold text-ink">{t("weekOf", { date: date(w.weekStart) })}</p>
@@ -45,9 +45,9 @@ export async function EarningsView({
   return (
     <Card title={t("clinicTitle")} icon={Wallet} description={t("clinicIntro")}>
       {statements.length === 0 ? (
-        <p className="px-4 pb-3.5 text-body sm:px-5 md:pb-5">{t("clinicEmpty")}</p>
+        <p className="text-body">{t("clinicEmpty")}</p>
       ) : (
-        <ul className="divide-y divide-line px-4 pb-3 sm:px-5">
+        <ul className="divide-y divide-line">
           {statements.map((s) => (
             <li key={s.id} className="grid gap-1 py-3 text-sm">
               <p className="font-semibold text-ink">{t("weekOf", { date: date(s.weekStart) })}</p>

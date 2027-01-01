@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { InlineAlert } from "@acurexpress/ui";
 import { PageHeader } from "@/components/page-header";
@@ -77,6 +78,7 @@ export default async function OfferPage({ params }: PageProps<"/offers/[id]">) {
         href={`/offers?tab=${draft ? "draft" : o.state === "waiting" ? "waiting" : o.state === "ended" ? "ended" : "running"}`}
         className={textLink}
       >
+        <ArrowLeft aria-hidden="true" className="size-4" />
         {t("back")}
       </Link>
       <PageHeader title={o.name} description={o.reference} />

@@ -110,7 +110,7 @@ export function VerificationPanel({
       )}
 
       {doctor.canDecide && v.state !== "verified" && (
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 md:mt-4">
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 md:mt-4 lg:grid-cols-1">
           <label className={fieldLabel}>
             {t("version")}
             <input
@@ -129,7 +129,7 @@ export function VerificationPanel({
               onChange={(e) => setSignedOn(e.target.value)}
             />
           </label>
-          <div className="sm:col-span-2">
+          <div className="sm:col-span-2 lg:col-span-1">
             <ConfirmDialog
               trigger={
                 <Button

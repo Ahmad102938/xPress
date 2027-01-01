@@ -78,7 +78,7 @@ export default async function ClinicPage({ params }: PageProps<"/clinics/[id]">)
           {t("ownerDeletion")}
         </p>
       )}
-      <div className="mt-4 grid gap-3.5 md:mt-6 md:gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="mt-4 grid gap-3.5 md:mt-6 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-4 md:space-y-6">
           <ClinicLifecycle
             clinicId={detail.id}

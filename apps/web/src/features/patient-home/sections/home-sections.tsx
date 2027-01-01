@@ -499,7 +499,7 @@ export async function ExploreSection({ flags }: { flags: Flags }) {
       </h2>
       <ul
         className={cn(
-          "grid gap-2.5 md:gap-4",
+          "grid gap-3 md:gap-4",
           visible.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3",
         )}
       >
@@ -584,11 +584,11 @@ export async function HelpSupportSection() {
     { key: "problem", href: "/grievance", icon: MessageSquareWarning },
   ];
   return (
-    <section aria-labelledby="home-help" className="flex flex-col gap-2.5 md:gap-3">
+    <section aria-labelledby="home-help" className="flex flex-col gap-3 md:gap-4">
       <h2 id="home-help" className={panelTitle}>
         {t("title")}
       </h2>
-      <ul className="grid gap-2 md:grid-cols-3 md:gap-3">
+      <ul className="grid gap-3 md:grid-cols-3 md:gap-4">
         {links.map(({ key, href, icon: Icon }) => (
           <li key={key}>
             <Link

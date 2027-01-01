@@ -31,7 +31,7 @@ export function DoctorTimingsView({
     <div className="mt-3.5 grid gap-3.5 md:mt-5 md:gap-5 lg:grid-cols-12">
       <div className="grid min-w-0 content-start gap-3.5 md:gap-5 lg:col-span-8">
         <Card title={tt("onlineTitle")} icon={Video}>
-          <div className="grid gap-3 md:px-5 md:pb-5">
+          <div className="grid gap-3">
             {!o.modeOffered ? (
               <p className="text-body">{tt("onlineNotOffered")}</p>
             ) : (
@@ -85,7 +85,7 @@ export function DoctorTimingsView({
         </Card>
         {data.clinics.length === 0 ? (
           <Card title={tt("clinicsTitle")} icon={Building2}>
-            <p className="text-body md:px-5 md:pb-5">{tt("noClinics")}</p>
+            <p className="text-body">{tt("noClinics")}</p>
           </Card>
         ) : (
           data.clinics.map((c) => (
@@ -119,7 +119,7 @@ function ClinicCard({
   const p = place;
   return (
     <Card title={p.clinic.name} icon={Building2} description={p.clinic.reference}>
-      <div className="grid gap-3 md:px-5 md:pb-5">
+      <div className="grid gap-3">
         {!p.modeOffered && <p className="text-sm text-ink">{tt("clinicNotOffered")}</p>}
         {p.outsideClinicHours && <p className="text-sm text-ink">{tt("outsideHoursFlag")}</p>}
         {!p.live && <p className="text-sm text-ink">{tt("notBookable")}</p>}
@@ -220,7 +220,7 @@ function LeaveCard({ workspaceId, leave }: { workspaceId: string; leave: DoctorT
   };
   return (
     <Card title={tt("leaveTitle")} icon={CalendarOff} description={tt("leaveIntro")}>
-      <div className="grid gap-3 md:px-5 md:pb-5">
+      <div className="grid gap-3">
         {leave.length === 0 ? (
           <p className="text-sm text-body">{tt("noLeave")}</p>
         ) : (

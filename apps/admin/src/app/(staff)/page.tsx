@@ -182,7 +182,7 @@ export default async function DashboardPage() {
 
           {/* KPI cards */}
           <section aria-label={t("kpiLabel")} className="mt-4 md:mt-6">
-            <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            <ul className="grid grid-cols-2 gap-3.5 md:gap-6 lg:grid-cols-4">
               {(
                 [
                   [
@@ -350,7 +350,7 @@ export default async function DashboardPage() {
               {t("queuesTitle")}
             </h2>
             <p className="mt-0.5 text-sm text-body">{t("queuesBody")}</p>
-            <ul className="mt-3 grid gap-4 md:mt-4 md:grid-cols-2 xl:grid-cols-3">
+            <ul className="mt-3 grid gap-3.5 md:mt-4 md:grid-cols-2 md:gap-6 xl:grid-cols-3">
               {readable.map((type) => {
                 const slug = PARTNER_TYPE_SLUGS[type];
                 const Icon = TYPE_ICONS[slug];

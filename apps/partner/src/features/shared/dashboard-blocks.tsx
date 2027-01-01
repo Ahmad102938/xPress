@@ -76,7 +76,7 @@ export async function KpiTiles({
   const cols = { 1: "lg:grid-cols-1", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" }[columns];
   return (
     <ul
-      className={`grid ${columns === 1 ? "grid-cols-1" : "grid-cols-2"} gap-3 sm:gap-4 ${cols} ${className ?? ""}`}
+      className={`grid ${columns === 1 ? "grid-cols-1" : "grid-cols-2"} gap-3.5 md:gap-5 ${cols} ${className ?? ""}`}
     >
       {kpis.map((k) => (
         <li
@@ -172,12 +172,13 @@ export async function DocumentsSummaryCard({
     <Card title={t("documentsTitle")} icon={ShieldCheck} className="h-full">
       <ul className="grid gap-2">
         {documents.slice(0, 4).map((d) => (
-          <li key={d.kind} className="flex items-center gap-3 rounded-xl bg-page p-3">
+          <li key={d.kind} className="flex items-start gap-3 rounded-xl bg-page p-3">
             <FileText aria-hidden="true" className="size-5 shrink-0 text-body" />
-            <span className="min-w-0 flex-1 text-sm font-medium text-ink">
-              {f.loose(tKinds)(d.kind)}
+            {/* In a narrow card the status goes under the name instead of past the edge. */}
+            <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <span className="text-sm font-medium text-ink">{f.loose(tKinds)(d.kind)}</span>
+              <Status kind="document" value={d.status} />
             </span>
-            <Status kind="document" value={d.status} />
           </li>
         ))}
       </ul>

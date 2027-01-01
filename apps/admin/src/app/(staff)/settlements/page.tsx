@@ -33,14 +33,17 @@ export default async function SettlementsPage({ searchParams }: PageProps<"/sett
   return (
     <StaffShell staff={staff}>
       <PageHeader title={t("title")} description={t("subtitle")} />
-      <nav aria-label={t("weeksLabel")} className="mt-3 flex flex-wrap gap-2 md:mt-4">
+      <nav
+        aria-label={t("weeksLabel")}
+        className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap md:mt-4"
+      >
         {weeks.map((w) => (
           <Link
             key={w}
             href={`/settlements?week=${w}`}
             aria-current={w === week ? "page" : undefined}
             className={cn(
-              "inline-flex min-h-11 items-center rounded-full border px-3 text-sm font-semibold",
+              "inline-flex min-h-11 items-center justify-center rounded-full border px-2 text-[13px] font-semibold whitespace-nowrap sm:px-3 sm:text-sm",
               w === week
                 ? "border-brand-blue bg-tint-blue-soft text-brand-blue"
                 : "border-line text-ink",

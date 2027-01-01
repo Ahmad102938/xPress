@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { ModulePlaceholder } from "@/features/portal-shell/module-placeholder";
 import { portalMetadata } from "@/features/portal-shell/metadata";
 import { PortalPage } from "@/features/portal-shell/portal-page";
-import { PageHeader } from "@/features/portal-shell/ui/page-header";
+import { headerGap, PageHeader } from "@/features/portal-shell/ui/page-header";
 import { ShopServicesForm } from "@/features/shop/services-form";
 import { EXAMPLE_SERVICES } from "@/features/shop/examples";
 import { getPartnerData } from "@/portal/data";
@@ -19,7 +19,7 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/sh
           const t = await getTranslations("portal.shop.services");
           return (
             <>
-              <PageHeader title={t("title")} description={t("intro")} />
+              <PageHeader className={headerGap} title={t("title")} description={t("intro")} />
               <ShopServicesForm vm={EXAMPLE_SERVICES} example />
             </>
           );
@@ -30,7 +30,7 @@ export default function Page({ params }: PageProps<"/[locale]/w/[workspaceId]/sh
         const t = await getTranslations("portal.shop.services");
         return (
           <>
-            <PageHeader title={t("title")} description={t("intro")} />
+            <PageHeader className={headerGap} title={t("title")} description={t("intro")} />
             <ShopServicesForm vm={services.data} />
           </>
         );

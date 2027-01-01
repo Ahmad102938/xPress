@@ -468,7 +468,7 @@ async function Identity({ entry }: { entry: DoctorEntry }) {
             <div className="mt-1.5">
               {entry.verification ? <VerifiedBadge /> : <RegisteredBadge />}
             </div>
-            <p className="mt-1.5 text-sm leading-5 text-body md:text-base md:leading-6">
+            <p className="mt-1.5 text-sm leading-5 text-body max-md:pr-13 md:text-base md:leading-6">
               {entry.speciality && (
                 <span className="font-semibold text-ink">{entry.speciality}</span>
               )}

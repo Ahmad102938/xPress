@@ -23,6 +23,7 @@ import { cn, LogoMark, RegisteredPartnerBadge, VerifiedBadge } from "@acurexpres
 import { Link } from "@/i18n/navigation";
 import { workspaceHref } from "@/portal/nav";
 import type { PartnerAppointment, WorkspaceNotice } from "@/features/appointments/data";
+import { cardHead } from "./card-head";
 import {
   appointmentHref,
   appointmentListHref,
@@ -341,7 +342,7 @@ export async function DoctorStats({ ws, side = "doctor" }: SideProps) {
   ]);
   if (!up.ok)
     return (
-      <div className={cn(panel, "relative z-10 mt-3 sm:mx-4 sm:-mt-9")}>
+      <div className={cn(panel, "relative z-10 mt-3 sm:mx-4 sm:-mt-9")} data-layout-offset>
         <div className="pt-3 md:pt-4">
           <CardError ws={ws} />
         </div>
@@ -417,7 +418,10 @@ export async function DoctorStats({ ws, side = "doctor" }: SideProps) {
     },
   ] as const;
   return (
-    <ul className="relative z-10 mt-3 grid grid-cols-2 gap-3 sm:mx-4 sm:-mt-9 lg:grid-cols-4">
+    <ul
+      data-layout-offset
+      className="relative z-10 mt-3 grid grid-cols-2 gap-3 sm:mx-4 sm:-mt-9 lg:grid-cols-4"
+    >
       {cards.map((c) => (
         <li key={c.key} className="min-w-0">
           <Link
@@ -755,7 +759,7 @@ export async function DoctorSchedule({ ws, side = "doctor" }: SideProps) {
   if (!up.ok)
     return (
       <section aria-labelledby="schedule-title" className={cn(panel, "lg:col-span-2")}>
-        <div className="px-4 pt-3 pb-3 sm:px-5 sm:pt-5">{title}</div>
+        <div className={cardHead}>{title}</div>
         <CardError ws={ws} />
       </section>
     );
@@ -918,14 +922,14 @@ export async function DoctorAttention({ ws, side = "doctor" }: SideProps) {
   }
   if (rows.length === 0)
     return complete ? (
-      <p className="flex items-center gap-2 rounded-2xl border border-green-accent/40 bg-tint-green px-4 py-3 text-sm font-semibold text-green-ink">
+      <p className="flex items-center gap-2 rounded-2xl border border-green-accent/40 bg-tint-green px-4 py-3 text-sm font-semibold text-green-ink sm:px-5">
         <CheckCircle2 aria-hidden="true" className="size-5 shrink-0" />
         {allSet}
       </p>
     ) : null;
   const shown = rows.slice(0, 3);
   return (
-    <section aria-labelledby="attention-title" className={cn(panel, "p-4")}>
+    <section aria-labelledby="attention-title" className={cn(panel, "p-4 sm:p-5")}>
       <div className="flex gap-3">
         <span
           aria-hidden="true"
@@ -942,7 +946,7 @@ export async function DoctorAttention({ ws, side = "doctor" }: SideProps) {
           </h2>
           <ul className="mt-1 divide-y divide-line">
             {shown.map((n) => (
-              <li key={n.key} className="grid gap-2 py-2.5">
+              <li key={n.key} className="grid gap-2 py-2.5 last:pb-0">
                 <p className="text-[15px] leading-snug text-body">{n.text}</p>
                 <Link
                   href={workspaceHref(ws, n.segment)}
@@ -982,22 +986,22 @@ export async function DoctorWeek({ ws, side = "doctor" }: SideProps) {
   if (!v.ok)
     return (
       <section aria-labelledby="week-title" className={panel}>
-        <div className="px-4 pt-3 pb-3 md:pt-4">{title}</div>
+        <div className={cardHead}>{title}</div>
         <CardError ws={ws} />
       </section>
     );
   const s = v.data;
   const max = Math.max(1, ...s.week.map((d) => d.count));
   return (
-    <section aria-labelledby="week-title" className={cn(panel, "p-4")}>
-      <div className="flex items-baseline justify-between gap-2 border-b border-line pb-3">
+    <section aria-labelledby="week-title" className={panel}>
+      <div className={cardHead}>
         {title}
         <span className="text-sm text-body">
           {t("total", { count: s.weekTotal, more: s.truncated ? "+" : "" })}
         </span>
       </div>
       {/* Bars sit in a fixed-height row, so their percentage heights always resolve. */}
-      <ol className="mt-3 grid grid-cols-7 gap-1.5">
+      <ol className="mx-4 mt-2 mb-4 grid grid-cols-7 gap-1.5 border-t border-line pt-3 sm:mx-5">
         {s.week.map((d, i) => {
           const date = dayDate(d.day);
           const today = i === 0;
@@ -1073,7 +1077,7 @@ export async function DoctorClinics({ ws, side = "doctor" }: SideProps) {
   const manageSeg = clinicSide ? "clinic/doctors" : "doctor/clinics";
   const fixSeg = clinicSide ? "clinic/schedule" : "doctor/availability";
   const head = (
-    <div className="flex items-center justify-between gap-2 px-4 pt-3">
+    <div className={cardHead}>
       <h2 id="clinics-title" className="text-base font-semibold text-ink">
         {t("title")}
       </h2>
@@ -1100,7 +1104,7 @@ export async function DoctorClinics({ ws, side = "doctor" }: SideProps) {
     <section aria-labelledby="clinics-title" className={cn(panel, "pb-2")}>
       {head}
       {(c.data.waitingForYou > 0 || c.data.waitingForHcq > 0) && (
-        <p className="mx-4 mb-1 text-xs text-body">
+        <p className="mx-4 mb-1 text-xs text-body sm:mx-5">
           {[
             c.data.waitingForYou > 0 ? t("waitingForYou", { count: c.data.waitingForYou }) : null,
             c.data.waitingForHcq > 0 ? t("waitingForHcq", { count: c.data.waitingForHcq }) : null,
@@ -1110,7 +1114,7 @@ export async function DoctorClinics({ ws, side = "doctor" }: SideProps) {
         </p>
       )}
       {rows.length === 0 ? (
-        <p className="px-4 pt-1 pb-3 text-sm text-body">{t("empty")}</p>
+        <p className="px-4 pt-1 pb-3 text-sm text-body sm:px-5">{t("empty")}</p>
       ) : (
         <ul className="divide-y divide-line">
           {rows.slice(0, 5).map((r, i) => (
@@ -1118,7 +1122,8 @@ export async function DoctorClinics({ ws, side = "doctor" }: SideProps) {
               <Link
                 href={workspaceHref(ws, r.reason && r.reason !== "other" ? fixSeg : manageSeg)}
                 className={cn(
-                  "flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-page",
+                  // Narrow right column (1024 to 1279px): the status goes under the name.
+                  "flex min-h-14 items-center gap-x-3 gap-y-1 px-4 py-2.5 hover:bg-page sm:px-5 lg:max-xl:flex-wrap",
                   focusRing,
                   "focus-visible:ring-offset-0 focus-visible:ring-inset",
                 )}
@@ -1132,7 +1137,7 @@ export async function DoctorClinics({ ws, side = "doctor" }: SideProps) {
                 >
                   {initials(r.name)}
                 </span>
-                <span className="grid min-w-0 flex-1">
+                <span className="grid min-w-0 flex-1 lg:max-xl:basis-[calc(100%-3.25rem)]">
                   <span className="truncate font-semibold text-ink">{r.name}</span>
                   <span className="text-xs leading-snug text-body">
                     {[
@@ -1149,14 +1154,14 @@ export async function DoctorClinics({ ws, side = "doctor" }: SideProps) {
                   </span>
                 </span>
                 {r.reason === null ? (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-tint-green px-2 py-0.5 text-xs font-semibold text-green-ink">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-tint-green px-2 py-0.5 text-xs font-semibold text-green-ink lg:max-xl:ml-13">
                     <CheckCircle2 aria-hidden="true" className="size-3.5" />
                     {t("ready")}
                   </span>
                 ) : (
                   <span
                     className={cn(
-                      "inline-flex max-w-[45%] shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-right text-xs font-semibold",
+                      "inline-flex max-w-[45%] shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-right text-xs font-semibold lg:max-xl:ml-13 lg:max-xl:max-w-none",
                       r.reason === "startsLater"
                         ? "bg-page text-body"
                         : "bg-warning-bg text-amber-800",
@@ -1174,7 +1179,9 @@ export async function DoctorClinics({ ws, side = "doctor" }: SideProps) {
         </ul>
       )}
       {rows.length > 5 && (
-        <p className="px-4 pt-1 text-sm text-body">{t("more", { count: rows.length - 5 })}</p>
+        <p className="px-4 pt-1 text-sm text-body sm:px-5">
+          {t("more", { count: rows.length - 5 })}
+        </p>
       )}
     </section>
   );
@@ -1216,7 +1223,7 @@ export async function DoctorFees({ ws, side = "doctor" }: SideProps) {
   if (!up.ok || !past.ok)
     return (
       <section aria-labelledby="fees-title" className={panel}>
-        <div className="px-4 pt-3 pb-3 sm:px-5 sm:pt-5">{title}</div>
+        <div className={cardHead}>{title}</div>
         <CardError ws={ws} />
       </section>
     );
@@ -1240,8 +1247,8 @@ export async function DoctorFees({ ws, side = "doctor" }: SideProps) {
     H - 6 - (d.v / top) * (H - 12),
   ]);
   return (
-    <section aria-labelledby="fees-title" className={cn(panel, "flex flex-col")}>
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3 sm:px-5 sm:pt-5">
+    <section aria-labelledby="fees-title" className={cn(panel, "flex h-full flex-col")}>
+      <div className={cardHead}>
         {title}
         {change !== null && (
           <span
@@ -1263,7 +1270,7 @@ export async function DoctorFees({ ws, side = "doctor" }: SideProps) {
           </span>
         )}
       </div>
-      <div className="flex flex-1 flex-wrap items-end justify-between gap-4 px-4 pt-3 pb-3 sm:px-5 md:pb-4">
+      <div className="flex flex-1 flex-wrap content-start items-end justify-between gap-4 px-4 pt-3 pb-3 sm:px-5 md:pb-4">
         <div className="min-w-0">
           <p className="text-3xl font-extrabold text-ink tabular-nums sm:text-4xl">
             {rupees(format, f.totalPaise)}
@@ -1348,7 +1355,7 @@ export async function DoctorUpdates({ ws, side = "doctor" }: SideProps) {
   if (!n.ok && !profile.ok)
     return (
       <section aria-labelledby="updates-title" className={cn(panel, shell)}>
-        <div className="px-4 pt-3 pb-3 sm:px-5 sm:pt-5">{title(0)}</div>
+        <div className={cardHead}>{title(0)}</div>
         <CardError ws={ws} />
       </section>
     );
@@ -1408,7 +1415,7 @@ export async function DoctorUpdates({ ws, side = "doctor" }: SideProps) {
   };
   return (
     <section aria-labelledby="updates-title" className={cn(panel, shell)}>
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3 sm:px-5 sm:pt-4">
+      <div className={cardHead}>
         {title(unread.length)}
         {unread.length > 0 && (
           <MarkAllRead
@@ -1421,7 +1428,7 @@ export async function DoctorUpdates({ ws, side = "doctor" }: SideProps) {
       </div>
       {!n.ok && <CardError ws={ws} />}
       {items.length === 0 ? (
-        <p className="px-4 pt-1 pb-3.5 text-sm text-body sm:px-5 md:pb-5">{t("empty")}</p>
+        <p className="px-4 pt-1 pb-3 text-sm text-body sm:px-5">{t("empty")}</p>
       ) : (
         <ul className="mt-1 min-h-0 flex-1 divide-y divide-line overflow-y-auto overscroll-contain">
           {items.map((x) => {
@@ -1579,16 +1586,16 @@ function SetupStripView({
   linkLabel: string;
 }) {
   return (
-    <section aria-labelledby="setup-title" className={cn(panel, "px-4 py-1 sm:px-5")}>
-      <div className="flex flex-wrap items-center justify-between gap-x-4">
-        <h2 id="setup-title" className="flex min-h-11 flex-wrap items-center gap-x-2 text-sm">
+    <section aria-labelledby="setup-title" className={cn(panel, "h-full")}>
+      <div className={cardHead}>
+        <h2 id="setup-title" className="flex flex-wrap items-center gap-x-2 text-base">
           {done ? (
             <CalendarClock aria-hidden="true" className="size-5 shrink-0 text-brand-blue" />
           ) : (
             <ClipboardList aria-hidden="true" className="size-5 shrink-0 text-brand-blue" />
           )}
           <span className="font-semibold text-ink">{title}</span>
-          {note && <span className="text-body">· {note}</span>}
+          {note && <span className="text-sm text-body">· {note}</span>}
         </h2>
         <Link
           href={workspaceHref(ws, linkSeg)}
@@ -1598,7 +1605,7 @@ function SetupStripView({
         </Link>
       </div>
       {todo.length > 0 && (
-        <ul className="grid gap-x-4 gap-y-1 border-t border-line py-2 sm:grid-cols-2 lg:grid-cols-1">
+        <ul className="grid gap-x-4 gap-y-1 px-4 pb-3 sm:grid-cols-2 sm:px-5 sm:pb-4 lg:grid-cols-1">
           {todo.map((x) => (
             <li key={x.key}>
               <Link

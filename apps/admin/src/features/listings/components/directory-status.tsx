@@ -24,8 +24,8 @@ export async function DirectoryStatus({ applicationId }: { applicationId: string
   const listed = status.listed === true;
   const mapNeeded = listed && status.type !== "independent_doctor" && !status.on_map;
   return (
-    <section aria-labelledby="directory-status-title" className={cn(card, "p-4")}>
-      <h2 id="directory-status-title" className="text-sm font-bold text-ink">
+    <section aria-labelledby="directory-status-title" className={cn(card, "p-4 sm:p-5")}>
+      <h2 id="directory-status-title" className="text-lg font-bold text-ink">
         {t("title")}
       </h2>
       <p

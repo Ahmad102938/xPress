@@ -60,36 +60,36 @@ export async function PartnerDashboard({ ws, side }: { ws: Workspace; side: Appo
           <DoctorStats ws={ws.id} side={side} />
         </Suspense>
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 md:gap-5 lg:grid-cols-3 lg:grid-rows-[auto_auto_auto_1fr]">
-        <div className="min-w-0 lg:col-start-3 lg:row-start-1">
+      {/* Wide screens have no row gap here: "needs attention" brings its own margin, so the right column starts level
+          with the schedule when there is nothing to attend to. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 md:gap-5 lg:grid-cols-3 lg:grid-rows-[auto_1fr] lg:gap-y-0">
+        <div className="min-w-0 empty:hidden lg:col-start-3 lg:row-start-1 lg:mb-5">
           <Suspense fallback={<Skeleton className="h-24" />}>
             <DoctorAttention ws={ws.id} side={side} />
           </Suspense>
         </div>
-        <div className="min-w-0 lg:col-span-2 lg:col-start-1 lg:row-span-4 lg:row-start-1 lg:flex lg:flex-col">
+        <div className="min-w-0 lg:col-span-2 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col">
           <Suspense fallback={<Skeleton className="h-96" />}>
             <DoctorSchedule ws={ws.id} side={side} />
           </Suspense>
         </div>
-        <div className="min-w-0 lg:col-start-3 lg:row-start-2">
+        <div className="flex min-w-0 flex-col gap-3.5 md:gap-5 lg:col-start-3 lg:row-start-2">
           <Suspense fallback={<Skeleton className="h-40" />}>
             <DoctorWeek ws={ws.id} side={side} />
           </Suspense>
-        </div>
-        <div className="min-w-0 lg:col-start-3 lg:row-start-3">
           <Suspense fallback={<Skeleton className="h-48" />}>
             <DoctorClinics ws={ws.id} side={side} />
           </Suspense>
-        </div>
-        {/* Updates fill the rest of the right column, beside the schedule. */}
-        <div className="relative min-w-0 lg:col-start-3 lg:row-start-4 lg:min-h-72">
-          <Suspense fallback={<Skeleton className="h-48" />}>
-            <DoctorUpdates ws={ws.id} side={side} />
-          </Suspense>
+          {/* Updates fill the rest of the right column, beside the schedule. */}
+          <div className="relative min-w-0 lg:min-h-72 lg:flex-1">
+            <Suspense fallback={<Skeleton className="h-48" />}>
+              <DoctorUpdates ws={ws.id} side={side} />
+            </Suspense>
+          </div>
         </div>
       </div>
       {/* Fees and setup share the row; once setup is complete its card is gone and fees take the width. */}
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3.5 md:gap-5 lg:auto-cols-fr lg:grid-flow-col">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 md:gap-5 lg:auto-cols-fr lg:grid-flow-col">
         <div className="min-w-0">
           <Suspense fallback={<Skeleton className="h-48" />}>
             <DoctorFees ws={ws.id} side={side} />

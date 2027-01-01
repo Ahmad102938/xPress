@@ -35,7 +35,7 @@ export async function StatementView({
         description={t("clinicIntro")}
       />
       <Card id="totals" title={t("totals")}>
-        <div className="grid gap-1 text-sm md:px-5 md:pb-5">
+        <div className="grid gap-1 text-sm">
           <p className="text-body">
             {t("visits", { count: s.visits })} · {t("fees", { amount: inr(s.feesPaise) })}
           </p>
@@ -50,9 +50,9 @@ export async function StatementView({
       </Card>
       <Card id="visits" title={t("visitsTitle")}>
         {s.items.length === 0 ? (
-          <p className="text-body md:px-5 md:pb-5">{t("noVisits")}</p>
+          <p className="text-body">{t("noVisits")}</p>
         ) : (
-          <ul className="divide-y divide-line md:px-5 md:pb-3">
+          <ul className="divide-y divide-line">
             {s.items.map((i) => (
               <li key={i.reference} className="grid gap-0.5 py-3 text-sm">
                 <p className="font-semibold text-ink">
@@ -77,7 +77,7 @@ export async function StatementView({
       </Card>
       {s.adjustments.length > 0 && (
         <Card id="corrections" title={t("corrections")}>
-          <ul className="divide-y divide-line md:px-5 md:pb-3">
+          <ul className="divide-y divide-line">
             {s.adjustments.map((a, i) => (
               <li key={i} className="grid gap-0.5 py-3 text-sm">
                 <p className="font-semibold text-ink">

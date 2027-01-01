@@ -33,7 +33,7 @@ export async function DirectoryListPage({
 }) {
   const t = await getTranslations(`directory.${TITLE[type]}`);
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 md:gap-4 md:py-6">
+    <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 md:gap-4 md:py-6">
       <header>
         <h1 className="text-xl font-bold text-ink md:text-2xl">{t("title")}</h1>
         <p className="mt-0.5 text-sm text-body md:mt-1 md:text-base">

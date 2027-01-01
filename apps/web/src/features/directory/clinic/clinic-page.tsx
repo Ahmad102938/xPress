@@ -47,7 +47,7 @@ const action =
 export function ClinicDetailsPage({ params }: { params: Promise<{ reference: string }> }) {
   return (
     <div className="bg-[var(--page-bg-partner)]">
-      <div className="mx-auto max-w-[1232px] px-4 py-3 md:py-6">
+      <div className="mx-auto max-w-7xl px-4 py-3 md:py-6">
         <Suspense
           fallback={
             <div aria-hidden="true" className="grid gap-4">
