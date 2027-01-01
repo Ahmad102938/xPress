@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { consultationErrorSchema } from "@acurexpress/api-contract";
 import { PARTNER_ERROR, createLogger, type AuthLogFields } from "@acurexpress/core";
 
 /**
@@ -35,12 +36,15 @@ const PARTNER_EVENTS = [
   "partner.appointments",
   // DP4 a doctor reports a review (docs/specs/doctor-dp4-saved-and-reviews.md): the outcome only.
   "partner.reviews",
+  // VID1 an online consultation (docs/specs/consult-video-livekit.md §7.2): the outcome only.
+  "partner.consultation",
 ] as const;
 
 const logger = createLogger({
   events: PARTNER_EVENTS,
   outcomes: [
     ...PARTNER_ERROR,
+    ...consultationErrorSchema.options,
     "invalid_field",
     "check_failed",
     "not_allowed",

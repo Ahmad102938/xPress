@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { layoutIssues } from "@acurexpress/config/layout-audit";
-import { seed, type Ids } from "./booking-fixture";
+import { seed, seedOnline, type Ids } from "./booking-fixture";
 import { deleteTestUsers, gotoReady, resetLimits, signUpWithPhone, TEST_PHONES } from "./helpers";
 import { localSql, purgeTestUsers } from "./local-db";
 
@@ -78,6 +78,8 @@ test("layout: signed-in pages line up at every width", async ({ page }) => {
     where l.id = '${ids.link}' and pp.full_name = 'Layout Patient' returning id`)
       .trim()
       .split("\n")[0] ?? "";
+  // VID1: an online booking of the same patient (a phone account has no email to look up).
+  const online = seedOnline(ids, { profile: "Layout Patient" }, 2);
   await check(page, "patient", [
     "/",
     "/profile",
@@ -85,6 +87,7 @@ test("layout: signed-in pages line up at every width", async ({ page }) => {
     "/account/saved-doctors",
     "/appointments",
     `/appointments/${visit}`,
+    `/consultations/${online}`,
     "/support",
     `/book/${clinic}/${doctor}`,
   ]);

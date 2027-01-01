@@ -52,6 +52,12 @@ export default defineConfig({
       FLAG_CLINIC_BOOKING: "true",
       // OF1: the opt-in and the offers switch.
       FLAG_OFFERS: "true",
+      // VID1: real passes and signatures, no LiveKit server (VIDEO_PROVIDER=fake, never on Vercel).
+      FLAG_ONLINE_CONSULTATION: "true",
+      VIDEO_PROVIDER: "fake",
+      LIVEKIT_URL: "ws://127.0.0.1:9",
+      LIVEKIT_API_KEY: "e2e-key",
+      LIVEKIT_API_SECRET: "local-e2e-only-not-a-secret-0123456789",
     },
   },
 });

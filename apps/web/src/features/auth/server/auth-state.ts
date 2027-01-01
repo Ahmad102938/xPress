@@ -63,11 +63,12 @@ function avatarFrom(user: User): string | null {
   return typeof value === "string" && value.startsWith("https://") ? value : null;
 }
 
-export async function authState(client?: ServerClient): Promise<AuthState> {
+/** `accessToken`: a Bearer caller of /api/v1 (the mobile app), with the client made for that token. */
+export async function authState(client?: ServerClient, accessToken?: string): Promise<AuthState> {
   if (!hasSupabaseEnv()) return SIGNED_OUT;
   const supabase = client ?? (await createClient());
 
-  const { data, error } = await supabase.auth.getUser();
+  const { data, error } = await supabase.auth.getUser(accessToken);
   const user = error ? null : data.user;
   if (!user) return SIGNED_OUT;
 

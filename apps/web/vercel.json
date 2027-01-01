@@ -1,7 +1,17 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "crons": [
-    { "path": "/api/cron/auth-cleanup", "schedule": "30 21 * * *" },
-    { "path": "/api/cron/photo-purge", "schedule": "0 22 * * *" }
+    {
+      "path": "/api/cron/auth-cleanup",
+      "schedule": "30 21 * * *"
+    },
+    {
+      "path": "/api/cron/photo-purge",
+      "schedule": "0 22 * * *"
+    },
+    {
+      "path": "/api/cron/consultation-rooms",
+      "schedule": "30 22 * * *"
+    }
   ]
 }

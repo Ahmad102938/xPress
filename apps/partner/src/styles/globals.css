@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 /* Brand tokens, theme, base styles and shared utilities (bg-hero, scroller, panel, ...). */
 @import "@acurexpress/ui/styles.css";
+/* The shared call screen. */
+@source "../../../../packages/video/src/react";
 
 /* Portal sidebar width. `sb-open:` applies when the sidebar shows labels: the partner chose
    "expanded" (any width from md up), or made no choice and the screen is >= 1280px. The choice is

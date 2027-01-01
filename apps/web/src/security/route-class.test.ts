@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PRIVATE_PREFIXES, routeClass, stripLocalePrefix } from "./route-class";
+import { isCallPath, PRIVATE_PREFIXES, routeClass, stripLocalePrefix } from "./route-class";
 
 const locales = ["en", "hi"] as const;
 const cls = (path: string) => routeClass(path, locales);
@@ -46,6 +46,7 @@ describe("routeClass", () => {
       "/support",
       "/book",
       "/home",
+      "/consultations",
     ]);
   });
 });
@@ -54,5 +55,14 @@ describe("stripLocalePrefix", () => {
   it("separates the Hindi prefix", () => {
     expect(stripLocalePrefix("/hi/profile", locales)).toEqual({ locale: "hi", path: "/profile" });
     expect(stripLocalePrefix("/profile", locales)).toEqual({ locale: null, path: "/profile" });
+  });
+});
+
+describe("isCallPath (VID1)", () => {
+  it("is one consultation's page only", () => {
+    expect(isCallPath("/consultations/abc", locales)).toBe(true);
+    expect(isCallPath("/hi/consultations/abc", locales)).toBe(true);
+    for (const path of ["/consultations", "/consultations/abc/x", "/appointments/abc", "/"])
+      expect(isCallPath(path, locales)).toBe(false);
   });
 });

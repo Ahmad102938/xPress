@@ -8,16 +8,18 @@ import { reportingEndpointsHeader } from "./csp";
  */
 export function staticHeaders(
   env: Record<string, string | undefined> = process.env,
-  { geolocation = false }: { geolocation?: boolean } = {},
+  { geolocation = false, callMedia = false }: { geolocation?: boolean; callMedia?: boolean } = {},
 ): Array<{ key: string; value: string }> {
+  const media = callMedia ? "(self)" : "()";
   const headers = [
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     // geolocation=(self) only for a site that asks for the device location (the patient site's
-    // "Deliver to" sheet). camera=(self) is never needed: file inputs with `capture` use the OS camera.
+    // "Deliver to" sheet). camera and microphone=(self) only on the video call pages
+    // (docs/specs/consult-video-livekit.md §8): file inputs with `capture` use the OS camera.
     {
       key: "Permissions-Policy",
-      value: `camera=(), microphone=(), geolocation=${geolocation ? "(self)" : "()"}, payment=(), usb=(), interest-cohort=()`,
+      value: `camera=${media}, microphone=${media}, geolocation=${geolocation ? "(self)" : "()"}, payment=(), usb=(), interest-cohort=()`,
     },
     // Old browsers that ignore CSP frame-ancestors.
     { key: "X-Frame-Options", value: "DENY" },

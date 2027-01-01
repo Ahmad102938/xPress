@@ -1,0 +1,54 @@
+{
+  "name": "@acurexpress/video",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Video consultations: provider interface (.), LiveKit and the request handlers (./server, server only), the web call screen (./react), page policy hosts (./csp).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/server/index.ts",
+    "./react": "./src/react/index.ts",
+    "./csp": "./src/csp.ts",
+    "./messages": "./src/messages/index.ts",
+    "./hooks": "./src/hooks/index.ts",
+    "./preview": "./src/react/preview.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@acurexpress/api-contract": "workspace:*",
+    "@acurexpress/core": "workspace:*",
+    "@acurexpress/ui": "workspace:*",
+    "@livekit/components-react": "2.9.26",
+    "livekit-client": "2.26.3",
+    "livekit-server-sdk": "2.21.0",
+    "lucide-react": "^1.77.0",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "next-intl": "^4.15.3",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@acurexpress/config": "workspace:*",
+    "@types/node": "^20",
+    "eslint": "^9",
+    "typescript": "^5",
+    "vitest": "^5.1.1",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.3.0",
+    "jsdom": "^31.0.1",
+    "next": "16.4.6",
+    "next-intl": "^4.15.3",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  }
+}

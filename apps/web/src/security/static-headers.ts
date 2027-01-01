@@ -6,6 +6,7 @@ import { staticHeaders as sharedStaticHeaders } from "@acurexpress/db/security";
  */
 export function staticHeaders(
   env: Record<string, string | undefined> = process.env,
+  options: { callMedia?: boolean } = {},
 ): Array<{ key: string; value: string }> {
-  return sharedStaticHeaders(env, { geolocation: true });
+  return sharedStaticHeaders(env, { geolocation: true, ...options });
 }

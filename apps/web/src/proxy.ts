@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import createMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSessionWithClaims, type SessionHint } from "@acurexpress/db/middleware";
+import { videoConnectSources } from "@acurexpress/video/csp";
 import { routing } from "@/i18n/routing";
 import { EMERGENCY_BAR_SCRIPT } from "@/components/layout/inline-scripts";
 import { buildCsp, createNonce } from "@/security/csp";
@@ -12,7 +13,7 @@ import {
   finalizeResponse,
   isRedirect,
 } from "@/security/rewrite";
-import { isDirectoryPath, routeClass, stripLocalePrefix } from "@/security/route-class";
+import { isCallPath, isDirectoryPath, routeClass, stripLocalePrefix } from "@/security/route-class";
 
 const intl = createMiddleware(routing);
 
@@ -75,7 +76,12 @@ export default async function proxy(request: NextRequest) {
   return isPrivate
     ? applyPrivateHeaders(response, {
         // L2 §4.3: the signed-in Home also shows the shops map.
-        csp: buildCsp({ level: "private", maps: signedInHome, ...(nonce ? { nonce } : {}) }),
+        csp: buildCsp({
+          level: "private",
+          maps: signedInHome,
+          ...(isCallPath(pathname, routing.locales) ? { video: videoConnectSources() } : {}),
+          ...(nonce ? { nonce } : {}),
+        }),
       })
     : directory
       ? applyPublicHeaders(response, {

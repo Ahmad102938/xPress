@@ -110,4 +110,14 @@ describe("workspace boundaries", () => {
     );
     expect(allowed).toHaveLength(0);
   });
+
+  it("keeps the LiveKit server SDK inside packages/video (VID1)", async () => {
+    const code = 'import { AccessToken } from "livekit-server-sdk";\n';
+    for (const config of [
+      app,
+      library,
+      nextAppConfig({ restrictedImports: [{ name: "x", message: "x" }] }),
+    ])
+      expect(await boundaryErrors(config, "apps/web/src/x.ts", code)).toHaveLength(1);
+  });
 });

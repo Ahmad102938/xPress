@@ -11,5 +11,13 @@ if ! docker ps --format '{{.Names}}' | grep -qx "$container"; then
   echo "Refusing: container $container is not running (pnpm db:start)." >&2
   exit 1
 fi
-docker exec -i "$container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q <"$root_dir/supabase/sample/doctor-profile.sql"
+run() { docker exec -i "$container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q <"$root_dir/supabase/sample/$1"; }
+# VID1 (docs/specs/consult-video-livekit.md §12): one confirmed online booking, starting in 5 minutes.
+if [ "${1:-}" = "online" ]; then
+  run online-consultation.sql
+  echo "Sign in as sample.online.patient@example.test (patient site) and sample.online.doctor@example.test (partner site)."
+  echo "The sign-in codes arrive in Mailpit: http://127.0.0.1:54324"
+  exit 0
+fi
+run doctor-profile.sql
 echo "Sample data loaded. The patient site caches directory data for up to 60 seconds."

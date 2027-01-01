@@ -46,6 +46,8 @@ export const LIMITS = {
   directoryPhotoPerIp: { kind: "dir-photo-ip", windowSeconds: 60, max: 600 },
   // L2 partner pin: "place pin from my address" geocodes per partner user (docs/specs/listing-l2-partner-pins.md §8).
   partnerGeocodePerUser: { kind: "geo-user", windowSeconds: 3600, max: 20 },
+  // VID1 (docs/specs/consult-video-livekit.md §7.2): all consultation calls of one person; a waiting patient makes 12 a minute.
+  consultationPerUser: { kind: "consult-user", windowSeconds: 60, max: 120 },
 } as const;
 
 export type LimitName = keyof typeof LIMITS;

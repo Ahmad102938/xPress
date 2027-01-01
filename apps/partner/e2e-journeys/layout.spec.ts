@@ -21,6 +21,7 @@ const WIDTHS = [360, 768, 1024, 1280, 1536];
 type Kind = "doctor" | "clinic" | "shop";
 const pages = {} as Record<Kind, Page>;
 const ids = { doctor: "", clinic: "", shop: "" };
+let online = "";
 
 test.describe.configure({ mode: "serial" });
 
@@ -80,7 +81,18 @@ test.beforeAll(async ({ browser }) => {
     from public.clinic_doctor_links l join public.partners d on d.id = l.doctor_id join public.doctor_fees f on f.link_id = l.id
     join public.profile_access pa on pa.account_id = '${patientId}' where d.application_id = '${ids.doctor}';
     select public.appointment_notify(id, 'booked') from public.appointments where reference = 'APT-LAYVSTA2';
+    insert into public.doctor_fees (doctor_id, link_id, amount_paise, set_by)
+    select id, null, 40000, '${owners.doctor}' from public.partners where application_id = '${ids.doctor}';
+    insert into public.appointments (reference, patient_profile_id, booked_by, patient_name, doctor_id, mode, payment_mode,
+      starts_at, ends_at, fee_paise, fee_id)
+    select 'APT-LAYVSTV2', pa.patient_profile_id, '${patientId}', 'Layout Patient', f.doctor_id, 'online', 'prepaid',
+      now() + interval '2 hours', now() + interval '150 minutes', 40000, f.id
+    from public.doctor_fees f join public.partners d on d.id = f.doctor_id, public.profile_access pa
+    where d.application_id = '${ids.doctor}' and f.link_id is null and pa.account_id = '${patientId}';
     select public.partner_backfill_shop_records()`);
+  online =
+    localSql(`select c.id from public.consultations c join public.appointments a on a.id = c.appointment_id
+    where a.reference = 'APT-LAYVSTV2'`).trim();
   ids.shop = localSql(`select id from public.partners where application_id = '${ids.shop}'`);
 });
 test.afterAll(() => purgeJourneyUsers());
@@ -134,6 +146,11 @@ const PAGES = [
     "settings",
     "help",
   ),
+  {
+    name: "doctor-online",
+    as: "doctor" as Kind,
+    path: () => `/w/${ids.doctor}/doctor/consultations/online/${online}`,
+  },
   ...[
     ["workspaces", "/workspaces"],
     ["landing", "/"],

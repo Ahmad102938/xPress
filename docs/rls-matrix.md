@@ -135,6 +135,12 @@ separate helpers OR-ed into future policies; these helpers grant nothing to non-
 | `admin_reviews(text, integer)`, `admin_review_counts()`, `admin_decide_review(uuid, integer, text, text)` | — | X | — | | DP4. `review.moderate` (Super Admin), never your own record; rejection needs a reason; every decision audited without the text. |
 | `directory_doctor_reviews(text)`, `purge_account_saved_and_reviews(uuid)` | — | — | X | | DP4. Listed doctors only: first name, month and text. The purge is for the account-erasure process, which must call it. |
 | Tables `saved_doctors`, `doctor_reviews` | — | — | — | | DP4. RLS on, no privileges for any API role; reached only through the functions above. |
+| `consultation_state(uuid, text)`, `consultation_join(uuid, text)`, `consultation_check_in(uuid, text, text, boolean, boolean)`, `my_consultations()` | — | X | — | | VID1 (docs/specs/consult-video-livekit.md). The booker (with access to the profile) or the doctor of that consultation; anyone else `not_found`. Join checks the booking, the doctor's approval and the window; a patient gets a room only after `consultation_admit`. |
+| `consultation_admit(uuid)`, `consultation_end(uuid)`, `my_workspace_consultations(uuid)` | — | X | — | | VID1. The doctor of the consultation only. Admit needs the patient in the waiting room; End has a time rule. |
+| `admin_consultation_list(text)` | — | X | — | | VID1. `partner.doctor.read`. Times, status and result; no names, rooms or events. |
+| `record_consultation_event(...)`, `consultation_rooms_to_close(integer)`, `mark_consultation_room_closed(text)` | — | — | X | | VID1. The LiveKit webhook (signature checked first; a repeated event id changes nothing) and the daily room clean-up. |
+| `consultations_tick()` | — | — | — | pg_cron | VID1. Every minute: closes stuck consultations and works out results. No refund or money effect. |
+| Tables `consultations`, `consultation_events` | — | X | — | | VID1. Patient and doctor read their own rows, never the room name or identities (column grants). Events are append-only for everyone, staff included; no API role writes either table. |
 | `write_audit(...)`, `has_current_terms(uuid)`, `current_session_id()`, `step_up_needed(...)`, `set_updated_at()`, `reject_mutation()`, `consents_guard()`, `sync_contacts_from_auth()` | — | — | — | | Internal; called only inside other functions or triggers. |
 
 ## Triggers

@@ -89,14 +89,15 @@ export type Database = {
           buffer_minutes: number;
           cancel_code: string | null;
           cancelled_side: string | null;
-          clinic_id: string;
+          clinic_id: string | null;
           created_at: string;
           doctor_id: string;
           ends_at: string;
           fee_id: string;
           fee_paise: number;
           id: string;
-          link_id: string;
+          link_id: string | null;
+          mode: string;
           patient_name: string;
           patient_phone: string | null;
           patient_profile_id: string;
@@ -114,14 +115,15 @@ export type Database = {
           buffer_minutes?: number;
           cancel_code?: string | null;
           cancelled_side?: string | null;
-          clinic_id: string;
+          clinic_id?: string | null;
           created_at?: string;
           doctor_id: string;
           ends_at: string;
           fee_id: string;
           fee_paise: number;
           id?: string;
-          link_id: string;
+          link_id?: string | null;
+          mode?: string;
           patient_name: string;
           patient_phone?: string | null;
           patient_profile_id: string;
@@ -138,14 +140,15 @@ export type Database = {
           buffer_minutes?: number;
           cancel_code?: string | null;
           cancelled_side?: string | null;
-          clinic_id?: string;
+          clinic_id?: string | null;
           created_at?: string;
           doctor_id?: string;
           ends_at?: string;
           fee_id?: string;
           fee_paise?: number;
           id?: string;
-          link_id?: string;
+          link_id?: string | null;
+          mode?: string;
           patient_name?: string;
           patient_phone?: string | null;
           patient_profile_id?: string;
@@ -713,6 +716,135 @@ export type Database = {
           user_id?: string | null;
         };
         Relationships: [];
+      };
+      consultation_events: {
+        Row: {
+          actor_role: string;
+          camera_on: boolean | null;
+          connection_ref: string | null;
+          consultation_id: string;
+          id: number;
+          mic_on: boolean | null;
+          occurred_at: string;
+          provider_event_id: string | null;
+          received_at: string;
+          source: string;
+          type: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_role: string;
+          camera_on?: boolean | null;
+          connection_ref?: string | null;
+          consultation_id: string;
+          id?: never;
+          mic_on?: boolean | null;
+          occurred_at: string;
+          provider_event_id?: string | null;
+          received_at?: string;
+          source: string;
+          type: string;
+        };
+        Update: {
+          actor_role?: string;
+          camera_on?: boolean | null;
+          connection_ref?: string | null;
+          consultation_id?: string;
+          id?: never;
+          mic_on?: boolean | null;
+          occurred_at?: string;
+          provider_event_id?: string | null;
+          received_at?: string;
+          source?: string;
+          type?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "consultation_events_consultation_id_fkey";
+            columns: ["consultation_id"];
+            isOneToOne: false;
+            referencedRelation: "consultations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      consultations: {
+        Row: {
+          admitted_at: string | null;
+          appointment_id: string;
+          audio_seconds: number | null;
+          connected_seconds: number | null;
+          created_at: string;
+          doctor_identity: string;
+          ended_at: string | null;
+          id: string;
+          needs_review: boolean;
+          patient_identity: string;
+          patient_seen_at: string | null;
+          patient_waiting_at: string | null;
+          result: string | null;
+          review_reasons: string[];
+          room_closed_at: string | null;
+          room_name: string;
+          started_at: string | null;
+          status: string;
+          updated_at: string;
+          video_seconds: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          admitted_at?: string | null;
+          appointment_id: string;
+          audio_seconds?: number | null;
+          connected_seconds?: number | null;
+          created_at?: string;
+          doctor_identity?: string;
+          ended_at?: string | null;
+          id?: string;
+          needs_review?: boolean;
+          patient_identity?: string;
+          patient_seen_at?: string | null;
+          patient_waiting_at?: string | null;
+          result?: string | null;
+          review_reasons?: string[];
+          room_closed_at?: string | null;
+          room_name?: string;
+          started_at?: string | null;
+          status?: string;
+          updated_at?: string;
+          video_seconds?: number | null;
+        };
+        Update: {
+          admitted_at?: string | null;
+          appointment_id?: string;
+          audio_seconds?: number | null;
+          connected_seconds?: number | null;
+          created_at?: string;
+          doctor_identity?: string;
+          ended_at?: string | null;
+          id?: string;
+          needs_review?: boolean;
+          patient_identity?: string;
+          patient_seen_at?: string | null;
+          patient_waiting_at?: string | null;
+          result?: string | null;
+          review_reasons?: string[];
+          room_closed_at?: string | null;
+          room_name?: string;
+          started_at?: string | null;
+          status?: string;
+          updated_at?: string;
+          video_seconds?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "consultations_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: true;
+            referencedRelation: "appointments";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       doctor_change_requests: {
         Row: {
@@ -3606,6 +3738,7 @@ export type Database = {
         Returns: undefined;
       };
       admin_confirm_payout: { Args: { p_id: string; p_reference: string }; Returns: undefined };
+      admin_consultation_list: { Args: { p_filter?: string }; Returns: Json };
       admin_copy_offer: { Args: { p_id: string }; Returns: Json };
       admin_decide_clinic_change: {
         Args: { p_decision: string; p_id: string; p_reason: string };
@@ -4179,6 +4312,132 @@ export type Database = {
         Args: { p_session_id: string; p_user_id: string };
         Returns: undefined;
       };
+      consultation_access: {
+        Args: { p_id: string; p_side: string };
+        Returns: {
+          admitted_at: string | null;
+          appointment_id: string;
+          audio_seconds: number | null;
+          connected_seconds: number | null;
+          created_at: string;
+          doctor_identity: string;
+          ended_at: string | null;
+          id: string;
+          needs_review: boolean;
+          patient_identity: string;
+          patient_seen_at: string | null;
+          patient_waiting_at: string | null;
+          result: string | null;
+          review_reasons: string[];
+          room_closed_at: string | null;
+          room_name: string;
+          started_at: string | null;
+          status: string;
+          updated_at: string;
+          video_seconds: number | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "consultations";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      consultation_admit: { Args: { p_id: string }; Returns: undefined };
+      consultation_blocked: {
+        Args: {
+          a: Omit<
+            Database["public"]["Tables"]["appointments"]["Row"],
+            Database["public"]["Tables"]["appointments"]["ComputedFields"]
+          >;
+          p_status: string;
+        };
+        Returns: string;
+      };
+      consultation_check_in: {
+        Args: {
+          p_camera: boolean;
+          p_connection: string;
+          p_id: string;
+          p_mic: boolean;
+          p_side: string;
+        };
+        Returns: Json;
+      };
+      consultation_closes_at: { Args: { p_ends_at: string }; Returns: string };
+      consultation_doctor_ok: { Args: { p_doctor: string }; Returns: boolean };
+      consultation_end: { Args: { p_id: string }; Returns: Json };
+      consultation_join: { Args: { p_id: string; p_side: string }; Returns: Json };
+      consultation_list_row: {
+        Args: {
+          a: Omit<
+            Database["public"]["Tables"]["appointments"]["Row"],
+            Database["public"]["Tables"]["appointments"]["ComputedFields"]
+          >;
+          c: Omit<
+            Database["public"]["Tables"]["consultations"]["Row"],
+            Database["public"]["Tables"]["consultations"]["ComputedFields"]
+          >;
+        };
+        Returns: Json;
+      };
+      consultation_log: {
+        Args: {
+          p_camera?: boolean;
+          p_connection?: string;
+          p_gap: number;
+          p_id: string;
+          p_mic?: boolean;
+          p_role: string;
+          p_source: string;
+          p_type: string;
+        };
+        Returns: undefined;
+      };
+      consultation_opens_at: { Args: { p_starts_at: string }; Returns: string };
+      consultation_party: {
+        Args: { p_id: string; p_side: string };
+        Returns: {
+          attention_at: string | null;
+          booked_by: string;
+          buffer_minutes: number;
+          cancel_code: string | null;
+          cancelled_side: string | null;
+          clinic_id: string | null;
+          created_at: string;
+          doctor_id: string;
+          ends_at: string;
+          fee_id: string;
+          fee_paise: number;
+          id: string;
+          link_id: string | null;
+          mode: string;
+          patient_name: string;
+          patient_phone: string | null;
+          patient_profile_id: string;
+          payment_mode: string;
+          reference: string;
+          starts_at: string;
+          status: string;
+          status_changed_at: string | null;
+          status_changed_by: string | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "appointments";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      consultation_pings: {
+        Args: { p_camera_only: boolean; p_id: string; p_role: string; p_type: string };
+        Returns: unknown;
+      };
+      consultation_provider_ranges: { Args: { p_id: string; p_role: string }; Returns: unknown };
+      consultation_rooms_to_close: { Args: { p_limit: number }; Returns: string[] };
+      consultation_state: { Args: { p_id: string; p_side: string }; Returns: Json };
+      consultation_tally: { Args: { p_id: string }; Returns: Json };
+      consultations_tick: { Args: Record<PropertyKey, never>; Returns: Json };
       create_dependent: {
         Args: {
           p_adult_permission?: boolean;
@@ -4570,6 +4829,7 @@ export type Database = {
         };
       };
       link_write_cap: { Args: Record<PropertyKey, never>; Returns: undefined };
+      mark_consultation_room_closed: { Args: { p_room: string }; Returns: undefined };
       mark_partner_notifications_read: {
         Args: { p_ids?: string[]; p_partner: string };
         Returns: undefined;
@@ -4593,6 +4853,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      multirange_seconds: { Args: { p: unknown }; Returns: number };
       my_appointment_detail: { Args: { p_id: string }; Returns: Json };
       my_appointments: { Args: { p_tab: string }; Returns: Json };
       my_auth_state: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -4616,6 +4877,8 @@ export type Database = {
       my_clinic_statement: { Args: { p_id: string; p_workspace: string }; Returns: Json };
       my_clinic_statements: { Args: { p_workspace: string }; Returns: Json };
       my_confirmed_email: { Args: Record<PropertyKey, never>; Returns: string };
+      my_consultation_ids: { Args: Record<PropertyKey, never>; Returns: string[] };
+      my_consultations: { Args: Record<PropertyKey, never>; Returns: Json };
       my_doctor_appointments: {
         Args: { p_days: number; p_from: string; p_workspace: string };
         Returns: Json;
@@ -4693,6 +4956,7 @@ export type Database = {
         Args: { p_from: string; p_view: string; p_workspace: string };
         Returns: Json;
       };
+      my_workspace_consultations: { Args: { p_workspace: string }; Returns: Json };
       my_workspace_notifications: { Args: { p_workspace: string }; Returns: Json };
       normalise_person_name: { Args: { p_name: string }; Returns: string };
       offer_best_automatic: {
@@ -5176,6 +5440,17 @@ export type Database = {
       rate_limits_cleanup: { Args: Record<PropertyKey, never>; Returns: number };
       reactivate_staff: { Args: { p_reason: string; p_user_id: string }; Returns: undefined };
       record_consent: { Args: { p_granted: boolean }; Returns: undefined };
+      record_consultation_event: {
+        Args: {
+          p_connection: string;
+          p_identity: string;
+          p_occurred_at: string;
+          p_provider_event_id: string;
+          p_room: string;
+          p_type: string;
+        };
+        Returns: Json;
+      };
       record_sign_out_everywhere: { Args: Record<PropertyKey, never>; Returns: undefined };
       register_staff_session: {
         Args: { p_previous_session_id?: string; p_session_id: string; p_user_id: string };

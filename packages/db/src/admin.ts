@@ -5,7 +5,7 @@ import { getSupabasePublicEnv } from "./env";
 
 /**
  * SERVER-ONLY service-role client (`@acurexpress/db/admin`). It bypasses RLS, so it has exactly
- * five permitted uses (docs/specs/auth.md, Build decisions; docs/specs/admin-foundation.md §9.4):
+ * these permitted uses (docs/specs/auth.md, Build decisions; docs/specs/admin-foundation.md §9.4):
  *   1. the rate limiter (rateLimitHit, rateLimitReset),
  *   2. the daily cleanup job (rateLimitsCleanup, slotHoldsCleanup, deleteAuthUser),
  *   3. the unconfirmed-user lookup (unconfirmedUsersOlderThan),
@@ -19,6 +19,9 @@ import { getSupabasePublicEnv } from "./env";
  *   7. the daily clinic photo purge (claimClinicPhotoPurge, removePhotoObjects, completeClinicPhotoPurge;
  *      docs/specs/clinic-c11-tags-and-photos.md §6.2): deletes the bytes of removed or "hidden and deleted"
  *      photos, only at the paths the database's lease returns; DP1 adds unneeded doctor photos. It belongs to the patient site's cron job.
+ *   8. the video call record (recordConsultationEvent, consultationRoomsToClose, markConsultationRoomClosed;
+ *      docs/specs/consult-video-livekit.md §5.3): events the provider signed, and the rooms of closed calls. Only the
+ *      patient site's webhook and cron job.
  * Never use it to serve a signed-in user's own data (docs/SUPABASE.md §8 rule 9).
  * Uses 1, 4 and 5 are reached only through @acurexpress/db/auth (src/auth/limiter.ts,
  * src/auth/step-up.ts and src/auth/staff-login.ts, docs/specs/partner-t2-shared-auth.md §7); the
@@ -159,4 +162,43 @@ export async function completeDoctorPhotoPurge(fileId: string) {
     p_file: fileId,
   });
   if (error) throw new Error("complete_doctor_photo_purge failed");
+}
+
+/** VID1: stores one event the video provider signed. Throws on failure, so the provider sends it again. */
+export async function recordConsultationEvent(event: {
+  id: string;
+  type: string;
+  room: string;
+  identity: string | null;
+  connection: string | null;
+  at: string;
+}): Promise<{ outcome: string; closeRoom: boolean }> {
+  const { data, error } = await createAdminClient().rpc("record_consultation_event", {
+    p_provider_event_id: event.id,
+    p_type: event.type,
+    p_room: event.room,
+    // The function takes null for room events; the generated types cannot say so.
+    p_identity: event.identity as string,
+    p_connection: event.connection as string,
+    p_occurred_at: event.at,
+  });
+  if (error) throw new Error("record_consultation_event failed");
+  const r = (data ?? {}) as { outcome?: string; close_room?: boolean };
+  return { outcome: r.outcome ?? "unknown", closeRoom: r.close_room === true };
+}
+
+/** VID1: provider rooms of closed calls that may still be open. */
+export async function consultationRoomsToClose(limit: number): Promise<string[]> {
+  const { data, error } = await createAdminClient().rpc("consultation_rooms_to_close", {
+    p_limit: limit,
+  });
+  if (error) throw new Error("consultation_rooms_to_close failed");
+  return data ?? [];
+}
+
+export async function markConsultationRoomClosed(room: string): Promise<void> {
+  const { error } = await createAdminClient().rpc("mark_consultation_room_closed", {
+    p_room: room,
+  });
+  if (error) throw new Error("mark_consultation_room_closed failed");
 }

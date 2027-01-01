@@ -51,14 +51,24 @@ const noAppAlias = {
     "Workspace boundary: `@/` is an app-only alias. Packages use relative imports inside the package.",
 };
 
+/** VID1: the LiveKit secret lives behind one door, packages/video/src/server (docs/specs/consult-video-livekit.md §7). */
+const noVideoServerSdk = {
+  name: "livekit-server-sdk",
+  message:
+    "Use @acurexpress/video/server. Only packages/video/src/server may import the LiveKit server SDK.",
+};
+
 export const appBoundaryRule = {
-  "no-restricted-imports": ["error", { patterns: [noAppImports, noDeepPackageImports] }],
+  "no-restricted-imports": [
+    "error",
+    { paths: [noVideoServerSdk], patterns: [noAppImports, noDeepPackageImports] },
+  ],
 };
 
 export const libraryBoundaryRule = {
   "no-restricted-imports": [
     "error",
-    { patterns: [noAppImports, noDeepPackageImports, noAppAlias] },
+    { paths: [noVideoServerSdk], patterns: [noAppImports, noDeepPackageImports, noAppAlias] },
   ],
 };
 
@@ -76,7 +86,10 @@ export function nextAppConfig({ ignores = [], restrictedImports = [] } = {}) {
       : {
           "no-restricted-imports": [
             "error",
-            { paths: restrictedImports, patterns: [noAppImports, noDeepPackageImports] },
+            {
+              paths: [noVideoServerSdk, ...restrictedImports],
+              patterns: [noAppImports, noDeepPackageImports],
+            },
           ],
         };
   return [

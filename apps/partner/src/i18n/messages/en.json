@@ -3478,6 +3478,51 @@
       "started": "Your clinic now accepts HCQ offers",
       "stopped": "Your clinic no longer accepts HCQ offers",
       "ownerOnly": "Only the clinic owner can change this."
+    },
+    "consultation": {
+      "sectionTitle": "Online consultations",
+      "with": "Online consultation with {name}",
+      "loadError": "We couldn't load this. Refresh the page to try again.",
+      "view": "View",
+      "open": "Start",
+      "cancelled": "This consultation was cancelled",
+      "opensAt": "You can start from {time}.",
+      "start": "Start consultation",
+      "patientWaiting": "{name} is in the waiting room",
+      "startFirst": "Start the consultation to let them in.",
+      "admit": "Admit",
+      "end": "End for both",
+      "endTitle": "End this consultation?",
+      "endBody": "The call closes for you and the patient. Neither of you can join again.",
+      "left": {
+        "title": "You left the call",
+        "body": "The patient can still be in the call. You can come back while the consultation is open.",
+        "rejoin": "Rejoin"
+      },
+      "endedTitle": "The consultation has ended",
+      "back": "Back to appointments",
+      "result": {
+        "pending": "The call record is being worked out.",
+        "completed": "Completed",
+        "too_short": "The call was under 3 minutes. HCQ will check it.",
+        "doctor_absent": "You did not join this consultation.",
+        "patient_absent": "The patient did not join.",
+        "technical_failure": "The call had a technical problem. HCQ will check it."
+      },
+      "errors": {
+        "invalid_input": "Something went wrong. Refresh the page and try again.",
+        "signed_out": "You are signed out. Refresh the page to sign in again.",
+        "not_found": "We can't find this consultation.",
+        "not_confirmed": "This consultation is not confirmed.",
+        "doctor_unavailable": "Your doctor profile can't take consultations right now. Please contact HCQ.",
+        "too_early": "The consultation is not open yet.",
+        "too_late": "The time for this consultation is over.",
+        "ended": "This consultation has ended.",
+        "not_admitted": "Let the patient in first.",
+        "patient_not_waiting": "The patient is not in the waiting room right now.",
+        "rate_limited": "Too many tries. Wait a minute and try again.",
+        "unavailable": "The video service is not available right now. Check your internet and try again."
+      }
     }
   },
   "mapLocation": {

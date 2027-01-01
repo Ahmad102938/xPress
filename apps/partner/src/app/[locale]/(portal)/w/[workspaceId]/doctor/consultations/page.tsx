@@ -1,5 +1,7 @@
 import { getTranslations } from "next-intl/server";
+import { getFlags } from "@acurexpress/core";
 import { RealAppointmentList } from "@/features/appointments/pages";
+import { OnlineConsultations } from "@/features/consultation/consultation-section";
 import { ConsultationsView } from "@/features/doctor/consultations-view";
 import { todayIso } from "@/features/portal-shell/format";
 import { ModulePlaceholder } from "@/features/portal-shell/module-placeholder";
@@ -19,7 +21,14 @@ export default function Page({
       {async (ws) => {
         // C7c (docs/specs/clinic-c7c-appointment-detail.md §4): real visits as entries, by view.
         if (!ws.sample)
-          return <RealAppointmentList ws={ws} side="doctor" searchParams={searchParams} />;
+          return (
+            <RealAppointmentList
+              ws={ws}
+              side="doctor"
+              searchParams={searchParams}
+              top={getFlags().onlineConsultation && <OnlineConsultations workspaceId={ws.id} />}
+            />
+          );
         const data = await getPartnerData();
         const [res, clinics] = await Promise.all([
           data.getConsultations(ws),

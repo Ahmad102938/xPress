@@ -1,0 +1,33 @@
+{
+  "_meta": {
+    "status": "Strings of the shared call screen (@acurexpress/video/react)."
+  },
+  "videoCall": {
+    "title": "Video call",
+    "you": "You",
+    "connecting": "Connecting…",
+    "reconnecting": "Connection lost. Reconnecting…",
+    "connected": "{name} is connected",
+    "waitingFor": "Waiting for {name} to connect",
+    "peerCameraOff": "{name}'s camera is off",
+    "yourCameraOff": "Your camera is off",
+    "micOn": "Mute",
+    "micOff": "Unmute",
+    "cameraOn": "Stop video",
+    "cameraOff": "Start video",
+    "leave": "Leave",
+    "playSound": "Turn sound on",
+    "mediaBlocked": "We can't use your camera or microphone. Allow them for this site in your browser settings, then press Start video or Unmute.",
+    "failed": "The call could not connect. Check your internet and try again.",
+    "elsewhere": "This call was opened in another tab or device.",
+    "tryAgain": "Try again",
+    "preview": {
+      "title": "Check your camera and microphone",
+      "start": "Check camera and microphone",
+      "ready": "Your camera and microphone work.",
+      "audioOnly": "Your microphone works. No camera was found or allowed, so you will join with sound only.",
+      "blocked": "Your browser blocked the camera and microphone. Allow them for this site in the address bar or browser settings, then try again.",
+      "none": "No camera or microphone was found. Connect one, then try again."
+    }
+  }
+}

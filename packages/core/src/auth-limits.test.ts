@@ -36,6 +36,7 @@ describe("LIMITS", () => {
       directoryLogoPerIp: { kind: "dir-logo-ip", windowSeconds: 60, max: 600 },
       directoryPhotoPerIp: { kind: "dir-photo-ip", windowSeconds: 60, max: 600 },
       partnerGeocodePerUser: { kind: "geo-user", windowSeconds: 3600, max: 20 },
+      consultationPerUser: { kind: "consult-user", windowSeconds: 60, max: 120 },
     });
   });
 

@@ -114,3 +114,37 @@ export function seed(tag: string): Ids {
 export const selfProfile = (email: string) =>
   localSql(`select pa.patient_profile_id from public.profile_access pa join auth.users u on u.id = pa.account_id
     where u.email = '${email}' and pa.relationship = 'self'`).trim();
+
+/**
+ * VID1 (docs/specs/consult-video-livekit.md): a confirmed online booking of this patient with the seeded doctor, 30 minutes,
+ * starting `minutes` from now. Returns the consultation's id.
+ */
+export function seedOnline(
+  ids: Ids,
+  patient: string | { profile: string },
+  minutes: number,
+): string {
+  const who =
+    typeof patient === "string" ? `u.email = '${patient}'` : `pp.full_name = '${patient.profile}'`;
+  localSql(`insert into public.doctor_fees (doctor_id, link_id, amount_paise, set_by)
+    select p.id, null, 40000, a.owner_user_id from public.partners p join public.partner_applications a on a.id = p.application_id
+    where p.id = '${ids.doctor}' and not exists (select 1 from public.doctor_fees where doctor_id = p.id and link_id is null)`);
+  return localSql(`with a as (
+      insert into public.appointments (reference, patient_profile_id, booked_by, patient_name, doctor_id, mode, payment_mode,
+        starts_at, ends_at, fee_paise, fee_id)
+      select public.appointment_new_reference(), pa.patient_profile_id, u.id, pp.full_name, '${ids.doctor}', 'online', 'prepaid',
+        now() + interval '${minutes} minutes', now() + interval '${minutes + 30} minutes', f.amount_paise, f.id
+      from auth.users u join public.profile_access pa on pa.account_id = u.id and pa.relationship = 'self'
+      join public.patient_profiles pp on pp.id = pa.patient_profile_id
+      join public.doctor_fees f on f.doctor_id = '${ids.doctor}' and f.link_id is null
+      where ${who} returning id)
+    select id from a`)
+    .trim()
+    .split("\n")
+    .slice(0, 1)
+    .map((appointment) =>
+      localSql(
+        `select id from public.consultations where appointment_id = '${appointment}'`,
+      ).trim(),
+    )[0] as string;
+}

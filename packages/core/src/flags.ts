@@ -26,6 +26,8 @@ export const flagDefinitions = {
   // OF1 (docs/specs/offers-of1-discounts.md): offers and discounts on clinic visits. Off until all three apps can show a
   // reduced price; the database switch offers_open must also be on.
   offers: { env: "FLAG_OFFERS", default: false },
+  // VID1 (docs/specs/consult-video-livekit.md §8): online video consultations. Off until HCQ clears the launch gate.
+  onlineConsultation: { env: "FLAG_ONLINE_CONSULTATION", default: false },
 } as const satisfies Record<string, { env: string; default: boolean }>;
 
 export type FlagName = keyof typeof flagDefinitions;

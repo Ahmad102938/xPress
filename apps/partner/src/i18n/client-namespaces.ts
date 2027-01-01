@@ -20,4 +20,6 @@ export const CLIENT_NAMESPACES = [
   "mapLocation",
   // UI-R1: the shared VerifiedBadge / RegisteredBadge (@acurexpress/ui) in the doctor profile's client components.
   "badges",
+  // VID1: the shared call screen (@acurexpress/video) on the doctor's consultation page.
+  "videoCall",
 ] as const;

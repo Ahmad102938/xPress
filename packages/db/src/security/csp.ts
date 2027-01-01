@@ -51,6 +51,7 @@ export function buildCsp({
   google = true,
   maps = false,
   storageImages = false,
+  video = [],
   scriptHashes = [],
 }: {
   level: CspLevel;
@@ -67,6 +68,8 @@ export function buildCsp({
    * private pages that preview an uploaded image. Off everywhere else.
    */
   storageImages?: boolean;
+  /** VID1: hosts of the video provider (videoConnectSources), on the two call pages only. */
+  video?: readonly string[];
   /**
    * Base64 SHA-256 hashes of inline scripts that a nonce page renders without the nonce (a shared
    * prerendered layout cannot read it). Only used with the private (nonce) level.
@@ -89,6 +92,7 @@ export function buildCsp({
 
   const connect = ["'self'", ...(supabase ? [supabase] : []), ...(turnstile ? [TURNSTILE] : [])];
   if (maps) connect.push(...MAPS_CSP.connect);
+  if (level === "private") connect.push(...video);
   if (dev) connect.push("ws:");
 
   const directives: Array<[string, string[]]> = [

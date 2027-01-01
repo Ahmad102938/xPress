@@ -98,6 +98,14 @@ export function purgeTestUsers() {
     delete from public.settlement_statements;
     alter table public.settlement_items enable trigger settlement_items_no_change;
     alter table public.settlement_statements enable trigger settlement_statements_no_delete;
+    -- VID1: consultations and their events hang on online bookings (guards paused here only).
+    alter table public.consultation_events disable trigger user;
+    alter table public.consultations disable trigger user;
+    delete from public.consultation_events where consultation_id in (select c.id from public.consultations c join public.appointments a on a.id = c.appointment_id
+      where patient_profile_id in (select id from doomed_profiles) or booked_by in (select id from doomed));
+    delete from public.consultations where appointment_id in (select id from public.appointments where patient_profile_id in (select id from doomed_profiles) or booked_by in (select id from doomed));
+    alter table public.consultations enable trigger user;
+    alter table public.consultation_events enable trigger user;
     alter table public.appointments disable trigger appointments_no_delete;
     delete from public.appointments where patient_profile_id in (select id from doomed_profiles) or booked_by in (select id from doomed);
     alter table public.appointments enable trigger appointments_no_delete;
@@ -150,6 +158,16 @@ export function purgeTestUsers() {
     delete from public.settlement_statements;
     alter table public.settlement_items enable trigger settlement_items_no_change;
     alter table public.settlement_statements enable trigger settlement_statements_no_delete;
+    -- VID1: consultations and their events hang on online bookings (guards paused here only).
+    alter table public.consultation_events disable trigger user;
+    alter table public.consultations disable trigger user;
+    delete from public.consultation_events where consultation_id in (select c.id from public.consultations c join public.appointments a on a.id = c.appointment_id
+      where clinic_id in (select id from doomed_shops) or doctor_id in (select id from doomed_shops)
+      or booked_by in (select id from doomed));
+    delete from public.consultations where appointment_id in (select id from public.appointments where clinic_id in (select id from doomed_shops) or doctor_id in (select id from doomed_shops)
+      or booked_by in (select id from doomed));
+    alter table public.consultations enable trigger user;
+    alter table public.consultation_events enable trigger user;
     alter table public.appointments disable trigger appointments_no_delete;
     delete from public.appointments where clinic_id in (select id from doomed_shops) or doctor_id in (select id from doomed_shops)
       or booked_by in (select id from doomed);

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { todayIso } from "@/features/portal-shell/format";
 import { headerGap, PageHeader } from "@/features/portal-shell/ui/page-header";
@@ -16,9 +17,12 @@ export async function RealAppointmentList({
   ws,
   side,
   searchParams,
+  top,
 }: {
   ws: Workspace;
   side: AppointmentSide;
+  /** VID1: shown under the page header, above the visits. */
+  top?: ReactNode;
   searchParams: Promise<Search>;
 }) {
   const sp = await searchParams;
@@ -30,7 +34,14 @@ export async function RealAppointmentList({
   ]);
   const today = todayIso();
   const header = (
-    <PageHeader className={headerGap} title={t(`pageTitle.${side}`)} description={t("pageIntro")} />
+    <>
+      <PageHeader
+        className={headerGap}
+        title={t(`pageTitle.${side}`)}
+        description={t("pageIntro")}
+      />
+      {top}
+    </>
   );
   // A view or week outside the caller's window (for example staff asking for Past): back to Upcoming.
   const shown =

@@ -19,6 +19,7 @@ import {
   Users,
   Banknote,
   TicketPercent,
+  Video,
 } from "lucide-react";
 import { cn } from "@acurexpress/ui";
 import { isCurrentPath, navGroupsFor, type NavKey } from "@/config/nav";
@@ -36,6 +37,7 @@ export const NAV_ICONS: Record<NavKey, typeof Users> = {
   settlements: Banknote,
   reviews: MessageSquareText,
   offers: TicketPercent,
+  consultations: Video,
 };
 
 /**

@@ -88,6 +88,7 @@ test.beforeAll(async ({ browser }) => {
     `/listings/${reference}`,
     "/listings/requests",
     "/reviews",
+    "/consultations",
     "/staff",
     "/staff/invite",
     "/staff/roles",

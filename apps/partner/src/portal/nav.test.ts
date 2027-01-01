@@ -39,8 +39,9 @@ describe("portal nav config (spec §8)", () => {
 
   it("every route file is reachable from the config", () => {
     // C7c: a detail page (`<item>/[param]`) is reached from its list item, so its parent must be configured.
+    // VID1: an online consultation (`<item>/online/[id]`) is reached from the same list.
     for (const route of routes)
-      expect([...configured], route).toContain(route.replace(/\/\[[^\]/]+\]$/, ""));
+      expect([...configured], route).toContain(route.replace(/(\/online)?\/\[[^\]/]+\]$/, ""));
   });
 
   it.each(WORKSPACE_TYPES)("%s: bottom nav has four items plus More (five)", (type) => {

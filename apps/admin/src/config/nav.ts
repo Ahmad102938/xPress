@@ -7,6 +7,7 @@ export type NavKey =
   | "queueClinic"
   | "queueDoctor"
   | "listings"
+  | "consultations"
   | "appointments"
   | "staff"
   | "roles"
@@ -52,6 +53,13 @@ export const NAV_ITEMS: ReadonlyArray<{
     href: "/listings",
     permission: "partner.shop.read",
     anyOf: ["partner.clinic.read", "partner.doctor.read"],
+    group: "partners",
+  },
+  // VID1: online consultations, times and results only.
+  {
+    key: "consultations",
+    href: "/consultations",
+    permission: "partner.doctor.read",
     group: "partners",
   },
   // DP4: patient reviews of doctors, read by HCQ before they are public.

@@ -1592,5 +1592,48 @@
     "firstVisit": "First visit only",
     "minFee": "Fee {amount} or more",
     "until": "Until {date}"
+  },
+  "consultation": {
+    "title": "Online consultation",
+    "with": "Online consultation with {doctor}",
+    "sectionTitle": "Online consultations",
+    "loadError": "We couldn't load your online consultations. Refresh the page to try again.",
+    "forPatient": "For {name}",
+    "view": "View",
+    "join": "Join now",
+    "cancelled": "This consultation was cancelled",
+    "back": "Back to my appointments",
+    "emergency": "Not for emergencies. In an emergency, call 112.",
+    "opensAt": "The waiting room opens at {time}. You can stay on this page.",
+    "joinWaitingRoom": "Join waiting room",
+    "waiting": {
+      "title": "You are in the waiting room",
+      "body": "{doctor} will let you in soon. Keep this page open."
+    },
+    "left": {
+      "title": "You left the call",
+      "body": "You can come back while the consultation is open.",
+      "rejoin": "Rejoin"
+    },
+    "ended": {
+      "short": "Ended",
+      "title": "The consultation has ended",
+      "body": "If something went wrong with your call, tell our support team.",
+      "support": "Contact support"
+    },
+    "errors": {
+      "invalid_input": "Something went wrong. Refresh the page and try again.",
+      "signed_out": "You are signed out. Refresh the page to sign in again.",
+      "not_found": "We can't find this consultation.",
+      "not_confirmed": "This consultation is not confirmed.",
+      "doctor_unavailable": "The doctor is not available for this consultation. Please contact support.",
+      "too_early": "The waiting room is not open yet.",
+      "too_late": "The time for this consultation is over.",
+      "ended": "This consultation has ended.",
+      "not_admitted": "The doctor has not let you in yet.",
+      "patient_not_waiting": "The patient is not in the waiting room.",
+      "rate_limited": "Too many tries. Wait a minute and try again.",
+      "unavailable": "The video service is not available right now. Check your internet and try again."
+    }
   }
 }

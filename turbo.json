@@ -23,7 +23,9 @@
         "NEXT_DIST_DIR",
         "SESSION_IDLE_MINUTES",
         "PATIENT_HOME_FIXTURES",
-        "GOOGLE_MAPS_SERVER_KEY"
+        "GOOGLE_MAPS_SERVER_KEY",
+        "LIVEKIT_*",
+        "VIDEO_PROVIDER"
       ]
     },
     "start": {
@@ -45,7 +47,9 @@
         "NEXT_DIST_DIR",
         "SESSION_IDLE_MINUTES",
         "PATIENT_HOME_FIXTURES",
-        "GOOGLE_MAPS_SERVER_KEY"
+        "GOOGLE_MAPS_SERVER_KEY",
+        "LIVEKIT_*",
+        "VIDEO_PROVIDER"
       ]
     },
     "dev": {
@@ -66,7 +70,9 @@
         "NEXT_DIST_DIR",
         "SESSION_IDLE_MINUTES",
         "PATIENT_HOME_FIXTURES",
-        "GOOGLE_MAPS_SERVER_KEY"
+        "GOOGLE_MAPS_SERVER_KEY",
+        "LIVEKIT_*",
+        "VIDEO_PROVIDER"
       ]
     },
     "lint": {
@@ -98,13 +104,16 @@
         "NEXT_DIST_DIR",
         "SESSION_IDLE_MINUTES",
         "PATIENT_HOME_FIXTURES",
-        "GOOGLE_MAPS_SERVER_KEY"
+        "GOOGLE_MAPS_SERVER_KEY",
+        "LIVEKIT_*",
+        "VIDEO_PROVIDER"
       ],
       "passThroughEnv": ["CI", "PLAYWRIGHT_*", "HOME"]
     },
     "test:e2e:auth": {
       "cache": false,
       "env": [
+        "FLAG_*",
         "NEXT_PUBLIC_*",
         "SUPABASE_*",
         "VERCEL",
@@ -117,7 +126,9 @@
         "MAILPIT_URL",
         "SESSION_IDLE_MINUTES",
         "PATIENT_HOME_FIXTURES",
-        "GOOGLE_MAPS_SERVER_KEY"
+        "GOOGLE_MAPS_SERVER_KEY",
+        "LIVEKIT_*",
+        "VIDEO_PROVIDER"
       ],
       "passThroughEnv": ["CI", "PLAYWRIGHT_*", "HOME"]
     }

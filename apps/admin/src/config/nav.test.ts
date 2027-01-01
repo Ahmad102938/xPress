@@ -21,6 +21,7 @@ describe("navFor (§9.6): only items the permissions allow", () => {
       "queueDoctor",
       "appointments",
       "listings",
+      "consultations",
       "staff",
       "roles",
       "audit",
@@ -35,7 +36,15 @@ describe("navFor (§9.6): only items the permissions allow", () => {
         "partner.doctor.read",
         "partner.shop.decide",
       ]),
-    ).toEqual(["dashboard", "queueShop", "queueClinic", "queueDoctor", "appointments", "listings"]);
+    ).toEqual([
+      "dashboard",
+      "queueShop",
+      "queueClinic",
+      "queueDoctor",
+      "appointments",
+      "listings",
+      "consultations",
+    ]);
   });
   it.each([
     ["partner.shop.read", "queueShop"],
@@ -44,11 +53,14 @@ describe("navFor (§9.6): only items the permissions allow", () => {
   ])("a reviewer with %s sees the dashboard, that queue and Listings (L1)", (permission, queue) => {
     // Clinic reviewers also get Appointments (C7a).
     const extra = permission === "partner.clinic.read" ? ["appointments"] : [];
+    // Doctor reviewers also get Consultations (VID1).
+    const after = permission === "partner.doctor.read" ? ["consultations"] : [];
     expect(keys(["dashboard.view", permission])).toEqual([
       "dashboard",
       queue,
       ...extra,
       "listings",
+      ...after,
     ]);
   });
   it("Listings needs a partner read permission (L1)", () => {

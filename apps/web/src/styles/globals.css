@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 /* Brand tokens, theme, base styles and shared utilities (bg-hero, scroller, panel, ...). */
 @import "@acurexpress/ui/styles.css";
+/* The shared call screen. */
+@source "../../../../packages/video/src/react";
 
 /* The sticky header's height, kept exact by HeaderFrame. Jumps to a section stop below its menu row (md and up). */
 :root {

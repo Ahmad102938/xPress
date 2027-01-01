@@ -21,6 +21,7 @@
     "db:test": "supabase test db",
     "db:booking-open": "bash scripts/local-booking-open.sh",
     "db:sample": "bash scripts/local-sample.sh",
+    "db:sample:online": "bash scripts/local-sample.sh online",
     "prepare": "husky"
   },
   "devDependencies": {

@@ -141,6 +141,18 @@ their price). While this query returns a row, do not take the partner app below 
 `select count(*) from public.appointments a join public.offer_uses u on u.appointment_id = a.id where a.status in ('confirmed', 'checked_in');`
 Do not take admin below its OF1 version while a statement with `due_to = 'partner'` is `issued`.
 
+**VID1 order (online video consultations, docs/specs/consult-video-livekit.md):** database, then web and partner, then admin.
+1. Env in the web **and** partner projects, server only: `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` (the same LiveKit
+   project) and `FLAG_ONLINE_CONSULTATION` (`true` on staging, `false` in production until the launch gate). Admin needs none of
+   them. Never set `VIDEO_PROVIDER` on Vercel.
+2. LiveKit Cloud, project settings: turn **off** "Automatically create rooms on participant join", and add the webhook
+   `https://<patient site>/api/webhooks/livekit`, signed with the same API key. Vercel Deployment Protection must let it through.
+3. `vercel.json` ends leftover rooms once a day (`/api/cron/consultation-rooms`, `CRON_SECRET`); where the plan allows, run it more often.
+4. One sample booking on staging, only after the owner approves it: `psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 -v patient_email=…
+   -v doctor_email=… -f supabase/sample/online-consultation.sql`. Then hold one real call over 3 minutes and check admin `/consultations`.
+
+**Rollback:** set the flag to false and redeploy (joining stops; a call in progress is still recorded and can be ended).
+
 ## 9. Clinic booking smoke test (by hand, local or staging, synthetic accounts only)
 
 Accounts: a test patient, a test clinic owner, a test doctor and a Super Admin with MFA. Check-in opens 60 minutes

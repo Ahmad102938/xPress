@@ -18,7 +18,13 @@ export const PRIVATE_PREFIXES = [
   "/support",
   "/book",
   "/home",
+  "/consultations",
 ] as const;
+
+/** VID1: one online consultation, the only page that may use the camera and reach the video provider. */
+export function isCallPath(pathname: string, locales: readonly string[]): boolean {
+  return /^\/consultations\/[^/]+\/?$/.test(stripLocalePrefixShared(pathname, locales).path);
+}
 
 /**
  * Public directory paths (docs/specs/listing-l1-public-directory.md §8): rendered per request with a

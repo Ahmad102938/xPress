@@ -13,6 +13,7 @@ import {
   routeClass,
   stripLocalePrefix,
 } from "@acurexpress/db/security";
+import { videoConnectSources } from "@acurexpress/video/csp";
 import { toGateInput, type MyPartnerState } from "@/features/gate/state";
 import { routing } from "@/i18n/routing";
 
@@ -100,6 +101,7 @@ export default async function proxy(request: NextRequest) {
           level: "private",
           maps: isPartnerMapPath(path),
           storageImages: isLogoPreviewPath(path),
+          ...(isCallPath(path) ? { video: videoConnectSources() } : {}),
           ...(nonce ? { nonce } : {}),
         }),
       })
@@ -125,6 +127,11 @@ export function isPartnerMapPath(path: string): boolean {
     path.startsWith("/onboarding/") ||
     /^\/w\/[^/]+\/(shop|clinic)\/profile\/?$/.test(path)
   );
+}
+
+/** VID1: the doctor's call page, the only page that may use the camera and reach the video provider. */
+export function isCallPath(path: string): boolean {
+  return /^\/w\/[^/]+\/doctor\/consultations\/online\/[^/]+\/?$/.test(path);
 }
 
 export const config = {

@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CalendarCheck } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getFlags } from "@acurexpress/core";
 import { Button, cn } from "@acurexpress/ui";
 import { createClient } from "@acurexpress/db/server";
 import { AppointmentList } from "@/features/appointments/appointment-list";
 import { loadAppointments, loadPatientNotices } from "@/features/appointments/data";
 import { PatientNotices } from "@/features/appointments/notices";
 import { loadReviews, reviewSummaries } from "@/features/reviews/data";
+import { ConsultationSection } from "@/features/consultation/consultation-section";
+import { loadConsultations } from "@/features/consultation/data";
 import { requirePatient } from "@/features/auth/server/require-patient";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -39,22 +42,26 @@ const EMPTY_KEY = {
 
 /** C7a: real appointments per tab (always shown, whatever the booking flag); an honest empty state otherwise. */
 async function AppointmentsContent({
+  locale,
   searchParams,
 }: {
+  locale: Locale;
   searchParams: PageProps<"/[locale]/appointments">["searchParams"];
 }) {
   await requirePatient("/appointments");
   const t = await getTranslations("appointments");
   const tab = parseTab((await searchParams).tab);
   const supabase = await createClient();
-  const [items, notices, reviews] = await Promise.all([
+  const [items, notices, reviews, online] = await Promise.all([
     loadAppointments(supabase, tab),
     loadPatientNotices(supabase),
     tab === "past" ? loadReviews(supabase) : [],
+    getFlags().onlineConsultation ? loadConsultations(supabase) : [],
   ]);
   return (
     <>
       <PatientNotices items={notices} />
+      <ConsultationSection items={online} locale={locale} />
       <nav aria-label={t("tabsLabel")}>
         <ul className="flex gap-2 border-b border-line">
           {APPOINTMENT_TABS.map((value) => (
@@ -111,7 +118,7 @@ export default async function AppointmentsPage({
   return (
     <PrivatePage title={t("title")}>
       <Suspense fallback={<div className="panel min-h-48 border border-line" aria-busy="true" />}>
-        <AppointmentsContent searchParams={searchParams} />
+        <AppointmentsContent locale={locale as Locale} searchParams={searchParams} />
       </Suspense>
     </PrivatePage>
   );

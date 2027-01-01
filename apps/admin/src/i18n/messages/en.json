@@ -39,7 +39,8 @@
     "settlements": "Settlements",
     "appointments": "Appointments",
     "reviews": "Reviews",
-    "offers": "Offers"
+    "offers": "Offers",
+    "consultations": "Online consultations"
   },
   "login": {
     "metaTitle": "Staff sign in",
@@ -2414,6 +2415,61 @@
       "done": "Done",
       "remove": "Remove {name}",
       "more": "and {count} more"
+    }
+  },
+  "consultations": {
+    "title": "Online consultations",
+    "subtitle": "Video calls booked with doctors: times, status and result. Names and call content are never shown here. The latest 200 are listed.",
+    "filterLabel": "Show",
+    "filters": {
+      "all": "All",
+      "live": "In progress",
+      "review": "Needs a check"
+    },
+    "empty": {
+      "all": "No online consultations yet.",
+      "live": "No consultation is in progress right now.",
+      "review": "Nothing needs a check."
+    },
+    "loadError": "The consultations could not be loaded. Refresh the page to try again.",
+    "columns": {
+      "when": "Booked for",
+      "doctor": "Doctor",
+      "status": "Status",
+      "call": "Call",
+      "connected": "Together",
+      "media": "Video / sound only",
+      "result": "Result"
+    },
+    "status": {
+      "scheduled": "Not started",
+      "waiting": "Waiting room",
+      "live": "In the call",
+      "ended": "Ended",
+      "cancelled": "Cancelled"
+    },
+    "startedAt": "Started {time}",
+    "endedAt": "Ended {time}",
+    "notStarted": "No call",
+    "result": {
+      "completed": "Completed",
+      "too_short": "Too short (under 3 minutes)",
+      "doctor_absent": "Doctor did not join",
+      "patient_absent": "Patient did not join",
+      "technical_failure": "Technical problem"
+    },
+    "reasons": {
+      "too_short": "The call was under 3 minutes",
+      "not_admitted": "The patient waited but was not let in",
+      "nobody_came": "Nobody joined",
+      "never_connected": "The patient was let in but never connected",
+      "never_together": "Both connected, but never at the same time",
+      "missed_each_other": "They were there at different times",
+      "short_wait": "The doctor did not wait long enough",
+      "webhooks_missing": "The video service's own record is missing, so this rests on the browsers' reports",
+      "evidence_differs": "The video service and the browsers disagree about the time",
+      "late_evidence": "New call information arrived after the result",
+      "doctor_unavailable": "The doctor's approval ended before the call was over"
     }
   }
 }

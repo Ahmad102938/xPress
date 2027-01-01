@@ -58,6 +58,9 @@ const CLIENT_NAMESPACES = [
   "appointments",
   // OF1 (docs/specs/offers-of1-discounts.md): price lines, the offer at the check step, offers on Home
   "offers",
+  // VID1 (docs/specs/consult-video-livekit.md): the consultation page and the shared call screen
+  "consultation",
+  "videoCall",
 ] as const;
 
 export function generateStaticParams() {

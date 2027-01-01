@@ -90,3 +90,23 @@ describe("buildCsp", () => {
     expect(directive("frame-src")).toContain("challenges.cloudflare.com");
   });
 });
+
+describe("video call pages (VID1)", () => {
+  const env = { NODE_ENV: "production" };
+  const hosts = ["wss://*.livekit.cloud", "https://*.livekit.cloud"];
+  it("reaches the video provider only where asked, and only with a nonce policy", () => {
+    const csp = (level: "private" | "public", video?: string[]) =>
+      buildCsp({ level, nonce: "n", env, ...(video ? { video } : {}) });
+    expect(csp("private", hosts)).toMatch(/connect-src [^;]*wss:\/\/\*\.livekit\.cloud/);
+    expect(csp("private")).not.toContain("livekit");
+    expect(csp("public", hosts)).not.toContain("livekit");
+  });
+  it("allows camera and microphone only with callMedia", () => {
+    const policy = (options?: { geolocation?: boolean; callMedia?: boolean }) =>
+      staticHeaders({}, options).find((h) => h.key === "Permissions-Policy")?.value;
+    expect(policy()).toMatch(/^camera=\(\), microphone=\(\), geolocation=\(\)/);
+    expect(policy({ geolocation: true, callMedia: true })).toMatch(
+      /^camera=\(self\), microphone=\(self\), geolocation=\(self\)/,
+    );
+  });
+});
