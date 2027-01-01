@@ -91,5 +91,31 @@ export const checkInResponseSchema = z.object({ ended: z.boolean() });
 export const doneResponseSchema = z.object({ ok: z.literal(true) });
 export const errorResponseSchema = z.object({ error: consultationErrorSchema });
 
-export const CONSULTATION_ACTIONS = ["state", "join", "check-in", "admit", "end"] as const;
+/** VID2 (docs/specs/consult-chat-waiting-room.md): one chat message of a consultation. `seq` is 1, 2, 3… within it. */
+export const consultationMessageSchema = z.object({
+  seq: z.number().int().positive(),
+  from: z.enum(["patient", "doctor"]),
+  body: z.string(),
+  sentAt: time,
+});
+export type ConsultationMessage = z.infer<typeof consultationMessageSchema>;
+export const MESSAGE_MAX_LENGTH = 1000;
+export const sendMessageRequestSchema = z.object({
+  /** Made by the device, once per message: sending the same one again adds nothing. */
+  clientId: z.uuid(),
+  body: z.string().trim().min(1).max(MESSAGE_MAX_LENGTH),
+});
+export type SendMessageRequest = z.infer<typeof sendMessageRequestSchema>;
+export const messagesResponseSchema = z.object({ messages: z.array(consultationMessageSchema) });
+export const sendMessageResponseSchema = z.object({ message: consultationMessageSchema });
+
+export const CONSULTATION_ACTIONS = [
+  "state",
+  "join",
+  "check-in",
+  "admit",
+  "end",
+  "messages",
+  "send",
+] as const;
 export type ConsultationAction = (typeof CONSULTATION_ACTIONS)[number];

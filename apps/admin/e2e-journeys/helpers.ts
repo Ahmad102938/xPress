@@ -370,6 +370,11 @@ export async function purgeReviewData(): Promise<void> {
     -- VID1: consultations and their events hang on online bookings (guards paused here only).
     alter table public.consultation_events disable trigger user;
     alter table public.consultations disable trigger user;
+    alter table public.consultation_messages disable trigger user;
+    delete from public.consultation_messages where consultation_id in (select c.id from public.consultations c join public.appointments a on a.id = c.appointment_id
+      where clinic_id in (select id from doomed_shops) or doctor_id in (select id from doomed_shops)
+      or booked_by in (select id from doomed));
+    alter table public.consultation_messages enable trigger user;
     delete from public.consultation_events where consultation_id in (select c.id from public.consultations c join public.appointments a on a.id = c.appointment_id
       where clinic_id in (select id from doomed_shops) or doctor_id in (select id from doomed_shops)
       or booked_by in (select id from doomed));

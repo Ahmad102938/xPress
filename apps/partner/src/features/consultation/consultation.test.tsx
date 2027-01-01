@@ -52,6 +52,7 @@ const client = (over: Partial<Record<keyof ConsultationClient, unknown>> = {}) =
     checkIn: ok({ ended: false }),
     admit: ok({ ok: true }),
     end: ok({ ok: true }),
+    messages: ok({ messages: [] }),
     ...over,
   }) as unknown as ConsultationClient;
 

@@ -39,3 +39,6 @@ export const ROOM_EMPTY_SECONDS = 600;
 export const ROOM_RECONNECT_SECONDS = 120;
 export const CHECK_IN_SECONDS = 30;
 export const WAITING_POLL_SECONDS = 5;
+/** Chat: how often to ask for new messages with the chat open, and closed (for the unread number). */
+export const CHAT_OPEN_POLL_SECONDS = 3;
+export const CHAT_CLOSED_POLL_SECONDS = 6;

@@ -10,8 +10,8 @@ import {
   type ConsultationState,
 } from "@acurexpress/api-contract";
 import { Button, InlineAlert } from "@acurexpress/ui";
-import { useConsultation } from "@acurexpress/video/hooks";
-import { MediaPreview } from "@acurexpress/video/preview";
+import { useConsultation, useConsultationChat } from "@acurexpress/video/hooks";
+import { ChatHistory, MediaPreview } from "@acurexpress/video/preview";
 import { ConfirmDialog } from "@/features/portal-shell/ui/confirm-dialog";
 import { Link } from "@/i18n/navigation";
 
@@ -38,6 +38,13 @@ export function ConsultationRoom({
   const [camera, setCamera] = useState(true);
 
   const { state } = c;
+  const chat = useConsultationChat({
+    client,
+    id: initial.id,
+    side: "doctor",
+    // Nobody can read along before the patient is admitted.
+    mode: c.phase === "call" && state.admitted ? "live" : c.phase === "ended" ? "once" : "off",
+  });
   const time = (iso: string) =>
     format.dateTime(new Date(iso), { timeStyle: "short", timeZone: "Asia/Kolkata" });
   const waiting = state.patientWaiting && !state.admitted && c.phase !== "ended";
@@ -45,7 +52,7 @@ export function ConsultationRoom({
   const endForBoth = (
     <ConfirmDialog
       trigger={
-        <Button type="button" variant="outline" disabled={c.busy} className="min-h-11">
+        <Button type="button" variant="outline" disabled={c.busy}>
           {t("end")}
         </Button>
       }
@@ -118,6 +125,8 @@ export function ConsultationRoom({
           pass={c.pass}
           camera={camera}
           peerName={state.patientName}
+          side="doctor"
+          chat={state.admitted && chat.available ? chat : undefined}
           onCheckIn={c.checkIn}
           onLeave={c.leave}
           onClosed={c.closed}
@@ -161,6 +170,10 @@ export function ConsultationRoom({
             {t("back")}
           </Link>
         </div>
+      )}
+
+      {c.phase === "ended" && (
+        <ChatHistory messages={chat.messages} side="doctor" peerName={state.patientName} />
       )}
 
       {c.error && c.phase !== "ended" && (

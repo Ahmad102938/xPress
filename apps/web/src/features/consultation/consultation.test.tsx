@@ -54,6 +54,7 @@ const client = (over: Partial<Record<keyof ConsultationClient, unknown>> = {}) =
     checkIn: ok({ ended: false }),
     admit: ok({ ok: true }),
     end: ok({ ok: true }),
+    messages: ok({ messages: [] }),
     ...over,
   }) as unknown as ConsultationClient;
 
@@ -67,6 +68,30 @@ describe("the patient's consultation", () => {
     expect(await screen.findByText("You are in the waiting room")).toBeVisible();
     expect(screen.getByText(/Dr Test will let you in soon/)).toBeVisible();
     expect(screen.queryByText(/call with/)).not.toBeInTheDocument();
+    expect(screen.getByText("The doctor lets you in").closest("li")).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+    fireEvent.click(button("Leave waiting room"));
+    expect(button("Rejoin")).toBeEnabled();
+  });
+  it("shows the saved messages after the call, and no empty box without any", async () => {
+    const messages = ok({
+      messages: [
+        { seq: 1, from: "doctor", body: "Drink water", sentAt: "2027-01-05T04:40:00Z" },
+        { seq: 2, from: "patient", body: "Thank you", sentAt: "2027-01-05T04:41:00Z" },
+      ],
+    });
+    const ended = state({ status: "ended" });
+    const { unmount } = renderWithIntl(
+      <ConsultationRoom initial={ended} client={client({ messages })} />,
+    );
+    expect(await screen.findByText("Drink water")).toBeVisible();
+    expect(screen.getByText("Thank you")).toBeVisible();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    unmount();
+    renderWithIntl(<ConsultationRoom initial={ended} client={client()} />);
+    expect(screen.queryByText("Messages from this consultation")).not.toBeInTheDocument();
   });
   it("opens the call once admitted; leaving offers to come back and never ends it", async () => {
     const c = client({ join: ok(READY) });

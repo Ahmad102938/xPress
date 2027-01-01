@@ -1606,10 +1606,6 @@
     "emergency": "Not for emergencies. In an emergency, call 112.",
     "opensAt": "The waiting room opens at {time}. You can stay on this page.",
     "joinWaitingRoom": "Join waiting room",
-    "waiting": {
-      "title": "You are in the waiting room",
-      "body": "{doctor} will let you in soon. Keep this page open."
-    },
     "left": {
       "title": "You left the call",
       "body": "You can come back while the consultation is open.",

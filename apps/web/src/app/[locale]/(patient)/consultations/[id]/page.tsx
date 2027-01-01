@@ -55,7 +55,7 @@ async function Content({
       title={t("with", { doctor: state.doctor.name })}
       intro={[when, t("forPatient", { name: state.patientName }), state.reference].join(" · ")}
     >
-      <div className="grid w-full max-w-4xl gap-4">
+      <div className="grid w-full gap-4">
         <Link
           href="/appointments"
           className="inline-flex min-h-11 items-center justify-self-start text-sm font-semibold text-brand-blue underline-offset-4 hover:underline"

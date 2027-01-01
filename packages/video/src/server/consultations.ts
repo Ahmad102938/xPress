@@ -2,12 +2,15 @@ import {
   checkInRequestSchema,
   CONSULTATION_ACTIONS,
   consultationErrorSchema,
+  consultationMessageSchema,
   consultationStateSchema,
   consultationSummarySchema,
   type ConsultationAction,
   type ConsultationError,
+  type ConsultationMessage,
   type ConsultationState,
   type ConsultationSummary,
+  sendMessageRequestSchema,
 } from "@acurexpress/api-contract";
 import { z } from "zod";
 import type { VideoProvider } from "..";
@@ -91,6 +94,20 @@ export function parseConsultationList(raw: unknown): ConsultationSummary[] {
   });
 }
 
+function parseMessage(raw: unknown): ConsultationMessage | null {
+  const r = snake(raw);
+  const parsed = consultationMessageSchema.safeParse({ ...r, sentAt: r.sent_at });
+  return parsed.success ? parsed.data : null;
+}
+
+/**
+ * Characters Postgres cannot store (NUL, half an emoji) would fail while it reads the arguments, and its error quotes the
+ * text into the database log. They go here; the function cleans the rest.
+ */
+const storable = (text: string) => text.replace(/\u0000|\p{Surrogate}/gu, "");
+
+/** Polled every few seconds: only their refusals are logged. */
+const READS = new Set<ConsultationAction>(["state", "messages"]);
 const DOCTOR_ONLY = new Set<ConsultationAction>(["admit", "end"]);
 
 /** A cookie travels by itself, so a cookie caller must come from our own pages. */
@@ -117,7 +134,7 @@ export async function handleConsultation(
   const action = CONSULTATION_ACTIONS.find((a) => a === rawAction);
   if (!action || (deps.side !== "doctor" && DOCTOR_ONLY.has(action))) return fail("not_found");
   if ((action === "join" || action === "admit") && !deps.enabled) return fail("not_found");
-  const method = action === "state" ? "GET" : "POST";
+  const method = READS.has(action) ? "GET" : "POST";
   if (request.method !== method)
     return new Response(null, { status: 405, headers: { allow: method } });
   if (method === "POST" && !/^application\/json\b/i.test(request.headers.get("content-type") ?? ""))
@@ -134,7 +151,7 @@ export async function handleConsultation(
     const { rpc } = caller;
     const { side, provider } = deps;
     const ok = (body: unknown, outcome = "ok") => {
-      if (action !== "state") deps.log(action, outcome);
+      if (!READS.has(action)) deps.log(action, outcome);
       return json(body);
     };
     const closeRoom = async (raw: unknown) => {
@@ -147,6 +164,44 @@ export async function handleConsultation(
       const { data, error } = await rpc("consultation_state", { p_id: id, p_side: side });
       const state = error ? null : parseConsultationState(data);
       return state ? ok(state) : fail(error ? toConsultationError(error) : "unavailable");
+    }
+
+    // VID2: the text of a message goes to the database and back, and nowhere else (never into a log or to the provider).
+    if (action === "messages") {
+      const after = z.coerce
+        .number()
+        .int()
+        .min(0)
+        .max(1_000_000)
+        .safeParse(new URL(request.url).searchParams.get("after") ?? "0");
+      if (!after.success) return fail("invalid_input");
+      const { data, error } = await rpc("consultation_messages_list", {
+        p_id: id,
+        p_side: side,
+        p_after: after.data,
+      });
+      if (error) return fail(toConsultationError(error));
+      const messages = (Array.isArray(data) ? data : []).map(parseMessage);
+      // A gap would be hidden for good (the reader asks only for newer ones), so a broken row fails the answer.
+      return messages.includes(null) ? fail("unavailable") : ok({ messages });
+    }
+
+    if (action === "send") {
+      const raw = snake(await request.json().catch(() => null));
+      const body = sendMessageRequestSchema.safeParse({
+        ...raw,
+        body: typeof raw.body === "string" ? storable(raw.body) : raw.body,
+      });
+      if (!body.success) return fail("invalid_input");
+      const { data, error } = await rpc("consultation_message_send", {
+        p_id: id,
+        p_side: side,
+        p_client_id: body.data.clientId,
+        p_body: body.data.body,
+      });
+      if (error) return fail(toConsultationError(error));
+      const message = parseMessage(data);
+      return message ? ok({ message }) : fail("unavailable");
     }
 
     if (action === "join") {

@@ -5,11 +5,14 @@ import {
   doneResponseSchema,
   errorResponseSchema,
   joinResponseSchema,
+  messagesResponseSchema,
+  sendMessageResponseSchema,
   type CheckInRequest,
   type ConsultationAction,
   type ConsultationError,
   type ConsultationState,
   type JoinResponse,
+  type SendMessageRequest,
 } from "./consultations";
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ConsultationError };
@@ -39,11 +42,12 @@ export function createConsultationClient({ baseUrl = "", fetch, headers }: ApiCl
     action: ConsultationAction,
     schema: S,
     body?: unknown,
+    query = "",
   ): Promise<ApiResult<z.output<S>>> {
     try {
-      const get = action === "state";
+      const get = action === "state" || action === "messages";
       const response = await fetch(
-        `${baseUrl}/api/v1/consultations/${encodeURIComponent(id)}/${action}`,
+        `${baseUrl}/api/v1/consultations/${encodeURIComponent(id)}/${action}${query}`,
         {
           method: get ? "GET" : "POST",
           cache: "no-store",
@@ -74,6 +78,11 @@ export function createConsultationClient({ baseUrl = "", fetch, headers }: ApiCl
       call(id, "check-in", checkInResponseSchema, body),
     admit: (id: string) => call(id, "admit", doneResponseSchema),
     end: (id: string) => call(id, "end", doneResponseSchema),
+    /** Messages after `after` (a `seq`; 0 for all), oldest first. */
+    messages: (id: string, after: number) =>
+      call(id, "messages", messagesResponseSchema, undefined, `?after=${after}`),
+    send: (id: string, body: SendMessageRequest) =>
+      call(id, "send", sendMessageResponseSchema, body),
   };
 }
 export type ConsultationClient = ReturnType<typeof createConsultationClient>;

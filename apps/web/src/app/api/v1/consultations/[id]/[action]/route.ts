@@ -13,6 +13,7 @@ const EVENTS: Record<string, AuthEvent> = {
   state: "consultation.state",
   join: "consultation.join",
   "check-in": "consultation.check_in",
+  send: "consultation.send",
 };
 
 async function handler(

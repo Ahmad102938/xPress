@@ -53,6 +53,8 @@ export function useConsultation({
   const [error, setError] = useState<ConsultationError | null>(null);
   const [busy, setBusy] = useState(false);
   const alive = useRef(true);
+  /** Leaving raises it: an answer to an older question must not bring the person back in, camera on. */
+  const attempt = useRef(0);
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -79,8 +81,9 @@ export function useConsultation({
   );
 
   const askToJoin = useCallback(async () => {
+    const mine = attempt.current;
     const result = await client.join(id);
-    if (!alive.current) return;
+    if (!alive.current || mine !== attempt.current) return;
     if (!result.ok) {
       fail(result.error);
       if (!PASSING.has(result.error) && !FINAL.has(result.error))
@@ -89,7 +92,6 @@ export function useConsultation({
     }
     setError(null);
     if (result.data.state === "waiting") {
-      // Leaving while the question was on its way must win over the answer.
       setPhase((p) => (p === "lobby" || p === "left" ? "waiting" : p));
       return;
     }
@@ -150,6 +152,7 @@ export function useConsultation({
         await refresh();
       }),
     leave: () => {
+      attempt.current += 1;
       setPass(null);
       setPhase("left");
     },

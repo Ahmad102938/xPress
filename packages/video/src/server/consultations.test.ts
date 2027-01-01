@@ -237,3 +237,78 @@ describe("check-in, admit, end and state", () => {
     expect(parseConsultationList("no")).toEqual([]);
   });
 });
+
+describe("chat", () => {
+  const CID = "00000000-0000-4000-8000-000000000001";
+  const stored = { seq: 3, from: "patient", body: "secret words", sent_at: "2027-01-05T04:40:00Z" };
+  const get = (q = "?after=2") =>
+    new Request(`https://site.test/api/v1/consultations/${ID}/messages${q}`);
+
+  it("lists what is new, in the contract's shape", async () => {
+    const s = setup({ consultation_messages_list: { data: [stored], error: null } });
+    const r = await call(get(), "messages", s.deps);
+    expect(r.body).toEqual({
+      messages: [{ seq: 3, from: "patient", body: "secret words", sentAt: stored.sent_at }],
+    });
+    expect(s.rpc).toHaveBeenCalledWith("consultation_messages_list", {
+      p_id: ID,
+      p_side: "patient",
+      p_after: 2,
+    });
+    expect(s.log).not.toHaveBeenCalled();
+  });
+  it("fails the whole answer on a row it cannot read, so no message is skipped for good", async () => {
+    const s = setup({
+      consultation_messages_list: { data: [stored, { ...stored, seq: "x" }], error: null },
+    });
+    expect((await call(get(), "messages", s.deps)).status).toBe(503);
+  });
+  it.each(["?after=-1", "?after=abc", "?after=1.5"])("refuses %s", async (q) => {
+    const s = setup({});
+    expect((await call(get(q), "messages", s.deps)).status).toBe(400);
+    expect(s.rpc).not.toHaveBeenCalled();
+  });
+  it("sends for the signed-in side only, and never logs the text", async () => {
+    const s = setup({ consultation_message_send: { data: stored, error: null } });
+    const body = { clientId: CID, body: " secret words ", side: "doctor" };
+    const r = await call(post("send", body), "send", s.deps);
+    expect(r.body.message.body).toBe("secret words");
+    expect(s.rpc).toHaveBeenCalledWith("consultation_message_send", {
+      p_id: ID,
+      p_side: "patient",
+      p_client_id: CID,
+      p_body: "secret words",
+    });
+    expect(JSON.stringify(s.log.mock.calls)).not.toContain("secret");
+  });
+  it("removes what Postgres cannot store before asking it; whole emoji stay", async () => {
+    const s = setup({ consultation_message_send: { data: stored, error: null } });
+    await call(
+      post("send", { clientId: CID, body: "a\u0000b\ud83d c \ud83d\ude00" }),
+      "send",
+      s.deps,
+    );
+    expect(s.rpc.mock.calls[0]).toEqual([
+      "consultation_message_send",
+      expect.objectContaining({ p_body: "ab c \ud83d\ude00" }),
+    ]);
+  });
+  it.each([
+    { clientId: CID, body: "  " },
+    { clientId: CID, body: "x".repeat(1001) },
+    { body: "x" },
+  ])("refuses an unusable message", async (body) => {
+    const s = setup({});
+    expect((await call(post("send", body), "send", s.deps)).status).toBe(400);
+    expect(s.rpc).not.toHaveBeenCalled();
+  });
+  it("refuses another site's page", async () => {
+    const s = setup({});
+    const r = await call(
+      post("send", { clientId: CID, body: "x" }, { origin: "https://evil.test" }),
+      "send",
+      s.deps,
+    );
+    expect(r.status).toBe(400);
+  });
+});

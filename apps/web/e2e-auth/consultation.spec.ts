@@ -41,6 +41,8 @@ const serious = async () =>
   (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations.filter(
     (v) => v.impact === "critical" || v.impact === "serious",
   );
+const sideways = () =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const asDoctor = (sql: string) => localSql(`begin; ${asUser(mail(TAG, "od"))} ${sql} commit;`);
 const row = (columns: string) =>
   localSql(`select ${columns} from public.consultations where id = '${id}'`).trim();
@@ -67,7 +69,12 @@ test("waits outside the call until the doctor admits, then gets a pass", async (
   }
   await page.getByRole("button", { name: "Join waiting room" }).click();
   await expect(page.getByText("You are in the waiting room")).toBeVisible();
-  expect(await serious()).toEqual([]);
+  for (const width of [360, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await serious()).toEqual([]);
+    expect(await sideways()).toBe(0);
+    await page.screenshot({ path: `test-results/vid2-waiting-${width}.png`, fullPage: true });
+  }
 
   const join = () =>
     page.evaluate(async (path) => {
@@ -92,6 +99,34 @@ test("waits outside the call until the doctor admits, then gets a pass", async (
   expect(claims.exp - claims.nbf).toBe(600);
   expect(claims.video).not.toHaveProperty("roomAdmin");
   expect(JSON.stringify(claims)).not.toMatch(new RegExp(`Video Patient|${id}|APT-`));
+});
+
+test("chat goes both ways, is stored once, and stays closed to everyone else", async () => {
+  const say = (body: unknown) =>
+    page.evaluate(
+      async ([path, json]) => {
+        const r = await fetch(path as string, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: json as string,
+        });
+        return [r.status, await r.json()] as const;
+      },
+      [`/api/v1/consultations/${id}/send`, JSON.stringify(body)],
+    );
+  const clientId = "00000000-0000-4000-8000-0000000000aa";
+  const message = { clientId, body: "E2E hello <b>doctor</b>" };
+  expect((await say(message))[1]).toMatchObject({ message: { seq: 1, from: "patient" } });
+  expect((await say(message))[1]).toMatchObject({ message: { seq: 1 } });
+  expect((await say({ ...message, body: "  " }))[0]).toBe(400);
+  asDoctor(
+    `select public.consultation_message_send('${id}', 'doctor', gen_random_uuid(), 'E2E answer');`,
+  );
+  const list = await page.evaluate(async (path) => {
+    const r = await fetch(path);
+    return (await r.json()) as { messages: Array<{ body: string }> };
+  }, `/api/v1/consultations/${id}/messages?after=0`);
+  expect(list.messages.map((m) => m.body)).toEqual(["E2E hello <b>doctor</b>", "E2E answer"]);
 });
 
 test("records signed events once and refuses forged ones", async ({ request }) => {
@@ -156,6 +191,10 @@ test("a suspended doctor stops the call, and an ended one cannot be joined", asy
   await expect(page.getByRole("button", { name: "Join waiting room" })).toBeDisabled();
   localSql("select public.consultations_tick()");
   await expect(page.getByText("The consultation has ended")).toBeVisible({ timeout: 15_000 });
+  // VID2: the chat stays with the visit, as plain text, and can no longer be written to.
+  await expect(page.getByText("E2E hello <b>doctor</b>")).toBeVisible();
+  await expect(page.getByText("E2E answer")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Write a message" })).toHaveCount(0);
   expect(await serious()).toEqual([]);
   expect(row("status")).toBe("ended");
 });

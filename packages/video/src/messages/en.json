@@ -28,6 +28,43 @@
       "audioOnly": "Your microphone works. No camera was found or allowed, so you will join with sound only.",
       "blocked": "Your browser blocked the camera and microphone. Allow them for this site in the address bar or browser settings, then try again.",
       "none": "No camera or microphone was found. Connect one, then try again."
+    },
+    "waitingRoom": {
+      "title": "You are in the waiting room",
+      "body": "{name} will let you in soon. Keep this page open.",
+      "you": "You",
+      "cameraOff": "Your camera is off. No one can see or hear you yet.",
+      "soundOnly": "No camera found. You will join with sound only.",
+      "showMe": "Check my camera",
+      "leave": "Leave waiting room",
+      "steps": {
+        "here": "You are here",
+        "admit": "The doctor lets you in",
+        "start": "The call starts"
+      },
+      "tips": {
+        "light": "Sit facing a light, so the doctor can see you well.",
+        "sound": "Choose a quiet place, or use headphones.",
+        "papers": "Keep your reports and medicines close by."
+      }
+    },
+    "chat": {
+      "title": "Chat",
+      "close": "Close chat",
+      "messages": "Messages",
+      "private": "Messages are saved with this visit. Only you and {name} can read them.",
+      "empty": "No messages yet.",
+      "write": "Write a message",
+      "send": "Send message",
+      "unread": "{count, plural, one {# new message} other {# new messages}}",
+      "history": "Messages from this consultation",
+      "errors": {
+        "rate_limited": "You are sending messages too fast. Wait a moment, then press send again.",
+        "not_admitted": "You can write once the patient has joined.",
+        "ended": "Not sent: the consultation has ended.",
+        "too_late": "Not sent: the time for this consultation is over.",
+        "other": "Not sent. Check your internet, then press send again."
+      }
     }
   }
 }

@@ -67,6 +67,11 @@ function cleanup(): void {
     -- VID1: consultations and their events hang on online bookings (guards paused here only).
     alter table public.consultation_events disable trigger user;
     alter table public.consultations disable trigger user;
+    alter table public.consultation_messages disable trigger user;
+    delete from public.consultation_messages where consultation_id in (select c.id from public.consultations c join public.appointments a on a.id = c.appointment_id
+      where clinic_id in (select id from doomed_shops) or doctor_id in (select id from doomed_shops)
+      or booked_by in (select id from doomed));
+    alter table public.consultation_messages enable trigger user;
     delete from public.consultation_events where consultation_id in (select c.id from public.consultations c join public.appointments a on a.id = c.appointment_id
       where clinic_id in (select id from doomed_shops) or doctor_id in (select id from doomed_shops)
       or booked_by in (select id from doomed));
@@ -672,12 +677,14 @@ test("a patient books a visit, moves it, and sees the clinic cancel it (C7a, C7b
     localSql(`insert into public.appointments (reference, patient_profile_id, booked_by, patient_name, doctor_id, clinic_id,
         link_id, starts_at, ends_at, fee_paise, fee_id, status)
       select v.ref, a.patient_profile_id, a.booked_by, a.patient_name, a.doctor_id, a.clinic_id, a.link_id,
-        now() - v.ago, now() - v.ago + interval '15 minutes', a.fee_paise, a.fee_id, 'confirmed'
+        v.start, v.start + interval '15 minutes', a.fee_paise, a.fee_id, 'confirmed'
       from (select * from public.appointments where status = 'confirmed' and doctor_id in (
               select p.id from public.partners p join public.doctor_profiles d on d.partner_id = p.id
               join public.partner_applications pa on pa.id = p.application_id join auth.users u on u.id = pa.owner_user_id
               where ${doctorWhere}) limit 1) a,
-        (values ('APT-E2EPAST2', interval '30 minutes'), ('APT-E2EPAST3', interval '2 hours')) v(ref, ago);`);
+        -- "Arrived" is for today's visits only, so just after midnight the first one starts at midnight, not yesterday.
+        (values ('APT-E2EPAST2', greatest(now() - interval '30 minutes', public.ist_today()::timestamp at time zone 'Asia/Kolkata')),
+                ('APT-E2EPAST3', now() - interval '2 hours')) v(ref, start);`);
     // Ids are read as postgres first; only the status call runs as the partner.
     const one = (sql: string) => localSql(sql).trim();
     const asPartner = (ownerEmail: string, call: string) => {

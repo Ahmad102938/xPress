@@ -10,8 +10,8 @@ import {
   type ConsultationState,
 } from "@acurexpress/api-contract";
 import { Button, InlineAlert } from "@acurexpress/ui";
-import { useConsultation } from "@acurexpress/video/hooks";
-import { MediaPreview } from "@acurexpress/video/preview";
+import { useConsultation, useConsultationChat } from "@acurexpress/video/hooks";
+import { ChatHistory, MediaPreview, WaitingRoom } from "@acurexpress/video/preview";
 import { AUTH_CHANNEL } from "@/features/session/clear-client-state";
 import { Link } from "@/i18n/navigation";
 
@@ -46,7 +46,14 @@ export function ConsultationRoom({
   const t = useTranslations("consultation");
   const format = useFormatter();
   const c = useConsultation({ client, initial, side: "patient" });
-  const [camera, setCamera] = useState(true);
+  const chat = useConsultationChat({
+    client,
+    id: initial.id,
+    side: "patient",
+    mode: c.phase === "call" ? "live" : c.phase === "ended" ? "once" : "off",
+  });
+  /** null: not checked yet. */
+  const [camera, setCamera] = useState<boolean | null>(null);
   useStayActive(c.phase === "waiting" || c.phase === "call");
 
   const { state } = c;
@@ -85,10 +92,17 @@ export function ConsultationRoom({
       )}
 
       {c.phase === "waiting" && (
-        <div role="status" className="panel grid gap-1 border border-line p-4 md:p-6">
-          <p className="text-base font-bold text-ink">{t("waiting.title")}</p>
-          <p className="text-sm text-body">{t("waiting.body", { doctor: state.doctor.name })}</p>
-        </div>
+        <WaitingRoom
+          peer={state.doctor}
+          time={format.dateTime(new Date(state.startsAt), {
+            dateStyle: "medium",
+            timeStyle: "short",
+            timeZone: "Asia/Kolkata",
+          })}
+          checked={camera !== null}
+          onChecked={setCamera}
+          onLeave={c.leave}
+        />
       )}
 
       {c.phase === "call" && c.pass && (
@@ -96,7 +110,9 @@ export function ConsultationRoom({
           // A new pass starts a new connection.
           key={c.pass.token}
           pass={c.pass}
-          camera={camera}
+          camera={camera ?? true}
+          side="patient"
+          chat={chat.available ? chat : undefined}
           peerName={state.doctor.name}
           onCheckIn={c.checkIn}
           onLeave={c.leave}
@@ -142,6 +158,10 @@ export function ConsultationRoom({
             </Link>
           </div>
         </div>
+      )}
+
+      {c.phase === "ended" && (
+        <ChatHistory messages={chat.messages} side="patient" peerName={state.doctor.name} />
       )}
 
       {c.error && c.phase !== "ended" && (

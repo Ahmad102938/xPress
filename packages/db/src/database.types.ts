@@ -107,8 +107,9 @@ export type Database = {
           status: string;
           status_changed_at: string | null;
           status_changed_by: string | null;
+          consultation_chat_allowed: boolean | null;
         };
-        ComputedFields: never;
+        ComputedFields: "consultation_chat_allowed";
         Insert: {
           attention_at?: string | null;
           booked_by: string;
@@ -761,6 +762,43 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "consultation_events_consultation_id_fkey";
+            columns: ["consultation_id"];
+            isOneToOne: false;
+            referencedRelation: "consultations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      consultation_messages: {
+        Row: {
+          body: string;
+          client_id: string;
+          consultation_id: string;
+          sender_role: string;
+          sent_at: string;
+          seq: number;
+          consultation_message_json: Json | null;
+        };
+        ComputedFields: "consultation_message_json";
+        Insert: {
+          body: string;
+          client_id: string;
+          consultation_id: string;
+          sender_role: string;
+          sent_at?: string;
+          seq: number;
+        };
+        Update: {
+          body?: string;
+          client_id?: string;
+          consultation_id?: string;
+          sender_role?: string;
+          sent_at?: string;
+          seq?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "consultation_messages_consultation_id_fkey";
             columns: ["consultation_id"];
             isOneToOne: false;
             referencedRelation: "consultations";
@@ -4354,6 +4392,15 @@ export type Database = {
         };
         Returns: string;
       };
+      consultation_chat_allowed: {
+        Args: {
+          a: Omit<
+            Database["public"]["Tables"]["appointments"]["Row"],
+            Database["public"]["Tables"]["appointments"]["ComputedFields"]
+          >;
+        };
+        Returns: boolean;
+      };
       consultation_check_in: {
         Args: {
           p_camera: boolean;
@@ -4393,6 +4440,23 @@ export type Database = {
           p_type: string;
         };
         Returns: undefined;
+      };
+      consultation_message_json: {
+        Args: {
+          m: Omit<
+            Database["public"]["Tables"]["consultation_messages"]["Row"],
+            Database["public"]["Tables"]["consultation_messages"]["ComputedFields"]
+          >;
+        };
+        Returns: Json;
+      };
+      consultation_message_send: {
+        Args: { p_body: string; p_client_id: string; p_id: string; p_side: string };
+        Returns: Json;
+      };
+      consultation_messages_list: {
+        Args: { p_after?: number; p_id: string; p_side: string };
+        Returns: Json;
       };
       consultation_opens_at: { Args: { p_starts_at: string }; Returns: string };
       consultation_party: {

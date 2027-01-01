@@ -46,7 +46,7 @@ export function BottomNav({
     <Sheet open={open} onOpenChange={setOpen}>
       <nav
         aria-label={t("shell.menu")}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] md:hidden [html[data-action-bar]_&]:hidden"
       >
         <ul className="grid h-16 grid-cols-5">
           {bottomItems(ws.type).map((item) => {

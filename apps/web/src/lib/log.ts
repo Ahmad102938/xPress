@@ -30,6 +30,7 @@ const PATIENT_EVENTS = [
   "consultation.state",
   "consultation.join",
   "consultation.check_in",
+  "consultation.send",
   "video.webhook",
   "video.cleanup",
 ] as const;

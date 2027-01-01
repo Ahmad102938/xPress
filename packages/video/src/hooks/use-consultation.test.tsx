@@ -126,4 +126,20 @@ describe("useConsultation", () => {
     await act(() => r.current.checkIn({ connection: "PA_1", camera: true, microphone: true }));
     expect(r.current.phase).toBe("ended");
   });
+  it.each([READY, WAIT])("ignores a late answer after leaving the waiting room", async (late) => {
+    let answer: (v: unknown) => void = () => undefined;
+    const c = client({
+      join: vi
+        .fn()
+        .mockResolvedValueOnce(WAIT)
+        .mockImplementation(() => new Promise((resolve) => (answer = resolve))),
+    });
+    const r = renderFor(c, "patient");
+    await act(() => r.current.join());
+    await tick(5000);
+    act(() => r.current.leave());
+    await act(async () => answer(late));
+    expect(r.current.phase).toBe("left");
+    expect(r.current.pass).toBeNull();
+  });
 });

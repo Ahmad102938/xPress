@@ -389,7 +389,7 @@ select pg_temp.as_user('OC');
 select throws_ok($$ select public.my_workspace_consultations((select id from apps where name = 'C')) $$, 'P0001', 'not_found', 'a clinic workspace has none');
 reset role;
 select is((select array_agg(p.proname::text order by p.proname::text) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like '%consultation%' and has_function_privilege('authenticated', p.oid, 'execute')),
-  array['admin_consultation_list', 'consultation_admit', 'consultation_check_in', 'consultation_end', 'consultation_join', 'consultation_state', 'my_consultation_ids', 'my_consultations', 'my_workspace_consultations'],
+  array['admin_consultation_list', 'consultation_admit', 'consultation_check_in', 'consultation_end', 'consultation_join', 'consultation_message_send', 'consultation_messages_list', 'consultation_state', 'my_consultation_ids', 'my_consultations', 'my_workspace_consultations'],
   'exactly these functions are open to signed-in users');
 select is((select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like '%consultation%' and has_function_privilege('anon', p.oid, 'execute')), 0::bigint, 'none to visitors');
 select is((select schedule from cron.job where jobname = 'consultations-tick'), '* * * * *', 'the job runs every minute');

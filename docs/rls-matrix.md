@@ -140,6 +140,8 @@ separate helpers OR-ed into future policies; these helpers grant nothing to non-
 | `admin_consultation_list(text)` | — | X | — | | VID1. `partner.doctor.read`. Times, status and result; no names, rooms or events. |
 | `record_consultation_event(...)`, `consultation_rooms_to_close(integer)`, `mark_consultation_room_closed(text)` | — | — | X | | VID1. The LiveKit webhook (signature checked first; a repeated event id changes nothing) and the daily room clean-up. |
 | `consultations_tick()` | — | — | — | pg_cron | VID1. Every minute: closes stuck consultations and works out results. No refund or money effect. |
+| `consultation_message_send(uuid, text, uuid, text)`, `consultation_messages_list(uuid, text, integer)` | — | X | — | | VID2 (docs/specs/consult-chat-waiting-room.md). The booker who may see the patient's health records (self, children under 18), or the doctor of that consultation; anyone else, staff included, `not_found`. Sending only while the admitted call is open. |
+| Table `consultation_messages` | — | — | — | | VID2. HEALTH DATA. RLS on, no policy and no grant for any API role; the two functions above are the only way in. Append-only. |
 | Tables `consultations`, `consultation_events` | — | X | — | | VID1. Patient and doctor read their own rows, never the room name or identities (column grants). Events are append-only for everyone, staff included; no API role writes either table. |
 | `write_audit(...)`, `has_current_terms(uuid)`, `current_session_id()`, `step_up_needed(...)`, `set_updated_at()`, `reject_mutation()`, `consents_guard()`, `sync_contacts_from_auth()` | — | — | — | | Internal; called only inside other functions or triggers. |
 

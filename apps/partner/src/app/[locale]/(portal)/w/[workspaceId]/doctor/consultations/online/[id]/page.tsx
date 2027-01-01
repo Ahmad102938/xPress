@@ -40,12 +40,10 @@ export default function Page({
               title={t("with", { name: state.patientName })}
               description={[when, state.reference].join(" · ")}
             />
-            <div className="max-w-4xl">
-              <ConsultationRoom
-                initial={state}
-                backHref={workspaceHref(ws.id, "doctor/consultations")}
-              />
-            </div>
+            <ConsultationRoom
+              initial={state}
+              backHref={workspaceHref(ws.id, "doctor/consultations")}
+            />
           </>
         );
       }}
